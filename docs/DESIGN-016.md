@@ -508,10 +508,11 @@ glass gate. They stop being atmosphere and start having jobs.
    its own.
 2. **Act one.** Shelter, note, key, the gate, the first code entry. Playable
    end to end in five minutes.
-3. **Act two.** Desk, marked exit, junction, the three bays, the service door.
-   This is where the chapter becomes a game, because this is where the judgment
-   is: two 016 lines in the junction log, and the gate original telling them
-   apart. Build this before anything in act three.
+3. ~~**Act two.**~~ Built: desk, main exit, junction, the three bays, the
+   service door. The lookup at the desk asks when 016 came in and takes `02:08`
+   off the gate slip; the junction keypad takes a bay. The prose is a draft and
+   the author's to rewrite — except the line at the junction saying all three
+   doors are shut and none has been gone through, which has to say that.
 4. **The clock and the reprints.** Both small, and both only matter once act two
    exists.
 5. **Act three.** The signing choice, the withdrawal, the release, the last walk,

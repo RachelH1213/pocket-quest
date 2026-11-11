@@ -53,8 +53,8 @@ None of these are to be built until the must-haves are done.
       the decision below
 - [x] 3. Basic branching game state, no AI — playable on a laptop with stand-in hardware
 - [x] 4. Story and Item receipt formats
-- [ ] 5. One short complete playable adventure — Chapter 01 act one is
-      written and playable; acts two and three are designed, not built
+- [ ] 5. One short complete playable adventure — Chapter 01 acts one and two
+      are written and playable; act three is designed, not built
 - [x] 6. AI narrator
 - [x] 7. Harness validating structured AI output
 - [ ] 8. Only then: remote AI through Oracle or D12

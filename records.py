@@ -141,6 +141,22 @@ def junction_log(player):
     )
 
 
+# On the door the plan would have sent everybody out through. The last line is
+# somebody else, last night — nobody has left this way since.
+def exit_log(player):
+    return receipts.record(
+        "MAIN EXIT",
+        [
+            "THIS DOOR PRINTS WHAT GOES",
+            "THROUGH IT.",
+            "",
+            ("ITEM 014", "WENT OUT", "01:12"),
+            "",
+            "NOTHING SINCE.",
+        ],
+    )
+
+
 def service_lock(player):
     return receipts.record(
         "SERVICE DOOR / BAY 2",
@@ -191,6 +207,7 @@ ALL = [
     ("the glass gate, as you come in", gate_log),
     ("the departure desk", departure_desk),
     ("the junction", junction_log),
+    ("the main exit's log", exit_log),
     ("the service door in BAY 2", service_lock),
     ("the schedule on the wall in BAY 1", door_schedule),
     ("an old manifest, under it", old_manifest),

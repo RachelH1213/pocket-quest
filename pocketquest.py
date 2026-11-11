@@ -63,6 +63,27 @@ PAPERS = {
         "name": "THE DEPARTURE SLIP",
         "record": "departure_desk",
     },
+    "junction_sheet": {
+        "form": "record",
+        "name": "THE JUNCTION SHEET",
+        "record": "junction_log",
+    },
+    "exit_log": {"form": "record", "name": "THE EXIT LOG", "record": "exit_log"},
+    "schedule": {
+        "form": "record",
+        "name": "THE NIGHT'S DOOR SCHEDULE",
+        "record": "door_schedule",
+    },
+    "manifest": {
+        "form": "record",
+        "name": "AN OLD MANIFEST",
+        "record": "old_manifest",
+    },
+    "lock_receipt": {
+        "form": "record",
+        "name": "THE SERVICE DOOR RECEIPT",
+        "record": "service_lock",
+    },
 }
 
 # Printed before anything else. The screen says a card is coming; the card
@@ -89,7 +110,12 @@ WELCOME = (
 PLACES = {
     "shelter": {"name": "THE SHELTER", "at": (0, 0), "links": ["gate"]},
     "gate": {"name": "THE GLASS GATE", "at": (1, 0), "links": ["desk"]},
-    "desk": {"name": "THE RED LIGHT", "at": (1, 1), "links": []},
+    "desk": {"name": "THE RED LIGHT", "at": (1, 1), "links": ["exit", "junction"]},
+    "exit": {"name": "THE MAIN EXIT", "at": (2, 1), "links": []},
+    "junction": {"name": "THE JUNCTION", "at": (1, 2), "links": ["bay1", "bay2", "bay3"]},
+    "bay1": {"name": "BAY 1", "at": (0, 3), "links": []},
+    "bay2": {"name": "BAY 2", "at": (1, 3), "links": []},
+    "bay3": {"name": "BAY 3", "at": (2, 3), "links": []},
 }
 
 SCENES = {
@@ -214,8 +240,144 @@ SCENES = {
                 "take": "desk_slip",
                 "unless": "desk_slip",
             },
-            # Act two is where the player goes looking. It is not built yet.
-            {"label": "GO LOOKING FOR 016", "end_of_built": True},
+            # The lookup wants the one fact the gate slip carries. Typing it is
+            # the player saying what they have read, and the answer is the
+            # same fact act three will ask them for.
+            {
+                "label": "ASK THE DESK WHERE 016 WENT",
+                "prompt": "WHEN DID 016 COME IN",
+                "hint": "the gate printed it",
+                "answer": "02:08",
+                "take": "junction_sheet",
+                "unless": "junction_sheet",
+            },
+            {"label": "GO TO THE MAIN EXIT", "goto": "exit_01"},
+            {"label": "GO DOWN TO THE JUNCTION", "goto": "junction_01"},
+        ],
+    },
+    "exit_01": {
+        "place": "exit",
+        "title": "THE MAIN EXIT",
+        "text": [
+            "A wide door, standing open,",
+            "and the forest black behind",
+            "it.",
+            "",
+            "A printed notice is screwed",
+            "to the frame:",
+            "",
+            "   SERVICE DOORS LOCK",
+            "   AT THE HANDOVER",
+            "",
+            "The door keeps its own log.",
+        ],
+        "choices": [
+            {"label": "TAKE THE LOG", "take": "exit_log", "unless": "exit_log"},
+            {"label": "GO BACK TO THE RED LIGHT", "goto": "desk_01"},
+        ],
+    },
+    "junction_01": {
+        "place": "junction",
+        "title": "THE JUNCTION",
+        # The load-bearing line is the last one. The sheet is about to claim
+        # the player went down BAY 3, and they will only catch it if they have
+        # just been told, in those words, that they have not been down any of
+        # them. The author should rewrite everything here except that.
+        "text": [
+            "The corridor opens out and",
+            "three doors face you, each",
+            "with a number painted on it.",
+            "",
+            "BAY 1. BAY 2. BAY 3.",
+            "",
+            "All three are shut. You have",
+            "not been through any of them.",
+            "",
+            "A keypad, and one line of",
+            "type above it: OPEN WHICH?",
+        ],
+        "choices": [
+            {
+                "label": "TYPE A BAY NUMBER",
+                "prompt": "OPEN WHICH BAY",
+                "hint": "bay 1, bay 2 or bay 3",
+                "routes": {
+                    "BAY 1": "bay1_01", "1": "bay1_01",
+                    "BAY 2": "bay2_01", "2": "bay2_01",
+                    "BAY 3": "bay3_01", "3": "bay3_01",
+                },
+            },
+            {"label": "GO BACK UP TO THE RED LIGHT", "goto": "desk_01"},
+        ],
+    },
+    "bay1_01": {
+        "place": "bay1",
+        "title": "BAY 1",
+        "text": [
+            "A store room. Boxes of till",
+            "rolls, most of them empty.",
+            "",
+            "Taped to the wall, a sheet",
+            "listing every door in the",
+            "station and when it opens.",
+            "",
+            "It was printed at ten to two,",
+            "before any of tonight",
+            "happened.",
+            "",
+            "Something older is pinned",
+            "under it.",
+        ],
+        "choices": [
+            {
+                "label": "TAKE THE SCHEDULE",
+                "take": "schedule",
+                "unless": "schedule",
+            },
+            {
+                "label": "TAKE THE OLD ONE",
+                "take": "manifest",
+                "unless": "manifest",
+            },
+            {"label": "BACK TO THE JUNCTION", "goto": "junction_01"},
+        ],
+    },
+    "bay3_01": {
+        "place": "bay3",
+        "title": "BAY 3",
+        "text": [
+            "The gear that works the main",
+            "exit, still turning, with",
+            "nothing to move.",
+            "",
+            "Nobody has walked down here",
+            "tonight. The dust says so.",
+        ],
+        "choices": [
+            {"label": "BACK TO THE JUNCTION", "goto": "junction_01"},
+        ],
+    },
+    "bay2_01": {
+        "place": "bay2",
+        "title": "BAY 2",
+        "text": [
+            "A grille across the corridor,",
+            "and behind it, standing, 016.",
+            "",
+            "\"Did you get my note?\"",
+            "",
+            "Your yellow strap is under",
+            "the door, flattened, holding",
+            "nothing shut.",
+        ],
+        "choices": [
+            {
+                "label": "ASK WHAT HAPPENED",
+                "take": "lock_receipt",
+                "unless": "lock_receipt",
+            },
+            # Act three is the witness, the release and the way out. Not built.
+            {"label": "GO BACK TO THE DESK", "end_of_built": True},
         ],
     },
 }
@@ -409,14 +571,41 @@ def play(note=lambda message: None):
 
             if choice.get("end_of_built"):
                 print()
-                ui.said("[act two is not built yet]")
+                ui.said("[act three is not built yet]")
                 ui.close()
                 return
 
+            if choice.get("take") in taken:
+                ui.said("you already have that one.")
+                continue
+
+            # A choice may want something typed. Getting it wrong costs
+            # nothing at all: the player is reading, and reading is free. Only
+            # the walking in this chapter has a price.
+            typed = None
+            if "ask" in choice:
+                # A code off a receipt, checked against the receipt.
+                sheet = PAPERS[choice["ask"]]
+                while (
+                    ui.ask(
+                        f"{sheet['name']} CODE",
+                        hint="it is printed on the receipt",
+                    )
+                    != sheet["code"]
+                ):
+                    ui.said("not that code.")
+            elif "prompt" in choice:
+                # Something the player worked out: a time off a log, a bay
+                # off two sheets held side by side. `answer` wants one right
+                # reply; `routes` takes several and each goes somewhere.
+                allowed = choice.get("routes") or {choice.get("answer"): None}
+                while True:
+                    typed = ui.ask(choice["prompt"], hint=choice.get("hint"))
+                    if typed in allowed:
+                        break
+                    ui.said("the station does not know that one.")
+
             if "take" in choice:
-                if choice["take"] in taken:
-                    ui.said("you already have that one.")
-                    continue
                 taken.add(choice["take"])
                 player.inventory.append(choice["take"])
                 ui.show(player, PLACES, scene["place"], labels)
@@ -428,24 +617,12 @@ def play(note=lambda message: None):
                 )
                 continue
 
-            # A choice may want something typed off a piece of paper. Getting
-            # it wrong costs nothing at all: the player is reading, and reading
-            # is free. Only the walking in this chapter has a price.
-            if "ask" in choice:
-                sheet = PAPERS[choice["ask"]]
-                while (
-                    ui.ask(
-                        f"{sheet['name']} CODE",
-                        hint="it is printed on the receipt",
-                    )
-                    != sheet["code"]
-                ):
-                    ui.said("not that code.")
-
             # Walking is the only thing in this chapter that costs anything.
             # Reading, typing, turning a receipt over: all free.
             player.minute += 1
-            scene_id = choice["goto"]
+            scene_id = (
+                choice["routes"][typed] if "routes" in choice else choice["goto"]
+            )
             break
 
 
