@@ -53,20 +53,12 @@ def signature(player):
     return f"PLAYER {player.number} {player.name}".rstrip()
 
 
-def _status(player):
-    # No HP. Nothing in this station is a fight, and a number printed on every
-    # receipt that never moves was this project's first bad habit.
-    return [f"COINS    {player.coins:02d}"]
-
-
 def story(scene, player, choices):
     """A STORY receipt: a scene, the player's state, and what they can do."""
     lines = [rule(), centre("POCKET QUEST"), rule(), ""]
     lines.extend(scene["title"].split("\n"))
     lines.append("")
     lines.extend(wrap(scene["text"]))
-    lines.append("")
-    lines.extend(_status(player))
 
     if choices:
         lines.extend(["", "WHAT DO YOU DO?", ""])

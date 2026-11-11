@@ -74,7 +74,6 @@ PLACES = {
 SCENES = {
     "shelter_01": {
         "place": "shelter",
-        "paper": True,  # the chapter's first receipt, and its title page
         "title": "CHAPTER 01\nTHE LOST SIGNAL",
         "text": [
             "Rain all night, and now it",
@@ -343,25 +342,18 @@ def play(note=lambda message: None):
         text, labels, hp_change, granted = tell(scene, player, choices, note)
         player.hp = max(0, player.hp + hp_change)
 
-        # Not every beat is worth a piece of paper. A scene marked `paper` is
-        # one the player would still want to be holding later; the rest happen
-        # on the screen, where looking at something and then not needing it
-        # again costs nothing and takes no time.
-        on_paper = scene.get("paper", False)
-        ui.show(
-            player,
-            PLACES,
-            scene["place"],
-            beat=None if on_paper else ui.scene(scene["title"], text, labels),
-        )
-        if on_paper:
-            printer.print_lines(
-                receipts.story(
-                    dict(scene, text=text),
-                    player,
-                    [dict(c, label=l) for c, l in zip(choices, labels)],
-                )
+        # Every scene is paper. The screen holds the things that stay put — the
+        # map, the clock, what is in your pockets, what you can do — and not one
+        # word of the story, because a screen that narrates turns this into a
+        # screen game with a printer attached to it.
+        ui.show(player, PLACES, scene["place"], labels)
+        printer.print_lines(
+            receipts.story(
+                dict(scene, text=text),
+                player,
+                [dict(c, label=l) for c, l in zip(choices, labels)],
             )
+        )
 
         # Everything the player then does here prints one piece of paper, and
         # the scene is not printed again for it. The letters do not move while
@@ -387,7 +379,7 @@ def play(note=lambda message: None):
                 printer.print_lines(
                     paper(choice["take"], len(player.inventory), player)
                 )
-                ui.show(player, PLACES, scene["place"])
+                ui.show(player, PLACES, scene["place"], labels)
                 continue
 
             # A choice may want something typed off a piece of paper. Getting

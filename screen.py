@@ -144,12 +144,16 @@ def status(player, places, current):
     ]
 
 
-def frame(player, places, current, clear):
-    """Everything the screen shows this turn.
+def frame(player, places, current, clear, labels=()):
+    """Everything the screen shows, and it is the same every turn.
 
-    `clear` only when the paper is somewhere else. With the terminal standing in
-    for the printer the story is in this same scrollback, and wiping it would
-    throw the game away.
+    Header, map, status, choices. No prose: **the story is on the paper**, all
+    of it. A screen that narrates turns this into a screen game with a printer
+    attached to it, which is the opposite of the thing being built.
+
+    `clear` only when the paper is somewhere else. With the terminal standing
+    in for the printer the story is in this same scrollback, and wiping it
+    would throw the game away.
     """
     import records  # the station's own way of writing a time
 
@@ -161,31 +165,11 @@ def frame(player, places, current, clear):
     lines.append("")
     lines.extend(status(player, places, current))
     lines.append("-" * WIDTH)
-    return lines
-
-
-def scene(title, text, labels):
-    """A beat that is not worth a piece of paper.
-
-    Thermal printing is slow, so every receipt is a few seconds of the player
-    standing there waiting for it. A scene earns paper by being something they
-    would still want to be holding ten minutes later. Bending down to pick
-    something up is not that; the receipt for the thing they picked up is.
-    """
-    out = [""] + [line for line in title.split("\n")] + [""]
-    out.extend(text)
     if labels:
-        out.append("")
+        lines.append("")
         for letter, label in zip(LETTERS, labels):
-            out.append(f"[{letter}] {label}")
-    return out + [""]
-
-
-def show(player, places, current, clear, beat=None):
-    lines = frame(player, places, current, clear)
-    if beat:
-        lines.extend(beat)
-    print("\n".join(lines))
+            lines.append(f"[{letter}] {label}")
+    return lines
 
 
 def ask(label, read, hint=None):
@@ -210,7 +194,7 @@ def ask(label, read, hint=None):
 
 
 def said(message):
-    """One line back from the machine, under the box."""
+    """One line back from the machine, under the panel."""
     print(f"  {message}")
 
 
@@ -226,11 +210,8 @@ class Terminal:
         self._keys = keys
         self._clear = clear
 
-    def show(self, player, places, current, beat=None):
-        print("\n".join(frame(player, places, current, self._clear) + (beat or [])))
-
-    def scene(self, title, text, labels):
-        return scene(title, text, labels)
+    def show(self, player, places, current, labels=()):
+        print("\n".join(frame(player, places, current, self._clear, labels)))
 
     def said(self, message):
         said(message)

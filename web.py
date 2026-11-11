@@ -164,18 +164,12 @@ class Browser:
             self._state.update(changes)
             self._state["stamp"] += 1
 
-    def show(self, player, places, current, beat=None):
-        self._put(
-            screen=screen.frame(player, places, current, clear=False)[1:]
-            + (beat or []),
-            said="",
-        )
-
-    def scene(self, title, text, labels):
-        # The labels are left off: the page puts the choices in buttons of its
-        # own, and the terminal is the one that has to write them into the text
-        # because it has nowhere else to put them.
-        return screen.scene(title, text, [])
+    def show(self, player, places, current, labels=()):
+        # The panel without the choices written into it: the page puts those in
+        # buttons of its own. The terminal has to write them in, having nowhere
+        # else to put them.
+        self._put(screen=screen.frame(player, places, current, clear=False)[1:],
+                  said="")
 
     def said(self, message):
         self._put(said=message)
