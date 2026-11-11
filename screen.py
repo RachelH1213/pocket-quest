@@ -109,11 +109,14 @@ def map_lines(places, seen, current):
     return out
 
 
+WIDTH = 44  # the screen is not paper; it is as wide as it likes
+
+
 def status(player, places, current):
+    who = f"PLAYER {player.number} {player.name}".rstrip()
+    held = f"COINS {player.coins:02d}   PAPERS {len(player.inventory):02d}"
     return [
-        f"PLAYER {player.number} {player.name}".rstrip(),
-        f"COINS {player.coins:02d}    PAPERS {len(player.inventory):02d}",
-        "",
+        f"{who}{held.rjust(WIDTH - len(who))}",
         f"YOU ARE IN {places[current]['name']}",
     ]
 
@@ -125,13 +128,16 @@ def frame(player, places, current, clear):
     for the printer the story is in this same scrollback, and wiping it would
     throw the game away.
     """
+    import records  # the station's own way of writing a time
+
     lines = ["\033[2J\033[H"] if clear else [""]
-    lines.append("POCKET QUEST")
-    lines.append("=" * 44)
+    title, time = "POCKET QUEST", records.clock(player.minute)
+    lines.append(f"{title}{time.rjust(WIDTH - len(title))}")
+    lines.append("=" * WIDTH)
     lines.extend(map_lines(places, seen=player.seen, current=current))
     lines.append("")
     lines.extend(status(player, places, current))
-    lines.append("-" * 44)
+    lines.append("-" * WIDTH)
     return lines
 
 

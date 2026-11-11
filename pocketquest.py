@@ -57,11 +57,11 @@ PAPERS = {
         # Triangular, like the opening in the door it opens.
         "art": ["/\\", "/ o \\", "/_____\\"],
     },
-    "gate_slip": {"form": "record", "name": "THE GATE SLIP", "record": "GATE_LOG"},
+    "gate_slip": {"form": "record", "name": "THE GATE SLIP", "record": "gate_log"},
     "desk_slip": {
         "form": "record",
         "name": "THE DEPARTURE SLIP",
-        "record": "DEPARTURE_DESK",
+        "record": "departure_desk",
     },
 }
 
@@ -168,6 +168,7 @@ SCENES = {
         # The action first, then the paper: the slip's last entry is the player,
         # a moment ago, and that is the only reason to believe any of it. The
         # machine prints it; tearing it off is the player's own move.
+        "gate": True,  # this is where the station stamps the player in
         "choices": [
             {
                 "label": "TEAR OFF THE SLIP",
@@ -183,9 +184,6 @@ SCENES = {
         "text": [
             "A terminal, and the red light",
             "on top of it going round.",
-            "",
-            "The clock on the wall says",
-            "02:11.",
             "",
             "It prints without being",
             "asked.",
@@ -205,6 +203,15 @@ SCENES = {
 START = "shelter_01"
 STARTING_HP = 3  # vestigial: no scene in this chapter touches it
 
+# 02:08, in minutes since midnight, which is also the minute 016 came in
+# through the gate on the other side of the forest. Walking costs a minute, and
+# the shortest way through act one is three of them — bench, footprints, door —
+# so a player who wastes none is stamped in at 02:11 and the lens reads 02:12,
+# the times the chapter was designed around. Anyone slower shifts all of their
+# own times with them, which is the whole reason these are printed from the
+# clock instead of written down.
+START_MINUTE = 128
+
 
 # ---------------------------------------------------------------- the player
 
@@ -215,6 +222,8 @@ class Player:
         self.coins = 3
         self.inventory = []
         self.name = ""  # asked for at the start of a run
+        self.minute = START_MINUTE
+        self.came_in = None  # stamped by the gate when they go through it
         self.seen = set()  # places the map is allowed to name
         self.number = "017"  # placeholder until save codes exist
 
@@ -281,13 +290,13 @@ def available_choices(scene, player):
     ]
 
 
-def paper(paper_id, number):
+def paper(paper_id, number, player):
     """One piece of paper, typeset the way its kind of paper is typeset."""
     sheet = PAPERS[paper_id]
     if sheet["form"] == "hand":
         return receipts.hand(sheet["lines"], sheet["signature"])
     if sheet["form"] == "record":
-        return getattr(records, sheet["record"])
+        return getattr(records, sheet["record"])(player)
     return receipts.item(sheet, number)
 
 
@@ -306,6 +315,8 @@ def play(note=lambda message: None):
     while True:
         scene = SCENES[scene_id]
         player.seen.add(scene["place"])
+        if scene.get("gate") and player.came_in is None:
+            player.came_in = player.minute
 
         if scene.get("ending") or player.hp <= 0:
             screen.show(player, PLACES, scene["place"], clear=printer.is_paper)
@@ -356,7 +367,9 @@ def play(note=lambda message: None):
                     continue
                 taken.add(choice["take"])
                 player.inventory.append(choice["take"])
-                printer.print_lines(paper(choice["take"], len(player.inventory)))
+                printer.print_lines(
+                    paper(choice["take"], len(player.inventory), player)
+                )
                 screen.show(
                     player, PLACES, scene["place"], clear=printer.is_paper
                 )
@@ -370,6 +383,9 @@ def play(note=lambda message: None):
                 while keys.prompt(f"{PAPERS[choice['ask']]['name']} CODE") != wanted:
                     print("  not that code. it is on the receipt.")
 
+            # Walking is the only thing in this chapter that costs anything.
+            # Reading, typing, turning a receipt over: all free.
+            player.minute += 1
             scene_id = choice["goto"]
             break
 

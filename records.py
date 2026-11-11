@@ -51,130 +51,156 @@ Times:
 import hardware
 import receipts
 
-# ITEM, not TRAVELER. Every machine in the station but one still uses the word
-# it was built with; the departure desk is the only terminal that faces people
-# and the only one anyone relabelled. Noticing that two receipts disagree about
-# what you are is how a player reaches the bottom of this story without being
-# told it.
+
+def clock(minute):
+    """Minutes since midnight, as the station writes them."""
+    return f"{minute // 60:02d}:{minute % 60:02d}"
+
+
+# History. These happened before the player arrived and they never move: the
+# whole chapter turns on 01:55 having been written before 016 was inside.
+PLAN_016 = 115        # 01:55  the plan sends 016 down BAY 1
+IN_016 = 128          # 02:08  016 actually comes in
+CROSSED_016 = 129     # 02:09  016 actually crosses the junction, into BAY 2
+LEAVES_016 = 134      # 02:14  the plan has 016 leaving by the main exit
+HANDOVER = 160        # 02:40  every service door locks for good
+WRITTEN = 110         # 01:50  the night's doors are written down
+
+
 # This slip prints when the player walks past the lens, not when the door
 # opens, so that the last line on it is them, a moment ago. That is what makes
 # it worth reading: the player checks it against the one thing they cannot be
-# lied to about, which is what just happened to them.
+# lied to about, which is what just happened to them — and against the clock on
+# their own screen, which is why these two times are taken from the run and not
+# written here.
 #
 # It establishes what kind of document this is, and no more than that. The lens
 # timed a crossing at 02:09; it did not say who crossed. Act two ends with a
 # hypothesis and a reason to go and look, not with a proof.
-GATE_LOG = receipts.record(
-    "GLASS GATE",
-    [
-        "THIS DOOR PRINTS WHAT GOES",
-        "THROUGH IT.",
-        "",
-        ("ITEM 016", "CAME IN", "02:08"),
-        ("ITEM 017", "CAME IN", "02:11"),
-        "",
-        "THE LENS PAST THIS DOOR SAW",
-        "SOMETHING GO BY.",
-        "",
-        ("02:09",),
-        ("02:12",),
-    ],
-)
+def gate_log(player):
+    return receipts.record(
+        "GLASS GATE",
+        [
+            "THIS DOOR PRINTS WHAT GOES",
+            "THROUGH IT.",
+            "",
+            ("ITEM 016", "CAME IN", clock(IN_016)),
+            (f"ITEM {player.number}", "CAME IN", clock(player.came_in)),
+            "",
+            "THE LENS PAST THIS DOOR SAW",
+            "SOMETHING GO BY.",
+            "",
+            (clock(CROSSED_016),),
+            (clock(player.came_in + 1),),
+        ],
+    )
+
+
+# Future tense, and it says so. "BEFORE IT CAN HAPPEN" is the thesis of the
+# chapter printed in five words: the paper is not describing the world, it is
+# waiting for permission to change it.
+def departure_desk(player):
+    return receipts.record(
+        "DEPARTURE DESK",
+        [
+            "TRAVELER 016 LEAVES BY THE",
+            f"MAIN EXIT AT {clock(LEAVES_016)}.",
+            "",
+            "THIS NEEDS A WITNESS BEFORE",
+            "IT CAN HAPPEN.",
+            "",
+            ("WITNESS", "____"),
+        ],
+    )
+
 
 # The lede is the trick, and the last line is the proof.
 #
-# ITEM 017 is the player. The junction says it sent them down BAY 3 at 02:10 —
-# a minute before they came in through the gate at 02:11, and they have not been
-# down any bay at all; they are standing here reading this. **The player catches
-# the machine being wrong about them**, firsthand, with no backstory and nothing
-# taken on trust.
+# The player's own line says the junction sent them down BAY 3 a minute before
+# they came in through the gate, and they have not been down any bay at all;
+# they are standing here reading this. **The player catches the machine being
+# wrong about them**, firsthand, with no backstory and nothing taken on trust.
 #
 # Only then are 016's two lines sortable. 01:55 was written before 016 was
 # inside, the same impossibility the player just found on their own line. 02:09
 # is the one the lens also saw.
 #
-# This sheet prints *after* the story receipt that says the player is standing
-# at three doors and has not gone through any of them. An action first, then the
-# paper to check it against; the other order and the lie goes unnoticed.
-JUNCTION_LOG = receipts.record(
-    "THE JUNCTION",
-    [
-        "WHERE THIS DOOR SENDS THINGS.",
-        "",
-        ("01:55", "ITEM 016", "BAY 1"),
-        ("02:09", "ITEM 016", "BAY 2"),
-        ("02:10", "ITEM 017", "BAY 3"),
-    ],
-)
+# This sheet prints *after* the beat that says the player is standing at three
+# doors and has not gone through any of them. An action first, then the paper to
+# check it against; the other order and the lie goes unnoticed.
+def junction_log(player):
+    return receipts.record(
+        "THE JUNCTION",
+        [
+            "WHERE THIS DOOR SENDS THINGS.",
+            "",
+            (clock(PLAN_016), "ITEM 016", "BAY 1"),
+            (clock(CROSSED_016), "ITEM 016", "BAY 2"),
+            (clock(player.came_in - 1), f"ITEM {player.number}", "BAY 3"),
+        ],
+    )
 
-# Future tense, and it says so. "BEFORE IT CAN HAPPEN" is the thesis of the
-# chapter printed in five words: the paper is not describing the world, it is
-# waiting for permission to change it.
-DEPARTURE_DESK = receipts.record(
-    "DEPARTURE DESK",
-    [
-        "TRAVELER 016 LEAVES BY THE",
-        "MAIN EXIT AT 02:14.",
-        "",
-        "THIS NEEDS A WITNESS BEFORE",
-        "IT CAN HAPPEN.",
-        "",
-        ("WITNESS", "____"),
-    ],
-)
 
-SERVICE_LOCK = receipts.record(
-    "SERVICE DOOR / BAY 2",
-    [
-        "THIS DOOR IS HELD SHUT FROM",
-        "THE DEPARTURE DESK.",
-        "",
-        ("LOCK", "H-27"),
-    ],
-    note="EVERY SERVICE DOOR LOCKS AT THE HANDOVER, 02:40.",
-)
+def service_lock(player):
+    return receipts.record(
+        "SERVICE DOOR / BAY 2",
+        [
+            "THIS DOOR IS HELD SHUT FROM",
+            "THE DEPARTURE DESK.",
+            "",
+            ("LOCK", "H-27"),
+        ],
+        note=f"EVERY SERVICE DOOR LOCKS AT THE HANDOVER, {clock(HANDOVER)}.",
+    )
+
 
 # On the wall in BAY 1, which is where the plan sent 016 and where a player who
-# believed the plan ends up. "WRITTEN AT 01:50" is the whole fiction in three
-# words: the doors of the night were decided before the night.
-DOOR_SCHEDULE = receipts.record(
-    "NIGHT SHIFT / DOORS",
-    [
-        "WRITTEN AT 01:50.",
-        "",
-        ("01:55", "BAY 1", "OPEN"),
-        ("02:14", "MAIN EXIT", "OPEN"),
-        ("02:14", "SERVICE", "SHUT"),
-        ("02:40", "EVERYTHING", "SHUT"),
-    ],
-    note="NOTHING CHANGES WITHOUT A WITNESS.",
-)
+# believed the plan ends up. The time it was written is the whole fiction in
+# three words: the doors of the night were decided before the night.
+def door_schedule(player):
+    return receipts.record(
+        "NIGHT SHIFT / DOORS",
+        [
+            f"WRITTEN AT {clock(WRITTEN)}.",
+            "",
+            (clock(PLAN_016), "BAY 1", "OPEN"),
+            (clock(LEAVES_016), "MAIN EXIT", "OPEN"),
+            (clock(LEAVES_016), "SERVICE", "SHUT"),
+            (clock(HANDOVER), "EVERYTHING", "SHUT"),
+        ],
+        note="NOTHING CHANGES WITHOUT A WITNESS.",
+    )
+
 
 # Under the schedule, in BAY 1. Three lines, and the only place in the chapter
 # that says this has happened before — and that the witness was whoever came in
 # next.
-OLD_MANIFEST = receipts.record(
-    "TRANSFER MANIFEST",
-    [
-        "LAST SHIFT.",
-        "",
-        ("ITEM 014", "LEFT ALONE"),
-        ("WITNESSED BY", "015"),
-    ],
-)
+def old_manifest(player):
+    return receipts.record(
+        "TRANSFER MANIFEST",
+        [
+            "LAST SHIFT.",
+            "",
+            ("ITEM 014", "LEFT ALONE"),
+            ("WITNESSED BY", "015"),
+        ],
+    )
+
 
 ALL = [
-    ("the glass gate, as you come in", GATE_LOG),
-    ("the departure desk", DEPARTURE_DESK),
-    ("the junction", JUNCTION_LOG),
-    ("the service door in BAY 2", SERVICE_LOCK),
-    ("the schedule on the wall in BAY 1", DOOR_SCHEDULE),
-    ("an old manifest, under it", OLD_MANIFEST),
+    ("the glass gate, as you come in", gate_log),
+    ("the departure desk", departure_desk),
+    ("the junction", junction_log),
+    ("the service door in BAY 2", service_lock),
+    ("the schedule on the wall in BAY 1", door_schedule),
+    ("an old manifest, under it", old_manifest),
 ]
 
 
 if __name__ == "__main__":
+    # A stand-in run, so the sheets can be printed and read on their own.
+    sample = type("Sample", (), {"number": "017", "came_in": 131})()
     printer, _ = hardware.get_hardware()
-    for name, lines in ALL:
+    for name, build in ALL:
         print(f"  [{name}]")
-        printer.print_lines(lines)
+        printer.print_lines(build(sample))
