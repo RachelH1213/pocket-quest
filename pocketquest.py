@@ -262,6 +262,7 @@ class Player:
         self.hp = STARTING_HP
         self.coins = 3
         self.inventory = []
+        self.name = ""  # asked for at the start of a run
         self.number = "017"  # placeholder until save codes exist
 
     def has(self, item_id):
@@ -317,8 +318,7 @@ def available_choices(scene, player):
     """Choices the player can actually take right now.
 
     `requires` shows a choice only to a player holding something. `unless`
-    hides one from them — someone with the key is not going to knock. Between
-    them no scene ever offers more than the two buttons can answer.
+    hides one from them — someone with the key is not going to knock.
     """
     return [
         choice
@@ -329,8 +329,9 @@ def available_choices(scene, player):
 
 
 def play(note=lambda message: None):
-    printer, buttons = hardware.get_hardware()
+    printer, keys = hardware.get_hardware()
     player = Player()
+    player.name = keys.prompt("your name")
     scene_id = START
 
     while True:
@@ -374,9 +375,12 @@ def play(note=lambda message: None):
                 )
             return
 
-        picked = buttons.wait_for_choice(labels)
+        picked = keys.wait_for_choice(labels)
         scene_id = choices[picked]["goto"]
 
 
 if __name__ == "__main__":
-    play(note=lambda message: print(f"  [narrator] {message}"))
+    try:
+        play(note=lambda message: print(f"  [narrator] {message}"))
+    except (KeyboardInterrupt, EOFError):
+        print()  # someone walked away mid-run; leave the prompt a clean line

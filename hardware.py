@@ -1,15 +1,15 @@
 """Everything that touches real hardware lives in this file.
 
-The game itself never imports gpiozero or python-escpos. It asks for a printer
-and a set of buttons, and it cannot tell whether it got the real ones on the Pi
-or the stand-ins that run on a laptop. That is what lets the game be written and
-played before any hardware arrives.
+The game itself never imports python-escpos. It asks for a printer and an input
+device, and it cannot tell whether the printer it got is the real one or the
+stand-in that prints to a terminal. That is what lets the game be written and
+played with no printer attached.
+
+The input device is no longer in question: it is a computer keyboard. Arcade
+buttons were the plan until 2026-11-11 and are not coming back — two buttons
+cannot take a typed name, and they held every scene down to two choices, which
+left no room for walking back the way you came.
 """
-
-import os
-import time
-
-LINE_WIDTH = 32  # characters per line on 58mm paper
 
 # The Symcode MJ-5890K, as macOS and the Pi both see it. The endpoints are not
 # the ones python-escpos assumes: this printer takes data on 0x03, not 0x01,
@@ -66,73 +66,45 @@ class ThermalPrinter:
             pass  # some units have no cutter; the feed above is enough
 
 
-class KeyboardButtons:
-    """Stand-in buttons. Press A, B or C and Enter."""
+class Keyboard:
+    """The player's input.
+
+    Choices are letters, the same letters the receipt prints next to them, so
+    what is on the paper is what you type. Anything longer than a letter — a
+    name, an item code — comes through `prompt`.
+    """
+
+    LETTERS = "ABCDEFGH"
 
     def wait_for_choice(self, labels):
-        # The receipt already lists the choices, the same way the real device
-        # will. Here the three buttons are the A, B and C keys.
-        letters = "ABC"[: len(labels)]
+        letters = self.LETTERS[: len(labels)]
         while True:
-            answer = input(f"  press {' / '.join(letters)} > ").strip().upper()
+            answer = input(f"  {' / '.join(letters)} > ").strip().upper()
             if answer in letters:
                 return letters.index(answer)
 
+    def prompt(self, label, limit=20):
+        """Ask for one line of text.
 
-class GpioButtons:
-    """The real buttons on the Pi.
-
-    Milestone 2 wires these up; nothing is soldered to these pins yet. Raspberry
-    Pi 5 needs gpiozero, because RPi.GPIO does not work on it.
-    """
-
-    # Two buttons, because two is what there are. The chapter is built so that
-    # no scene ever offers a third: see available_choices in pocketquest.py.
-    # GPIO 17 is header pin 11, GPIO 27 is pin 13.
-    PINS = (17, 27)
-
-    def __init__(self):
-        from gpiozero import Button
-
-        self._buttons = [Button(pin) for pin in self.PINS]
-
-    def wait_for_choice(self, labels):
+        Capitalised and cut short because the paper has to hold it: 32
+        characters is the whole line, and some of it is already spoken for.
+        """
         while True:
-            for index, button in enumerate(self._buttons[: len(labels)]):
-                if button.is_pressed:
-                    while button.is_pressed:  # one press is one choice
-                        time.sleep(0.01)
-                    return index
-            time.sleep(0.01)  # without this the loop eats a whole CPU core
-
-
-def on_a_raspberry_pi():
-    try:
-        with open("/proc/device-tree/model") as f:
-            return "Raspberry Pi" in f.read()
-    except OSError:
-        return False
+            answer = input(f"  {label} > ").strip().upper()
+            if answer:
+                return answer[:limit]
 
 
 def get_hardware():
-    """Hand back a (printer, buttons) pair that suits whatever is attached.
+    """Hand back a (printer, keys) pair that suits whatever is attached.
 
     The printer is chosen by looking for the printer, not by looking at the
     host: it is just as real plugged into a laptop as into the Pi, and the game
-    should use it either way. Buttons still depend on the host, because GPIO
-    pins only exist on the Pi.
+    should use it either way. If it is not there, the terminal stands in and
+    the game still runs.
     """
     try:
         printer = ThermalPrinter()
     except Exception:
         printer = TerminalPrinter()
-
-    # Being on a Pi is not the same as having buttons wired to it. Until
-    # milestone 2 puts real buttons on those pins, asking gpiozero to wait for
-    # a press is a wait that never ends, so GPIO is opt-in:
-    #     POCKETQUEST_BUTTONS=gpio python3 pocketquest.py
-    if os.environ.get("POCKETQUEST_BUTTONS") == "gpio":
-        buttons = GpioButtons()
-    else:
-        buttons = KeyboardButtons()
-    return printer, buttons
+    return printer, Keyboard()

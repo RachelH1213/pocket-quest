@@ -14,6 +14,11 @@ import textwrap
 
 WIDTH = 32  # characters per line on 58mm paper
 
+# The letters printed beside the choices. They are what the player types, so
+# they have to agree with hardware.Keyboard.LETTERS. Kept here as well, so that
+# this file still has no idea a keyboard exists.
+LETTERS = "ABCDEFGH"
+
 HEAVY = "="
 LIGHT = "-"
 HEART = "*"
@@ -43,6 +48,11 @@ def rule(char=HEAVY):
     return char * WIDTH
 
 
+def signature(player):
+    """Who this run belongs to. The number is the machine's, the name is theirs."""
+    return f"PLAYER {player.number} {player.name}".rstrip()
+
+
 def _status(player):
     return [
         f"HP       {(HEART + ' ') * player.hp}".rstrip(),
@@ -61,10 +71,10 @@ def story(scene, player, choices):
 
     if choices:
         lines.extend(["", "WHAT DO YOU DO?", ""])
-        for letter, choice in zip("ABC", choices):
+        for letter, choice in zip(LETTERS, choices):
             lines.append(f"[{letter}] {choice['label']}")
 
-    lines.extend(["", rule(LIGHT), f"PLAYER {player.number}", rule()])
+    lines.extend(["", rule(LIGHT), signature(player), rule()])
     return lines
 
 
@@ -101,7 +111,7 @@ def ending(scene, player):
     lines.extend(scene["title"].split("\n"))
     lines.append("")
     lines.extend(wrap(scene["text"]))
-    lines.extend(["", rule(LIGHT), f"PLAYER {player.number}"])
+    lines.extend(["", rule(LIGHT), signature(player)])
     lines.append(f"ITEMS    {len(player.inventory):02d}")
     lines.extend([rule()])
     return lines

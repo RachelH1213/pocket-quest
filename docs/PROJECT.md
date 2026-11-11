@@ -49,7 +49,8 @@ None of these are to be built until the must-haves are done.
 ## Milestones
 
 - [x] 1. Raspberry Pi -> thermal printer -> print `POCKET QUEST / HELLO PLAYER`
-- [ ] 2. Physical buttons -> Raspberry Pi -> different printed outputs
+- [x] 2. Input -> different printed outputs — a keyboard, not buttons; see
+      the decision below
 - [x] 3. Basic branching game state, no AI — playable on a laptop with stand-in hardware
 - [x] 4. Story and Item receipt formats
 - [x] 5. One short complete playable adventure — Chapter 01, a draft
@@ -66,17 +67,12 @@ Milestones 1-5 contain no model calls at all.
 | Raspberry Pi 5, 4GB | CanaKit bundle: board, case, active cooler, 45W USB-C PSU, 32GB microSD | On hand |
 | Thermal printer | Symcode 58mm USB, MJ-5890K | **Working** — prints from a laptop over USB, 2026-10-06 |
 | Thermal paper | MUNBYN 2 1/4" x 50ft, 10 rolls | Ordered |
-| Buttons | 2 x EG STARTS 100mm LED dome, already owned | On hand |
-| Button wiring | Twidec 4.8mm female spade leads, already owned | On hand |
+| Input | A computer keyboard | **Not bought** — see the decision below |
+| Screen | A computer screen, for the map and for typing | To build |
 
-The buttons were left over from an earlier project, so nothing had to be bought.
-Their 12V LEDs cannot be driven from the Pi, which has 5V and 3.3V, and do not
-need to be: the lamp and the microswitch are separate circuits and only the
-switch matters. The spade leads end in bare wire, which goes into a female
-Dupont jumper to reach the header.
-
-100mm is large — three side by side would be 30cm — which the enclosure will
-have to answer for in November.
+Nothing had to be bought for input, and now nothing will be: the arcade buttons
+were dropped on 2026-11-11. Two 100mm domes and a bag of spade leads stay in the
+drawer for a later project.
 
 ## Running on the Pi
 
@@ -102,42 +98,23 @@ cd ~/pocket-quest && git pull
   `runcmd` entry is needed. And cloud-init skips its whole first-boot config if
   `instance_id` in `meta-data` has not changed, so re-provisioning a card means
   changing that value too.
-- Buttons are opt-in: `POCKETQUEST_BUTTONS=gpio`. Without it the keyboard
-  stands in, because being on a Pi does not mean buttons are wired to it.
 
-## Wiring the two buttons
+## The screen and the keyboard
 
-Each button is two wires, and the microswitch has three tabs: use **COM** and
-**NO**, and leave NC alone. Polarity does not matter — a switch is a switch.
-The 12V lamp is a separate circuit and stays unconnected; the Pi has no 12V and
-the game does not need a lit button.
+The player sits at a computer. The split, which is a rule and not a one-off
+compromise:
 
-| Button | Switch tab | Header pin | What it is |
-| --- | --- | --- | --- |
-| A | COM | 11 | GPIO 17 |
-| A | NO | 9 | ground |
-| B | COM | 13 | GPIO 27 |
-| B | NO | 14 | ground |
+- **Paper** carries anything that happens once — scenes, items, endings. It
+  comes out, it is yours, it does not update.
+- **Screen** carries only what has to be looked at continuously, which so far
+  is exactly two things: where the player is on the map, and a prompt when
+  something has to be typed.
 
-No resistors. `gpiozero.Button` turns on the Pi's internal pull-up, so a pin
-reads high until the button shorts it to ground.
-
-`buttoncheck.py` is the test, and it is milestone 2 on its own: press a button,
-get a receipt naming the button and the pin it arrived on. Run it before
-running the game, so that a dead button is a dead button and not a mystery in
-the middle of a chapter.
-
-```
-POCKETQUEST_BUTTONS=gpio ~/pocketquest-venv/bin/python buttoncheck.py
-```
-
-Two presses, two different receipts, and milestone 2 is done. If one button
-prints nothing, it is that button's two wires; if neither does, it is the
-ground jumper or the opt-in variable.
+Anything proposed for the screen later has to pass that second test. A scene on
+screen is a scene that did not need the printer.
 
 Notes that affect code:
 
-- Raspberry Pi 5 cannot use `RPi.GPIO`. Buttons must use `gpiozero`.
 - The printer is USB ESC/POS, driven with `python-escpos`. It enumerates as
   `POS58 Printer USB`, vendor `0x0416`, product `0x5011` — but **its bulk OUT
   endpoint is `0x03`, not the `0x01` python-escpos assumes**, so constructing
@@ -409,15 +386,14 @@ rate is not yet a feature. See the open question below.
 
 ## Open questions
 
-- [ ] Is a third button worth buying later? Two is settled for now, and the
-      chapter is built so that no scene ever needs a third.
 - [ ] How does the Pi reach Ollama on the node? SSH tunnel, Tailscale, or
       something else. Development uses a tunnel from the laptop.
-- [ ] **How does a player enter an item code with only three buttons?** The
-      concept shows the player typing `GK-194`, but there is no keyboard. Either
-      the game asks a yes/no question and trusts the player, or codes get short
-      enough to punch in on three buttons, or a scanner becomes a nice-to-have.
-      This decides how milestone 5 is built.
+- [ ] What does the player want? The chapter has no goal, no obstacle and no
+      way to lose. Candidates on the table: find number 016, falsify what the
+      machine predicts, work for it. Everything below waits on this.
+- [ ] How does the map know where a place is? Hand-placed coordinates in the
+      data is the plan. Whether scenes and places are the same thing is not
+      settled: `clearing_01` and `turn_01` happen in one clearing.
 - [ ] Chapter 01 is drafted but not the author.s. Rewrite the prose, and decide
       whether COINS means anything — it is printed on every receipt and never
       changes.
@@ -432,3 +408,5 @@ rate is not yet a feature. See the open question below.
 | 2026-09-30 | `AGENTS.md` holds the rules, `CLAUDE.md` points at it | One copy of the rules, so the two cannot drift apart |
 | 2026-09-30 | Repo is public, named `pocket-quest`, tagged `sldllm-f26` | The course class-showcase page only finds public repos carrying that topic |
 | 2026-09-30 | Receipt types, the physical inventory loop, the narrator contract and the retro-terminal direction adopted | From the expanded concept; recorded here so the repo, not a chat, holds them |
+| 2026-11-11 | No arcade buttons. The player uses a computer keyboard and screen | Two buttons cannot take a typed name, and they capped every scene at two choices, which left no room for turning back. The buttons were free; the ceiling was not |
+| 2026-11-11 | A screen, limited to the map and to typing prompts | The map must update, which paper cannot do. The rule above keeps the screen from growing into the game |
