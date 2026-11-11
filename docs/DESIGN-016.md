@@ -65,9 +65,9 @@ Every time printed in this chapter, and why it is that time:
 | Time | What |
 | --- | --- |
 | 01:50 | The night's door schedule is issued — before the night happens |
-| 02:07 | Planned: `S-1` opens. 016 is planned down it, towards the main exit |
+| 01:55 | The plan sends 016 down `BAY 1`, towards the main exit |
 | 02:08 | 016 actually comes in through the glass gate |
-| 02:09 | 016 actually crosses the junction, into `S-2`, off the plan |
+| 02:09 | 016 actually crosses the junction, into `BAY 2`, off the plan |
 | 02:11 | The player comes in. The gate prints its local log |
 | 02:14 | Planned: the main exit opens and the service bays lock. 016's slot |
 | 02:40 | Handover. The shift ends and the service doors lock for good |
@@ -127,10 +127,17 @@ the difficulty is saved for the investigation.**
 The gate prints its last two passages. The second line is the player:
 
 ```
-GLASS GATE / LOCAL LOG
+GLASS GATE
 
-G-083   02:08   016   IN
-G-084   02:11   017   IN
+THIS DOOR PRINTS WHAT GOES
+THROUGH IT.
+
+  ITEM 016  CAME IN  02:08
+  ITEM 017  CAME IN  02:11
+
+THE SENSOR PAST THIS DOOR SAW
+SOMETHING CROSS THE JUNCTION
+AT 02:09.
 ```
 
 And the terminal under the red light prints:
@@ -138,13 +145,18 @@ And the terminal under the red light prints:
 ```
 DEPARTURE DESK
 
-TRAVELER  016
-GATE LOG  G-083
-LEFT VIA  GLASS GATE
-TIME      02:14
+TRAVELER 016 LEAVES BY THE
+MAIN EXIT AT 02:14.
 
-STATUS    AWAITING WITNESS
+THIS NEEDS A WITNESS BEFORE
+IT CAN HAPPEN.
+
+  WITNESS  ____
 ```
+
+`BEFORE IT CAN HAPPEN` is the thesis of the chapter in five words, and the
+player reads it on their second receipt. The paper is not describing the world.
+It is waiting for permission to change it.
 
 The wall clock says **02:11**. Two things are wrong and the player can see both:
 the departure is in the future, and the same number is on a receipt that says
@@ -157,9 +169,10 @@ the departure is in the future, and the same number is on a receipt that says
 
 The terminal asks the player to witness, and offers two ways in.
 
-- **REVIEW THE GATE LOG** → the lookup asks for the original gate ticket number.
-  `G-083` prints 016's junction record. If the original is still lying at the
-  gate, the player can walk back for it.
+- **REVIEW THE GATE LOG** → the lookup asks when 016 came in, which is on the
+  gate receipt;
+  it prints what the junction did with 016. If the gate receipt is still lying
+  where it was printed, the player can walk back for it.
 - **FOLLOW THE MARKED EXIT** → the exit door carries the station's own out-log,
   whose last entry is somebody else, last night. Beside it a service notice:
   `SERVICE DOORS LOCK AT HANDOVER`. The player comes back knowing the deadline.
@@ -170,11 +183,13 @@ exit first teaches the deadline; taking the lookup first gets closer to 016.
 ### 04 The junction record — which piece of paper do you believe?
 
 ```
-JUNCTION LOG
+THE JUNCTION
 
-02:07  G-083  S-1
-02:09  G-083  S-2
-02:10  G-084  S-3
+WHERE THIS DOOR SENDS THINGS.
+
+  01:55  ITEM 016  BAY 1
+  02:09  ITEM 016  BAY 2
+  02:10  ITEM 017  BAY 3
 ```
 
 Two of those lines are 016. The machine has printed both the corridor it had
@@ -185,13 +200,13 @@ between the two.
 The gate original is what separates them, in two steps, and the second step is
 the one that was missing from an earlier version of this design.
 
-**02:07 is impossible.** 016 came in at 02:08, so a line putting them past the
-junction at 02:07 cannot have happened. `S-1` is out.
+**01:55 is impossible.** 016 came in at 02:08, so an order sending them down a
+bay at 01:55 was written before they were anywhere near it. `BAY 1` is out.
 
 **But "not impossible" is not "occurred."** 02:09 is merely later than 02:08,
-and so is the 02:14 departure receipt, which is a plan. Ruling out `S-1` and
-taking `S-2` by elimination would teach the player to trust whichever printed
-line survives — the exact habit act three needs them not to have.
+and so is the 02:14 departure, which is a plan. Ruling out `BAY 1` and taking
+`BAY 2` by elimination would teach the player to trust whichever printed line
+survives — the exact habit act three needs them not to have.
 
 So the gate's local log carries a second block, from the sensor behind the door:
 
@@ -202,13 +217,13 @@ JUNCTION SENSOR
 
 The gate ticket prints when that second sensor trips, so both readings on it
 have already happened. **Something physically crossed the junction at 02:09,
-and 02:09 appears once.** That makes `S-2` an event rather than a survivor.
+and 02:09 appears once.** That makes `BAY 2` an event rather than a survivor.
 
 It times the crossing; it does not name the bay. That is evidence reasoning
 rather than proof, and it is the right strength, because it is the same move the
 player has to make in act three: hold a record of something that happened
 against a record of something that was arranged. A sensor ticket at the door of
-`S-2` would be proof and would also destroy the scene, which is two pieces of
+`BAY 2` would be proof and would also destroy the scene, which is two pieces of
 paper spread out side by side.
 
 This is the lesson the last act needs, taught small: **a printed line is not
@@ -216,45 +231,48 @@ proof that a thing occurred.** A player who learns it here has a reason to doubt
 the 02:14 departure receipt later, and a player who does not will walk into the
 finale believing the machine.
 
-- `S-2` → the service door, and 016's voice.
-- `S-1` → the bay the plan sent 016 down, with the night's schedule on the wall:
+- `BAY 2` → the service door, and 016's voice.
+- `BAY 1` → the bay the plan sent 016 down, with the night's schedule on the wall:
 
   ```
-  NIGHT SHIFT / DOOR SCHEDULE
-  ISSUED 01:50
+  NIGHT SHIFT / DOORS
 
-  02:07  S-1        OPEN
-  02:14  MAIN EXIT  OPEN
-  02:14  SERVICE    LOCK
-  02:40  HANDOVER   ALL LOCK
+  WRITTEN AT 01:50.
 
-  CHANGES REQUIRE A WITNESS
+    01:55  BAY 1       OPEN
+    02:14  MAIN EXIT   OPEN
+    02:14  SERVICE     SHUT
+    02:40  EVERYTHING  SHUT
+
+  NOTHING CHANGES WITHOUT A
+  WITNESS.
   ```
 
-  `ISSUED 01:50` is the whole fiction in one line: the doors were decided before
+  `WRITTEN AT 01:50` is the whole fiction in three words: the doors were decided before
   the night they belong to. This is the only wrong answer with anything in it,
   and it is wrong in the most instructive direction — it is the bay you reach by
   believing the plan.
 
-  `CHANGES REQUIRE A WITNESS` stays on the sheet. Only a player who guessed
+  `NOTHING CHANGES WITHOUT A WITNESS` stays on the sheet. Only a player who guessed
   wrong reads it here, so for most it is still new in act three, and for the one
   who went looking it is a reward rather than a spoiler.
-- `S-3` → the out-door gear, still turning. `G-084` is the player's own passage.
-  **Mistaking your own number for 016's is the other likely wrong answer**, and
-  the whole story is about a machine that cannot tell one traveller from another.
+- `BAY 3` → the out-door gear, still turning. `BAY 3` is where the junction sent
+  `ITEM 017`, which is the player. **Reading your own line as 016's is the other
+  likely wrong answer**, and the whole story is about a machine that cannot tell
+  one traveller from another.
 - a malformed number → the screen says so. Nothing moves, nothing is spent.
 
-A player without the gate original cannot tell 02:07 from 02:09 and has to walk
+A player without the gate receipt cannot tell 01:55 from 02:09 and has to walk
 back for it, which costs minutes. That is the first time the paper in their hand
 decides whether they can think, and it is why the original has to be takeable.
 
-What playtesting has to confirm is that the three kinds of number read as three
-different things on paper: `016` is a person, `G-083` is one passage through a
-door, `S-2` is a place. The hard part is no longer copying them across.
+There are now two kinds of thing on these receipts, not four: `ITEM 016` is
+somebody, `BAY 2` is somewhere. Nothing has to be copied across to reach the
+answer, which is the point — the hard part is deciding which line happened.
 
 ### 05 The service door — you find them
 
-Behind the grille in `S-2` is 016. Their first line is **"Did you get my
+Behind the grille in `BAY 2` is 016. Their first line is **"Did you get my
 note?"** Then the player sees the yellow strap, caught under the door.
 
 016 says they heard the machine read out a departure number and took it for an
@@ -291,7 +309,7 @@ gets them both out.
 
 CONFIRM:
 Open your exit.
-Lock service bay S-2.
+Lock the service door, BAY 2.
 
 DISPUTE:
 Cancel the handover plan.
@@ -315,14 +333,19 @@ That is the choice: a certain way out alone, or an unproven one with somebody
 else. The machine is not being spiteful, and it is not punishing the player for
 doing the decent thing. It is one plan and the player is cancelling it.
 
-**Disputing:** the screen asks for the `Gate log number` and the `Service lock
-number`, one at a time. The player submits `G-083` and `H-27` off two separate
-pieces of paper. The system prints the record it is about to cancel, for the
-player to confirm last.
+**Disputing:** the screen asks two things, one at a time — **`When did 016 come
+in?`** and **`Service lock number`**. The player types `02:08` off the gate
+receipt and `H-27` off the service door.
+
+Dropping the passage numbers turned out to improve this scene rather than cost
+it anything. What the player submits is no longer a serial number they copied;
+it is **the fact they reasoned with**. The finale asks them to state their
+evidence, which is the same question the playtest asks — *which lines made you
+choose?* — and the game now asks it in the player's own words.
 
 There is one withdrawal, and the screen says so plainly. Withdrawing a
-confirmation asks for the witness receipt and the original gate ticket; a player
-who has lost the original can walk back for it, or pay a coin for a reprint.
+confirmation asks for the witness number and the gate receipt; a player who has
+lost the gate receipt can walk back for it, or pay a coin for a reprint.
 Submitting a record that is valid but belongs to somebody else fails the
 withdrawal. Typos, re-reading and turning paper over cost nothing — **a slow
 reader must never lose this.**
@@ -330,7 +353,7 @@ reader must never lose this.**
 ### 07 The release — the one thing the player cannot do alone
 
 The desk holds the lock open for a moment, not for a minute. The player is at the
-desk; 016 is behind the door in `S-2`. Nobody can be in both places.
+desk; 016 is behind the door in `BAY 2`. Nobody can be in both places.
 
 So 016 holds it. The player releases `H-27` from the desk, 016 lifts the door on
 the other side, and the strap — the player's own strap, off 016's shoe — jams it
@@ -359,7 +382,7 @@ The chapter ends after the player has walked out, not when a door opens.
 ## [graft] The station clock
 
 The author's design has the handover as a deadline but does not price it, so
-nothing in the chapter costs anything and `S-2` can be brute-forced by walking
+nothing in the chapter costs anything and `BAY 2` can be brute-forced by walking
 to every bay.
 
 **One action, one minute.** The clock starts at 02:11 and the handover is at
@@ -369,7 +392,7 @@ to every bay.
   nothing. This is the author's rule and it stands: nobody loses for reading
   slowly.
 - Walking to a wrong bay and back costs two minutes. **This is the reason the
-  clock exists** — guessing `S-1`, `S-2`, `S-3` in turn now costs more than
+  clock exists** — guessing `BAY 1`, `BAY 2`, `BAY 3` in turn now costs more than
   reading the two receipts.
 - Running out before the last act is not a game over. At 02:40 the service door
   locks and the player is in **Out alone**, an ending that is already written.
@@ -386,8 +409,8 @@ one.
 
 ## [graft] Coins are reprints
 
-The player has to physically keep four pieces of paper — the key receipt,
-`G-083`, `H-27`, and the witness receipt — and the last act asks for two of them
+The player has to physically keep four pieces of paper — the key receipt, the
+gate receipt, the service door receipt and the witness receipt — and the last act asks for two of them
 at once. Real paper gets crumpled, left behind, or thrown out between sessions.
 
 **A reprint desk beside the departure desk: one coin, one receipt reprinted.**
@@ -430,7 +453,7 @@ may vary environmental detail in the narration.
 That has to be enforced in code, not asked for in a prompt. **`harness.py`
 rejects any model output containing a token shaped like a record number or a
 time** — `G-0..`, `S-.`, `H-..`, a bare three-digit number, or `..:..`. The
-junction puzzle turns on 02:07 against 02:08, so a single invented minute breaks
+junction puzzle turns on 01:55 against 02:08, so a single invented minute breaks
 the only piece of reasoning in the chapter. A machine has to catch that, not a
 sentence in a prompt.
 
@@ -508,6 +531,43 @@ simply opens once 016 has been told. The judgment in step 3 is not on this list.
 It is the chapter.
 
 
+## Three rules the paper has to obey
+
+The first draft of these records was unreadable, and the author could not read
+them either. The fault was not the layout. It was what was written on them.
+
+1. **Every receipt says at least one thing in plain words.** A real receipt
+   tells you what it is — `RETAIN FOR INSPECTION`, `THIS IS NOT A TICKET`. The
+   first draft printed tables with no sentence anywhere on them, so a player
+   held a page of codes and had nothing to hold on to.
+2. **One code scheme, not four.** The draft had `G-083` for a passage, `016`
+   for a person, `BAY 2` for a place and `H-27` for a lock, and asked the player
+   to carry a legend in their head. The passage numbers are gone: people are
+   `ITEM 016` and `ITEM 017`, places are `BAY 1` to `BAY 3`, and the only code
+   left is the lock, because the lock is the one thing that has to be typed.
+3. **The difference the puzzle turns on has to be visible from across a room.**
+   It used to be 02:07 against 02:09, which in a monospace font is nearly the
+   same shape — the single most important thing in the chapter was also the
+   least visible. The plan now says **01:55** where 016 actually crossed at
+   **02:09**. Different hour, different digits.
+
+And the two sentences that carry the whole chapter are the ledes on the two
+receipts the player puts side by side:
+
+```
+GLASS GATE
+THIS DOOR PRINTS WHAT GOES THROUGH IT.
+
+THE JUNCTION
+WHERE THIS DOOR SENDS THINGS.
+```
+
+One is a record. One is an order. **The player can read which is which**, in
+English, without being told anything about the station. Everything else in the
+chapter is built on that distinction, and it used to be buried in the semantics
+of an unlabelled column.
+
+
 ## The player does not know any of this
 
 Everything above about sorting, consignments and schedules is background. The
@@ -521,7 +581,7 @@ One rule holds both ends of that together:
 
 What it prints about the future is explicit and reliable, because that is an
 order. What it prints about the past has to be worked out, because the machine
-was never keeping records. So `CONFIRM: Open your exit. Lock service bay S-2.`
+was never keeping records. So `CONFIRM: Open your exit. Lock the service door, BAY 2.`
 is spelled out in full, and where 016 went is not. **The player guesses facts,
 never consequences.**
 
@@ -544,7 +604,7 @@ in the station says `ITEM` except the departure desk, which says `TRAVELER`** �
 the desk is the only terminal that faces people and the only one anyone
 relabelled. A player who notices that two receipts disagree about what they are
 has found the bottom of the story without being told. And in the store room in
-`S-1`, under the schedule, one old slip:
+`BAY 1`, under the schedule, one old slip:
 
 ```
 TRANSFER MANIFEST
@@ -567,16 +627,16 @@ has ever had.
 | The shelter | 016 is somebody they know, and they agreed to meet at the red light | The note says it |
 | The glass gate | Paper opens doors here | They type a code off a receipt and a door opens |
 | 02:11, two receipts | **This departure is dated later than now** | The clock on the screen against the time on the slip. Arithmetic, not expertise |
-| The junction | 02:07 cannot have happened; something really crossed at 02:09 | Two receipts side by side |
+| The junction | 01:55 was written before 016 arrived; something really crossed at 02:09 | Two receipts side by side |
 | The grille | The lock is held by the desk, and the handover locks it for good | 016 says so, and the lock receipt repeats it |
 | The desk | Signing locks 016 in; disputing closes their own exit too | The terminal prints both consequences in full |
 
 Two places where a player would have been stuck for the wrong reason, both
 fixed:
 
-- **The logs now have column headers.** `02:07  G-083  S-1` is three anonymous
-  strings, and working out that `G-083` means 016 is already work. Being unable
-  to tell which column is which is not difficulty, it is a badly set table.
+- **The codes went from four schemes to one**, and every receipt now opens with
+  a sentence saying what it is. Not knowing which column is which was never
+  difficulty, it was a badly set table.
 - **The station clock stays on the screen.** The first mystery in the chapter is
   02:14 against 02:11, and it cannot depend on the player remembering a glance
   at a wall.
@@ -598,7 +658,7 @@ a receipt. A player who has met 016 gets there on their own.
 
 Hand the gate ticket and the junction log to somebody who has not read any of
 this, and ask two questions: **which door do you go to, and which lines made you
-choose?** Picking `S-2` is not enough on its own — they have to be able to point
+choose?** Picking `BAY 2` is not enough on its own — they have to be able to point
 at the evidence.
 
 Run it both ways, with the sensor block and without it. That is the only way to
@@ -608,11 +668,11 @@ think it is.
 
 ## Open questions
 
-- The plan sheet on the wall of `S-1` is the clearest statement of the whole
+- The plan sheet on the wall of `BAY 1` is the clearest statement of the whole
   fiction — a night's worth of doors, printed before the night happened. What it
   says is unwritten, and it may be the most important paragraph in the chapter.
-- `S-3` is named and not written.
-- Is `S-1` a real route to the main exit, or a store room the schedule opens
+- `BAY 3` is named and not written.
+- Is `BAY 1` a real route to the main exit, or a store room the schedule opens
   anyway? The second is truer to the theme — the plan does not care whether a
   route goes anywhere — but it reads more easily as an author who did not think
   it through. Undecided.

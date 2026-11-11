@@ -108,16 +108,18 @@ def item(item_data, number):
 COLUMN_GAP = 2
 
 
-def record(title, rows, issued=None, note=None):
+def record(title, rows, note=None):
     """A record the station printed: a log, a desk slip, a schedule.
 
-    One function for all of them. They differ in their words, not their shape —
-    a title, sometimes a line saying when it was issued, some rows, sometimes a
-    line at the bottom. Five formats would have been five places for the
-    typography to drift apart.
+    One function for all of them. They differ in their words, not their shape.
 
     A row is either a tuple, laid out in columns aligned down the receipt, or a
-    string printed as it is — a sub-heading, or a blank line between blocks.
+    line of prose, wrapped to the paper. **Every one of these receipts needs at
+    least one line of prose**, because a page of nothing but codes cannot be
+    read by the person holding it. The first draft of this chapter printed
+    tables with no sentence anywhere on them and nobody could tell what any of
+    it was, which is a content problem and was not fixable by moving columns
+    around.
     """
     # Columns line up within a block, not across the whole receipt. A string
     # row ends one block and starts the next, so a sensor reading under its own
@@ -132,8 +134,6 @@ def record(title, rows, issued=None, note=None):
     blocks.append(current)
 
     lines = [rule(), centre(title), rule(), ""]
-    if issued:
-        lines.extend([f"ISSUED {issued}", ""])
     for block in blocks:
         widths = {}
         for row in block:
@@ -142,7 +142,7 @@ def record(title, rows, issued=None, note=None):
                     widths[index] = max(widths.get(index, 0), len(str(cell)))
         for row in block:
             if not isinstance(row, (tuple, list)):
-                lines.append(row)
+                lines.extend(wrap([row]) if row else [""])
                 continue
             cells = [
                 str(cell).ljust(widths[index])
@@ -150,7 +150,9 @@ def record(title, rows, issued=None, note=None):
                 else str(cell)
                 for index, cell in enumerate(row)
             ]
-            lines.append((" " * COLUMN_GAP).join(cells).rstrip()[:WIDTH])
+            lines.append(
+                ("  " + (" " * COLUMN_GAP).join(cells)).rstrip()[:WIDTH]
+            )
     if note:
         lines.extend([""] + wrap([note]))
     lines.extend(["", rule()])
