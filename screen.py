@@ -11,6 +11,7 @@ Unlike the paper, this is not 32 characters wide. A screen is a screen.
 """
 
 CELL = 18  # characters per map column; the widest place name has to fit
+LETTERS = "ABCDEFGH"  # agreeing with receipts.LETTERS and hardware.Keyboard
 UNSEEN = "? ? ?"
 
 
@@ -134,5 +135,25 @@ def frame(player, places, current, clear):
     return lines
 
 
-def show(player, places, current, clear):
-    print("\n".join(frame(player, places, current, clear)))
+def scene(title, text, labels):
+    """A beat that is not worth a piece of paper.
+
+    Thermal printing is slow, so every receipt is a few seconds of the player
+    standing there waiting for it. A scene earns paper by being something they
+    would still want to be holding ten minutes later. Bending down to pick
+    something up is not that; the receipt for the thing they picked up is.
+    """
+    out = [""] + [line for line in title.split("\n")] + [""]
+    out.extend(text)
+    if labels:
+        out.append("")
+        for letter, label in zip(LETTERS, labels):
+            out.append(f"[{letter}] {label}")
+    return out + [""]
+
+
+def show(player, places, current, clear, beat=None):
+    lines = frame(player, places, current, clear)
+    if beat:
+        lines.extend(beat)
+    print("\n".join(lines))

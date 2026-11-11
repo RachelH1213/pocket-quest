@@ -74,6 +74,7 @@ PLACES = {
 SCENES = {
     "shelter_01": {
         "place": "shelter",
+        "paper": True,  # the chapter's first receipt, and its title page
         "title": "CHAPTER 01\nTHE LOST SIGNAL",
         "text": [
             "Rain all night, and now it",
@@ -305,23 +306,36 @@ def play(note=lambda message: None):
     while True:
         scene = SCENES[scene_id]
         player.seen.add(scene["place"])
-        screen.show(player, PLACES, scene["place"], clear=printer.is_paper)
 
         if scene.get("ending") or player.hp <= 0:
+            screen.show(player, PLACES, scene["place"], clear=printer.is_paper)
             printer.print_lines(receipts.ending(scene, player))
             return
 
-        # Arriving somewhere is one action and it prints one thing: the scene.
         choices = available_choices(scene, player)
         text, labels, hp_change, granted = tell(scene, player, choices, note)
         player.hp = max(0, player.hp + hp_change)
-        printer.print_lines(
-            receipts.story(
-                dict(scene, text=text),
-                player,
-                [dict(c, label=l) for c, l in zip(choices, labels)],
-            )
+
+        # Not every beat is worth a piece of paper. A scene marked `paper` is
+        # one the player would still want to be holding later; the rest happen
+        # on the screen, where looking at something and then not needing it
+        # again costs nothing and takes no time.
+        on_paper = scene.get("paper", False)
+        screen.show(
+            player,
+            PLACES,
+            scene["place"],
+            clear=printer.is_paper,
+            beat=None if on_paper else screen.scene(scene["title"], text, labels),
         )
+        if on_paper:
+            printer.print_lines(
+                receipts.story(
+                    dict(scene, text=text),
+                    player,
+                    [dict(c, label=l) for c, l in zip(choices, labels)],
+                )
+            )
 
         # Everything the player then does here prints one piece of paper, and
         # the scene is not printed again for it. The letters do not move while

@@ -564,6 +564,28 @@ passage number was, where a bay is, what a sensor can see — that was a term wi
 nothing in the room behind it. The fix belongs in the room, not in a
 conversation about the game.
 
+### Paper is slow, so most beats are not paper
+
+A thermal printer is not instant. Every receipt is a few seconds of the player
+standing there watching paper come out, which means paper costs rhythm as well
+as material. A beat earns a receipt by passing one test:
+
+> **Would the player still want to be holding this ten minutes from now?**
+
+016's note, the key with its code on it, the gate slip, the departure slip — all
+yes. Bending down and finding a key behind a pair of socks is not: once the key
+receipt is in their hand, the sheet describing the bending down is litter.
+
+So a scene is marked `paper` or it happens on the screen, narration and choices
+together, where looking at something once and never needing it again costs
+nothing and takes no time. In act one exactly one scene is marked: the chapter's
+opening, which is also its title page. **Five sheets come out of act one, and
+four of them are documents the player will use.**
+
+This is the dial most likely to want turning. Marking more scenes `paper` gives
+a thicker, slower chapter; marking fewer gives a faster one where the printer
+speaks only when it is handing something over.
+
 ### One action, one piece of paper
 
 A scene does not hand the player a stack. Arriving somewhere prints the scene,
