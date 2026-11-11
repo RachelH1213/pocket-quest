@@ -117,6 +117,22 @@ screen is a scene that did not need the printer.
 `screen.py` draws it, and it is the mirror of `receipts.py`: one builds paper,
 the other builds the thing that changes. Neither knows the other exists.
 
+It draws the same lines wherever the player is looking at them. A terminal was
+enough to write the game against, but what this is for is a laptop beside the
+printer with one page open and nothing else on it, so `web.py` serves those
+lines as a page and takes the keystrokes back:
+
+```
+POCKETQUEST_SCREEN=web python3 pocketquest.py
+```
+
+Standard library only — `http.server`, a thread, a queue — like the narrator's
+HTTP client. Nothing to install, nothing left running between sessions, and the
+whole thing dies with the game. The page polls for state five times a second
+and posts a letter or a line of text back; choices are buttons as well as keys,
+so it works on a touchscreen without any more code. **There is one map
+implementation**, in `screen.py`, and the browser only decides how it looks.
+
 The map is drawn from `PLACES` in `pocketquest.py`, not from the story graph,
 because a place is not a scene — the clearing holds both finding the key and
 turning around to see nothing there. Five places carry thirteen scenes.
@@ -442,3 +458,4 @@ rate is not yet a feature. See the open question below.
 | 2026-11-11 | COINS buy reprints of a receipt; HP retires | The player has to physically keep four records and the last act asks for two at once, so a lost page must not end a run. Nothing in the station is a fight, so HP was measuring nothing |
 | 2026-11-11 | The MAP receipt type is cut | The map is on the screen, and printed paper cannot update |
 | 2026-11-11 | A person's paper is typeset differently from the station's | Mixed case, an indent and a signature, against boxed tables in capitals. 016's note has to look like it came from somebody |
+| 2026-11-11 | The screen is a web page, served by the game itself | The terminal was a stand-in. A laptop beside the printer with one page on it is the real thing, and `screen.py` still draws every line, so there is one map and two ways of looking at it |

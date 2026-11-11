@@ -300,15 +300,31 @@ def paper(paper_id, number, player):
     return receipts.item(sheet, number)
 
 
+def get_screen(keys, clear):
+    """The screen, wherever the player is looking at it.
+
+    A terminal is enough to write the game against, but the thing this is for
+    is a laptop beside the printer with one page open on it:
+
+        POCKETQUEST_SCREEN=web python3 pocketquest.py
+    """
+    if os.environ.get("POCKETQUEST_SCREEN") == "web":
+        import web
+
+        return web.Browser()
+    return screen.Terminal(keys, clear)
+
+
 def play(note=lambda message: None):
     printer, keys = hardware.get_hardware()
+    ui = get_screen(keys, clear=printer.is_paper)
     player = Player()
     # It goes on the bottom of every receipt for the rest of the run, so it is
     # worth one question before it is printed forty times.
     while True:
-        player.name = screen.ask("YOUR NAME", keys.prompt)
-        screen.said(f"[A] {player.name}    [B] type it again")
-        if keys.wait_for_choice(["yes", "again"]) == 0:
+        player.name = ui.ask("YOUR NAME")
+        ui.said(f"[A] {player.name}    [B] type it again")
+        if ui.choose([f"{player.name} is right", "type it again"]) == 0:
             break
     scene_id = START
 
@@ -319,7 +335,7 @@ def play(note=lambda message: None):
             player.came_in = player.minute
 
         if scene.get("ending") or player.hp <= 0:
-            screen.show(player, PLACES, scene["place"], clear=printer.is_paper)
+            ui.show(player, PLACES, scene["place"])
             printer.print_lines(receipts.ending(scene, player))
             return
 
@@ -332,12 +348,11 @@ def play(note=lambda message: None):
         # on the screen, where looking at something and then not needing it
         # again costs nothing and takes no time.
         on_paper = scene.get("paper", False)
-        screen.show(
+        ui.show(
             player,
             PLACES,
             scene["place"],
-            clear=printer.is_paper,
-            beat=None if on_paper else screen.scene(scene["title"], text, labels),
+            beat=None if on_paper else ui.scene(scene["title"], text, labels),
         )
         if on_paper:
             printer.print_lines(
@@ -354,26 +369,25 @@ def play(note=lambda message: None):
         # and that receipt is the only menu there is.
         taken = set()
         while True:
-            picked = keys.wait_for_choice(labels)
+            picked = ui.choose(labels)
             choice = choices[picked]
 
             if choice.get("end_of_built"):
                 print()
-                screen.said("[act two is not built yet]")
+                ui.said("[act two is not built yet]")
+                ui.close()
                 return
 
             if "take" in choice:
                 if choice["take"] in taken:
-                    screen.said("you already have that one.")
+                    ui.said("you already have that one.")
                     continue
                 taken.add(choice["take"])
                 player.inventory.append(choice["take"])
                 printer.print_lines(
                     paper(choice["take"], len(player.inventory), player)
                 )
-                screen.show(
-                    player, PLACES, scene["place"], clear=printer.is_paper
-                )
+                ui.show(player, PLACES, scene["place"])
                 continue
 
             # A choice may want something typed off a piece of paper. Getting
@@ -382,14 +396,13 @@ def play(note=lambda message: None):
             if "ask" in choice:
                 sheet = PAPERS[choice["ask"]]
                 while (
-                    screen.ask(
+                    ui.ask(
                         f"{sheet['name']} CODE",
-                        keys.prompt,
                         hint="it is printed on the receipt",
                     )
                     != sheet["code"]
                 ):
-                    screen.said("not that code.")
+                    ui.said("not that code.")
 
             # Walking is the only thing in this chapter that costs anything.
             # Reading, typing, turning a receipt over: all free.

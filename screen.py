@@ -212,3 +212,34 @@ def ask(label, read, hint=None):
 def said(message):
     """One line back from the machine, under the box."""
     print(f"  {message}")
+
+
+class Terminal:
+    """The screen, in the terminal it was written for.
+
+    The same five calls the browser answers, so the game does not know or care
+    which one it is talking to. The keyboard is handed in, because reading
+    input is hardware's business and drawing is this file's.
+    """
+
+    def __init__(self, keys, clear):
+        self._keys = keys
+        self._clear = clear
+
+    def show(self, player, places, current, beat=None):
+        print("\n".join(frame(player, places, current, self._clear) + (beat or [])))
+
+    def scene(self, title, text, labels):
+        return scene(title, text, labels)
+
+    def said(self, message):
+        said(message)
+
+    def choose(self, labels):
+        return self._keys.wait_for_choice(labels)
+
+    def ask(self, label, hint=None, limit=20):
+        return ask(label, self._keys.prompt, hint)
+
+    def close(self):
+        pass
