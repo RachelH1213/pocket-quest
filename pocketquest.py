@@ -322,7 +322,6 @@ def play(note=lambda message: None):
     # worth one question before it is printed forty times.
     while True:
         player.name = ui.ask("YOUR NAME")
-        ui.said(f"[A] {player.name}    [B] type it again")
         if ui.choose([f"{player.name} is right", "type it again"]) == 0:
             break
     scene_id = START

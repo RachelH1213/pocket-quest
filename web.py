@@ -163,12 +163,17 @@ async function tick() {
       '<p class="gone">the game is not running.</p>';
     return;
   }
-  if (!s.player) return;
-  document.getElementById("clock").textContent = s.clock;
-  drawStats(s.player, s.here);
+  // Before the first scene there is no player yet — the game is still asking
+  // for a name — so each part draws only once it has something to draw. An
+  // earlier version waited for all of it and left the page blank at the one
+  // moment it had a question on it.
+  if (s.player) {
+    document.getElementById("clock").textContent = s.clock;
+    drawStats(s.player, s.here);
+  }
   if (s.stamp === shown) return;
   shown = s.stamp;
-  drawMap(s.map);
+  if (s.map) drawMap(s.map);
 
   const below = document.getElementById("below");
   below.innerHTML = "";

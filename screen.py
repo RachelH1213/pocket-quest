@@ -256,14 +256,22 @@ class Terminal:
     def __init__(self, keys, clear):
         self._keys = keys
         self._clear = clear
+        self._on_screen = ()
 
     def show(self, player, places, current, labels=()):
         print("\n".join(frame(player, places, current, self._clear, labels)))
+        self._on_screen = tuple(labels)
 
     def said(self, message):
         said(message)
 
     def choose(self, labels):
+        # The panel lists whatever it was last drawn with. Anything else — the
+        # question about the name, before there is a panel at all — has to say
+        # what the letters mean.
+        if tuple(labels) != self._on_screen:
+            for letter, label in zip(LETTERS, labels):
+                print(f"  [{letter}] {label}")
         return self._keys.wait_for_choice(labels)
 
     def ask(self, label, hint=None, limit=20):
