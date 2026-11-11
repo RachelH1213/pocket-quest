@@ -100,15 +100,31 @@ PAGE = """<!doctype html>
   }
   .said { color: var(--hot); font-size: 12px; margin-bottom: 12px; letter-spacing: .12em; }
   .printed {
-    display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 14px; margin-bottom: 16px;
     color: var(--hot); font-size: 12px; letter-spacing: .18em;
   }
-  .printed::before {
-    content: ""; width: 26px; height: 15px; flex: none;
-    border: 1px solid var(--hot); border-top: 0;
-    box-shadow: inset 0 3px 0 -1px var(--hot);
-  }
   .printed em { color: var(--ink); font-style: normal; letter-spacing: .1em; }
+
+  /* The slot, and a sheet coming out of it. The sheet's travel is the length
+     of the print, so the animation ends when the paper does. */
+  .slot {
+    position: relative; width: 54px; height: 40px; flex: none;
+    overflow: hidden;
+  }
+  .slot::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 3px;
+    background: var(--hot);
+  }
+  .sheet {
+    position: absolute; left: 8px; right: 8px; top: 10px; height: 30px;
+    background: repeating-linear-gradient(
+      to bottom, var(--rule) 0 1px, transparent 1px 5px);
+    border: 1px solid var(--dim); border-top: 0;
+    transform: translateY(-30px); animation: feed linear forwards;
+  }
+  @keyframes feed { to { transform: translateY(0); } }
+  .dots::after { content: ""; animation: dots steps(4, end) 1.2s infinite; }
+  @keyframes dots { to { content: "...."; } }
   .gone { color: var(--dim); text-align: center; }
 </style>
 
@@ -190,8 +206,16 @@ async function tick() {
   if (s.printed) {
     const p = document.createElement("p");
     p.className = "printed";
-    p.innerHTML = "PAPER \u2014 <em></em>";
+    const feeding = s.mode === "printing";
+    p.innerHTML = feeding
+      ? '<span class="slot"><span class="sheet"></span></span>'
+        + '<span>PRINTING<span class="dots"></span></span> <em></em>'
+      : '<span class="slot"><span class="sheet" style="transform:none;'
+        + 'animation:none"></span></span>PAPER <em></em>';
     p.querySelector("em").textContent = s.printed;
+    if (feeding) {
+      p.querySelector(".sheet").style.animationDuration = s.seconds + "s";
+    }
     below.append(p);
   }
   if (s.said) {
@@ -372,10 +396,16 @@ class Browser:
     def said(self, message):
         self._put(said=message)
 
-    def printed(self, what):
-        # The screen's job here is only to make the player look down. It says
-        # what came out and nothing about what is on it.
-        self._put(printed=what)
+    def printing(self, what, seconds):
+        """Hold everything back until the paper is out.
+
+        Nothing can be asked of the player while a receipt is still coming:
+        the choices are printed on it. ESC/POS will not say when a job has
+        finished, so this is the length of the print worked out from the number
+        of lines — see hardware.seconds_for, and calibrate it against the unit.
+        """
+        self._put(printed=what, seconds=round(seconds, 2), mode="printing")
+        threading.Event().wait(seconds)
 
     def choose(self, labels):
         self._put(mode="choose", labels=list(labels))

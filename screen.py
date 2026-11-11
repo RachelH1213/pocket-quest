@@ -265,8 +265,11 @@ class Terminal:
     def said(self, message):
         said(message)
 
-    def printed(self, what):
-        said(f">> PRINTED: {what}")
+    def printing(self, what, seconds):
+        import time
+
+        said(f">> PRINTING: {what}")
+        time.sleep(seconds)
 
     def choose(self, labels):
         # The panel lists whatever it was last drawn with. Anything else — the

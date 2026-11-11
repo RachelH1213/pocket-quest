@@ -17,6 +17,19 @@ import os
 # the ones python-escpos assumes: this printer takes data on 0x03, not 0x01,
 # and the only way to learn that was to read the device descriptor. Measured
 # 2026-10-06 on the actual unit.
+# How long paper takes to come out. ESC/POS is one-way — the bytes go into the
+# USB endpoint and nothing comes back to say the job finished — so the only way
+# to know when a receipt is in somebody's hand is to know how fast the printer
+# runs and count the lines. **These two numbers are a guess until they are
+# timed on the unit**: print a long receipt, time it with a phone, and divide.
+SECONDS_PER_LINE = 0.07
+SECONDS_OF_FEED = 0.8  # the blank lines and the cut at the end of every receipt
+
+
+def seconds_for(lines):
+    return SECONDS_OF_FEED + SECONDS_PER_LINE * len(lines)
+
+
 PRINTER_VENDOR = 0x0416
 PRINTER_PRODUCT = 0x5011
 PRINTER_IN_EP = 0x81
@@ -50,16 +63,24 @@ class TerminalPrinter:
         # which is the only thing the screen needs to know before clearing it.
         return bool(self._file)
 
+    def paper_out(self):
+        return False  # a file never runs out
+
     def print_lines(self, lines):
         # No border here. The receipt brings its own; this just plays the part
         # of paper coming out, one blank line standing in for the tear.
         out = "\n" + "\n".join(lines) + "\n"
         if not self._file:
             print(out)
-            return
-        with open(self._file, "a") as roll:
-            roll.write(out + "\n")
-            roll.flush()
+        else:
+            with open(self._file, "a") as roll:
+                roll.write(out + "\n")
+                roll.flush()
+        # Writing to a file is the laptop standing in for the whole machine —
+        # paper in one window, screen in another — so it runs at the pace of
+        # the thing it is imitating. Printing into this same terminal is
+        # somebody testing, and testing should not wait for imaginary paper.
+        return seconds_for(lines) if self._file else 0
 
 
 class ThermalPrinter:
@@ -81,6 +102,19 @@ class ThermalPrinter:
         # hardware, and not halfway through someone's game.
         self._device.device
 
+    def paper_out(self):
+        """Whether the roll has run out, as far as the printer will say.
+
+        This is the one thing ESC/POS will answer about itself in real time.
+        Not every unit implements it, and an unknown answer has to be read as
+        "carry on" — refusing to print because a status byte did not arrive
+        would be worse than printing onto no paper.
+        """
+        try:
+            return not self._device.paper_status()
+        except Exception:
+            return False
+
     def print_lines(self, lines):
         # ESC/POS settings are sticky: they live in the printer, not in this
         # process, and survive until something resets them. One run that turned
@@ -95,6 +129,7 @@ class ThermalPrinter:
             self._device.cut()
         except Exception:
             pass  # some units have no cutter; the feed above is enough
+        return seconds_for(lines)
 
 
 class Keyboard:

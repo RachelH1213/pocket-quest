@@ -169,6 +169,19 @@ road is to let the player pick a place off the map and walk there, which makes
 this a movement game and changes the shape of every scene. That is a bigger
 change than it looks and it is not made yet.
 
+**The printer never says when it has finished.** ESC/POS is one-way: the bytes
+go into the USB endpoint and nothing comes back. So the game works out how long
+a receipt takes from the number of lines — `hardware.SECONDS_PER_LINE` and
+`SECONDS_OF_FEED` — and holds the choices back until then, because the choices
+are printed on the paper that is still coming out. **Those two numbers are a
+guess until they are timed against the unit**: print a long receipt, time it,
+divide.
+
+The one thing it will answer in real time is `DLE EOT`, which says whether the
+roll has run out. That is asked before every receipt, and an unknown answer is
+read as "carry on" — refusing to print because a status byte did not arrive
+would be worse than printing onto no paper.
+
 Notes that affect code:
 
 - The printer is USB ESC/POS, driven with `python-escpos`. It enumerates as

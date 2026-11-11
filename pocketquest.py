@@ -335,6 +335,20 @@ def get_screen(keys, clear):
     return screen.Terminal(keys, clear)
 
 
+def hand_over(printer, ui, lines, label):
+    """Print something, and wait for it the way the player has to.
+
+    The paper is the only place the choices are written, so nothing may be
+    asked while it is still coming out. And since the roll running out is the
+    one failure the printer will actually report, this is where to ask about
+    it — once, before committing anything to paper.
+    """
+    while printer.paper_out():
+        ui.said("THE PRINTER IS OUT OF PAPER")
+        ui.choose(["THERE IS PAPER IN IT NOW"])
+    ui.printing(label, printer.print_lines(lines))
+
+
 def play(note=lambda message: None):
     printer, keys = hardware.get_hardware()
     ui = get_screen(keys, clear=printer.is_paper)
@@ -342,8 +356,7 @@ def play(note=lambda message: None):
     # The first thing that happens is paper coming out, and the first thing the
     # player does is go and pick it up. That is the whole game in one move, and
     # it is worth spending the first move teaching it.
-    printer.print_lines(receipts.card(*WELCOME))
-    ui.printed("A CARD, FROM THE PRINTER")
+    hand_over(printer, ui, receipts.card(*WELCOME), "A CARD, FROM THE PRINTER")
     ui.choose(["I HAVE IT"])
     player = Player()
     # It goes on the bottom of every receipt for the rest of the run, so it is
@@ -362,7 +375,7 @@ def play(note=lambda message: None):
 
         if scene.get("ending") or player.hp <= 0:
             ui.show(player, PLACES, scene["place"])
-            printer.print_lines(receipts.ending(scene, player))
+            hand_over(printer, ui, receipts.ending(scene, player), "THE END")
             return
 
         choices = available_choices(scene, player)
@@ -374,14 +387,16 @@ def play(note=lambda message: None):
         # word of the story, because a screen that narrates turns this into a
         # screen game with a printer attached to it.
         ui.show(player, PLACES, scene["place"], labels)
-        printer.print_lines(
+        hand_over(
+            printer,
+            ui,
             receipts.story(
                 dict(scene, text=text),
                 player,
                 [dict(c, label=l) for c, l in zip(choices, labels)],
-            )
+            ),
+            scene["title"].split("\n")[-1],
         )
-        ui.printed(scene["title"].split("\n")[-1])
 
         # Everything the player then does here prints one piece of paper, and
         # the scene is not printed again for it. The letters do not move while
@@ -404,11 +419,13 @@ def play(note=lambda message: None):
                     continue
                 taken.add(choice["take"])
                 player.inventory.append(choice["take"])
-                printer.print_lines(
-                    paper(choice["take"], len(player.inventory), player)
-                )
                 ui.show(player, PLACES, scene["place"], labels)
-                ui.printed(PAPERS[choice["take"]]["name"])
+                hand_over(
+                    printer,
+                    ui,
+                    paper(choice["take"], len(player.inventory), player),
+                    PAPERS[choice["take"]]["name"],
+                )
                 continue
 
             # A choice may want something typed off a piece of paper. Getting
