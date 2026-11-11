@@ -105,6 +105,36 @@ cd ~/pocket-quest && git pull
 - Buttons are opt-in: `POCKETQUEST_BUTTONS=gpio`. Without it the keyboard
   stands in, because being on a Pi does not mean buttons are wired to it.
 
+## Wiring the two buttons
+
+Each button is two wires, and the microswitch has three tabs: use **COM** and
+**NO**, and leave NC alone. Polarity does not matter — a switch is a switch.
+The 12V lamp is a separate circuit and stays unconnected; the Pi has no 12V and
+the game does not need a lit button.
+
+| Button | Switch tab | Header pin | What it is |
+| --- | --- | --- | --- |
+| A | COM | 11 | GPIO 17 |
+| A | NO | 9 | ground |
+| B | COM | 13 | GPIO 27 |
+| B | NO | 14 | ground |
+
+No resistors. `gpiozero.Button` turns on the Pi's internal pull-up, so a pin
+reads high until the button shorts it to ground.
+
+`buttoncheck.py` is the test, and it is milestone 2 on its own: press a button,
+get a receipt naming the button and the pin it arrived on. Run it before
+running the game, so that a dead button is a dead button and not a mystery in
+the middle of a chapter.
+
+```
+POCKETQUEST_BUTTONS=gpio ~/pocketquest-venv/bin/python buttoncheck.py
+```
+
+Two presses, two different receipts, and milestone 2 is done. If one button
+prints nothing, it is that button's two wires; if neither does, it is the
+ground jumper or the opt-in variable.
+
 Notes that affect code:
 
 - Raspberry Pi 5 cannot use `RPi.GPIO`. Buttons must use `gpiozero`.
