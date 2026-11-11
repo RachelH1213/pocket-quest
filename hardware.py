@@ -11,6 +11,8 @@ cannot take a typed name, and they held every scene down to two choices, which
 left no room for walking back the way you came.
 """
 
+import os
+
 # The Symcode MJ-5890K, as macOS and the Pi both see it. The endpoints are not
 # the ones python-escpos assumes: this printer takes data on 0x03, not 0x01,
 # and the only way to learn that was to read the device descriptor. Measured
@@ -22,19 +24,42 @@ PRINTER_OUT_EP = 0x03
 
 
 class TerminalPrinter:
-    """Stand-in printer. 'Prints' to the terminal."""
+    """Stand-in printer. 'Prints' to the terminal.
 
-    # The story lands in the same scrollback as the screen, so the screen must
-    # not wipe it. With real paper it can.
-    is_paper = False
+    With nowhere else to put it the paper lands in the same scrollback as the
+    screen, interleaved, which is readable but is not what the game looks like:
+    on the real thing the screen owns the window and the paper is in your hand.
+
+    Giving it somewhere else to go fixes that on a laptop:
+
+        POCKETQUEST_PAPER=/tmp/paper.txt python3 pocketquest.py
+
+    and in another terminal, `tail -f /tmp/paper.txt`. The screen then clears
+    itself every turn exactly as it does beside a printer, and the receipts
+    come out in their own window.
+    """
+
+    def __init__(self):
+        self._file = os.environ.get("POCKETQUEST_PAPER")
+        if self._file:
+            open(self._file, "w").close()  # a fresh roll for each run
+
+    @property
+    def is_paper(self):
+        # True when the paper is somewhere other than the screen's window,
+        # which is the only thing the screen needs to know before clearing it.
+        return bool(self._file)
 
     def print_lines(self, lines):
         # No border here. The receipt brings its own; this just plays the part
         # of paper coming out, one blank line standing in for the tear.
-        print()
-        for line in lines:
-            print(line)
-        print()
+        out = "\n" + "\n".join(lines) + "\n"
+        if not self._file:
+            print(out)
+            return
+        with open(self._file, "a") as roll:
+            roll.write(out + "\n")
+            roll.flush()
 
 
 class ThermalPrinter:
