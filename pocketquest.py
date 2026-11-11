@@ -306,8 +306,8 @@ def play(note=lambda message: None):
     # It goes on the bottom of every receipt for the rest of the run, so it is
     # worth one question before it is printed forty times.
     while True:
-        player.name = keys.prompt("your name")
-        print(f"  [A] {player.name}    [B] type it again")
+        player.name = screen.ask("YOUR NAME", keys.prompt)
+        screen.said(f"[A] {player.name}    [B] type it again")
         if keys.wait_for_choice(["yes", "again"]) == 0:
             break
     scene_id = START
@@ -358,12 +358,13 @@ def play(note=lambda message: None):
             choice = choices[picked]
 
             if choice.get("end_of_built"):
-                print("\n  [act two is not built yet]")
+                print()
+                screen.said("[act two is not built yet]")
                 return
 
             if "take" in choice:
                 if choice["take"] in taken:
-                    print("  you already have that one.")
+                    screen.said("you already have that one.")
                     continue
                 taken.add(choice["take"])
                 player.inventory.append(choice["take"])
@@ -379,9 +380,16 @@ def play(note=lambda message: None):
             # it wrong costs nothing at all: the player is reading, and reading
             # is free. Only the walking in this chapter has a price.
             if "ask" in choice:
-                wanted = PAPERS[choice["ask"]]["code"]
-                while keys.prompt(f"{PAPERS[choice['ask']]['name']} CODE") != wanted:
-                    print("  not that code. it is on the receipt.")
+                sheet = PAPERS[choice["ask"]]
+                while (
+                    screen.ask(
+                        f"{sheet['name']} CODE",
+                        keys.prompt,
+                        hint="it is printed on the receipt",
+                    )
+                    != sheet["code"]
+                ):
+                    screen.said("not that code.")
 
             # Walking is the only thing in this chapter that costs anything.
             # Reading, typing, turning a receipt over: all free.

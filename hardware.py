@@ -89,14 +89,16 @@ class Keyboard:
             if answer in letters:
                 return letters.index(answer)
 
-    def prompt(self, label, limit=20):
-        """Ask for one line of text.
+    def prompt(self, written, limit=20):
+        """Read one line of text, after whatever has already been written.
 
         Capitalised and cut short because the paper has to hold it: 32
         characters is the whole line, and some of it is already spoken for.
+        How the question looks on the screen is the screen's business, not
+        this file's; it is handed in already written.
         """
         while True:
-            answer = input(f"  {label} > ").strip().upper()
+            answer = input(written).strip().upper()
             if answer:
                 return answer[:limit]
 

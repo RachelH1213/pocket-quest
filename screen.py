@@ -186,3 +186,29 @@ def show(player, places, current, clear, beat=None):
     if beat:
         lines.extend(beat)
     print("\n".join(lines))
+
+
+def ask(label, read, hint=None):
+    """A box for something typed.
+
+    The screen says which field this is, what has been typed into it, and how
+    to send it. The box stays open at the bottom while they type and closes
+    when they press enter, which is as close to a field as a terminal gets
+    without taking the keyboard away from them.
+
+    `read` is whatever is doing the reading — the game hands in its keyboard,
+    so this file still has no idea how input arrives.
+    """
+    print()
+    print("  +" + "-" * (WIDTH - 4) + "+")
+    print(f"  | {label}")
+    if hint:
+        print(f"  | {hint}")
+    answer = read("  | > ")
+    print("  +" + "-" * (WIDTH - 4) + "+")
+    return answer
+
+
+def said(message):
+    """One line back from the machine, under the box."""
+    print(f"  {message}")
