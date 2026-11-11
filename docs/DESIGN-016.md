@@ -564,6 +564,29 @@ passage number was, where a bay is, what a sensor can see — that was a term wi
 nothing in the room behind it. The fix belongs in the room, not in a
 conversation about the game.
 
+### One action, one piece of paper
+
+A scene does not hand the player a stack. Arriving somewhere prints the scene,
+and that is all it prints — anything else in the room is something the player
+has to do:
+
+```
+[A] READ THE PAPER
+[B] SEARCH THE SHELTER
+[C] FOLLOW THE FOOTPRINTS
+```
+
+Reading the note is a choice, taking the key is a choice, and tearing the slip
+off the gate printer is a choice. Each one prints exactly one piece of paper and
+does not reprint the scene. The machine prints; **tearing it off is the
+player's own move**, which is also what a printer actually behaves like.
+
+The letters do not move while the player is standing in one place. Taking the
+key does not promote the two remaining options to `A` and `B`, because the
+receipt in the player's hand lists them as `B` and `C` and **that receipt is the
+only menu there is**. Pressing a letter for something already taken says so and
+costs nothing.
+
 ### An action first, then the paper to check it against
 
 A record never prints on its own, and never before the thing it is about.

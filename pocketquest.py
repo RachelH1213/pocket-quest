@@ -26,32 +26,44 @@ NARRATOR_ATTEMPTS = 3
 
 # ---------------------------------------------------------------- the world
 
-ITEMS = {
+# Everything the player can end up holding, in one dictionary, because to the
+# player they are all the same kind of thing: paper. They differ in how they are
+# typeset, which is what `form` picks.
+#
+#   item    a boxed receipt with a code on it, the station handing you an object
+#   hand    mixed case, indented, signed — paper a person wrote
+#   record  one of the station's own documents, from records.py
+PAPERS = {
+    "note_016": {
+        "form": "hand",
+        "name": "016'S NOTE",
+        "lines": [
+            "You finally fell asleep.",
+            "I left you the dry socks.",
+            "",
+            "I'll check the red light.",
+            "Meet me there when you wake.",
+            "",
+            "I'm still wearing your strap.",
+            "It squeaks.",
+        ],
+        "signature": "016",
+    },
     "glass_key": {
+        "form": "item",
         "name": "THE GLASS KEY",
         "rarity": "016 LEFT IT FOR YOU",
         "code": "GK-194",
         # Triangular, like the opening in the door it opens.
         "art": ["/\\", "/ o \\", "/_____\\"],
     },
+    "gate_slip": {"form": "record", "name": "THE GATE SLIP", "record": "GATE_LOG"},
+    "desk_slip": {
+        "form": "record",
+        "name": "THE DEPARTURE SLIP",
+        "record": "DEPARTURE_DESK",
+    },
 }
-
-# What 016 left on the bench. Mixed case and a signature, because everything
-# the station prints is a table in capitals: a person's paper has to look like
-# it came from somewhere else.
-NOTE = (
-    [
-        "You finally fell asleep.",
-        "I left you the dry socks.",
-        "",
-        "I'll check the red light.",
-        "Meet me there when you wake.",
-        "",
-        "I'm still wearing your strap.",
-        "It squeaks.",
-    ],
-    "016",
-)
 
 PLACES = {
     "shelter": {"name": "THE SHELTER", "at": (0, 0), "links": ["gate"]},
@@ -75,8 +87,12 @@ SCENES = {
             "",
             "Paper under your cup.",
         ],
-        "hand": NOTE,
         "choices": [
+            {
+                "label": "READ THE PAPER",
+                "take": "note_016",
+                "unless": "note_016",
+            },
             {"label": "SEARCH THE SHELTER", "goto": "shelter_02"},
             {"label": "FOLLOW THE FOOTPRINTS", "goto": "gate_01"},
         ],
@@ -94,8 +110,12 @@ SCENES = {
             "It is the shape of a",
             "triangle.",
         ],
-        "give": "glass_key",
         "choices": [
+            {
+                "label": "TAKE THE KEY",
+                "take": "glass_key",
+                "unless": "glass_key",
+            },
             {"label": "FOLLOW THE FOOTPRINTS", "goto": "gate_01"},
         ],
     },
@@ -145,9 +165,14 @@ SCENES = {
             "corridor starts printing.",
         ],
         # The action first, then the paper: the slip's last entry is the player,
-        # a moment ago, and that is the only reason to believe any of it.
-        "prints": ["GATE_LOG"],
+        # a moment ago, and that is the only reason to believe any of it. The
+        # machine prints it; tearing it off is the player's own move.
         "choices": [
+            {
+                "label": "TEAR OFF THE SLIP",
+                "take": "gate_slip",
+                "unless": "gate_slip",
+            },
             {"label": "GO ON TO THE RED LIGHT", "goto": "desk_01"},
         ],
     },
@@ -164,9 +189,15 @@ SCENES = {
             "It prints without being",
             "asked.",
         ],
-        "prints": ["DEPARTURE_DESK"],
-        # Act two is where the player goes looking. It is not built yet.
-        "end_of_built": True,
+        "choices": [
+            {
+                "label": "TEAR OFF THE SLIP",
+                "take": "desk_slip",
+                "unless": "desk_slip",
+            },
+            # Act two is where the player goes looking. It is not built yet.
+            {"label": "GO LOOKING FOR 016", "end_of_built": True},
+        ],
     },
 }
 
@@ -214,13 +245,13 @@ def tell(scene, player, choices, note):
         # through and inventing a keypad that exists nowhere.
         "here": " ".join(line for line in scene["text"] if line),
         "hp": player.hp,
-        "inventory": [ITEMS[i]["name"] for i in player.inventory],
+        "inventory": [PAPERS[i]["name"] for i in player.inventory],
         "allowed_next": [c["goto"] for c in choices],
         "items_allowed": [],
     }
     try:
         reply = harness.validated(
-            situation, list(SCENES), list(ITEMS), narrator.narrate,
+            situation, list(SCENES), list(PAPERS), narrator.narrate,
             attempts=NARRATOR_ATTEMPTS, log=note,
         )
     except (harness.HarnessFailure, narrator.NarratorError) as refused:
@@ -249,83 +280,84 @@ def available_choices(scene, player):
     ]
 
 
+def paper(paper_id, number):
+    """One piece of paper, typeset the way its kind of paper is typeset."""
+    sheet = PAPERS[paper_id]
+    if sheet["form"] == "hand":
+        return receipts.hand(sheet["lines"], sheet["signature"])
+    if sheet["form"] == "record":
+        return getattr(records, sheet["record"])
+    return receipts.item(sheet, number)
+
+
 def play(note=lambda message: None):
     printer, keys = hardware.get_hardware()
     player = Player()
-    player.name = keys.prompt("your name")
+    # It goes on the bottom of every receipt for the rest of the run, so it is
+    # worth one question before it is printed forty times.
+    while True:
+        player.name = keys.prompt("your name")
+        print(f"  [A] {player.name}    [B] type it again")
+        if keys.wait_for_choice(["yes", "again"]) == 0:
+            break
     scene_id = START
 
     while True:
         scene = SCENES[scene_id]
-
-        if "hp" in scene:
-            player.hp = max(0, player.hp + scene["hp"])
-
         player.seen.add(scene["place"])
         screen.show(player, PLACES, scene["place"], clear=printer.is_paper)
 
-        picked_up = None
-        if "give" in scene and not player.has(scene["give"]):
-            player.inventory.append(scene["give"])
-            picked_up = scene["give"]
-
-        # `end_of_built` is a scaffold, not a scene: it stops the run where the
-        # chapter stops being written, without printing an ending that does not
-        # exist yet.
-        run_is_over = (
-            scene.get("ending") or scene.get("end_of_built") or player.hp <= 0
-        )
-        choices = [] if run_is_over else available_choices(scene, player)
-
-        if scene.get("ending"):
+        if scene.get("ending") or player.hp <= 0:
             printer.print_lines(receipts.ending(scene, player))
-        else:
-            text, labels, hp_change, granted = tell(scene, player, choices, note)
-            # Whatever the narrator was allowed to change, it has already been
-            # through the harness; the routing underneath these labels is still
-            # the program's.
-            player.hp = max(0, player.hp + hp_change)
-            if granted and not player.has(granted):
-                player.inventory.append(granted)
-                picked_up = granted
-            spoken = dict(scene, text=text)
-            shown = [dict(c, label=l) for c, l in zip(choices, labels)]
-            printer.print_lines(receipts.story(spoken, player, shown))
+            return
 
-        if "hand" in scene:
-            printer.print_lines(receipts.hand(*scene["hand"]))
-
-        if picked_up:
-            printer.print_lines(
-                receipts.item(ITEMS[picked_up], len(player.inventory))
+        # Arriving somewhere is one action and it prints one thing: the scene.
+        choices = available_choices(scene, player)
+        text, labels, hp_change, granted = tell(scene, player, choices, note)
+        player.hp = max(0, player.hp + hp_change)
+        printer.print_lines(
+            receipts.story(
+                dict(scene, text=text),
+                player,
+                [dict(c, label=l) for c, l in zip(choices, labels)],
             )
+        )
 
-        for name in scene.get("prints", []):
-            printer.print_lines(getattr(records, name))
+        # Everything the player then does here prints one piece of paper, and
+        # the scene is not printed again for it. The letters do not move while
+        # they are standing here, because the receipt in their hand lists them
+        # and that receipt is the only menu there is.
+        taken = set()
+        while True:
+            picked = keys.wait_for_choice(labels)
+            choice = choices[picked]
 
-        if scene.get("end_of_built"):
-            print("\n  [act two is not built yet]")
-            return
+            if choice.get("end_of_built"):
+                print("\n  [act two is not built yet]")
+                return
 
-        if run_is_over or player.hp <= 0:
-            if player.hp <= 0:
-                printer.print_lines(
-                    [receipts.rule(), receipts.centre("GAME OVER"), receipts.rule()]
+            if "take" in choice:
+                if choice["take"] in taken:
+                    print("  you already have that one.")
+                    continue
+                taken.add(choice["take"])
+                player.inventory.append(choice["take"])
+                printer.print_lines(paper(choice["take"], len(player.inventory)))
+                screen.show(
+                    player, PLACES, scene["place"], clear=printer.is_paper
                 )
-            return
+                continue
 
-        picked = keys.wait_for_choice(labels)
-        choice = choices[picked]
+            # A choice may want something typed off a piece of paper. Getting
+            # it wrong costs nothing at all: the player is reading, and reading
+            # is free. Only the walking in this chapter has a price.
+            if "ask" in choice:
+                wanted = PAPERS[choice["ask"]]["code"]
+                while keys.prompt(f"{PAPERS[choice['ask']]['name']} CODE") != wanted:
+                    print("  not that code. it is on the receipt.")
 
-        # A choice may want something typed off a piece of paper. Getting it
-        # wrong costs nothing at all: the player is reading, and reading is
-        # free. Only the walking in this chapter has a price.
-        if "ask" in choice:
-            wanted = ITEMS[choice["ask"]]["code"]
-            while keys.prompt(f"{ITEMS[choice['ask']]['name']} CODE") != wanted:
-                print("  not that code. it is on the receipt.")
-
-        scene_id = choice["goto"]
+            scene_id = choice["goto"]
+            break
 
 
 if __name__ == "__main__":
