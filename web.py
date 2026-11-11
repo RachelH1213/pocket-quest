@@ -17,12 +17,17 @@ game.
 
 import http.server
 import json
+import os
 import queue
+import socket
 import threading
+import urllib.error
+import urllib.request
 
 import screen
 
 HOST, PORT = "127.0.0.1", 8013
+MARK = "pocket-quest"  # how one run recognises another on the same port
 
 PAGE = """<!doctype html>
 <meta charset="utf-8">
@@ -113,6 +118,58 @@ tick(); setInterval(tick, 200);
 """
 
 
+def _answers(port):
+    """Whether what is on this port is another run of this game."""
+    try:
+        with urllib.request.urlopen(f"http://{HOST}:{port}/state", timeout=1) as r:
+            return json.load(r).get("game") == MARK
+    except (urllib.error.URLError, OSError, ValueError):
+        return False
+
+
+def _taken(port):
+    with socket.socket() as probe:
+        return probe.connect_ex((HOST, port)) == 0
+
+
+def _free_port():
+    """The usual port, unless something is already sitting on it.
+
+    Restarting between every change is most of what anyone does to this during
+    a chapter, and leaving a run behind is the normal way to do it. So: if the
+    thing on the port is another run of this game, offer to take it over, since
+    a game has nothing worth saving. If it is somebody else's server, step
+    aside and use the next port up rather than arguing about it.
+    """
+    if not _taken(PORT):
+        return PORT
+
+    if _answers(PORT):
+        print(f"  a game is already running on {PORT}.")
+        if input("  take it over? [Y/n] > ").strip().lower() in ("", "y", "yes"):
+            try:
+                urllib.request.urlopen(
+                    urllib.request.Request(
+                        f"http://{HOST}:{PORT}/stop", data=b"{}"
+                    ),
+                    timeout=2,
+                )
+            except (urllib.error.URLError, OSError):
+                pass
+            for _ in range(30):
+                if not _taken(PORT):
+                    return PORT
+                threading.Event().wait(0.1)
+            raise SystemExit("  it will not let go of the port. Stop it yourself.")
+        raise SystemExit("  leaving it alone.")
+
+    for port in range(PORT + 1, PORT + 20):
+        if not _taken(port):
+            print(f"  something else is on {PORT}; using {port} instead.")
+            return port
+    raise SystemExit(f"  no free port anywhere near {PORT}.")
+
+
 class Browser:
     """The screen and the keyboard, both of them in a page."""
 
@@ -136,26 +193,27 @@ class Browser:
             def do_GET(self):
                 if self.path.startswith("/state"):
                     with lock:
-                        body = json.dumps(state).encode()
+                        body = json.dumps(dict(state, game=MARK)).encode()
                     self._send(body, "application/json")
                 else:
                     self._send(page.encode(), "text/html; charset=utf-8")
 
             def do_POST(self):
+                if self.path.startswith("/stop"):
+                    # A newer run is taking the port. There is nothing here
+                    # worth saving, so answer and then go.
+                    self._send(b"{}", "application/json")
+                    threading.Thread(target=os._exit, args=(0,)).start()
+                    return
                 length = int(self.headers.get("Content-Length", 0))
                 sent = json.loads(self.rfile.read(length) or "{}")
                 typed.put(sent)
                 self._send(b"{}", "application/json")
 
-        try:
-            self._server = http.server.ThreadingHTTPServer((HOST, PORT), Handler)
-        except OSError:
-            raise SystemExit(
-                f"  something is already on port {PORT} — another run of the "
-                f"game, most likely. Stop it and start this one again."
-            )
+        self.port = _free_port()
+        self._server = http.server.ThreadingHTTPServer((HOST, self.port), Handler)
         threading.Thread(target=self._server.serve_forever, daemon=True).start()
-        print(f"  the screen is at http://{HOST}:{PORT}")
+        print(f"  the screen is at http://{HOST}:{self.port}")
 
     # -------------------------------------------------- what the game calls
 
