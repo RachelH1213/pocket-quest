@@ -53,7 +53,8 @@ None of these are to be built until the must-haves are done.
       the decision below
 - [x] 3. Basic branching game state, no AI — playable on a laptop with stand-in hardware
 - [x] 4. Story and Item receipt formats
-- [x] 5. One short complete playable adventure — Chapter 01, a draft
+- [ ] 5. One short complete playable adventure — Chapter 01 act one is
+      written and playable; acts two and three are designed, not built
 - [x] 6. AI narrator
 - [x] 7. Harness validating structured AI output
 - [ ] 8. Only then: remote AI through Oracle or D12
@@ -440,3 +441,4 @@ rate is not yet a feature. See the open question below.
 | 2026-11-11 | Chapter 01 is The Lost Signal: find 016, undo the departure record before the handover | The draft had no goal, no obstacle and no way to lose. Designed in `DESIGN-016.md` |
 | 2026-11-11 | COINS buy reprints of a receipt; HP retires | The player has to physically keep four records and the last act asks for two at once, so a lost page must not end a run. Nothing in the station is a fight, so HP was measuring nothing |
 | 2026-11-11 | The MAP receipt type is cut | The map is on the screen, and printed paper cannot update |
+| 2026-11-11 | A person's paper is typeset differently from the station's | Mixed case, an indent and a signature, against boxed tables in capitals. 016's note has to look like it came from somebody |

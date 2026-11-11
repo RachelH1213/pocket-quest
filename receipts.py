@@ -54,10 +54,9 @@ def signature(player):
 
 
 def _status(player):
-    return [
-        f"HP       {(HEART + ' ') * player.hp}".rstrip(),
-        f"COINS    {player.coins:02d}",
-    ]
+    # No HP. Nothing in this station is a fight, and a number printed on every
+    # receipt that never moves was this project's first bad habit.
+    return [f"COINS    {player.coins:02d}"]
 
 
 def story(scene, player, choices):
@@ -106,6 +105,26 @@ def item(item_data, number):
 
 
 COLUMN_GAP = 2
+
+
+def hand(lines, signature):
+    """Paper a person wrote.
+
+    No rules across the top, no centred title, mixed case: everything the
+    station prints is a boxed table in capitals, so a note has to look like it
+    came from somewhere else. The only typography it gets is an indent and a
+    name at the bottom.
+    """
+    out = [""]
+    for line in lines:
+        out.extend(
+            textwrap.wrap(line, width=WIDTH, initial_indent="  ",
+                          subsequent_indent="  ")
+            if line.strip()
+            else [""]
+        )
+    out.extend(["", signature.rjust(WIDTH - 2), ""])
+    return out
 
 
 def record(title, rows, note=None):

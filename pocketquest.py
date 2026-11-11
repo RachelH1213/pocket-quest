@@ -15,6 +15,7 @@ import os
 
 import hardware
 import receipts
+import records
 import screen
 
 # The narrator is opt-in. Off, the game is exactly the chapter as written and
@@ -28,261 +29,149 @@ NARRATOR_ATTEMPTS = 3
 ITEMS = {
     "glass_key": {
         "name": "THE GLASS KEY",
-        "rarity": "RARE ITEM",
+        "rarity": "016 LEFT IT FOR YOU",
         "code": "GK-194",
+        # Triangular, like the opening in the door it opens.
         "art": ["/\\", "/ o \\", "/_____\\"],
-    },
-    "the_page": {
-        "name": "THE PAGE",
-        "rarity": "EVIDENCE",
-        "code": "PG-001",
-        "art": ["+-------+", "| ~~~~~ |", "| ~~~~  |", "+-------+"],
     },
 }
 
-# Where the chapter happens. Several scenes share a place — the clearing holds
-# both finding the key and turning around — so a place is not a scene, and the
-# map is drawn from these, not from the story graph. `at` is (column, row), set
-# by hand; `links` is what the map draws a line along.
+# What 016 left on the bench. Mixed case and a signature, because everything
+# the station prints is a table in capitals: a person's paper has to look like
+# it came from somewhere else.
+NOTE = (
+    [
+        "You finally fell asleep.",
+        "I left you the dry socks.",
+        "",
+        "I'll check the red light.",
+        "Meet me there when you wake.",
+        "",
+        "I'm still wearing your strap.",
+        "It squeaks.",
+    ],
+    "016",
+)
+
 PLACES = {
-    "forest": {
-        "name": "THE FOREST",
-        "at": (0, 0),
-        "links": ["clearing", "door"],
-    },
-    "clearing": {"name": "THE CLEARING", "at": (1, 0), "links": ["forest"]},
-    "door": {"name": "THE GLASS DOOR", "at": (0, 1), "links": ["corridor"]},
-    "corridor": {"name": "THE CORRIDOR", "at": (0, 2), "links": ["signal"]},
-    "signal": {"name": "THE SIGNAL ROOM", "at": (1, 2), "links": []},
+    "shelter": {"name": "THE SHELTER", "at": (0, 0), "links": ["gate"]},
+    "gate": {"name": "THE GLASS GATE", "at": (1, 0), "links": ["desk"]},
+    "desk": {"name": "THE RED LIGHT", "at": (1, 1), "links": []},
 }
 
 SCENES = {
-    "forest_01": {
-        "place": "forest",
+    "shelter_01": {
+        "place": "shelter",
         "title": "CHAPTER 01\nTHE LOST SIGNAL",
         "text": [
-            "You wake beside a machine",
-            "that should not be running.",
+            "Rain all night, and now it",
+            "has stopped.",
             "",
-            "A red light is blinking",
-            "inside the forest.",
+            "The sleeping bag beside you",
+            "is empty and cold. There are",
+            "wet footprints at the way",
+            "out, and one of them drags a",
+            "thin line behind it.",
+            "",
+            "Paper under your cup.",
         ],
+        "hand": NOTE,
         "choices": [
-            {"label": "FOLLOW THE LIGHT", "goto": "door_01"},
-            {"label": "STAY A MOMENT", "goto": "forest_02"},
+            {"label": "SEARCH THE SHELTER", "goto": "shelter_02"},
+            {"label": "FOLLOW THE FOOTPRINTS", "goto": "gate_01"},
         ],
     },
-    "forest_02": {
-        "place": "forest",
-        "title": "YOU DO NOT MOVE",
+    "shelter_02": {
+        "place": "shelter",
+        "title": "UNDER THE BENCH",
         "text": [
-            "The light keeps blinking.",
+            "Dry socks, folded. And",
+            "behind them, pushed back",
+            "against the wall where you",
+            "would have to look for it,",
+            "a key cut out of glass.",
             "",
-            "The machine beside you",
-            "is still warm.",
-        ],
-        "choices": [
-            {"label": "SEARCH THE AREA", "goto": "clearing_01"},
-            {"label": "CALL FOR HELP", "goto": "silence_01"},
-        ],
-    },
-    "clearing_01": {
-        "place": "clearing",
-        "title": "YOU SEARCH THE AREA",
-        "text": [
-            "Under a pile of leaves,",
-            "you find a small glass key.",
-            "",
-            "Something moves behind you.",
+            "It is the shape of a",
+            "triangle.",
         ],
         "give": "glass_key",
         "choices": [
-            {"label": "TURN AROUND", "goto": "turn_01"},
-            {"label": "RUN", "goto": "door_01"},
+            {"label": "FOLLOW THE FOOTPRINTS", "goto": "gate_01"},
         ],
     },
-    "turn_01": {
-        "place": "clearing",
-        "title": "YOU TURN AROUND",
+    "gate_01": {
+        "place": "gate",
+        "title": "THE GLASS GATE",
         "text": [
-            "Nothing is there.",
+            "The red light is behind the",
+            "door, blinking, and the door",
+            "has no handle. There is only",
+            "a small triangular opening.",
             "",
-            "The red light is closer",
-            "than it was.",
-        ],
-        "hp": -1,
-        "choices": [
-            {"label": "GO TO THE LIGHT", "goto": "door_01"},
-        ],
-    },
-    "silence_01": {
-        "place": "forest",
-        "title": "YOU CALL FOR HELP",
-        "text": [
-            "Your voice goes nowhere.",
+            "A tag hangs beside it:",
+            "SPARE KEY: SHELTER BENCH.",
             "",
-            "The machine beside you",
-            "prints a single line:",
-            "",
-            "   NOBODY IS LISTENING",
-        ],
-        "hp": -1,
-        "choices": [
-            {"label": "WALK TO THE LIGHT", "goto": "door_01"},
-        ],
-    },
-    "door_01": {
-        "place": "door",
-        "title": "THE GLASS DOOR",
-        "text": [
-            "The door has no handle.",
-            "",
-            "There is only a small",
-            "triangular opening.",
+            "On the other side, somebody",
+            "drags a foot across the",
+            "floor and stops.",
         ],
         "choices": [
             {
                 "label": "USE THE GLASS KEY",
-                "goto": "corridor_01",
+                "goto": "gate_02",
                 "requires": "glass_key",
+                # Typing the code is how the player learns that paper works
+                # doors here. The answer is on the item receipt in their hand.
+                "ask": "glass_key",
             },
-            {"label": "KNOCK", "goto": "ending_knock", "unless": "glass_key"},
-            {"label": "WALK AWAY", "goto": "ending_away"},
-        ],
-    },
-    "corridor_01": {
-        "place": "corridor",
-        "title": "BEHIND THE DOOR",
-        "narrate": True,  # the model may tell this one; the lines below are the fallback
-        "text": [
-            "A corridor of machines,",
-            "all of them printing.",
-            "",
-            "The nearest one stops",
-            "as you reach it.",
-            "",
-            "A page hangs from it,",
-            "still warm.",
-        ],
-        "choices": [
-            {"label": "READ THE PAGE", "goto": "page_01"},
-            {"label": "WALK PAST", "goto": "room_01"},
-        ],
-    },
-    "page_01": {
-        "place": "corridor",
-        "title": "THE PAGE",
-        "text": [
-            "It describes someone waking",
-            "in a forest beside a machine.",
-            "",
-            "It describes the leaves,",
-            "the key, the door.",
-            "",
-            "It stops at the line where",
-            "you are standing.",
-        ],
-        "give": "the_page",
-        "choices": [
-            {"label": "GO ON", "goto": "room_01"},
-        ],
-    },
-    "room_01": {
-        "place": "signal",
-        "title": "THE SIGNAL ROOM",
-        "text": [
-            "One machine, older than",
-            "the others, still warm.",
-            "",
-            "This is where the red light",
-            "was coming from.",
-            "",
-            "It is printing your name.",
-        ],
-        "choices": [
-            {"label": "PULL THE CORD", "goto": "ending_off", "unless": "the_page"},
             {
-                "label": "FEED IT THE PAGE",
-                "goto": "ending_page",
-                "requires": "the_page",
+                "label": "GO BACK FOR THE KEY",
+                "goto": "shelter_02",
+                "unless": "glass_key",
             },
-            {"label": "SIT DOWN AND WAIT", "goto": "ending_wait"},
         ],
     },
-    "ending_off": {
-        "place": "signal",
-        "title": "YOU PULL THE CORD",
+    "gate_02": {
+        "place": "gate",
+        "title": "THROUGH THE DOOR",
         "text": [
-            "The printing stops.",
-            "The forest goes quiet.",
+            "The door swings and stays",
+            "open behind you.",
             "",
-            "The receipts in your hand",
-            "are still warm.",
-            "",
-            "   END OF CHAPTER 01",
+            "A lens the size of a coin is",
+            "set into the wall. It blinks",
+            "once as you pass it, and",
+            "something further down the",
+            "corridor starts printing.",
         ],
-        "ending": True,
+        # The action first, then the paper: the slip's last entry is the player,
+        # a moment ago, and that is the only reason to believe any of it.
+        "prints": ["GATE_LOG"],
+        "choices": [
+            {"label": "GO ON TO THE RED LIGHT", "goto": "desk_01"},
+        ],
     },
-    "ending_page": {
-        "place": "signal",
-        "title": "YOU FEED IT THE PAGE",
+    "desk_01": {
+        "place": "desk",
+        "title": "UNDER THE RED LIGHT",
         "text": [
-            "The machine takes it back",
-            "and starts again from the",
-            "line where you stood.",
+            "A terminal, and the red light",
+            "on top of it going round.",
             "",
-            "This time it prints what",
-            "you are going to do next.",
+            "The clock on the wall says",
+            "02:11.",
             "",
-            "   END OF CHAPTER 01",
+            "It prints without being",
+            "asked.",
         ],
-        "ending": True,
-    },
-    "ending_wait": {
-        "place": "signal",
-        "title": "YOU SIT DOWN",
-        "text": [
-            "You let it work.",
-            "",
-            "It prints until morning.",
-            "",
-            "None of it is about you.",
-            "",
-            "   END OF CHAPTER 01",
-        ],
-        "ending": True,
-    },
-    "ending_knock": {
-        "place": "door",
-        "title": "YOU KNOCK",
-        "text": [
-            "Something on the other side",
-            "knocks back, in the same",
-            "rhythm, a moment too late.",
-            "",
-            "You do not knock again.",
-            "",
-            "   END OF CHAPTER 01",
-        ],
-        "ending": True,
-    },
-    "ending_away": {
-        "place": "forest",
-        "title": "YOU WALK AWAY",
-        "text": [
-            "The forest closes behind you.",
-            "",
-            "Somewhere back there the",
-            "machine is still printing.",
-            "",
-            "   END OF CHAPTER 01",
-        ],
-        "ending": True,
+        "prints": ["DEPARTURE_DESK"],
+        # Act two is where the player goes looking. It is not built yet.
+        "end_of_built": True,
     },
 }
 
-START = "forest_01"
-STARTING_HP = 3
+START = "shelter_01"
+STARTING_HP = 3  # vestigial: no scene in this chapter touches it
 
 
 # ---------------------------------------------------------------- the player
@@ -380,7 +269,12 @@ def play(note=lambda message: None):
             player.inventory.append(scene["give"])
             picked_up = scene["give"]
 
-        run_is_over = scene.get("ending") or player.hp <= 0
+        # `end_of_built` is a scaffold, not a scene: it stops the run where the
+        # chapter stops being written, without printing an ending that does not
+        # exist yet.
+        run_is_over = (
+            scene.get("ending") or scene.get("end_of_built") or player.hp <= 0
+        )
         choices = [] if run_is_over else available_choices(scene, player)
 
         if scene.get("ending"):
@@ -398,10 +292,20 @@ def play(note=lambda message: None):
             shown = [dict(c, label=l) for c, l in zip(choices, labels)]
             printer.print_lines(receipts.story(spoken, player, shown))
 
+        if "hand" in scene:
+            printer.print_lines(receipts.hand(*scene["hand"]))
+
         if picked_up:
             printer.print_lines(
                 receipts.item(ITEMS[picked_up], len(player.inventory))
             )
+
+        for name in scene.get("prints", []):
+            printer.print_lines(getattr(records, name))
+
+        if scene.get("end_of_built"):
+            print("\n  [act two is not built yet]")
+            return
 
         if run_is_over or player.hp <= 0:
             if player.hp <= 0:
@@ -411,7 +315,17 @@ def play(note=lambda message: None):
             return
 
         picked = keys.wait_for_choice(labels)
-        scene_id = choices[picked]["goto"]
+        choice = choices[picked]
+
+        # A choice may want something typed off a piece of paper. Getting it
+        # wrong costs nothing at all: the player is reading, and reading is
+        # free. Only the walking in this chapter has a price.
+        if "ask" in choice:
+            wanted = ITEMS[choice["ask"]]["code"]
+            while keys.prompt(f"{ITEMS[choice['ask']]['name']} CODE") != wanted:
+                print("  not that code. it is on the receipt.")
+
+        scene_id = choice["goto"]
 
 
 if __name__ == "__main__":

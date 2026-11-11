@@ -109,10 +109,9 @@ def map_lines(places, seen, current):
 
 
 def status(player, places, current):
-    hearts = " ".join("*" * player.hp) or "-"
     return [
         f"PLAYER {player.number} {player.name}".rstrip(),
-        f"HP {hearts}    COINS {player.coins:02d}    ITEMS {len(player.inventory):02d}",
+        f"COINS {player.coins:02d}    PAPERS {len(player.inventory):02d}",
         "",
         f"YOU ARE IN {places[current]['name']}",
     ]
