@@ -40,9 +40,23 @@ into a service corridor looking for a way through. The system then asks the next
 traveller — the player — to check and confirm 016's departure record. **Confirm
 it and the system closes the service corridor, because 016 has left.**
 
-The machine is not an oracle. It is a clerk that has mistaken a plan for a
-record. That is why a receipt printer is the right object to tell this story
-with: the horror is administrative.
+**The rule the chapter rests on: the machine prints the outcome first, and then
+opens and locks the doors to match what it printed.** The paper is not a record
+of what happened. What happens is made to match the paper.
+
+So the 02:14 departure receipt at 02:11 is not a prediction and not a mistake.
+It is an instruction that has not been carried out yet, and it is waiting for a
+witness because it needs one before it can act. The player reads it as the
+machine knowing the future, and finds out in the last act that **their own
+signature is what runs the locks.** The three minutes on the wall clock are
+explained only at the end, which is where an opening mystery is supposed to be
+paid off.
+
+This is why a receipt printer is the right object to tell this story with. The
+printer does not report; it decides. And it is why the player's three uses of
+paper read as three different verbs: **open a door with paper, work out what
+happened from paper, then change what is going to happen by changing the
+paper.**
 
 | Thread | Why the player touches it |
 | --- | --- |
@@ -120,7 +134,7 @@ the departure is in the future, and the same number is on a receipt that says
 
 ## Act two · where 016 actually went
 
-### 03 The departure desk — which receipt do you believe?
+### 03 The departure desk — where do you start?
 
 The terminal asks the player to witness, and offers two ways in.
 
@@ -134,34 +148,48 @@ The terminal asks the player to witness, and offers two ways in.
 These change **what the player learns first**, not what is reachable. Taking the
 exit first teaches the deadline; taking the lookup first gets closer to 016.
 
-### 04 The junction record — three numbers, one of them is 016
+### 04 The junction record — which piece of paper do you believe?
 
 ```
 JUNCTION LOG
 
-02:09  G-082  S-1
+02:07  G-083  S-1
 02:09  G-083  S-2
 02:10  G-084  S-3
 ```
 
-The gate receipt says 016 is `G-083`. The junction says `G-083` went to `S-2`.
-The service desk asks for a bay: `Enter service bay`. The answer exists only in
-the relation between two pieces of paper.
+Two of those lines are 016. The machine has printed both the corridor it had
+planned for them and the one they actually walked into, in the same typeface,
+with no mark to tell them apart — because to the machine there is no difference
+between the two.
 
-`G-084` is the player's own passage. **Mistaking your own number for 016's is
-the most likely wrong answer, and it is the right wrong answer to have** — the
-whole story is about a machine that cannot tell one traveller from another.
+The gate original is what separates them. It says 016 came in at **02:08**, so
+the 02:07 line cannot have happened. It is the plan. The 02:09 line is the
+event.
+
+This is the lesson the last act needs, taught small: **a printed line is not
+proof that a thing occurred.** A player who learns it here has a reason to doubt
+the 02:14 departure receipt later, and a player who does not will walk into the
+finale believing the machine.
 
 - `S-2` → the service door, and 016's voice.
-- another valid bay → the player actually walks there. One is an empty store
-  room; the other looks onto the out-door gear, still turning. Each gives a way
-  back, and a first wrong guess gets a short scene, so the player can see which
-  column they crossed.
+- `S-1` → the empty store room, and on its wall the handover plan for the night,
+  printed in advance. Seeing it is how a player who guessed wrong finds out what
+  they got wrong. This is the only wrong answer with something in it, and it is
+  wrong in the most instructive direction: it is the one you reach by believing
+  the plan.
+- `S-3` → the out-door gear, still turning. `G-084` is the player's own passage.
+  **Mistaking your own number for 016's is the other likely wrong answer**, and
+  the whole story is about a machine that cannot tell one traveller from another.
 - a malformed number → the screen says so. Nothing moves, nothing is spent.
+
+A player without the gate original cannot tell 02:07 from 02:09 and has to walk
+back for it, which costs minutes. That is the first time the paper in their hand
+decides whether they can think, and it is why the original has to be takeable.
 
 What playtesting has to confirm is that the three kinds of number read as three
 different things on paper: `016` is a person, `G-083` is one passage through a
-door, `S-2` is a place.
+door, `S-2` is a place. The hard part is no longer copying them across.
 
 ### 05 The service door — you find them
 
@@ -180,7 +208,17 @@ departure desk.
   lock prints the same `H-27` and `RELEASE AT DEPARTURE DESK`.
 
 Both roads hand over the number the last act needs. Asking also buys the reason
-016 walked in there, and the chance to say you are coming back.
+016 walked in there — and the chance to tell them what you are about to do.
+
+**That exchange is load-bearing, not flavour.** The desk can only hold the lock
+open for a moment, so somebody has to be on the other side of the door when it
+releases. A player who leaves without telling 016 anything spends the release on
+an empty corridor.
+
+016's sole is split; the strap that was holding it together is the one the player
+lent them at the shelter, and it is caught under the door. In the last act it
+comes out and jams the door instead. The object the player gave away is what
+gets them both out.
 
 
 ## Act three · before the handover
@@ -195,35 +233,66 @@ Open your exit.
 Lock service bay S-2.
 
 DISPUTE:
-Submit the gate log
-and the service lock number.
+Cancel the handover plan.
+Your exit closes with it.
 ```
 
-- **DISPUTE THE RECORD** → the screen asks for the `Gate log number` and the
-  `Service lock number`, one at a time. The player submits `G-083` and `H-27`
-  off two separate pieces of paper. The system prints the record it is about to
-  cancel, for the player to confirm last. `S-2` releases.
-- **CONFIRM DEPARTURE** → the terminal asks for an explicit confirmation, opens
-  a single exit, and locks `S-2`. The next receipt prints `WITNESS: 017`, and
-  that witness number is what the player can use to withdraw what they just did.
+The earlier version of this scene was a gimme. The player has just seen 016
+through a grille and the terminal says in plain words that confirming locks them
+in; anybody who still cares about the note signs the dispute without thinking.
+So both roads have to cost something:
 
-**The pressure starts here.** Confirming starts the handover. There is one
-withdrawal, and the screen says so plainly. Withdrawing asks for the witness
-receipt and the original gate ticket; a player who has lost the original can
-walk back for it. Submitting a record that is valid but belongs to somebody else
-fails the withdrawal and locks the bay for this run. Typos, re-reading and
-turning paper over cost nothing — **a slow reader must never lose this.**
+- **CONFIRM** opens the single exit. It is the only route out of the station that
+  is known to be open, because the machine opened it. The player can walk out
+  tonight, for certain, alone.
+- **DISPUTE** cancels the departure plan — and the plan is one document. It
+  cannot be cancelled by halves, so the player's own exit closes with 016's
+  departure. What is left is the service corridor, which nobody has been through
+  and which the machine never planned to open.
 
-### 07 The exit
+That is the choice: a certain way out alone, or an unproven one with somebody
+else. The machine is not being spiteful, and it is not punishing the player for
+doing the decent thing. It is one plan and the player is cancelling it.
 
-The chapter ends after the player has walked out, not when the door opens.
+**Disputing:** the screen asks for the `Gate log number` and the `Service lock
+number`, one at a time. The player submits `G-083` and `H-27` off two separate
+pieces of paper. The system prints the record it is about to cancel, for the
+player to confirm last.
+
+There is one withdrawal, and the screen says so plainly. Withdrawing a
+confirmation asks for the witness receipt and the original gate ticket; a player
+who has lost the original can walk back for it, or pay a coin for a reprint.
+Submitting a record that is valid but belongs to somebody else fails the
+withdrawal. Typos, re-reading and turning paper over cost nothing — **a slow
+reader must never lose this.**
+
+### 07 The release — the one thing the player cannot do alone
+
+The desk holds the lock open for a moment, not for a minute. The player is at the
+desk; 016 is behind the door in `S-2`. Nobody can be in both places.
+
+So 016 holds it. The player releases `H-27` from the desk, 016 lifts the door on
+the other side, and the strap — the player's own strap, off 016's shoe — jams it
+there. If the player never told 016 this was coming, the release spends itself on
+an empty corridor, and there is one more only if a coin pays to reprint the lock
+receipt.
+
+Then the two of them walk out through a corridor nobody has used. 016's sole is
+split, the strap is in the door behind them, and they move at half the speed the
+player came in at. **The handover is coming, and for the first time the clock on
+the screen is the thing in the way.** The deadline the player read about on a
+notice in act two arrives as the last scene of the chapter.
+
+### 08 The exit
+
+The chapter ends after the player has walked out, not when a door opens.
 
 | Ending | What happens | The last receipt |
 | --- | --- | --- |
-| **Out together** | The record is cancelled, the player goes back for 016. On the steps out, 016 unties the strap and hands it back. Outside the trees it is already light | `017 / OUT` and `016 / OUT`, the same time on both |
+| **Out together** | The record is cancelled, 016 holds the door, the two of them make the service exit before the handover. On the steps out 016 unties the strap and hands it back. Outside the trees it is already light | `017 / OUT` and `016 / OUT`, the same time on both |
 | **Signed, then came back** | The player confirms, hears the service door lock from the exit, and withdraws their own signature. 016 asks where they went. The player can say they signed, or only that they found the exit | One receipt holding both `DEPARTURE CONFIRMED` and `WITNESS WITHDRAWN` |
-| **Out alone** | The player takes the single exit, or spends the withdrawal and still does not release the bay, or the handover arrives first. They can push 016's note under the duty window or keep it. The handover bell goes off behind them | `017 / OUT`, and under it `016 / DEPARTED ALONE` — the machine finally prints the conclusion it had planned all along |
-
+| **Out alone** | The player takes the single exit the machine opened. They can push 016's note under the duty window or keep it. The handover bell goes off behind them | `017 / OUT`, and under it `016 / DEPARTED ALONE` — the machine prints the conclusion it had printed once already |
+| **Filed together** | The handover arrives while the two of them are still in the corridor. The doors go where the plan said. Optional, and the bleakest: it is the only ending where the paper wins outright | `017 / OUT` and `016 / OUT` at the planned time, printed while both of them are still inside |
 
 ## [graft] The station clock
 
@@ -240,9 +309,13 @@ to every bay.
 - Walking to a wrong bay and back costs two minutes. **This is the reason the
   clock exists** — guessing `S-1`, `S-2`, `S-3` in turn now costs more than
   reading the two receipts.
-- Running out is not a game over. At 02:40 the service door locks and the player
-  is in **Out alone**, an ending that is already written. Being slow closes the
-  best ending; it does not take the chapter away.
+- Running out before the last act is not a game over. At 02:40 the service door
+  locks and the player is in **Out alone**, an ending that is already written.
+  Being slow closes the best ending; it does not take the chapter away.
+- In the last scene the clock stops being an accountant and becomes the
+  antagonist: two people, one of them limping, in a corridor nobody has used,
+  with the handover coming. Nothing new has to be built for that. It is the same
+  counter, finally in the player's way.
 
 The clock is on the screen, next to the map, because the screen is for what has
 to be watched continuously. The paper prints the time only when a record carries
@@ -285,10 +358,11 @@ options and the outcomes are fixed by the author and the program, and the model
 may vary environmental detail in the narration.
 
 That has to be enforced in code, not asked for in a prompt. **`harness.py`
-rejects any model output containing a token shaped like a record number** —
-`G-0..`, `S-.`, `H-..`, or a bare three-digit number. One wrong digit breaks the
-only puzzle in the chapter, so a machine has to catch it, not a sentence in a
-prompt.
+rejects any model output containing a token shaped like a record number or a
+time** — `G-0..`, `S-.`, `H-..`, a bare three-digit number, or `..:..`. The
+junction puzzle turns on 02:07 against 02:08, so a single invented minute breaks
+the only piece of reasoning in the chapter. A machine has to catch that, not a
+sentence in a prompt.
 
 The limits already enforced stay as they are.
 
@@ -323,7 +397,9 @@ Most of the engine stands. What is new:
 | Code entry | `keys.prompt` exists. What is new is three distinct answers: malformed (free), valid but wrong (costs the walk), valid but somebody else's (spends the withdrawal) |
 | The clock | A counter, a minute per action, printed on the screen beside the map |
 | Reprints | A list of what the player has been handed, and a coin to print one again |
-| Places and scenes | The chapter's content: nine places, about a dozen scenes |
+| Places and scenes | The chapter's content: nine places, about fourteen scenes |
+| The release | The one new mechanic: a lock held open for a moment, 016 on the far side, and a release that is wasted if nobody was told. Needs a flag for what 016 knows, and a second attempt that costs a coin |
+| The last walk | Two people moving at half speed with the handover coming. No new system — the clock already exists — but the scenes are new |
 | The map renderer | The junction has three bays beside it, and `screen.py` currently draws links only between orthogonal neighbours. Either the bays go in one column or the renderer learns to fan out |
 | Harness | The number rule above |
 
@@ -340,10 +416,13 @@ glass gate. They stop being atmosphere and start having jobs.
 2. **Act one.** Shelter, note, key, the gate, the first code entry. Playable
    end to end in five minutes.
 3. **Act two.** Desk, marked exit, junction, the three bays, the service door.
-   This is where the chapter becomes a game, because this is where the puzzle is.
+   This is where the chapter becomes a game, because this is where the judgment
+   is: two 016 lines in the junction log, and the gate original telling them
+   apart. Build this before anything in act three.
 4. **The clock and the reprints.** Both small, and both only matter once act two
    exists.
-5. **Act three.** The witness choice, the withdrawal, the three endings.
+5. **Act three.** The signing choice, the withdrawal, the release, the last walk,
+   the endings.
 6. **The narrator**, back on, limited to environmental detail, with the number
    rule in the harness.
 
@@ -352,12 +431,24 @@ leaves the last fortnight for 4, 5, 6 and for playtesting, which is the only
 thing that can tell whether twenty-nine minutes and three bays are the right
 numbers.
 
+If the fortnight turns out to be a week, step 5 is where to cut, and it cuts in
+a known order: the **Filed together** ending goes first, then the last walk
+becomes one scene instead of several, and then the release becomes a door that
+simply opens once 016 has been told. The judgment in step 3 is not on this list.
+It is the chapter.
+
 
 ## Open questions
 
-- What is actually in the two wrong bays. Named here, not written.
-- Does 016 have more than the lines above. A second exchange at the grille is
-  where the player would decide they care.
+- The plan sheet on the wall of `S-1` is the clearest statement of the whole
+  fiction — a night's worth of doors, printed before the night happened. What it
+  says is unwritten, and it may be the most important paragraph in the chapter.
+- `S-3` is named and not written.
+- Does **Filed together** exist? It is the only ending where the machine wins
+  outright, and it is the first thing to cut if time runs out.
+- 016 has to be a person in act three too, not a pair of hands holding a door.
+  What they say while the two of them are walking out is unwritten, and it is the
+  last chance the chapter has to make the player glad they came back.
 - 02:40 and twenty-nine moves are a guess until somebody plays it.
 - Does the map steer, or only show. Still only shows, and walking back is still
   a scene offering it.
