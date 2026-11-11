@@ -586,6 +586,43 @@ This is the dial most likely to want turning. Marking more scenes `paper` gives
 a thicker, slower chapter; marking fewer gives a faster one where the printer
 speaks only when it is handing something over.
 
+### The screen has to send the player to the paper
+
+Clicking a choice and watching the next choices appear teaches a player that
+the screen is the game. Nothing on it said that anything had come out of the
+printer, so there was no reason to look down.
+
+Two things fix it, and both are small.
+
+**The machine's own card, before anything else.** Every machine that hands
+things to people has a label on it. This one says where the story comes out:
+
+```
+POCKET QUEST
+
+THE STORY PRINTS HERE.
+
+THE SCREEN IS A MAP, A CLOCK,
+AND WHAT YOU CAN DO. NOTHING
+ELSE HAPPENS ON IT.
+
+TAKE EVERY PIECE OF PAPER.
+READ IT BEFORE YOU CHOOSE.
+
+KEEP ALL OF IT. SOME OF IT IS
+EVIDENCE AND YOU WILL BE
+ASKED FOR IT LATER.
+```
+
+It is printed, not shown, and the only thing on the screen is one button
+saying `I HAVE IT`. **The first move of the game is walking to the printer and
+picking something up**, which is the whole game in one move and worth spending
+the first move teaching.
+
+**A line on the screen whenever paper comes out**, naming what it was and
+nothing about what is on it — `PAPER — 016'S NOTE`. It is there to make the
+player look down, not to save them the trip.
+
 ### One action, one piece of paper
 
 A scene does not hand the player a stack. Arriving somewhere prints the scene,

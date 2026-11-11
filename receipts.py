@@ -99,6 +99,21 @@ def item(item_data, number):
 COLUMN_GAP = 2
 
 
+def card(title, lines):
+    """The one piece of paper that is not in the story.
+
+    Every machine that hands things to people has a label on it. This is that
+    label: it says where the story comes out and what to do with it, and it
+    says so **on paper**, because a player who reads this has already looked in
+    the right place.
+    """
+    out = [rule(), centre(title), rule(), ""]
+    for line in lines:
+        out.extend(wrap([line]) if line else [""])
+    out.extend(["", rule()])
+    return out
+
+
 def hand(lines, signature):
     """Paper a person wrote.
 

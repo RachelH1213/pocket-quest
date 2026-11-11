@@ -265,6 +265,9 @@ class Terminal:
     def said(self, message):
         said(message)
 
+    def printed(self, what):
+        said(f">> PRINTED: {what}")
+
     def choose(self, labels):
         # The panel lists whatever it was last drawn with. Anything else — the
         # question about the name, before there is a panel at all — has to say

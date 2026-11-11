@@ -99,6 +99,16 @@ PAGE = """<!doctype html>
     caret-color: var(--hot);
   }
   .said { color: var(--hot); font-size: 12px; margin-bottom: 12px; letter-spacing: .12em; }
+  .printed {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
+    color: var(--hot); font-size: 12px; letter-spacing: .18em;
+  }
+  .printed::before {
+    content: ""; width: 26px; height: 15px; flex: none;
+    border: 1px solid var(--hot); border-top: 0;
+    box-shadow: inset 0 3px 0 -1px var(--hot);
+  }
+  .printed em { color: var(--ink); font-style: normal; letter-spacing: .1em; }
   .gone { color: var(--dim); text-align: center; }
 </style>
 
@@ -177,6 +187,13 @@ async function tick() {
 
   const below = document.getElementById("below");
   below.innerHTML = "";
+  if (s.printed) {
+    const p = document.createElement("p");
+    p.className = "printed";
+    p.innerHTML = "PAPER \u2014 <em></em>";
+    p.querySelector("em").textContent = s.printed;
+    below.append(p);
+  }
   if (s.said) {
     const p = document.createElement("p");
     p.className = "said"; p.textContent = s.said; below.append(p);
@@ -280,7 +297,9 @@ class Browser:
     """The screen and the keyboard, both of them in a page."""
 
     def __init__(self):
-        self._state = {"player": None, "mode": None, "said": "", "stamp": 0}
+        self._state = {
+            "player": None, "mode": None, "said": "", "printed": "", "stamp": 0
+        }
         self._typed = queue.Queue()
         self._lock = threading.Lock()
         page, state, typed, lock = PAGE, self._state, self._typed, self._lock
@@ -347,10 +366,16 @@ class Browser:
             map=screen.map_data(places, player.seen, current),
             labels=list(labels),
             said="",
+            printed="",
         )
 
     def said(self, message):
         self._put(said=message)
+
+    def printed(self, what):
+        # The screen's job here is only to make the player look down. It says
+        # what came out and nothing about what is on it.
+        self._put(printed=what)
 
     def choose(self, labels):
         self._put(mode="choose", labels=list(labels))

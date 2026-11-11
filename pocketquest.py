@@ -65,6 +65,27 @@ PAPERS = {
     },
 }
 
+# Printed before anything else. The screen says a card is coming; the card
+# says the rest. Nobody is told how this works on the screen, because the
+# lesson is that the paper is where you look.
+WELCOME = (
+    "POCKET QUEST",
+    [
+        "THE STORY PRINTS HERE.",
+        "",
+        "THE SCREEN IS A MAP, A CLOCK,",
+        "AND WHAT YOU CAN DO. NOTHING",
+        "ELSE HAPPENS ON IT.",
+        "",
+        "TAKE EVERY PIECE OF PAPER.",
+        "READ IT BEFORE YOU CHOOSE.",
+        "",
+        "KEEP ALL OF IT. SOME OF IT IS",
+        "EVIDENCE AND YOU WILL BE",
+        "ASKED FOR IT LATER.",
+    ],
+)
+
 PLACES = {
     "shelter": {"name": "THE SHELTER", "at": (0, 0), "links": ["gate"]},
     "gate": {"name": "THE GLASS GATE", "at": (1, 0), "links": ["desk"]},
@@ -317,6 +338,13 @@ def get_screen(keys, clear):
 def play(note=lambda message: None):
     printer, keys = hardware.get_hardware()
     ui = get_screen(keys, clear=printer.is_paper)
+
+    # The first thing that happens is paper coming out, and the first thing the
+    # player does is go and pick it up. That is the whole game in one move, and
+    # it is worth spending the first move teaching it.
+    printer.print_lines(receipts.card(*WELCOME))
+    ui.printed("A CARD, FROM THE PRINTER")
+    ui.choose(["I HAVE IT"])
     player = Player()
     # It goes on the bottom of every receipt for the rest of the run, so it is
     # worth one question before it is printed forty times.
@@ -353,6 +381,7 @@ def play(note=lambda message: None):
                 [dict(c, label=l) for c, l in zip(choices, labels)],
             )
         )
+        ui.printed(scene["title"].split("\n")[-1])
 
         # Everything the player then does here prints one piece of paper, and
         # the scene is not printed again for it. The letters do not move while
@@ -379,6 +408,7 @@ def play(note=lambda message: None):
                     paper(choice["take"], len(player.inventory), player)
                 )
                 ui.show(player, PLACES, scene["place"], labels)
+                ui.printed(PAPERS[choice["take"]]["name"])
                 continue
 
             # A choice may want something typed off a piece of paper. Getting
