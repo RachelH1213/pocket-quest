@@ -58,6 +58,25 @@ paper read as three different verbs: **open a door with paper, work out what
 happened from paper, then change what is going to happen by changing the
 paper.**
 
+### The clock
+
+Every time printed in this chapter, and why it is that time:
+
+| Time | What |
+| --- | --- |
+| 01:50 | The night's door schedule is issued — before the night happens |
+| 02:07 | Planned: `S-1` opens. 016 is planned down it, towards the main exit |
+| 02:08 | 016 actually comes in through the glass gate |
+| 02:09 | 016 actually crosses the junction, into `S-2`, off the plan |
+| 02:11 | The player comes in. The gate prints its local log |
+| 02:14 | Planned: the main exit opens and the service bays lock. 016's slot |
+| 02:40 | Handover. The shift ends and the service doors lock for good |
+
+02:14 is 016's slot; 02:40 is the deadline. By the time the player reaches the
+desk it is past 02:14 and the machine still says `AWAITING WITNESS` — **the time
+on the paper has gone by and the world has not caught up**, because the paper is
+the cause and nobody has authorised it yet.
+
 | Thread | Why the player touches it |
 | --- | --- |
 | **Find 016** | True from the first receipt to the last. The first half is finding them, the second is getting them out |
@@ -163,9 +182,34 @@ planned for them and the one they actually walked into, in the same typeface,
 with no mark to tell them apart — because to the machine there is no difference
 between the two.
 
-The gate original is what separates them. It says 016 came in at **02:08**, so
-the 02:07 line cannot have happened. It is the plan. The 02:09 line is the
-event.
+The gate original is what separates them, in two steps, and the second step is
+the one that was missing from an earlier version of this design.
+
+**02:07 is impossible.** 016 came in at 02:08, so a line putting them past the
+junction at 02:07 cannot have happened. `S-1` is out.
+
+**But "not impossible" is not "occurred."** 02:09 is merely later than 02:08,
+and so is the 02:14 departure receipt, which is a plan. Ruling out `S-1` and
+taking `S-2` by elimination would teach the player to trust whichever printed
+line survives — the exact habit act three needs them not to have.
+
+So the gate's local log carries a second block, from the sensor behind the door:
+
+```
+JUNCTION SENSOR
+02:09  CROSSED
+```
+
+The gate ticket prints when that second sensor trips, so both readings on it
+have already happened. **Something physically crossed the junction at 02:09,
+and 02:09 appears once.** That makes `S-2` an event rather than a survivor.
+
+It times the crossing; it does not name the bay. That is evidence reasoning
+rather than proof, and it is the right strength, because it is the same move the
+player has to make in act three: hold a record of something that happened
+against a record of something that was arranged. A sensor ticket at the door of
+`S-2` would be proof and would also destroy the scene, which is two pieces of
+paper spread out side by side.
 
 This is the lesson the last act needs, taught small: **a printed line is not
 proof that a thing occurred.** A player who learns it here has a reason to doubt
@@ -173,11 +217,28 @@ the 02:14 departure receipt later, and a player who does not will walk into the
 finale believing the machine.
 
 - `S-2` → the service door, and 016's voice.
-- `S-1` → the empty store room, and on its wall the handover plan for the night,
-  printed in advance. Seeing it is how a player who guessed wrong finds out what
-  they got wrong. This is the only wrong answer with something in it, and it is
-  wrong in the most instructive direction: it is the one you reach by believing
-  the plan.
+- `S-1` → the bay the plan sent 016 down, with the night's schedule on the wall:
+
+  ```
+  NIGHT SHIFT / DOOR SCHEDULE
+  ISSUED 01:50
+
+  02:07  S-1        OPEN
+  02:14  MAIN EXIT  OPEN
+  02:14  SERVICE    LOCK
+  02:40  HANDOVER   ALL LOCK
+
+  CHANGES REQUIRE A WITNESS
+  ```
+
+  `ISSUED 01:50` is the whole fiction in one line: the doors were decided before
+  the night they belong to. This is the only wrong answer with anything in it,
+  and it is wrong in the most instructive direction — it is the bay you reach by
+  believing the plan.
+
+  `CHANGES REQUIRE A WITNESS` stays on the sheet. Only a player who guessed
+  wrong reads it here, so for most it is still new in act three, and for the one
+  who went looking it is a reward rather than a spoiler.
 - `S-3` → the out-door gear, still turning. `G-084` is the player's own passage.
   **Mistaking your own number for 016's is the other likely wrong answer**, and
   the whole story is about a machine that cannot tell one traveller from another.
@@ -273,9 +334,10 @@ desk; 016 is behind the door in `S-2`. Nobody can be in both places.
 
 So 016 holds it. The player releases `H-27` from the desk, 016 lifts the door on
 the other side, and the strap — the player's own strap, off 016's shoe — jams it
-there. If the player never told 016 this was coming, the release spends itself on
-an empty corridor, and there is one more only if a coin pays to reprint the lock
-receipt.
+there. If the player never told 016 this was coming, the release spends itself on an
+empty corridor. **It costs no coin to try again** — the walk back to the grille
+to say so is the whole price. Charging for it would mix the two people up with
+the stationery.
 
 Then the two of them walk out through a corridor nobody has used. 016's sole is
 split, the strap is in the door behind them, and they move at half the speed the
@@ -336,6 +398,14 @@ receipt their first job in the project's history.
 Because the desk is in one place, a reprint also costs the walk, and the walk
 costs minutes. The margin for error has a price, which is the right shape for
 one.
+
+A reprint is for paper that is gone, and for nothing else. A wasted release is
+not a reprint: it is two people who did not arrange anything, and it is paid for
+in the walk back.
+
+**Kill condition:** if playtesters never spend a coin, COINS comes off the
+receipt. A number printed on every piece of paper that never changes was this
+project's first bad habit, and it is not worth keeping twice.
 
 HP retires. There is no combat here and there never was, and the clock now
 measures what the player actually spends.
@@ -438,12 +508,28 @@ simply opens once 016 has been told. The judgment in step 3 is not on this list.
 It is the chapter.
 
 
+## The test that decides whether act two works
+
+Hand the gate ticket and the junction log to somebody who has not read any of
+this, and ask two questions: **which door do you go to, and which lines made you
+choose?** Picking `S-2` is not enough on its own — they have to be able to point
+at the evidence.
+
+Run it both ways, with the sensor block and without it. That is the only way to
+find out whether the sensor line is genuinely load-bearing or whether we only
+think it is.
+
+
 ## Open questions
 
 - The plan sheet on the wall of `S-1` is the clearest statement of the whole
   fiction — a night's worth of doors, printed before the night happened. What it
   says is unwritten, and it may be the most important paragraph in the chapter.
 - `S-3` is named and not written.
+- Is `S-1` a real route to the main exit, or a store room the schedule opens
+  anyway? The second is truer to the theme — the plan does not care whether a
+  route goes anywhere — but it reads more easily as an author who did not think
+  it through. Undecided.
 - Does **Filed together** exist? It is the only ending where the machine wins
   outright, and it is the first thing to cut if time runs out.
 - 016 has to be a person in act three too, not a pair of hands holding a door.

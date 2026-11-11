@@ -105,6 +105,58 @@ def item(item_data, number):
     return lines
 
 
+COLUMN_GAP = 2
+
+
+def record(title, rows, issued=None, note=None):
+    """A record the station printed: a log, a desk slip, a schedule.
+
+    One function for all of them. They differ in their words, not their shape —
+    a title, sometimes a line saying when it was issued, some rows, sometimes a
+    line at the bottom. Five formats would have been five places for the
+    typography to drift apart.
+
+    A row is either a tuple, laid out in columns aligned down the receipt, or a
+    string printed as it is — a sub-heading, or a blank line between blocks.
+    """
+    # Columns line up within a block, not across the whole receipt. A string
+    # row ends one block and starts the next, so a sensor reading under its own
+    # heading does not stretch the columns of the log above it.
+    blocks, current = [], []
+    for row in rows:
+        if isinstance(row, (tuple, list)):
+            current.append(row)
+        else:
+            blocks.extend([current, [row]])
+            current = []
+    blocks.append(current)
+
+    lines = [rule(), centre(title), rule(), ""]
+    if issued:
+        lines.extend([f"ISSUED {issued}", ""])
+    for block in blocks:
+        widths = {}
+        for row in block:
+            if isinstance(row, (tuple, list)):
+                for index, cell in enumerate(row):
+                    widths[index] = max(widths.get(index, 0), len(str(cell)))
+        for row in block:
+            if not isinstance(row, (tuple, list)):
+                lines.append(row)
+                continue
+            cells = [
+                str(cell).ljust(widths[index])
+                if index < len(row) - 1
+                else str(cell)
+                for index, cell in enumerate(row)
+            ]
+            lines.append((" " * COLUMN_GAP).join(cells).rstrip()[:WIDTH])
+    if note:
+        lines.extend([""] + wrap([note]))
+    lines.extend(["", rule()])
+    return lines
+
+
 def ending(scene, player):
     """The last receipt of a run."""
     lines = [rule(), centre("POCKET QUEST"), rule(), ""]
