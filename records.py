@@ -24,13 +24,26 @@ the player compares. The gate prints what passed through it. The junction prints
 where it sends things. One is a record and one is an order, and the player can
 read which is which.
 
+Nothing on a record may refer to anything the player has not already seen with
+their own eyes. The lens is on the wall and it blinks as they pass it; the bays
+are three doors with numbers painted on them. A receipt can only talk about
+things the room has already shown.
+
+And every rule the player has to learn is taught on their own line first,
+because what happened to them is the only evidence they cannot be misled about.
+The gate slip is believable because its last entry is them, a moment ago. The
+junction sheet is caught lying because it claims to have sent *them* down a bay
+they have never been in.
+
 Times:
 
     01:50  the night's doors are written down, before the night happens
-    01:55  the plan sends 016 to BAY 1
+    01:55  the plan sends 016 to BAY 1 — before 016 is even inside
     02:08  016 actually comes in
     02:09  016 actually crosses the junction, into BAY 2, off the plan
-    02:11  the player comes in; the gate prints
+    02:10  the plan sends 017 to BAY 3 — before 017 is inside either
+    02:11  the player actually comes in
+    02:12  the player passes the lens; the gate slip prints
     02:14  the plan has 016 leaving by the main exit, and the service doors shut
     02:40  the handover. Every service door locks for good
 """
@@ -43,6 +56,10 @@ import receipts
 # and the only one anyone relabelled. Noticing that two receipts disagree about
 # what you are is how a player reaches the bottom of this story without being
 # told it.
+# This slip prints when the player walks past the lens, not when the door
+# opens, so that the last line on it is them, a moment ago. That is the whole
+# reason the receipt is trustworthy: the player checks it against the one thing
+# they cannot be lied to about, which is what just happened to them.
 GATE_LOG = receipts.record(
     "GLASS GATE",
     [
@@ -52,15 +69,25 @@ GATE_LOG = receipts.record(
         ("ITEM 016", "CAME IN", "02:08"),
         ("ITEM 017", "CAME IN", "02:11"),
         "",
-        "THE SENSOR PAST THIS DOOR SAW",
-        "SOMETHING CROSS THE JUNCTION",
-        "AT 02:09.",
+        "THE LENS PAST THIS DOOR SAW",
+        "SOMETHING GO BY.",
+        "",
+        ("02:09",),
+        ("02:12",),
     ],
 )
 
-# The lede is the whole trick. This machine does not say what went down which
-# bay; it says where it *sends* things. Both lines below are orders, and one of
-# them was given thirteen minutes before 016 was even inside.
+# The lede is the trick, and the last line is the proof.
+#
+# ITEM 017 is the player. The junction says it sent them down BAY 3 at 02:10 —
+# a minute before they came in through the gate at 02:11, and they have not been
+# down any bay at all; they are standing here reading this. **The player catches
+# the machine being wrong about them**, firsthand, with no backstory and nothing
+# taken on trust.
+#
+# Only then are 016's two lines sortable. 01:55 was written before 016 was
+# inside, the same impossibility the player just found on their own line. 02:09
+# is the one the lens also saw.
 JUNCTION_LOG = receipts.record(
     "THE JUNCTION",
     [

@@ -531,6 +531,55 @@ simply opens once 016 has been told. The judgment in step 3 is not on this list.
 It is the chapter.
 
 
+## The player cannot see the room
+
+There is no picture of anywhere. The player sits at a keyboard with a printer
+beside them, and **everything they are able to know is on paper**. That makes
+the paper carry two jobs at once: it is the station's records, and it is also
+the only account of what is in front of them.
+
+Two rules follow, and both of them are things the first draft got wrong.
+
+### Nothing on a record may name something the player has not seen
+
+A receipt saying `THE LENS PAST THIS DOOR` is only readable if the player has
+already walked past a lens. So the scene puts it in the room: a small lens on
+the wall past the gate, blinking as they go by. The bays are three doors with
+numbers painted on them, seen before any receipt says `BAY 2`. The junction is a
+place where a corridor splits, walked through before a sheet is headed `THE
+JUNCTION`.
+
+Every time this design has had to explain itself in conversation — what a
+passage number is, where a bay is, what a sensor can see — that was a receipt
+failing to say what was in front of the player. The explanation belongs in the
+room, not in a conversation about the game.
+
+A record also never prints on its own. The STORY receipt comes first and says
+where the player is and what they can do; the record comes out of a machine that
+the story receipt has already put in the room.
+
+### Every rule is taught on the player's own line first
+
+The player has no reason to trust any of this paper. They have exactly one kind
+of evidence that cannot be argued with, which is **what just happened to them**.
+
+So each document is first checked against the player themselves:
+
+| Document | The player's own line | What it teaches |
+| --- | --- | --- |
+| The gate slip | `ITEM 017  CAME IN  02:11`, and the lens at `02:12`, a moment ago | This machine reports what happened. It got *me* right, so 016 at 02:08 is credible |
+| The junction sheet | `02:10  ITEM 017  BAY 3` — written a minute before they came in at 02:11, for a bay they have never been down | This machine prints things that did not happen. **The player catches it being wrong about themselves** |
+
+That second row is the most important line in the chapter and it used to be
+decoration. Once the player has caught the junction sheet inventing their own
+route, 016's two lines are sortable without anybody explaining anything: 01:55
+is the same impossibility they just found on their own line, and 02:09 is the
+one the lens also saw.
+
+Nothing here is taken on faith, and no part of it requires knowing what the
+station is.
+
+
 ## Three rules the paper has to obey
 
 The first draft of these records was unreadable, and the author could not read
