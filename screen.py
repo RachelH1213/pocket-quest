@@ -109,6 +109,53 @@ def _riser(places, by_col, below, seen, columns):
     return ["".join(stem).rstrip(), "".join(bar).rstrip()]
 
 
+def map_data(places, seen, current):
+    """The map as facts, for something that can actually draw.
+
+    The fog rules live here and nowhere else — stood in it, one step from it,
+    or not on the map at all — so the terminal's dashes and the browser's boxes
+    are two drawings of one map, not two maps.
+    """
+    near = {
+        other
+        for place_id in seen
+        for other in _neighbours(places).get(place_id, ())
+    }
+    nodes = []
+    for place_id, place in places.items():
+        if place_id == current:
+            state = "here"
+        elif place_id in seen:
+            state = "seen"
+        elif place_id in near:
+            state = "near"
+        else:
+            continue  # not on the map yet
+        col, row = place["at"]
+        nodes.append(
+            {
+                "id": place_id,
+                "name": place["name"] if state != "near" else "",
+                "col": col,
+                "row": row,
+                "state": state,
+            }
+        )
+
+    shown = {node["id"] for node in nodes}
+    links, done = [], set()
+    for place_id, others in _neighbours(places).items():
+        for other in others:
+            pair = tuple(sorted((place_id, other)))
+            if pair in done or not shown.issuperset(pair):
+                continue
+            done.add(pair)
+            if seen.isdisjoint(pair):
+                continue  # a link between two unknowns would draw the map free
+            links.append(list(pair))
+    return {"nodes": nodes, "links": links}
+
+
 def map_lines(places, seen, current):
     """The map, as far as the player has uncovered it."""
     near = {

@@ -31,60 +31,158 @@ MARK = "pocket-quest"  # how one run recognises another on the same port
 
 PAGE = """<!doctype html>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pocket Quest</title>
 <style>
-  :root { --ink: #e8e4d9; --dim: #6c6558; --bg: #11100e; --hot: #d8603c; }
+  :root {
+    --bg: #0d0c0b; --panel: #15130f; --rule: #2e2a24;
+    --ink: #efe9dc; --dim: #857d6e; --hot: #e2673d;
+  }
   * { box-sizing: border-box; }
+  html, body { height: 100%; }
   body {
-    margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
-    font: 16px/1.45 "SF Mono", "DejaVu Sans Mono", Menlo, monospace;
-    display: flex; align-items: center; justify-content: center; padding: 24px;
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.4 "SF Mono", "DejaVu Sans Mono", Menlo, monospace;
+    letter-spacing: .06em; display: flex; flex-direction: column;
   }
-  main { width: min(680px, 100%); }
-  pre { margin: 0; white-space: pre; font: inherit; letter-spacing: .02em; }
-  .field { margin-top: 22px; border: 1px solid var(--dim); padding: 12px 14px; }
-  .label { color: var(--hot); letter-spacing: .12em; }
-  .hint, .said { color: var(--dim); }
-  .said { margin-top: 14px; }
-  input {
-    width: 100%; margin-top: 6px; background: none; border: 0; outline: 0;
-    color: var(--ink); font: inherit; caret-color: var(--hot);
+
+  header {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 18px 28px; border-bottom: 1px solid var(--rule);
   }
-  .keys { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 10px; }
+  header b { font-weight: 600; letter-spacing: .3em; font-size: 13px; }
+  .clock { font-size: 34px; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+
+  #map { flex: 1; position: relative; min-height: 240px; }
+  #wires { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #grid {
+    position: relative; height: 100%; padding: 36px 28px;
+    display: grid; justify-content: center; align-content: center;
+    gap: 30px 60px; justify-items: center;
+  }
+  .node {
+    position: relative; padding: 11px 16px; border: 1px solid var(--rule);
+    background: var(--bg); white-space: nowrap; font-size: 13px;
+  }
+  .node.seen { color: var(--ink); }
+  .node.near { color: var(--dim); border-style: dashed; letter-spacing: .3em; }
+  .node.here {
+    color: var(--hot); border-color: var(--hot);
+    box-shadow: 0 0 0 4px rgba(226,103,61,.09);
+  }
+
+  .stats {
+    display: flex; gap: 34px; flex-wrap: wrap;
+    padding: 14px 28px; border-top: 1px solid var(--rule); color: var(--dim);
+    font-size: 12px;
+  }
+  .stats span { color: var(--ink); letter-spacing: .12em; }
+  .stats .who { margin-right: auto; }
+
+  footer { padding: 20px 28px 28px; border-top: 1px solid var(--rule); }
+  .keys { display: flex; flex-wrap: wrap; gap: 12px; }
   button {
-    background: none; color: var(--ink); border: 1px solid var(--dim);
-    font: inherit; padding: 7px 13px; cursor: pointer; text-align: left;
+    flex: 1 1 220px; text-align: left; background: var(--panel);
+    color: var(--ink); border: 1px solid var(--rule); font: inherit;
+    letter-spacing: .06em; padding: 15px 17px; cursor: pointer;
   }
   button:hover { border-color: var(--hot); color: var(--hot); }
-  .gone { color: var(--dim); text-align: center; padding: 40px 0; }
+  button i { color: var(--dim); font-style: normal; margin-right: 12px; }
+  button:hover i { color: var(--hot); }
+
+  .field { border: 1px solid var(--hot); background: var(--panel); padding: 15px 17px; }
+  .field .label { color: var(--hot); font-size: 12px; letter-spacing: .22em; }
+  .field .hint { color: var(--dim); font-size: 12px; margin-top: 3px; }
+  input {
+    width: 100%; margin-top: 10px; background: none; border: 0; outline: 0;
+    color: var(--ink); font: inherit; font-size: 19px; letter-spacing: .14em;
+    caret-color: var(--hot);
+  }
+  .said { color: var(--hot); font-size: 12px; margin-bottom: 12px; letter-spacing: .12em; }
+  .gone { color: var(--dim); text-align: center; }
 </style>
-<main>
-  <pre id="screen"></pre>
-  <div id="below"></div>
-</main>
+
+<header>
+  <b>POCKET QUEST</b>
+  <div class="clock" id="clock">--:--</div>
+</header>
+
+<div id="map"><svg id="wires"></svg><div id="grid"></div></div>
+
+<div class="stats" id="stats"></div>
+
+<footer><div id="below"></div></footer>
+
 <script>
 let shown = -1;
+
+function drawMap(map) {
+  const grid = document.getElementById("grid");
+  const wires = document.getElementById("wires");
+  grid.innerHTML = "";
+  const at = {};
+  for (const node of map.nodes) {
+    const box = document.createElement("div");
+    box.className = "node " + node.state;
+    box.textContent = node.name || "? ? ?";
+    box.style.gridColumn = node.col + 1;
+    box.style.gridRow = node.row + 1;
+    grid.append(box);
+    at[node.id] = box;
+  }
+  requestAnimationFrame(() => {
+    const base = wires.getBoundingClientRect();
+    wires.setAttribute("viewBox", `0 0 ${base.width} ${base.height}`);
+    wires.innerHTML = map.links.map(([a, b]) => {
+      if (!at[a] || !at[b]) return "";
+      const one = at[a].getBoundingClientRect();
+      const two = at[b].getBoundingClientRect();
+      const x1 = one.left + one.width / 2 - base.left;
+      const y1 = one.top + one.height / 2 - base.top;
+      const x2 = two.left + two.width / 2 - base.left;
+      const y2 = two.top + two.height / 2 - base.top;
+      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"
+               stroke="#453d33" stroke-width="1.5"/>`;
+    }).join("");
+  });
+}
+
+function drawStats(p, here) {
+  document.getElementById("stats").innerHTML =
+      `<div class="who">PLAYER <span>${p.number}</span> <span>${p.name}</span></div>`
+    + `<div>COINS <span>${p.coins}</span></div>`
+    + `<div>PAPERS <span>${p.papers}</span></div>`
+    + `<div>YOU ARE IN <span>${here}</span></div>`;
+}
+
 async function tick() {
-  let state;
-  try { state = await (await fetch("/state")).json(); }
-  catch (e) { document.getElementById("below").innerHTML =
-      '<p class="gone">the game is not running.</p>'; return; }
-  document.getElementById("screen").textContent = state.screen.join("\\n");
-  if (state.stamp === shown) return;
-  shown = state.stamp;
+  let s;
+  try { s = await (await fetch("/state")).json(); }
+  catch (e) {
+    document.getElementById("below").innerHTML =
+      '<p class="gone">the game is not running.</p>';
+    return;
+  }
+  if (!s.player) return;
+  document.getElementById("clock").textContent = s.clock;
+  drawStats(s.player, s.here);
+  if (s.stamp === shown) return;
+  shown = s.stamp;
+  drawMap(s.map);
+
   const below = document.getElementById("below");
   below.innerHTML = "";
-  if (state.said) {
+  if (s.said) {
     const p = document.createElement("p");
-    p.className = "said"; p.textContent = state.said; below.append(p);
+    p.className = "said"; p.textContent = s.said; below.append(p);
   }
-  if (state.mode === "ask") {
+  if (s.mode === "ask") {
     const box = document.createElement("div");
     box.className = "field";
     box.innerHTML = '<div class="label"></div><div class="hint"></div>'
                   + '<input autocomplete="off" spellcheck="false">';
-    box.querySelector(".label").textContent = state.field.label;
-    box.querySelector(".hint").textContent = state.field.hint || "";
+    box.querySelector(".label").textContent = s.field.label;
+    box.querySelector(".hint").textContent = s.field.hint || "";
     const input = box.querySelector("input");
     input.addEventListener("keydown", e => {
       if (e.key !== "Enter" || !input.value.trim()) return;
@@ -93,18 +191,20 @@ async function tick() {
     });
     below.append(box);
     input.focus();
-  } else if (state.mode === "choose") {
+  } else if (s.mode === "choose") {
     const keys = document.createElement("div");
     keys.className = "keys";
-    state.labels.forEach((label, i) => {
+    s.labels.forEach((label, i) => {
       const b = document.createElement("button");
-      b.textContent = "[" + "ABCDEFGH"[i] + "] " + label;
+      b.innerHTML = "<i>" + "ABCDEFGH"[i] + "</i>";
+      b.append(document.createTextNode(label));
       b.onclick = () => send({ pick: i });
       keys.append(b);
     });
     below.append(keys);
   }
 }
+
 function send(body) {
   fetch("/key", { method: "POST", body: JSON.stringify(body) });
 }
@@ -113,6 +213,7 @@ addEventListener("keydown", e => {
   const i = "ABCDEFGH".indexOf(e.key.toUpperCase());
   if (i >= 0) send({ pick: i });
 });
+addEventListener("resize", () => { shown = -1; });
 tick(); setInterval(tick, 200);
 </script>
 """
@@ -174,7 +275,7 @@ class Browser:
     """The screen and the keyboard, both of them in a page."""
 
     def __init__(self):
-        self._state = {"screen": [], "mode": None, "said": "", "stamp": 0}
+        self._state = {"player": None, "mode": None, "said": "", "stamp": 0}
         self._typed = queue.Queue()
         self._lock = threading.Lock()
         page, state, typed, lock = PAGE, self._state, self._typed, self._lock
@@ -223,11 +324,25 @@ class Browser:
             self._state["stamp"] += 1
 
     def show(self, player, places, current, labels=()):
-        # The panel without the choices written into it: the page puts those in
-        # buttons of its own. The terminal has to write them in, having nowhere
-        # else to put them.
-        self._put(screen=screen.frame(player, places, current, clear=False)[1:],
-                  said="")
+        # State, not a picture. The terminal gets dashes and pipes out of
+        # screen.py because dashes are what a terminal has; the page gets the
+        # facts and draws them with boxes and lines. The fog rules are decided
+        # once, in screen.map_data, so the two are drawings of one map.
+        import records
+
+        self._put(
+            clock=records.clock(player.minute),
+            here=places[current]["name"],
+            player={
+                "number": player.number,
+                "name": player.name,
+                "coins": f"{player.coins:02d}",
+                "papers": f"{len(player.inventory):02d}",
+            },
+            map=screen.map_data(places, player.seen, current),
+            labels=list(labels),
+            said="",
+        )
 
     def said(self, message):
         self._put(said=message)

@@ -130,8 +130,18 @@ Standard library only — `http.server`, a thread, a queue — like the narrator
 HTTP client. Nothing to install, nothing left running between sessions, and the
 whole thing dies with the game. The page polls for state five times a second
 and posts a letter or a line of text back; choices are buttons as well as keys,
-so it works on a touchscreen without any more code. **There is one map
-implementation**, in `screen.py`, and the browser only decides how it looks.
+so it works on a touchscreen without any more code. The first version of the page put `screen.py`'s ASCII panel inside a `<pre>`,
+which made the screen look exactly like the paper — same monospace block, same
+rules drawn out of `=` and `-` — and that is the one thing it must not look
+like. The page now gets the map as **data** (`screen.map_data`) and draws it
+with boxes and lines: the place you are in is lit, places you have stood in are
+plain, one step further is a dashed `? ? ?`, and nothing beyond that is on the
+map at all.
+
+So there are two drawings and one map. **The fog rules live in
+`screen.map_data` and nowhere else**; the terminal renders them with dashes
+because dashes are what a terminal has, and the browser renders them with
+boxes.
 
 The map is drawn from `PLACES` in `pocketquest.py`, not from the story graph,
 because a place is not a scene — the clearing holds both finding the key and
