@@ -34,13 +34,20 @@ import receipts
 # 02:14 departure is also later than 02:08 and is still only a plan. The sensor
 # line is what makes S-2 an event: something crossed the junction at 02:09, and
 # 02:09 appears once.
+# ITEM, not TRAVELER. Every machine in the station but one still uses the word
+# it was built with; the departure desk is the only terminal that faces people
+# and the only one that was ever relabelled. A player who notices the two
+# receipts disagree has found the bottom of the story by themselves, and a
+# player who does not can still finish the chapter.
 GATE_LOG = receipts.record(
     "GLASS GATE / LOCAL LOG",
     [
+        ("GATE", "TIME", "ITEM", "DIR"),
         ("G-083", "02:08", "016", "IN"),
         ("G-084", "02:11", "017", "IN"),
         "",
         "JUNCTION SENSOR",
+        ("TIME", "EVENT"),
         ("02:09", "CROSSED"),
     ],
 )
@@ -62,13 +69,29 @@ DEPARTURE_DESK = receipts.record(
 # corridor it planned and a corridor somebody walked down are the same kind of
 # fact. G-084 is the player's own passage, which is the other way to get this
 # wrong.
+# The columns are headed, because the one place a player can be stuck for the
+# wrong reason is not knowing which field is which. The reasoning is meant to be
+# the difficulty; reading the table is not.
 JUNCTION_LOG = receipts.record(
     "JUNCTION LOG",
     [
+        ("TIME", "GATE", "BAY"),
         ("02:07", "G-083", "S-1"),
         ("02:09", "G-083", "S-2"),
         ("02:10", "G-084", "S-3"),
     ],
+)
+
+# In the store room in S-1, with the schedule on the wall above it. One line,
+# and it is the only place in the chapter that says this has happened before.
+OLD_MANIFEST = receipts.record(
+    "TRANSFER MANIFEST",
+    [
+        ("ITEM", "014"),
+        ("STATUS", "DEPARTED ALONE"),
+        ("WITNESS", "015"),
+    ],
+    issued="LAST SHIFT",
 )
 
 SERVICE_LOCK = receipts.record(
@@ -102,6 +125,7 @@ ALL = [
     ("the junction log", JUNCTION_LOG),
     ("the service door receipt", SERVICE_LOCK),
     ("the night's door schedule", DOOR_SCHEDULE),
+    ("an old manifest, in the store room", OLD_MANIFEST),
 ]
 
 

@@ -508,6 +508,92 @@ simply opens once 016 has been told. The judgment in step 3 is not on this list.
 It is the chapter.
 
 
+## The player does not know any of this
+
+Everything above about sorting, consignments and schedules is background. The
+player never reads it. They have to understand what they are doing anyway, and
+they have to get there by reasoning off paper.
+
+One rule holds both ends of that together:
+
+> **The machine always says what it is about to do. It never says what
+> happened.**
+
+What it prints about the future is explicit and reliable, because that is an
+order. What it prints about the past has to be worked out, because the machine
+was never keeping records. So `CONFIRM: Open your exit. Lock service bay S-2.`
+is spelled out in full, and where 016 went is not. **The player guesses facts,
+never consequences.**
+
+That is not a concession to legibility. It is the fiction: a sorter knows its
+own orders and does not know history.
+
+### Two tiers, and only one of them is required
+
+| Tier | What | A player who misses it |
+| --- | --- | --- |
+| **Required** | Paper moves the doors. Signing executes an order. 016 is behind a door that locks at the handover | Cannot play |
+| **Optional** | The station handles people as consignments, and has done this before | Finishes the chapter with one layer fewer |
+
+The sorting premise is the optional tier. What the player must reach is the
+operational fact — paper moves doors — and that is enough to make every decision
+in the chapter. Why it is true can land late, or never.
+
+The optional tier is delivered by vocabulary and costs nothing. **Every machine
+in the station says `ITEM` except the departure desk, which says `TRAVELER`** —
+the desk is the only terminal that faces people and the only one anyone
+relabelled. A player who notices that two receipts disagree about what they are
+has found the bottom of the story without being told. And in the store room in
+`S-1`, under the schedule, one old slip:
+
+```
+TRANSFER MANIFEST
+ISSUED LAST SHIFT
+
+ITEM     014
+STATUS   DEPARTED ALONE
+WITNESS  015
+```
+
+014 departed alone, and 015 signed for it. This has happened before, and the
+witness was the traveller who came in next. That is the whole shape of the trap
+in three lines, it is optional, and it is the first job the SECRET receipt type
+has ever had.
+
+### What the player knows, beat by beat
+
+| Beat | What they must understand | Where it comes from |
+| --- | --- | --- |
+| The shelter | 016 is somebody they know, and they agreed to meet at the red light | The note says it |
+| The glass gate | Paper opens doors here | They type a code off a receipt and a door opens |
+| 02:11, two receipts | **This departure is dated later than now** | The clock on the screen against the time on the slip. Arithmetic, not expertise |
+| The junction | 02:07 cannot have happened; something really crossed at 02:09 | Two receipts side by side |
+| The grille | The lock is held by the desk, and the handover locks it for good | 016 says so, and the lock receipt repeats it |
+| The desk | Signing locks 016 in; disputing closes their own exit too | The terminal prints both consequences in full |
+
+Two places where a player would have been stuck for the wrong reason, both
+fixed:
+
+- **The logs now have column headers.** `02:07  G-083  S-1` is three anonymous
+  strings, and working out that `G-083` means 016 is already work. Being unable
+  to tell which column is which is not difficulty, it is a badly set table.
+- **The station clock stays on the screen.** The first mystery in the chapter is
+  02:14 against 02:11, and it cannot depend on the player remembering a glance
+  at a wall.
+
+### 016 is the only character allowed to explain anything
+
+A person can describe what happened to them; a machine in this station cannot.
+That is why the exchange at the grille carries the premise, and it carries it in
+the most useful possible form:
+
+> 016 heard a number read out and took an order for information.
+> The player reads orders and takes them for records.
+
+The same mistake from two directions, and neither of them needs to be written on
+a receipt. A player who has met 016 gets there on their own.
+
+
 ## The test that decides whether act two works
 
 Hand the gate ticket and the junction log to somebody who has not read any of
