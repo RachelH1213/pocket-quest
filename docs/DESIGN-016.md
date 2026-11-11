@@ -488,12 +488,12 @@ Most of the engine stands. What is new:
 | --- | --- |
 | `receipts.record(title, rows)` | **One** function covers GATE LOG, DEPARTURE DESK, JUNCTION LOG, the lock receipt and the witness receipt. Not five |
 | Code entry | `keys.prompt` exists. What is new is three distinct answers: malformed (free), valid but wrong (costs the walk), valid but somebody else's (spends the withdrawal) |
-| The clock | A counter, a minute per action, printed on the screen beside the map |
+| ~~The clock~~ | Done. A counter on the player, a minute per move, in the corner of the screen. The records print the player's own times from it, so the slip and the clock can never disagree |
 | Reprints | A list of what the player has been handed, and a coin to print one again |
 | Places and scenes | The chapter's content: nine places, about fourteen scenes |
 | The release | The one new mechanic: a lock held open for a moment, 016 on the far side, and a release that is wasted if nobody was told. Needs a flag for what 016 knows, and a second attempt that costs a coin |
 | The last walk | Two people moving at half speed with the handover coming. No new system — the clock already exists — but the scenes are new |
-| The map renderer | The junction has three bays beside it, and `screen.py` currently draws links only between orthogonal neighbours. Either the bays go in one column or the renderer learns to fan out |
+| ~~The map renderer~~ | Done. A place that opens onto several at once draws a stem and a bar across the doors below it |
 | Harness | The number rule above |
 
 The chapter replaces the forest draft. What survives is every noun in it: the

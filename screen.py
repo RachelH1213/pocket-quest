@@ -70,18 +70,43 @@ def _row(places, by_col, seen, current, near, columns):
 
 
 def _riser(places, by_col, below, seen, columns):
-    """The vertical links down to the next row, or nothing if there are none."""
-    line = [" "] * (columns * CELL)
-    drawn = False
+    """The links down to the next row.
+
+    One line when everything below sits in the same column it came from, which
+    is a corridor. Two when a place opens onto several at once, which is a
+    junction: a stem down from it, and a bar across the doors it opens onto.
+    """
+    centre = lambda col: col * CELL + CELL // 2
+    links = []
     for col in range(columns):
-        here, there = by_col.get(col), below.get(col)
-        if not (here and there and there in _neighbours(places).get(here, ())):
-            continue
-        if here not in seen and there not in seen:
-            continue
-        line[col * CELL + CELL // 2] = "|"
-        drawn = True
-    return "".join(line).rstrip() if drawn else None
+        here = by_col.get(col)
+        for col_below in range(columns):
+            there = below.get(col_below)
+            if not (here and there):
+                continue
+            if there not in _neighbours(places).get(here, ()):
+                continue
+            if here not in seen and there not in seen:
+                continue  # a link between two unknowns would draw the map free
+            links.append((col, col_below))
+    if not links:
+        return []
+
+    stem = [" "] * (columns * CELL)
+    for col, _ in links:
+        stem[centre(col)] = "|"
+    if all(above == below_col for above, below_col in links):
+        return ["".join(stem).rstrip()]
+
+    bar = [" "] * (columns * CELL)
+    for above, below_col in links:
+        low, high = sorted((centre(above), centre(below_col)))
+        for x in range(low, high + 1):
+            bar[x] = "-"
+    for above, below_col in links:
+        bar[centre(above)] = "+"
+        bar[centre(below_col)] = "+"
+    return ["".join(stem).rstrip(), "".join(bar).rstrip()]
 
 
 def map_lines(places, seen, current):
@@ -103,9 +128,7 @@ def map_lines(places, seen, current):
         if not drawn:
             continue  # a row with nothing known on it is not a blank line
         out.append(drawn)
-        riser = _riser(places, by_row[row], by_row.get(row + 1, {}), seen, columns)
-        if riser:
-            out.append(riser)
+        out.extend(_riser(places, by_row[row], by_row.get(row + 1, {}), seen, columns))
     return out
 
 
