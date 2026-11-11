@@ -57,9 +57,13 @@ import receipts
 # what you are is how a player reaches the bottom of this story without being
 # told it.
 # This slip prints when the player walks past the lens, not when the door
-# opens, so that the last line on it is them, a moment ago. That is the whole
-# reason the receipt is trustworthy: the player checks it against the one thing
-# they cannot be lied to about, which is what just happened to them.
+# opens, so that the last line on it is them, a moment ago. That is what makes
+# it worth reading: the player checks it against the one thing they cannot be
+# lied to about, which is what just happened to them.
+#
+# It establishes what kind of document this is, and no more than that. The lens
+# timed a crossing at 02:09; it did not say who crossed. Act two ends with a
+# hypothesis and a reason to go and look, not with a proof.
 GATE_LOG = receipts.record(
     "GLASS GATE",
     [
@@ -88,6 +92,10 @@ GATE_LOG = receipts.record(
 # Only then are 016's two lines sortable. 01:55 was written before 016 was
 # inside, the same impossibility the player just found on their own line. 02:09
 # is the one the lens also saw.
+#
+# This sheet prints *after* the story receipt that says the player is standing
+# at three doors and has not gone through any of them. An action first, then the
+# paper to check it against; the other order and the lie goes unnoticed.
 JUNCTION_LOG = receipts.record(
     "THE JUNCTION",
     [

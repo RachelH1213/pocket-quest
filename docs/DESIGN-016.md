@@ -540,23 +540,46 @@ the only account of what is in front of them.
 
 Two rules follow, and both of them are things the first draft got wrong.
 
-### Nothing on a record may name something the player has not seen
+### Every field needs something in the room to point at
 
-A receipt saying `THE LENS PAST THIS DOOR` is only readable if the player has
-already walked past a lens. So the scene puts it in the room: a small lens on
-the wall past the gate, blinking as they go by. The bays are three doors with
-numbers painted on them, seen before any receipt says `BAY 2`. The junction is a
-place where a corridor splits, walked through before a sheet is headed `THE
-JUNCTION`.
+An earlier wording of this rule said nothing could appear on a record that the
+player had not already seen, which would have ruled out the chapter: **016's
+arrival time is something the player can only ever learn from paper.** That is
+what records are for.
+
+The rule is about vocabulary, not facts:
+
+> **Paper may tell the player things they did not know. It may not use words
+> they have not met.**
+
+So before any receipt says `ITEM 017` the player knows that is their own
+number; before one says `BAY 3` they have stood in front of three doors with
+numbers painted on them; before one mentions the lens they have walked past a
+lens on the wall and watched it blink. Then every field on the slip has
+something in the room to point at, and the sorting-station reading underneath it
+stays optional, for whoever goes looking.
 
 Every time this design has had to explain itself in conversation — what a
-passage number is, where a bay is, what a sensor can see — that was a receipt
-failing to say what was in front of the player. The explanation belongs in the
-room, not in a conversation about the game.
+passage number was, where a bay is, what a sensor can see — that was a term with
+nothing in the room behind it. The fix belongs in the room, not in a
+conversation about the game.
 
-A record also never prints on its own. The STORY receipt comes first and says
-where the player is and what they can do; the record comes out of a machine that
-the story receipt has already put in the room.
+### An action first, then the paper to check it against
+
+A record never prints on its own, and never before the thing it is about.
+
+1. The player walks past the lens. **The gate slip prints there** — its last
+   entry is them, a moment ago.
+2. They reach the junction. The STORY receipt says what is in front of them:
+   three doors, and **that they have not gone through any of them.**
+3. *Then* the junction sheet prints.
+
+That order is what gives a first-time player the chance to catch the
+contradiction themselves. The story receipt has to state the player's own
+position in the same words the sheet is about to use — a door they have not been
+through — or the lie about `BAY 3` goes past them unnoticed. That one sentence is
+the most load-bearing line of prose in the chapter, and it is the author's to
+write.
 
 ### Every rule is taught on the player's own line first
 
@@ -567,14 +590,22 @@ So each document is first checked against the player themselves:
 
 | Document | The player's own line | What it teaches |
 | --- | --- | --- |
-| The gate slip | `ITEM 017  CAME IN  02:11`, and the lens at `02:12`, a moment ago | This machine reports what happened. It got *me* right, so 016 at 02:08 is credible |
+| The gate slip | `ITEM 017  CAME IN  02:11`, and the lens at `02:12`, a moment ago | This machine is **the kind that records what actually passed**. Worth reading the rest of |
 | The junction sheet | `02:10  ITEM 017  BAY 3` — written a minute before they came in at 02:11, for a bay they have never been down | This machine prints things that did not happen. **The player catches it being wrong about themselves** |
 
 That second row is the most important line in the chapter and it used to be
-decoration. Once the player has caught the junction sheet inventing their own
-route, 016's two lines are sortable without anybody explaining anything: 01:55
-is the same impossibility they just found on their own line, and 02:09 is the
-one the lens also saw.
+decoration.
+
+What the first row does **not** do is make any other line on the slip true.
+Recognising your own entry establishes the kind of document it is and nothing
+more. The lens timed a crossing at 02:09; it did not say who crossed. So the
+player does not finish act two holding a proof — they finish it holding **the
+best hypothesis available, and a reason to go and look.**
+
+That is also where the bar for the scene sits. **A playtester who says "I'll go
+check BAY 2 first, because…" has solved it.** Confirmation is 016's voice behind
+the grille, which is the right way for an investigation to end: you go to the
+place and see.
 
 Nothing here is taken on faith, and no part of it requires knowing what the
 station is.
@@ -705,10 +736,11 @@ a receipt. A player who has met 016 gets there on their own.
 
 ## The test that decides whether act two works
 
-Hand the gate ticket and the junction log to somebody who has not read any of
-this, and ask two questions: **which door do you go to, and which lines made you
-choose?** Picking `BAY 2` is not enough on its own — they have to be able to point
-at the evidence.
+Hand the gate slip and the junction sheet to somebody who has not read any of
+this, and ask: **which door do you go to first, and why?** `BAY 2`, with a
+reason that points at the paper, is a pass. They do not have to prove 016 is
+there — nobody can, from two receipts — they have to have a reason to go and
+look.
 
 Run it both ways, with the sensor block and without it. That is the only way to
 find out whether the sensor line is genuinely load-bearing or whether we only
