@@ -417,13 +417,13 @@ rate is not yet a feature. See the open question below.
 
 - [ ] How does the Pi reach Ollama on the node? SSH tunnel, Tailscale, or
       something else. Development uses a tunnel from the laptop.
-- [ ] What does the player want? The chapter has no goal, no obstacle and no
-      way to lose. Candidates on the table: find number 016, falsify what the
-      machine predicts, work for it. Everything below waits on this.
+- [x] What does the player want? Answered: find 016 and get them out before the
+      handover. The chapter is designed in `DESIGN-016.md`; the questions left
+      inside it live there, not here.
 - [ ] Does the map steer, or only show? It only shows, for now. See above.
-- [ ] Chapter 01 is drafted but not the author.s. Rewrite the prose, and decide
-      whether COINS means anything — it is printed on every receipt and never
-      changes.
+- [x] Chapter 01: the forest draft is replaced by the design in
+      `DESIGN-016.md`, which keeps every noun in it and gives each one a job.
+      COINS pay for reprints; HP retires.
 
 
 ## Decisions
@@ -437,3 +437,6 @@ rate is not yet a feature. See the open question below.
 | 2026-09-30 | Receipt types, the physical inventory loop, the narrator contract and the retro-terminal direction adopted | From the expanded concept; recorded here so the repo, not a chat, holds them |
 | 2026-11-11 | No arcade buttons. The player uses a computer keyboard and screen | Two buttons cannot take a typed name, and they capped every scene at two choices, which left no room for turning back. The buttons were free; the ceiling was not |
 | 2026-11-11 | A screen, limited to the map and to typing prompts | The map must update, which paper cannot do. The rule above keeps the screen from growing into the game |
+| 2026-11-11 | Chapter 01 is The Lost Signal: find 016, undo the departure record before the handover | The draft had no goal, no obstacle and no way to lose. Designed in `DESIGN-016.md` |
+| 2026-11-11 | COINS buy reprints of a receipt; HP retires | The player has to physically keep four records and the last act asks for two at once, so a lost page must not end a run. Nothing in the station is a fight, so HP was measuring nothing |
+| 2026-11-11 | The MAP receipt type is cut | The map is on the screen, and printed paper cannot update |
