@@ -24,6 +24,10 @@ PRINTER_OUT_EP = 0x03
 class TerminalPrinter:
     """Stand-in printer. 'Prints' to the terminal."""
 
+    # The story lands in the same scrollback as the screen, so the screen must
+    # not wipe it. With real paper it can.
+    is_paper = False
+
     def print_lines(self, lines):
         # No border here. The receipt brings its own; this just plays the part
         # of paper coming out, one blank line standing in for the tear.
@@ -35,6 +39,8 @@ class TerminalPrinter:
 
 class ThermalPrinter:
     """The real Symcode 58mm USB printer, over ESC/POS."""
+
+    is_paper = True
 
     def __init__(self):
         from escpos.printer import Usb

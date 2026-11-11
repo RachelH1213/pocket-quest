@@ -15,6 +15,7 @@ import os
 
 import hardware
 import receipts
+import screen
 
 # The narrator is opt-in. Off, the game is exactly the chapter as written and
 # answers instantly; on, scenes marked `narrate` are offered to the model first.
@@ -39,8 +40,25 @@ ITEMS = {
     },
 }
 
+# Where the chapter happens. Several scenes share a place — the clearing holds
+# both finding the key and turning around — so a place is not a scene, and the
+# map is drawn from these, not from the story graph. `at` is (column, row), set
+# by hand; `links` is what the map draws a line along.
+PLACES = {
+    "forest": {
+        "name": "THE FOREST",
+        "at": (0, 0),
+        "links": ["clearing", "door"],
+    },
+    "clearing": {"name": "THE CLEARING", "at": (1, 0), "links": ["forest"]},
+    "door": {"name": "THE GLASS DOOR", "at": (0, 1), "links": ["corridor"]},
+    "corridor": {"name": "THE CORRIDOR", "at": (0, 2), "links": ["signal"]},
+    "signal": {"name": "THE SIGNAL ROOM", "at": (1, 2), "links": []},
+}
+
 SCENES = {
     "forest_01": {
+        "place": "forest",
         "title": "CHAPTER 01\nTHE LOST SIGNAL",
         "text": [
             "You wake beside a machine",
@@ -55,6 +73,7 @@ SCENES = {
         ],
     },
     "forest_02": {
+        "place": "forest",
         "title": "YOU DO NOT MOVE",
         "text": [
             "The light keeps blinking.",
@@ -68,6 +87,7 @@ SCENES = {
         ],
     },
     "clearing_01": {
+        "place": "clearing",
         "title": "YOU SEARCH THE AREA",
         "text": [
             "Under a pile of leaves,",
@@ -82,6 +102,7 @@ SCENES = {
         ],
     },
     "turn_01": {
+        "place": "clearing",
         "title": "YOU TURN AROUND",
         "text": [
             "Nothing is there.",
@@ -95,6 +116,7 @@ SCENES = {
         ],
     },
     "silence_01": {
+        "place": "forest",
         "title": "YOU CALL FOR HELP",
         "text": [
             "Your voice goes nowhere.",
@@ -110,6 +132,7 @@ SCENES = {
         ],
     },
     "door_01": {
+        "place": "door",
         "title": "THE GLASS DOOR",
         "text": [
             "The door has no handle.",
@@ -128,6 +151,7 @@ SCENES = {
         ],
     },
     "corridor_01": {
+        "place": "corridor",
         "title": "BEHIND THE DOOR",
         "narrate": True,  # the model may tell this one; the lines below are the fallback
         "text": [
@@ -146,6 +170,7 @@ SCENES = {
         ],
     },
     "page_01": {
+        "place": "corridor",
         "title": "THE PAGE",
         "text": [
             "It describes someone waking",
@@ -163,6 +188,7 @@ SCENES = {
         ],
     },
     "room_01": {
+        "place": "signal",
         "title": "THE SIGNAL ROOM",
         "text": [
             "One machine, older than",
@@ -184,6 +210,7 @@ SCENES = {
         ],
     },
     "ending_off": {
+        "place": "signal",
         "title": "YOU PULL THE CORD",
         "text": [
             "The printing stops.",
@@ -197,6 +224,7 @@ SCENES = {
         "ending": True,
     },
     "ending_page": {
+        "place": "signal",
         "title": "YOU FEED IT THE PAGE",
         "text": [
             "The machine takes it back",
@@ -211,6 +239,7 @@ SCENES = {
         "ending": True,
     },
     "ending_wait": {
+        "place": "signal",
         "title": "YOU SIT DOWN",
         "text": [
             "You let it work.",
@@ -224,6 +253,7 @@ SCENES = {
         "ending": True,
     },
     "ending_knock": {
+        "place": "door",
         "title": "YOU KNOCK",
         "text": [
             "Something on the other side",
@@ -237,6 +267,7 @@ SCENES = {
         "ending": True,
     },
     "ending_away": {
+        "place": "forest",
         "title": "YOU WALK AWAY",
         "text": [
             "The forest closes behind you.",
@@ -263,6 +294,7 @@ class Player:
         self.coins = 3
         self.inventory = []
         self.name = ""  # asked for at the start of a run
+        self.seen = set()  # places the map is allowed to name
         self.number = "017"  # placeholder until save codes exist
 
     def has(self, item_id):
@@ -339,6 +371,9 @@ def play(note=lambda message: None):
 
         if "hp" in scene:
             player.hp = max(0, player.hp + scene["hp"])
+
+        player.seen.add(scene["place"])
+        screen.show(player, PLACES, scene["place"], clear=printer.is_paper)
 
         picked_up = None
         if "give" in scene and not player.has(scene["give"]):

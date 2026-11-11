@@ -113,6 +113,35 @@ compromise:
 Anything proposed for the screen later has to pass that second test. A scene on
 screen is a scene that did not need the printer.
 
+`screen.py` draws it, and it is the mirror of `receipts.py`: one builds paper,
+the other builds the thing that changes. Neither knows the other exists.
+
+The map is drawn from `PLACES` in `pocketquest.py`, not from the story graph,
+because a place is not a scene — the clearing holds both finding the key and
+turning around to see nothing there. Five places carry thirteen scenes.
+Positions are hand-set `(column, row)` pairs; `links` is what gets a line drawn
+along it.
+
+Three states, which is the whole fog of war:
+
+- stood in it — the place is named, and `>LIKE THIS<` if the player is there now
+- one step from somewhere they have stood — `? ? ?`, because knowing there is a
+  way you have not taken is what sends a player back
+- further off — not on the map at all
+
+A link between two unknown places is not drawn either; it would sketch the shape
+of the map for free.
+
+The screen wipes itself only when the printer is real paper
+(`printer.is_paper`). With the terminal standing in for the printer, the story
+is in the same scrollback and wiping it would throw the game away.
+
+**Still open: the map shows, it does not steer.** Walking back happens because a
+scene offers it, so the author stays in charge of what is reachable. The other
+road is to let the player pick a place off the map and walk there, which makes
+this a movement game and changes the shape of every scene. That is a bigger
+change than it looks and it is not made yet.
+
 Notes that affect code:
 
 - The printer is USB ESC/POS, driven with `python-escpos`. It enumerates as
@@ -391,9 +420,7 @@ rate is not yet a feature. See the open question below.
 - [ ] What does the player want? The chapter has no goal, no obstacle and no
       way to lose. Candidates on the table: find number 016, falsify what the
       machine predicts, work for it. Everything below waits on this.
-- [ ] How does the map know where a place is? Hand-placed coordinates in the
-      data is the plan. Whether scenes and places are the same thing is not
-      settled: `clearing_01` and `turn_01` happen in one clearing.
+- [ ] Does the map steer, or only show? It only shows, for now. See above.
 - [ ] Chapter 01 is drafted but not the author.s. Rewrite the prose, and decide
       whether COINS means anything — it is printed on every receipt and never
       changes.

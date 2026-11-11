@@ -1,0 +1,139 @@
+"""The screen's half of the game.
+
+`receipts.py` builds paper: things that happen once and come out in your hand.
+This file builds the screen: the one thing paper cannot do, which is change.
+
+What belongs here is only what has to be looked at continuously — the map, and
+the player's state beside it. Scenes do not go on the screen. A scene on the
+screen is a scene that did not need the printer.
+
+Unlike the paper, this is not 32 characters wide. A screen is a screen.
+"""
+
+CELL = 18  # characters per map column; the widest place name has to fit
+UNSEEN = "? ? ?"
+
+
+def _neighbours(places):
+    """Links, both ways. The data writes each one once; walking works either way."""
+    pairs = {}
+    for place_id, place in places.items():
+        for other in place.get("links", []):
+            pairs.setdefault(place_id, set()).add(other)
+            pairs.setdefault(other, set()).add(place_id)
+    return pairs
+
+
+def _label(place_id, places, seen, current, near):
+    """What a place is called on the map, if it is called anything yet.
+
+    Somewhere the player has stood gets its name. Somewhere they have only
+    heard of — one step from a place they have stood — gets a question mark,
+    because knowing there is a way you have not taken is the thing that sends
+    you back. Anything further off is not on the map at all.
+    """
+    if place_id == current:
+        return f">{places[place_id]['name']}<"
+    if place_id in seen:
+        return places[place_id]["name"]
+    return UNSEEN if place_id in near else ""
+
+
+def _span(label):
+    """Where a label sits inside its column: first and last character."""
+    start = (CELL - len(label)) // 2
+    return start, start + len(label) - 1
+
+
+def _row(places, by_col, seen, current, near, columns):
+    """One row of the map: the place names, and the links that run across."""
+    labels = {
+        col: _label(by_col[col], places, seen, current, near)
+        for col in by_col
+    }
+    line = list(
+        "".join(labels.get(col, "").center(CELL) for col in range(columns))
+    )
+
+    for col in range(columns - 1):
+        here, there = by_col.get(col), by_col.get(col + 1)
+        if not (here and there and there in _neighbours(places).get(here, ())):
+            continue
+        if here not in seen and there not in seen:
+            continue  # a link between two unknowns would draw the map for them
+        left = col * CELL + _span(labels[col])[1]
+        right = (col + 1) * CELL + _span(labels[col + 1])[0]
+        for x in range(left + 2, right - 1):  # a space either side of the name
+            line[x] = "-"
+    return "".join(line).rstrip()
+
+
+def _riser(places, by_col, below, seen, columns):
+    """The vertical links down to the next row, or nothing if there are none."""
+    line = [" "] * (columns * CELL)
+    drawn = False
+    for col in range(columns):
+        here, there = by_col.get(col), below.get(col)
+        if not (here and there and there in _neighbours(places).get(here, ())):
+            continue
+        if here not in seen and there not in seen:
+            continue
+        line[col * CELL + CELL // 2] = "|"
+        drawn = True
+    return "".join(line).rstrip() if drawn else None
+
+
+def map_lines(places, seen, current):
+    """The map, as far as the player has uncovered it."""
+    near = {
+        other
+        for place_id in seen
+        for other in _neighbours(places).get(place_id, ())
+    }
+    by_row = {}
+    for place_id, place in places.items():
+        col, row = place["at"]
+        by_row.setdefault(row, {})[col] = place_id
+    columns = max(place["at"][0] for place in places.values()) + 1
+
+    out = []
+    for row in sorted(by_row):
+        drawn = _row(places, by_row[row], seen, current, near, columns)
+        if not drawn:
+            continue  # a row with nothing known on it is not a blank line
+        out.append(drawn)
+        riser = _riser(places, by_row[row], by_row.get(row + 1, {}), seen, columns)
+        if riser:
+            out.append(riser)
+    return out
+
+
+def status(player, places, current):
+    hearts = " ".join("*" * player.hp) or "-"
+    return [
+        f"PLAYER {player.number} {player.name}".rstrip(),
+        f"HP {hearts}    COINS {player.coins:02d}    ITEMS {len(player.inventory):02d}",
+        "",
+        f"YOU ARE IN {places[current]['name']}",
+    ]
+
+
+def frame(player, places, current, clear):
+    """Everything the screen shows this turn.
+
+    `clear` only when the paper is somewhere else. With the terminal standing in
+    for the printer the story is in this same scrollback, and wiping it would
+    throw the game away.
+    """
+    lines = ["\033[2J\033[H"] if clear else [""]
+    lines.append("POCKET QUEST")
+    lines.append("=" * 44)
+    lines.extend(map_lines(places, seen=player.seen, current=current))
+    lines.append("")
+    lines.extend(status(player, places, current))
+    lines.append("-" * 44)
+    return lines
+
+
+def show(player, places, current, clear):
+    print("\n".join(frame(player, places, current, clear)))
