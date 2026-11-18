@@ -79,6 +79,12 @@ PAPERS = {
         "name": "AN OLD MANIFEST",
         "record": "old_manifest",
     },
+    "witness_slip": {"form": "record", "name": "THE WITNESS SLIP", "record": "witness"},
+    "cancelled": {
+        "form": "record",
+        "name": "THE CANCELLED PLAN",
+        "record": "cancelled",
+    },
     "lock_receipt": {
         "form": "record",
         "name": "THE SERVICE DOOR RECEIPT",
@@ -253,7 +259,251 @@ SCENES = {
             },
             {"label": "GO TO THE MAIN EXIT", "goto": "exit_01"},
             {"label": "GO DOWN TO THE JUNCTION", "goto": "junction_01"},
+            {"label": "THE TERMINAL IS WAITING", "goto": "desk_02"},
+            {
+                "label": "REPRINT SOMETHING (1 COIN)",
+                "goto": "reprint_01",
+                "requires": "desk_slip",
+            },
         ],
+    },
+    "desk_02": {
+        "place": "desk",
+        "title": "THE WITNESS TERMINAL",
+        # The consequences are in the scene, not on a slip the player might
+        # not have taken: a condition that can change while they are standing
+        # here cannot gate a choice, because the letters were printed on the
+        # receipt in their hand before any of it changed.
+        "text": [
+            "The cursor has not moved",
+            "since you got here.",
+            "",
+            "CONFIRM 016 HAS LEFT:",
+            "opens your exit, and shuts",
+            "every service door.",
+            "",
+            "DISPUTE THE RECORD:",
+            "cancels the plan. Your exit",
+            "is written on the same plan",
+            "and goes with it.",
+            "",
+            "Nothing changes without a",
+            "witness, and you are the",
+            "only number in the station.",
+        ],
+        "choices": [
+            {
+                "label": "SIGN IT: 016 HAS LEFT",
+                "goto": "signed_01",
+            },
+            {
+                # Two answers, off two separate pieces of paper, which is the
+                # point: the chapter ends with the player stating the evidence
+                # they reasoned from.
+                "label": "DISPUTE IT",
+                "requires": "lock_receipt",
+                "asks": [
+                    {
+                        "prompt": "WHEN DID 016 COME IN",
+                        "hint": "the gate printed it",
+                        "answer": "02:08",
+                    },
+                    {
+                        "prompt": "SERVICE LOCK NUMBER",
+                        "hint": "the door in BAY 2 printed it",
+                        "answer": "H-27",
+                    },
+                ],
+                "goto": "disputed_01",
+            },
+            {"label": "GO BACK", "goto": "desk_01"},
+        ],
+    },
+    "reprint_01": {
+        "place": "desk",
+        "title": "THE REPRINT DESK",
+        "text": [
+            "A slot, a coin tray, and a",
+            "line of type:",
+            "",
+            "   ONE COIN, ONE COPY.",
+            "",
+            "It will print anything the",
+            "station has already given",
+            "you.",
+        ],
+        "choices_from": "inventory",
+    },
+    "signed_01": {
+        "place": "desk",
+        "title": "YOU SIGN",
+        "text": [
+            "Somewhere below, a door",
+            "comes down, and the sound",
+            "of it arrives late.",
+            "",
+            "The main exit is open. It is",
+            "the only thing in this",
+            "station that is.",
+        ],
+        "flag": "signed",
+        "choices": [
+            {
+                "label": "TAKE THE WITNESS SLIP",
+                "take": "witness_slip",
+                "unless": "witness_slip",
+            },
+            {
+                "label": "TAKE IT BACK",
+                "asks": [
+                    {
+                        "prompt": "WITNESS NUMBER",
+                        "hint": "it is on the slip you just signed",
+                        "answer": "017",
+                    },
+                    {
+                        "prompt": "WHEN DID 016 COME IN",
+                        "hint": "the gate printed it",
+                        "answer": "02:08",
+                    },
+                ],
+                "goto": "disputed_01",
+            },
+            {"label": "WALK OUT", "goto": "ending_alone"},
+        ],
+    },
+    "disputed_01": {
+        "place": "desk",
+        "title": "CANCELLED",
+        "text": [
+            "The terminal prints, stops,",
+            "and prints again.",
+            "",
+            "Below you, one door lets go.",
+            "Behind you, the main exit",
+            "rolls shut.",
+            "",
+            "There is one way out of this",
+            "station now and nobody has",
+            "been down it.",
+        ],
+        "flag": "released",
+        "choices": [
+            {
+                "label": "TAKE THE CANCELLED PLAN",
+                "take": "cancelled",
+                "unless": "cancelled",
+            },
+            {
+                "label": "GO DOWN FOR 016",
+                "goto": "release_01",
+                "requires": "told_016",
+            },
+            {
+                "label": "GO DOWN FOR 016",
+                "goto": "release_empty",
+                "unless": "told_016",
+            },
+        ],
+    },
+    "release_empty": {
+        "place": "bay2",
+        "title": "BAY 2",
+        "text": [
+            "The door is up. Nobody is",
+            "holding it, because nobody",
+            "was told to.",
+            "",
+            "It comes down again while",
+            "you are still walking.",
+            "",
+            "016 is on the other side of",
+            "it, saying your number.",
+        ],
+        "choices": [
+            {"label": "TELL THEM THE PLAN", "flag": "told_016", "goto": "bay2_01"},
+        ],
+    },
+    "release_01": {
+        "place": "bay2",
+        "title": "BAY 2",
+        "text": [
+            "The door is up a hand's",
+            "width and 016 is under it,",
+            "lifting.",
+            "",
+            "The yellow strap goes in",
+            "sideways and takes the",
+            "weight.",
+            "",
+            "They are slower than you.",
+            "The sole of that shoe is",
+            "still open.",
+        ],
+        "choices": [
+            {"label": "GO, BOTH OF YOU", "goto": "walk_01"},
+        ],
+    },
+    "walk_01": {
+        "place": "bay2",
+        "title": "THE SERVICE CORRIDOR",
+        "text": [
+            "Nobody has been down here",
+            "tonight. The lights come on",
+            "a section at a time, ahead",
+            "of you, as if something is",
+            "keeping up.",
+            "",
+            "016 says the station printed",
+            "a number and they went where",
+            "it said. They say it like it",
+            "was a stupid thing to do.",
+            "",
+            "There is a door at the end.",
+        ],
+        "choices": [
+            {"label": "OPEN IT", "goto": "ending_together"},
+        ],
+    },
+    "ending_together": {
+        "place": "exit",
+        "title": "OUTSIDE",
+        "text": [
+            "The door gives onto wet",
+            "grass and the back of the",
+            "station.",
+            "",
+            "016 sits down on the step",
+            "and unties your strap and",
+            "hands it back.",
+            "",
+            "Behind you the handover bell",
+            "goes, for a station with",
+            "nobody in it.",
+            "",
+            "   END OF CHAPTER 01",
+        ],
+        "ending": True,
+    },
+    "ending_alone": {
+        "place": "exit",
+        "title": "YOU WALK OUT",
+        "text": [
+            "The main exit is wide and",
+            "open and takes nine steps.",
+            "",
+            "The forest is where you left",
+            "it.",
+            "",
+            "Behind you the station",
+            "finishes its paperwork:",
+            "",
+            "   017 / OUT",
+            "   016 / DEPARTED ALONE",
+            "",
+            "   END OF CHAPTER 01",
+        ],
+        "ending": True,
     },
     "exit_01": {
         "place": "exit",
@@ -376,8 +626,15 @@ SCENES = {
                 "take": "lock_receipt",
                 "unless": "lock_receipt",
             },
-            # Act three is the witness, the release and the way out. Not built.
-            {"label": "GO BACK TO THE DESK", "end_of_built": True},
+            # The desk can only hold the lock open for a moment, so somebody
+            # has to be on this side of the door when it goes. Saying so is
+            # free, costs one line of dialogue, and decides act three.
+            {
+                "label": "TELL THEM YOU WILL BE BACK",
+                "flag": "told_016",
+                "unless": "told_016",
+            },
+            {"label": "GO BACK UP", "goto": "junction_01"},
         ],
     },
 }
@@ -407,10 +664,15 @@ class Player:
         self.minute = START_MINUTE
         self.came_in = None  # stamped by the gate when they go through it
         self.seen = set()  # places the map is allowed to name
+        # Things that are true about this run but are not objects — that 016
+        # has been told to expect you, that the plan has been cancelled.
+        # `has` reads them the same way it reads paper, so `requires` and
+        # `unless` work on both without knowing the difference.
+        self.flags = set()
         self.number = "017"  # placeholder until save codes exist
 
-    def has(self, item_id):
-        return item_id in self.inventory
+    def has(self, thing):
+        return thing in self.inventory or thing in self.flags
 
 
 # ---------------------------------------------------------------- the game
@@ -461,9 +723,25 @@ def tell(scene, player, choices, note):
 def available_choices(scene, player):
     """Choices the player can actually take right now.
 
-    `requires` shows a choice only to a player holding something. `unless`
-    hides one from them — someone with the key is not going to knock.
+    `requires` shows a choice only to a player who has something. `unless`
+    hides one from them — someone with the key is not going to knock. Both read
+    paper and flags alike, so "you are carrying the gate slip" and "you told
+    016 you were coming back" are the same kind of condition.
+
+    **The condition must be settled before the scene is printed.** These are
+    worked out once, on the way in, and the letters go onto the paper; a
+    condition that can change while the player is standing here would leave
+    the receipt in their hand describing a menu that no longer exists.
+
+    A scene can also build its choices out of the run instead of listing them:
+    the reprint desk offers whatever the station has already handed over, which
+    is not knowable when the scene is written.
     """
+    if scene.get("choices_from") == "inventory":
+        return [
+            {"label": PAPERS[held]["name"], "reprint": held}
+            for held in player.inventory
+        ] + [{"label": "NOTHING", "goto": "desk_01"}]
     return [
         choice
         for choice in scene["choices"]
@@ -532,6 +810,8 @@ def play(note=lambda message: None):
     while True:
         scene = SCENES[scene_id]
         player.seen.add(scene["place"])
+        if "flag" in scene:
+            player.flags.add(scene["flag"])
         if scene.get("gate") and player.came_in is None:
             player.came_in = player.minute
 
@@ -575,7 +855,7 @@ def play(note=lambda message: None):
                 ui.close()
                 return
 
-            if choice.get("take") in taken:
+            if "take" in choice and choice["take"] in taken:
                 ui.said("you already have that one.")
                 continue
 
@@ -594,6 +874,16 @@ def play(note=lambda message: None):
                     != sheet["code"]
                 ):
                     ui.said("not that code.")
+            elif "asks" in choice:
+                # Several answers in a row, each off its own piece of paper.
+                # This is how act three ends: not with a serial number copied
+                # across, but with the player stating what they worked out.
+                for question in choice["asks"]:
+                    while (
+                        ui.ask(question["prompt"], hint=question.get("hint"))
+                        != question["answer"]
+                    ):
+                        ui.said("the station does not have that.")
             elif "prompt" in choice:
                 # Something the player worked out: a time off a log, a bay
                 # off two sheets held side by side. `answer` wants one right
@@ -604,6 +894,33 @@ def play(note=lambda message: None):
                     if typed in allowed:
                         break
                     ui.said("the station does not know that one.")
+
+            if "reprint" in choice:
+                if not player.coins:
+                    ui.said("no coins left.")
+                    continue
+                player.coins -= 1
+                ui.show(player, PLACES, scene["place"], labels)
+                hand_over(
+                    printer,
+                    ui,
+                    paper(choice["reprint"], player.inventory.index(choice["reprint"]) + 1, player),
+                    PAPERS[choice["reprint"]]["name"] + " (AGAIN)",
+                )
+                continue
+
+            if "flag" in choice:
+                # Nothing is printed and nothing moves: some things a player
+                # does are only true afterwards. The letters stay where they
+                # are — the receipt in their hand still lists this one, so
+                # pressing it again has to mean something polite.
+                if choice["flag"] in player.flags and "goto" not in choice:
+                    ui.said("you already did.")
+                    continue
+                player.flags.add(choice["flag"])
+                if "goto" not in choice:
+                    ui.said("said. they know to wait.")
+                    continue
 
             if "take" in choice:
                 taken.add(choice["take"])

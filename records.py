@@ -157,6 +157,40 @@ def exit_log(player):
     )
 
 
+# Printed the moment the player signs. The number on it is their own, and it is
+# what a withdrawal has to be made in the name of.
+def witness(player):
+    return receipts.record(
+        "WITNESS",
+        [
+            f"ITEM {player.number} SAYS ITEM 016",
+            f"LEFT BY THE MAIN EXIT AT",
+            f"{clock(LEAVES_016)}.",
+            "",
+            ("WITNESS", player.number),
+            ("SIGNED", clock(player.minute)),
+        ],
+        note="ONE WITHDRAWAL IS ALLOWED.",
+    )
+
+
+# What the station prints when it gives up a plan. The last line is the one
+# that costs: cancelling one departure cancels the document it was written on.
+def cancelled(player):
+    return receipts.record(
+        "PLAN CANCELLED",
+        [
+            f"ITEM 016 DID NOT LEAVE AT",
+            f"{clock(LEAVES_016)}.",
+            "",
+            ("BAY 2", "RELEASED"),
+            ("MAIN EXIT", "SHUT"),
+            "",
+            f"HANDOVER AT {clock(HANDOVER)} STANDS.",
+        ],
+    )
+
+
 def service_lock(player):
     return receipts.record(
         "SERVICE DOOR / BAY 2",

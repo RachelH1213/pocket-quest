@@ -377,7 +377,7 @@ The chapter ends after the player has walked out, not when a door opens.
 | **Out together** | The record is cancelled, 016 holds the door, the two of them make the service exit before the handover. On the steps out 016 unties the strap and hands it back. Outside the trees it is already light | `017 / OUT` and `016 / OUT`, the same time on both |
 | **Signed, then came back** | The player confirms, hears the service door lock from the exit, and withdraws their own signature. 016 asks where they went. The player can say they signed, or only that they found the exit | One receipt holding both `DEPARTURE CONFIRMED` and `WITNESS WITHDRAWN` |
 | **Out alone** | The player takes the single exit the machine opened. They can push 016's note under the duty window or keep it. The handover bell goes off behind them | `017 / OUT`, and under it `016 / DEPARTED ALONE` — the machine prints the conclusion it had printed once already |
-| **Filed together** | The handover arrives while the two of them are still in the corridor. The doors go where the plan said. Optional, and the bleakest: it is the only ending where the paper wins outright | `017 / OUT` and `016 / OUT` at the planned time, printed while both of them are still inside |
+| **Filed together** | *(not built)* The handover arrives while the two of them are still in the corridor. The doors go where the plan said. The bleakest, and the first thing on the cut list | `017 / OUT` and `016 / OUT` at the planned time, printed while both of them are still inside |
 
 ## [graft] The station clock
 
@@ -513,10 +513,13 @@ glass gate. They stop being atmosphere and start having jobs.
    off the gate slip; the junction keypad takes a bay. The prose is a draft and
    the author's to rewrite — except the line at the junction saying all three
    doors are shut and none has been gone through, which has to say that.
-4. **The clock and the reprints.** Both small, and both only matter once act two
-   exists.
-5. **Act three.** The signing choice, the withdrawal, the release, the last walk,
-   the endings.
+4. ~~**The clock and the reprints.**~~ Built. The reprint desk is beside the
+   departure desk and offers whatever the station has already handed over, one
+   coin a copy, so a lost piece of paper costs a coin and a walk instead of the
+   run.
+5. ~~**Act three.**~~ Built: the terminal, signing, the withdrawal, the
+   release, the walk out and three endings. **Filed together** is not built,
+   and it was always first on the cut list.
 6. **The narrator**, back on, limited to environmental detail, with the number
    rule in the harness.
 

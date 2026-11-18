@@ -192,6 +192,6 @@ def ending(scene, player):
     lines.append("")
     lines.extend(wrap(scene["text"]))
     lines.extend(["", rule(LIGHT), signature(player)])
-    lines.append(f"ITEMS    {len(player.inventory):02d}")
+    lines.append(f"PAPERS   {len(player.inventory):02d}")
     lines.extend([rule()])
     return lines
