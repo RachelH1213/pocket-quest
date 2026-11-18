@@ -451,6 +451,7 @@ SCENES = {
     },
     "walk_01": {
         "place": "bay2",
+        "narrate": True,
         "title": "THE SERVICE CORRIDOR",
         "text": [
             "Nobody has been down here",
@@ -599,6 +600,12 @@ SCENES = {
     },
     "bay3_01": {
         "place": "bay3",
+        # Open to the narrator. Nothing later in the chapter points back at
+        # this room, so there is nothing here the model can take away by
+        # rewording it. That is the whole test for whether a scene may be
+        # narrated: not how atmospheric it is, but whether anything depends on
+        # it.
+        "narrate": True,
         "title": "BAY 3",
         "text": [
             "The gear that works the main",
@@ -683,17 +690,17 @@ class Player:
 # ---------------------------------------------------------------- the game
 
 
-def tell(scene, player, choices, note):
-    """The prose and the choice labels for this scene.
+def tell(scene, player, note):
+    """The prose for this scene: the author's, or the model's if it earned it.
 
-    The author's, unless this scene is open to the narrator, the narrator is
-    switched on, and what it sent survived the harness. A scene that is offered
-    to the model still carries the author's version, so there is always
+    The model writes prose and nothing else. The choices are the author's, the
+    routing is the program's, and the numbers belong to the station — a reply
+    that carries one is thrown away by the harness. A scene offered to the
+    model still has the author's version underneath, so there is always
     something to print.
     """
-    author = (scene["text"], [c["label"] for c in choices], 0, None)
-    if not (NARRATOR_ON and scene.get("narrate") and len(choices) == 2):
-        return author
+    if not (NARRATOR_ON and scene.get("narrate")):
+        return scene["text"]
 
     import harness
     import narrator
@@ -703,10 +710,7 @@ def tell(scene, player, choices, note):
         # only the title left it describing a door it had already walked
         # through and inventing a keypad that exists nowhere.
         "here": " ".join(line for line in scene["text"] if line),
-        "hp": player.hp,
-        "inventory": [PAPERS[i]["name"] for i in player.inventory],
-        "allowed_next": [c["goto"] for c in choices],
-        "items_allowed": [],
+        "inventory": [PAPERS[held]["name"] for held in player.inventory],
     }
     try:
         reply = harness.validated(
@@ -715,14 +719,9 @@ def tell(scene, player, choices, note):
         )
     except (harness.HarnessFailure, narrator.NarratorError) as refused:
         note(f"falling back to the written scene — {refused}")
-        return author
+        return scene["text"]
 
-    return (
-        reply["SCENE"],
-        [reply["CHOICE_A"], reply["CHOICE_B"]],
-        int(reply["HP_CHANGE"]),
-        None if reply["ITEM_ADD"].lower() == "none" else reply["ITEM_ADD"],
-    )
+    return reply["SCENE"]
 
 
 def available_choices(scene, player):
@@ -826,8 +825,8 @@ def play(note=lambda message: None):
             return
 
         choices = available_choices(scene, player)
-        text, labels, hp_change, granted = tell(scene, player, choices, note)
-        player.hp = max(0, player.hp + hp_change)
+        labels = [choice["label"] for choice in choices]
+        text = tell(scene, player, note)
 
         # Every scene is paper. The screen holds the things that stay put — the
         # map, the clock, what is in your pockets, what you can do — and not one

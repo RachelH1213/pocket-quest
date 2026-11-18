@@ -9,14 +9,25 @@ The checks are not hypothetical. The first real reply from the narrator broke
 three of them, against a prompt that had spelled all three out.
 """
 
+import re
+
 import receipts
 
 MAX_SCENE_CHARS = 160  # five lines of paper, once the program has wrapped it
 MAX_SCENE_LINES = 5  # counted after wrapping, not as the model typed it
-# A choice prints as "[A] " plus its text, so the paper decides this, not taste.
-MAX_CHOICE = receipts.WIDTH - len("[A] ")
-MAX_RECEIPT = 400  # characters, so one scene stays one receipt
-HP_LIMIT = 1  # the model may move HP by one, in either direction
+
+# Numbers are the station's and the chapter turns on them: 01:55 against 02:08
+# is the only piece of reasoning in it, and a single invented minute breaks it.
+# The prompt says so too, but a prompt is a request and this is not.
+#
+#   02:08 / 2:08     a time
+#   H-27 / GK-194    a code
+#   016 / 014        somebody
+#   BAY 2            somewhere
+NUMBERS = re.compile(
+    r"\b\d{1,2}:\d{2}\b|\b[A-Z]{1,3}-\d{1,4}\b|\b\d{3}\b|\bBAY\s*\d\b",
+    re.IGNORECASE,
+)
 
 
 class HarnessFailure(RuntimeError):
@@ -24,58 +35,44 @@ class HarnessFailure(RuntimeError):
 
 
 def check(reply, state, known_states, known_items):
-    """Everything wrong with this reply, as plain sentences. Empty means fine."""
+    """Everything wrong with this reply, as plain sentences. Empty means fine.
+
+    The model writes prose and nothing else, so this is what is left to check:
+    that there is some, that it fits the paper, and that it has not written a
+    number.
+    """
     problems = []
 
     scene = reply.get("SCENE") or []
     if not scene:
         problems.append("the scene is empty")
+
     # Line breaks are the program's job — receipts.py wraps to the paper. What
     # is checked here is length, which is a question about the writing and not
     # about typesetting: too much prose is too much however it is broken up.
     written = sum(len(line) for line in scene)
     if written > MAX_SCENE_CHARS:
-        problems.append(f"the scene is {written} characters, the limit is {MAX_SCENE_CHARS}")
+        problems.append(
+            f"the scene is {written} characters, the limit is {MAX_SCENE_CHARS}"
+        )
     wrapped = receipts.wrap(scene)
     if len(wrapped) > MAX_SCENE_LINES:
-        problems.append(f"the scene fills {len(wrapped)} lines of paper, the limit is {MAX_SCENE_LINES}")
+        problems.append(
+            f"the scene fills {len(wrapped)} lines of paper, "
+            f"the limit is {MAX_SCENE_LINES}"
+        )
 
-    for field in ("CHOICE_A", "CHOICE_B"):
-        choice = reply.get(field, "")
-        if not choice:
-            problems.append(f"{field} is empty; a scene needs two choices")
-            continue
-        if len(choice) > MAX_CHOICE:
-            problems.append(f"{field} is {len(choice)} characters, the limit is {MAX_CHOICE}")
-        named = [s for s in known_states if s.lower() in choice.lower()]
-        if named:
-            problems.append(f"{field} names the game state {named[0]!r}; choices are what the player does")
+    for line in scene:
+        found = NUMBERS.search(line)
+        if found:
+            problems.append(
+                f"the scene writes {found.group()!r}; numbers are the station's"
+            )
+            break
 
-    hp = reply.get("HP_CHANGE", "")
-    try:
-        if abs(int(hp)) > HP_LIMIT:
-            problems.append(f"HP_CHANGE is {hp}, the limit is {HP_LIMIT} either way")
-    except (TypeError, ValueError):
-        problems.append(f"HP_CHANGE is {hp!r}, which is not a number")
-
-    item = reply.get("ITEM_ADD", "none")
-    if item.lower() != "none":
-        if item not in known_items:
-            problems.append(f"ITEM_ADD is {item!r}, which is not an item that exists")
-        elif item not in state.get("items_allowed", []):
-            problems.append(f"ITEM_ADD is {item!r}, which this scene was not allowed to grant")
-
-    # Routing belongs to the program now, so most replies carry no destination
-    # at all. When a caller does decide one up front, it gets checked like
-    # anything else — against programmer error rather than model misbehaviour.
-    if "NEXT_STATE" in reply:
-        nxt = reply["NEXT_STATE"]
-        if nxt not in state["allowed_next"]:
-            problems.append(f"NEXT_STATE is {nxt!r}, which is not one of {state['allowed_next']}")
-
-    length = sum(len(line) + 1 for line in wrapped) + len(reply.get("CHOICE_A", "")) + len(reply.get("CHOICE_B", ""))
-    if length > MAX_RECEIPT:
-        problems.append(f"the receipt would be {length} characters, the limit is {MAX_RECEIPT}")
+    named = [s for s in known_states if s.lower() in " ".join(scene).lower()]
+    if named:
+        problems.append(f"the scene names the game state {named[0]!r}")
 
     return problems
 

@@ -26,48 +26,41 @@ ENDPOINT = os.environ.get("POCKETQUEST_OLLAMA", "http://127.0.0.1:11434")
 MODEL = os.environ.get("POCKETQUEST_MODEL", "qwen3.5:9b")
 TIMEOUT = 180  # the node is CPU-only; a scene takes about 22 seconds
 
-FIELDS = ("SCENE", "CHOICE_A", "CHOICE_B", "HP_CHANGE", "ITEM_ADD")
+# One field. The model writes the prose for a scene and nothing else — not the
+# choices, which are the author's, and not a number of any kind, which belong
+# to the station. A protocol with no field for a thing is the cheapest way of
+# making that thing impossible.
+FIELDS = ("SCENE",)
 
 PROMPT = """\
-You write scenes for an adventure game that prints on receipt paper.
+You write one short paragraph for a game that prints on receipt paper.
 
-The world: someone woke in a forest beside a machine that should not still be
-running. The machines print. It is never clear whether the player is reading
-the machine or the machine is writing the player.
-
-HOW TO WRITE
-Flat, plain sentences. No fantasy, no exclamation marks, no addressing the
-reader as "adventurer". These are instructions about your prose. They are not
-things that exist in the room and must never be described as if they were.
+The world: a transfer station nobody works at any more, still running, still
+printing. Somebody came in looking for the person who came in ahead of them.
+Flat, plain sentences. No fantasy, no exclamation marks, nothing addressed to
+the reader. Present tense, second person.
 
 WHAT IS HERE
 {here}
 
-THE SITUATION
-hp: {hp} — the receipt already prints this. Do not state it in the prose.
-already in the player's hands: {inventory}
-you may grant an item: {items_allowed}
+The player is carrying: {inventory}
 
 RULES
-- Retell the moment above in your own words. Everything in this room is listed
-  under WHAT IS HERE. Do not add an object that is not in it.
-- SCENE is two or three short sentences, about 120 characters altogether.
-  Write sentences, not lines; the printer decides where they break.
-- The two choices are things the player does, written as commands, a few words
-  each and never more than 28 characters, and each must act on something listed under
-  WHAT IS HERE. Never
-  offer to pick up or take something the player is already holding.
-- HP_CHANGE is exactly -1, 0 or 1.
-- ITEM_ADD is none unless granting an item is allowed above.
+- Say the same thing in your own words. Everything in this room is listed under
+  WHAT IS HERE. Do not add an object that is not in it, and do not take one
+  away.
+- Two or three short sentences, about 120 characters altogether. Write
+  sentences, not lines; the printer decides where they break.
+- **No numbers of any kind.** No times, no codes, no door numbers, no
+  identification numbers. The station prints those itself and it is wrong about
+  them more often than not.
+- Nobody speaks. No dialogue, no quotation marks.
+- Do not mention what the player can do next. Those are printed separately.
 
-Reply with these five fields and nothing else:
+Reply with one field and nothing else:
 SCENE:
 <a sentence>
 <a sentence>
-CHOICE_A: <text>
-CHOICE_B: <text>
-HP_CHANGE: <number>
-ITEM_ADD: none
 """
 
 
@@ -80,9 +73,7 @@ def build_prompt(state):
     describing, not where the exits lead."""
     return PROMPT.format(
         here=state["here"],
-        hp=state["hp"],
-        inventory=", ".join(state["inventory"]) or "empty",
-        items_allowed=", ".join(state.get("items_allowed", [])) or "no",
+        inventory=", ".join(state["inventory"]) or "nothing",
     )
 
 
@@ -110,11 +101,7 @@ def ask_model(prompt):
 
 
 def parse(reply):
-    """Read the model's reply into a dict. Raises if a field is missing.
-
-    SCENE runs over several lines; every other field is one line. Anything the
-    model says outside these six fields is dropped.
-    """
+    """Read the model's reply into a dict. Raises if the scene is missing."""
     found = {}
     scene = []
     # Anything before the first labelled field is the scene, whether or not the
@@ -140,14 +127,6 @@ def parse(reply):
     return found
 
 
-def narrate(state, next_state=None):
-    """One scene, as the model wrote it. Nothing here has been checked yet.
-
-    Routing is the program's and happens after the player chooses, so there is
-    usually no destination to attach. `next_state` exists for callers that do
-    decide up front and want the harness to check their own value too.
-    """
-    reply = parse(ask_model(build_prompt(state)))
-    if next_state is not None:
-        reply["NEXT_STATE"] = next_state
-    return reply
+def narrate(state):
+    """One scene, as the model wrote it. Nothing here has been checked yet."""
+    return parse(ask_model(build_prompt(state)))

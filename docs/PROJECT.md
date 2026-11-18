@@ -57,7 +57,8 @@ None of these are to be built until the must-haves are done.
       three acts and three endings. The prose is a draft
 - [x] 6. AI narrator
 - [x] 7. Harness validating structured AI output
-- [ ] 8. Only then: remote AI through Oracle or D12
+- [ ] 8. Only then: remote AI through Oracle or D12 — the Pi still reaches the
+      node through a tunnel from the laptop
 
 Milestones 1-5 contain no model calls at all.
 

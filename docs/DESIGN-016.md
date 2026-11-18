@@ -520,8 +520,17 @@ glass gate. They stop being atmosphere and start having jobs.
 5. ~~**Act three.**~~ Built: the terminal, signing, the withdrawal, the
    release, the walk out and three endings. **Filed together** is not built,
    and it was always first on the cut list.
-6. **The narrator**, back on, limited to environmental detail, with the number
-   rule in the harness.
+6. ~~**The narrator**~~, back on and cut down to one job. The protocol has one
+   field, `SCENE`: the model writes prose and the choices stay the author's,
+   because a protocol with no field for a thing is the cheapest way of making
+   that thing impossible. The harness throws away any reply carrying a time, a
+   code, a three-digit number or a bay.
+
+   Two scenes are open to it — `BAY 3` and the service corridor — and the test
+   for which is not how atmospheric a room is but **whether anything later
+   points back at it.** The lens at the gate, the footprints at the shelter and
+   the three numbered doors are all referred to again by something printed, so
+   none of them may be reworded.
 
 Steps 1 and 2 are a week. Step 3 is the week after and is mostly writing. That
 leaves the last fortnight for 4, 5, 6 and for playtesting, which is the only
