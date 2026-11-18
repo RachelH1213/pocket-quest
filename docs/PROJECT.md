@@ -143,6 +143,13 @@ So there are two drawings and one map. **The fog rules live in
 because dashes are what a terminal has, and the browser renders them with
 boxes.
 
+The browser also walks. Moving is the only thing in the chapter that costs
+time, so a move is drawn as one: a marker leaves the box the player was in,
+crosses to the next along a dashed trail, and **the new place does not light up
+until it arrives**. Standing still needs no marker — the lit box is the marker
+— so the token exists only while the walk does. It runs at the same moment as
+the receipt printing, which is the same moment in the fiction.
+
 The map is drawn from `PLACES` in `pocketquest.py`, not from the story graph,
 because a place is not a scene — the clearing holds both finding the key and
 turning around to see nothing there. Five places carry thirteen scenes.

@@ -54,7 +54,10 @@ PAGE = """<!doctype html>
   .clock { font-size: 34px; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
 
   #map { flex: 1; position: relative; min-height: 240px; }
-  #wires { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #wires, #marks { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* The links go under the boxes so they stop at the edges. What is walking
+     goes over them, or it disappears the moment it arrives. */
+  #marks { pointer-events: none; }
   #grid {
     position: relative; height: 100%; padding: 36px 28px;
     display: grid; justify-content: center; align-content: center;
@@ -70,6 +73,14 @@ PAGE = """<!doctype html>
     color: var(--hot); border-color: var(--hot);
     box-shadow: 0 0 0 4px rgba(226,103,61,.09);
   }
+
+  /* The marker that stands where the player stands, and walks when they do. */
+  .token { fill: var(--hot); filter: drop-shadow(0 0 7px rgba(226,103,61,.85)); }
+  .trail {
+    stroke: var(--hot); stroke-width: 1.5; stroke-dasharray: 3 5;
+    opacity: .75; animation: walk var(--walk) linear forwards;
+  }
+  @keyframes walk { from { stroke-dashoffset: var(--far); } to { stroke-dashoffset: 0; } }
 
   .stats {
     display: flex; gap: 34px; flex-wrap: wrap;
@@ -133,7 +144,7 @@ PAGE = """<!doctype html>
   <div class="clock" id="clock">--:--</div>
 </header>
 
-<div id="map"><svg id="wires"></svg><div id="grid"></div></div>
+<div id="map"><svg id="wires"></svg><div id="grid"></div><svg id="marks"></svg></div>
 
 <div class="stats" id="stats"></div>
 
@@ -141,35 +152,83 @@ PAGE = """<!doctype html>
 
 <script>
 let shown = -1;
+let standingAt = null;          // where the marker is, which lags the state
+const SVG = "http://www.w3.org/2000/svg";
+const WALK = 0.75;              // seconds to cross one link
 
 function drawMap(map) {
   const grid = document.getElementById("grid");
   const wires = document.getElementById("wires");
   grid.innerHTML = "";
+
+  const here = map.nodes.find(n => n.state === "here");
+  // Walking only reads as walking if it starts somewhere. The first draw of a
+  // run, and anything the player cannot have walked from, simply appears.
+  const walking = here && standingAt && standingAt !== here.id
+                  && map.nodes.some(n => n.id === standingAt);
+
   const at = {};
   for (const node of map.nodes) {
     const box = document.createElement("div");
-    box.className = "node " + node.state;
+    // The destination does not light up until the marker gets there.
+    box.className = "node " + (walking && node.state === "here" ? "seen" : node.state);
     box.textContent = node.name || "? ? ?";
     box.style.gridColumn = node.col + 1;
     box.style.gridRow = node.row + 1;
     grid.append(box);
     at[node.id] = box;
   }
+
   requestAnimationFrame(() => {
     const base = wires.getBoundingClientRect();
     wires.setAttribute("viewBox", `0 0 ${base.width} ${base.height}`);
+    const middle = id => {
+      const box = at[id].getBoundingClientRect();
+      return [box.left + box.width / 2 - base.left,
+              box.top + box.height / 2 - base.top];
+    };
+
     wires.innerHTML = map.links.map(([a, b]) => {
       if (!at[a] || !at[b]) return "";
-      const one = at[a].getBoundingClientRect();
-      const two = at[b].getBoundingClientRect();
-      const x1 = one.left + one.width / 2 - base.left;
-      const y1 = one.top + one.height / 2 - base.top;
-      const x2 = two.left + two.width / 2 - base.left;
-      const y2 = two.top + two.height / 2 - base.top;
+      const [x1, y1] = middle(a), [x2, y2] = middle(b);
       return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"
                stroke="#6b6054" stroke-width="1.5"/>`;
     }).join("");
+
+    const marks = document.getElementById("marks");
+    marks.setAttribute("viewBox", `0 0 ${base.width} ${base.height}`);
+    marks.innerHTML = "";
+    if (!here) return;
+
+    // Standing still needs no marker: the lit box is the marker. Only the
+    // walk gets drawn, and it is gone the moment the player arrives.
+    if (walking) {
+      const [x1, y1] = middle(standingAt), [x2, y2] = middle(here.id);
+      const trail = document.createElementNS(SVG, "line");
+      trail.setAttribute("class", "trail");
+      trail.setAttribute("x1", x1); trail.setAttribute("y1", y1);
+      trail.setAttribute("x2", x2); trail.setAttribute("y2", y2);
+      trail.style.setProperty("--far", Math.hypot(x2 - x1, y2 - y1));
+      trail.style.setProperty("--walk", WALK + "s");
+      marks.append(trail);
+
+      const token = document.createElementNS(SVG, "circle");
+      token.setAttribute("class", "token");
+      token.setAttribute("r", 5);
+      token.style.transform = `translate(${x1}px, ${y1}px)`;
+      marks.append(token);
+
+      const arrive = at[here.id];
+      requestAnimationFrame(() => {
+        token.style.transition = `transform ${WALK}s cubic-bezier(.45,0,.2,1)`;
+        token.style.transform = `translate(${x2}px, ${y2}px)`;
+      });
+      setTimeout(() => {
+        arrive.className = "node here";
+        marks.innerHTML = "";
+      }, WALK * 1000 + 40);
+    }
+    standingAt = here.id;
   });
 }
 
