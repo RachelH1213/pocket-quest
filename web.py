@@ -168,7 +168,7 @@ function drawMap(map) {
       const x2 = two.left + two.width / 2 - base.left;
       const y2 = two.top + two.height / 2 - base.top;
       return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"
-               stroke="#453d33" stroke-width="1.5"/>`;
+               stroke="#6b6054" stroke-width="1.5"/>`;
     }).join("");
   });
 }
