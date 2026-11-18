@@ -235,9 +235,10 @@ def ask(label, read, hint=None):
     print(f"  | {label}")
     if hint:
         print(f"  | {hint}")
+    print("  | enter on its own to leave it")
     answer = read("  | > ")
     print("  +" + "-" * (WIDTH - 4) + "+")
-    return answer
+    return answer or None
 
 
 def said(message):

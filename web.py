@@ -104,6 +104,12 @@ PAGE = """<!doctype html>
   .field { border: 1px solid var(--hot); background: var(--panel); padding: 15px 17px; }
   .field .label { color: var(--hot); font-size: 12px; letter-spacing: .22em; }
   .field .hint { color: var(--dim); font-size: 12px; margin-top: 3px; }
+  .field .out {
+    margin-top: 12px; background: none; border: 1px solid var(--rule);
+    color: var(--dim); font: inherit; font-size: 12px; letter-spacing: .14em;
+    padding: 7px 12px; cursor: pointer; flex: none;
+  }
+  .field .out:hover { border-color: var(--hot); color: var(--hot); }
   input {
     width: 100%; margin-top: 10px; background: none; border: 0; outline: 0;
     color: var(--ink); font: inherit; font-size: 19px; letter-spacing: .14em;
@@ -285,15 +291,18 @@ async function tick() {
     const box = document.createElement("div");
     box.className = "field";
     box.innerHTML = '<div class="label"></div><div class="hint"></div>'
-                  + '<input autocomplete="off" spellcheck="false">';
+                  + '<input autocomplete="off" spellcheck="false">'
+                  + '<button class="out">LEAVE IT</button>';
     box.querySelector(".label").textContent = s.field.label;
     box.querySelector(".hint").textContent = s.field.hint || "";
     const input = box.querySelector("input");
+    const done = value => { send({ text: value }); input.disabled = true; };
     input.addEventListener("keydown", e => {
-      if (e.key !== "Enter" || !input.value.trim()) return;
-      send({ text: input.value });
-      input.value = ""; input.disabled = true;
+      // Enter on an empty field walks away from the question, the same as
+      // the button. Nothing here may be a room with one door.
+      if (e.key === "Enter") done(input.value);
     });
+    box.querySelector(".out").onclick = () => done("");
     below.append(box);
     input.focus();
   } else if (s.mode === "choose") {
@@ -478,10 +487,10 @@ class Browser:
         self._put(mode="ask", field={"label": label, "hint": hint})
         while True:
             sent = self._typed.get()
-            text = str(sent.get("text", "")).strip().upper()
-            if text:
-                self._put(mode=None)
-                return text[:limit]
+            if "text" not in sent:
+                continue
+            self._put(mode=None)
+            return str(sent["text"]).strip().upper()[:limit] or None
 
     def close(self):
         self._server.shutdown()

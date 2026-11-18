@@ -627,6 +627,24 @@ the first move teaching.
 nothing about what is on it — `PAPER — 016'S NOTE`. It is there to make the
 player look down, not to save them the trip.
 
+### No question is a room with one door
+
+A player who cannot answer must be able to walk away from the question. Every
+field has a way out — `LEAVE IT`, or enter on an empty field — and leaving
+costs nothing and puts them back exactly where they were standing. The answer
+to every question in this chapter is on a piece of paper, and the paper might
+be in another room, or in the bin.
+
+The same rule applies to rooms. The glass gate used to offer a player holding
+the key exactly one choice, which meant that losing the key receipt before
+reaching the reprint desk left them at a door they could neither open nor walk
+away from. The gate now always lets them turn around, and the tag beside it —
+`SPARE KEY: SHELTER BENCH` — is now true: the bench will hand out another copy.
+
+**Nothing in the chapter may be made unwinnable by losing a piece of paper.**
+That is what the reprint desk is for, and anything the player can reach before
+the reprint desk needs its own answer to the same question.
+
 ### One action, one piece of paper
 
 A scene does not hand the player a stack. Arriving somewhere prints the scene,

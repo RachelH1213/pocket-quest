@@ -157,10 +157,7 @@ class Keyboard:
         How the question looks on the screen is the screen's business, not
         this file's; it is handed in already written.
         """
-        while True:
-            answer = input(written).strip().upper()
-            if answer:
-                return answer[:limit]
+        return input(written).strip().upper()[:limit]
 
 
 def get_hardware():

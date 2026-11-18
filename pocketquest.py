@@ -169,6 +169,15 @@ SCENES = {
                 "take": "glass_key",
                 "unless": "glass_key",
             },
+            {
+                # The tag on the gate says SPARE KEY: SHELTER BENCH, so there
+                # is one. A player who threw the first receipt away would
+                # otherwise be standing at a door they cannot open and cannot
+                # walk away from.
+                "label": "TAKE ANOTHER COPY",
+                "take": "glass_key",
+                "requires": "glass_key",
+            },
             {"label": "FOLLOW THE FOOTPRINTS", "goto": "gate_01"},
         ],
     },
@@ -197,11 +206,7 @@ SCENES = {
                 # doors here. The answer is on the item receipt in their hand.
                 "ask": "glass_key",
             },
-            {
-                "label": "GO BACK FOR THE KEY",
-                "goto": "shelter_02",
-                "unless": "glass_key",
-            },
+            {"label": "GO BACK TO THE SHELTER", "goto": "shelter_02"},
         ],
     },
     "gate_02": {
@@ -802,7 +807,7 @@ def play(note=lambda message: None):
     # It goes on the bottom of every receipt for the rest of the run, so it is
     # worth one question before it is printed forty times.
     while True:
-        player.name = ui.ask("YOUR NAME")
+        player.name = ui.ask("YOUR NAME") or "SOMEBODY"
         if ui.choose([f"{player.name} is right", "type it again"]) == 0:
             break
     scene_id = START
@@ -856,34 +861,38 @@ def play(note=lambda message: None):
                 return
 
             if "take" in choice and choice["take"] in taken:
-                ui.said("you already have that one.")
+                ui.said("you already took that one.")
                 continue
 
             # A choice may want something typed. Getting it wrong costs
             # nothing at all: the player is reading, and reading is free. Only
             # the walking in this chapter has a price.
-            typed = None
+            typed, left = None, False
             if "ask" in choice:
                 # A code off a receipt, checked against the receipt.
                 sheet = PAPERS[choice["ask"]]
-                while (
-                    ui.ask(
+                while True:
+                    typed = ui.ask(
                         f"{sheet['name']} CODE",
                         hint="it is printed on the receipt",
                     )
-                    != sheet["code"]
-                ):
+                    if typed is None or typed == sheet["code"]:
+                        left = typed is None
+                        break
                     ui.said("not that code.")
             elif "asks" in choice:
                 # Several answers in a row, each off its own piece of paper.
                 # This is how act three ends: not with a serial number copied
                 # across, but with the player stating what they worked out.
                 for question in choice["asks"]:
-                    while (
-                        ui.ask(question["prompt"], hint=question.get("hint"))
-                        != question["answer"]
-                    ):
+                    while True:
+                        typed = ui.ask(question["prompt"], hint=question.get("hint"))
+                        if typed is None or typed == question["answer"]:
+                            left = typed is None
+                            break
                         ui.said("the station does not have that.")
+                    if left:
+                        break
             elif "prompt" in choice:
                 # Something the player worked out: a time off a log, a bay
                 # off two sheets held side by side. `answer` wants one right
@@ -891,9 +900,20 @@ def play(note=lambda message: None):
                 allowed = choice.get("routes") or {choice.get("answer"): None}
                 while True:
                     typed = ui.ask(choice["prompt"], hint=choice.get("hint"))
+                    if typed is None:
+                        left = True
+                        break
                     if typed in allowed:
                         break
                     ui.said("the station does not know that one.")
+
+            # Walking away from a question puts the player back where they
+            # were standing, having spent nothing. No question in this game is
+            # a room with one door: the answer is on a piece of paper, and the
+            # paper might be in the other room, or in the bin.
+            if left:
+                ui.said("left it.")
+                continue
 
             if "reprint" in choice:
                 if not player.coins:
@@ -924,7 +944,8 @@ def play(note=lambda message: None):
 
             if "take" in choice:
                 taken.add(choice["take"])
-                player.inventory.append(choice["take"])
+                if choice["take"] not in player.inventory:
+                    player.inventory.append(choice["take"])
                 ui.show(player, PLACES, scene["place"], labels)
                 hand_over(
                     printer,
