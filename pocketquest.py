@@ -652,7 +652,6 @@ SCENES = {
 }
 
 START = "shelter_01"
-STARTING_HP = 3  # vestigial: no scene in this chapter touches it
 
 # 02:08, in minutes since midnight, which is also the minute 016 came in
 # through the gate on the other side of the forest. Walking costs a minute, and
@@ -669,7 +668,6 @@ START_MINUTE = 128
 
 class Player:
     def __init__(self):
-        self.hp = STARTING_HP
         self.coins = 3
         self.inventory = []
         self.name = ""  # asked for at the start of a run
@@ -819,7 +817,7 @@ def play(note=lambda message: None):
         if scene.get("gate") and player.came_in is None:
             player.came_in = player.minute
 
-        if scene.get("ending") or player.hp <= 0:
+        if scene.get("ending"):
             ui.show(player, PLACES, scene["place"])
             hand_over(printer, ui, receipts.ending(scene, player), "THE END")
             return

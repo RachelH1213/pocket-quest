@@ -55,8 +55,6 @@ and the AI switched off.
 - The arcade buttons in the original plan were removed. Two buttons cannot
   accept a typed name, and they limited every scene to two choices.
 - There are no photographs in the README yet.
-- `STARTING_HP` is still set on the player and never used. HP was dropped from
-  the design and this is left over.
 
 ## Running it
 
