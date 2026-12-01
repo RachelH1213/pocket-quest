@@ -1,136 +1,212 @@
 # Pocket Quest
 
-**A Raspberry Pi adventure console where the game comes out on paper.**
+**An adventure game that prints on receipt paper.** A thermal printer hands you
+the story one receipt at a time. A screen holds only the map, the clock and what
+you can do. The puzzle is solved by putting two pieces of paper side by side.
 
-There is no screen holding the story. A thermal printer hands the player scenes,
-clues, quests and items as physical receipts. Three buttons are how they answer.
-The Pi keeps the game state and decides what prints next.
+<!-- PHOTO: the whole thing running — Pi, printer, laptop screen, and a run's
+     worth of receipts spread out on the desk. -->
+
+You are 017. You walked into an abandoned transfer station looking for 016, who
+went in ahead of you and left a note. The station has already filed them as
+having left alone, and it is waiting for a witness to confirm it. The witness it
+has in mind is you.
 
 ```
-━━━━━━━━━━━━━━━━━━━━━━━━━
-      POCKET QUEST
-━━━━━━━━━━━━━━━━━━━━━━━━━
+================================
+          POCKET QUEST
+================================
 
-CHAPTER 01
-THE LOST SIGNAL
+THE JUNCTION
 
-You wake beside a machine
-that should not be running.
+The corridor opens out and
+three doors face you, each
+with a number painted on it.
 
-A red light is blinking
-inside the forest.
+BAY 1. BAY 2. BAY 3.
 
-HP       ♥ ♥ ♥
-COINS    03
+All three are shut. You have
+not been through any of them.
+
+A keypad, and one line of
+type above it: OPEN WHICH?
 
 WHAT DO YOU DO?
 
-[A] FOLLOW THE LIGHT
-[B] SEARCH THE AREA
-[C] CALL FOR HELP
+[A] TYPE A BAY NUMBER
+[B] GO BACK UP TO THE RED LIGHT
 
-━━━━━━━━━━━━━━━━━━━━━━━━━
-PLAYER 017
-━━━━━━━━━━━━━━━━━━━━━━━━━
+--------------------------------
+PLAYER 017 RACHEL
+================================
 ```
 
-## The inventory is on your desk, not on a screen
+## The puzzle is two receipts
 
-When the player finds something, the machine prints it as its own receipt. That
-piece of paper is the item.
-
-```
-╔══════════════════╗
-      ITEM 014
-╚══════════════════╝
-
-        /\
-       /◇ \
-      /____\
-
-   THE GLASS KEY
-      RARE ITEM
-
-  DO NOT LOSE THIS.
-
-CODE
-     GK-194
-```
-
-Twenty minutes later the game asks for it back:
+The station prints two kinds of document and does not distinguish between them.
+One records what happened. One records what was *arranged* to happen. Both look
+the same.
 
 ```
-THE GLASS DOOR
+GLASS GATE                        THE JUNCTION
 
-The door has no handle.
-There is only a small
-triangular opening.
+THIS DOOR PRINTS WHAT GOES        WHERE THIS DOOR SENDS THINGS.
+THROUGH IT.
+                                    01:55  ITEM 016  BAY 1
+  ITEM 016  CAME IN  02:08          02:09  ITEM 016  BAY 2
+  ITEM 017  CAME IN  02:11          02:10  ITEM 017  BAY 3
 
-DO YOU HAVE
-THE GLASS KEY?
+THE LENS PAST THIS DOOR SAW
+SOMETHING GO BY.
 
-[A] YES
-[B] NO
+  02:09
+  02:12
 ```
 
-So the loop runs out through the real world and back:
+Which bay is 016 in? The last line of the junction sheet says the station sent
+**you** down BAY 3, a minute before you came in, and you have not been down any
+bay — you are standing at the doors reading it. So that sheet prints things that
+did not happen. 01:55 is the same impossibility: 016 was not inside yet. 02:09
+is the one the lens also saw.
+
+That is the whole chapter in miniature. Nothing is taken on trust, and none of
+it requires knowing what the station is.
+
+## Paper and screen do different jobs
+
+**Paper** carries everything that happens once: scenes, 016's note, every
+record, the endings. It comes out, it is yours, it does not update.
+
+**Screen** carries only what has to be watched: the map, the station clock, what
+is in your pockets, and what you can do. Not one word of the story.
+
+<!-- PHOTO: the screen and a hand holding a receipt, in the same shot. -->
+
+A printed code is how paper gets back into the game — you read `GK-194` off an
+item receipt and type it. Lose a receipt and the reprint desk will sell you
+another for one coin, because **nothing in the chapter may be made unwinnable by
+losing a piece of paper.**
+
+## The AI is a narrator and nothing else
+
+The program owns the rules. The model gets one field, `SCENE`, and writes two or
+three sentences of prose. The choices are the author's, the routing is the
+program's, and the numbers belong to the station.
+
+A harness checks every reply before a character reaches the printer, and throws
+away whole any reply that carries a time, a code, a three-digit number or a bay
+number:
 
 ```
-game state ──▶ printer ──▶ paper in your hand
-    ▲                             │
-    └────── you bring it back ◀───┘
+[narrator] attempt 1: rejected — the scene writes '02:11'; numbers are the station's
+[narrator] attempt 2: rejected — the scene writes 'BAY 2'; numbers are the station's
+[narrator] attempt 3: accepted
 ```
 
-Lose the paper, lose the key.
+Three failures and the game prints what the author wrote instead, so the model
+can never stop the game. Two scenes are open to it — the ones nothing else
+points back at.
 
-## The AI is a narrator, not the game
+**The game is fully playable with the AI switched off**, which is how it was
+built: milestones 1–5 contain no model calls at all.
 
-The program owns the rules. When the AI arrives it is handed the situation —
-location, HP, inventory, which exits exist, whether new items are allowed — and
-asked for one scene. It answers in a fixed shape, and a harness checks the
-answer before a single character reaches the printer:
+## Running it
 
-- Is the next state one that actually exists?
-- Is the HP change inside the allowed range?
-- Does the item it wants to give the player exist?
-- Are there two or three choices, and does it fit on a receipt?
+Python 3 and no dependencies for the game itself. `python-escpos` and `pyusb`
+only if a printer is attached, `gpiozero` only on a Pi.
 
-Fails the check, it gets thrown out and asked again. The model cannot grant
-itself 999 HP, invent an item, or send the player to a room nobody wrote.
+```bash
+python3 pocketquest.py                  # terminal, keyboard, no printer needed
+```
 
-**The game is fully playable before the AI exists.** Milestones 1–5 contain no
-model calls at all.
+The real arrangement is a browser for the screen and the printer beside it:
 
-## Receipt types
+```bash
+POCKETQUEST_SCREEN=web python3 pocketquest.py
+```
 
-`STORY` · `ITEM` · `QUEST` · `MAP` · `CLUE` · `CHARACTER` · `ACHIEVEMENT` · `SECRET`
+and open <http://127.0.0.1:8013>. Without a printer attached, send the paper to
+a file and watch it in another window:
 
-Each one has its own layout, so the paper tells you what you are holding. 58mm,
-black and white, monospace — the constraint is the visual language.
+```bash
+POCKETQUEST_SCREEN=web POCKETQUEST_PAPER=/tmp/paper.txt python3 pocketquest.py
+tail -F /tmp/paper.txt
+```
+
+With the narrator, against any Ollama:
+
+```bash
+POCKETQUEST_NARRATOR=on POCKETQUEST_OLLAMA=http://127.0.0.1:11434 \
+POCKETQUEST_SCREEN=web python3 pocketquest.py
+```
+
+| Variable | What it does |
+| --- | --- |
+| `POCKETQUEST_SCREEN=web` | Serve the screen as a page instead of the terminal |
+| `POCKETQUEST_PAPER=<file>` | Send receipts to a file when there is no printer |
+| `POCKETQUEST_NARRATOR=on` | Let the model write the prose of two scenes |
+| `POCKETQUEST_OLLAMA=<url>` | Where Ollama is. Default `http://127.0.0.1:11434` |
+| `POCKETQUEST_MODEL=<name>` | Which model. Default `qwen3.5:9b` |
+
+## On the Pi
+
+```bash
+ssh rachel@pocketquest.local
+cd ~/pocket-quest && git pull
+POCKETQUEST_SCREEN=web ~/pocketquest-venv/bin/python pocketquest.py
+```
+
+The printer is a Symcode MJ-5890K on USB. Two things cost an afternoon each and
+are worth knowing: **its bulk OUT endpoint is `0x03`, not the `0x01`
+python-escpos assumes**, and **ESC/POS settings live in the printer**, so one
+run that turned on double-width left every later receipt wrapping at 16
+characters until something sent `INIT`. Both are handled in
+[`hardware.py`](hardware.py) and written up in [`docs/PROJECT.md`](docs/PROJECT.md).
+
+## How it is put together
+
+| File | What it is |
+| --- | --- |
+| [`pocketquest.py`](pocketquest.py) | The game loop, and the chapter as data — places, scenes, paper |
+| [`receipts.py`](receipts.py) | Everything that becomes paper, typeset to 32 characters |
+| [`records.py`](records.py) | The station's own documents, printed from the run's clock |
+| [`screen.py`](screen.py) | The map and the panel, and the fog rules both screens share |
+| [`web.py`](web.py) | The screen as a page, served by the game itself |
+| [`hardware.py`](hardware.py) | The only file that touches a printer or a GPIO pin |
+| [`narrator.py`](narrator.py) | One HTTP request to Ollama, standard library only |
+| [`harness.py`](harness.py) | What the model is not allowed to have written |
+
+About 2,600 lines, 51 commits, 30 September to now.
 
 ## Status
 
-The Pi prints. A branching chapter plays end to end, on a laptop or on the Pi, with story and item receipts coming out on paper. Buttons are next.
+Chapter 01 plays end to end — three acts, three endings, eleven kinds of paper.
 
-- [x] 1. Pi → printer → print `POCKET QUEST / HELLO PLAYER`
-- [ ] 2. Buttons → Pi → different printed output
+- [x] 1. Pi → printer → `POCKET QUEST / HELLO PLAYER`
+- [x] 2. Input → different printed output
 - [x] 3. Branching game state, no AI
 - [x] 4. Story and Item receipt formats
 - [x] 5. One short complete playable adventure
 - [x] 6. AI narrator
 - [x] 7. Harness validating the narrator
-- [ ] 8. Only then: remote AI
+- [ ] 8. The Pi reaching the model host on its own
 
-## Hardware
-
-Raspberry Pi 5 (4GB) · Symcode 58mm USB thermal printer · 2–3 physical buttons
+Known rough: the prose is a first draft, the chapter has had no playtesting by
+anyone who did not write it, and the arcade buttons were dropped in favour of a
+keyboard because two buttons cannot take a typed name.
 
 ## More
 
-[`docs/PROJECT.md`](docs/PROJECT.md) — full definition, milestones, open questions, decisions
-· [`AGENTS.md`](AGENTS.md) — how AI assistants work on this repo
+[`docs/PROJECT.md`](docs/PROJECT.md) — definition, hardware notes, decisions, open
+questions · [`docs/DESIGN-016.md`](docs/DESIGN-016.md) — the chapter's design, and
+why each rule in it exists · [`AGENTS.md`](AGENTS.md) — how AI assistants work on
+this repo
 
 ---
 
 Course project for PSAM 5600 B: Small Linux Devices, Large Language Models —
 Parsons School of Design, Fall 2026.
+
+Written with **Claude Opus 5** as a co-author: every commit carries a
+`Co-Authored-By:` trailer, and the commit messages are the record of what was
+decided and why.
