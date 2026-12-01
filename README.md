@@ -195,6 +195,33 @@ Known rough: the prose is a first draft, the chapter has had no playtesting by
 anyone who did not write it, and the arcade buttons were dropped in favour of a
 keyboard because two buttons cannot take a typed name.
 
+## Licence, and why this one
+
+Everything here — the code, the chapter, the receipt typography — is under
+[**CC BY-NC-SA 4.0**](LICENSE). Use it, change it, teach from it. Three
+conditions: credit the original, **don't sell it or anything made from it**, and
+release your changes under the same terms.
+
+A permissive software licence like MIT was the obvious default and is the wrong
+shape for this. Pocket Quest is not a library somebody links against; the code
+and the writing are one object, and the part worth protecting is the chapter.
+MIT would let someone put the station on a shelf for money, and `NC` is the
+clause that says no. `SA` is there because the natural thing to do with this is
+fork it and write your own chapter — which is welcome, and should stay open when
+you do.
+
+The honest objection is that Creative Commons [advises against using CC licences
+for software](https://creativecommons.org/faq/#can-i-apply-a-creative-commons-license-to-software),
+because they say nothing about source versus binary distribution or about patent
+grants. Neither applies here: there is no binary, no patent, and the source *is*
+the work. Splitting the repo — MIT for the code, CC BY-NC-SA for the writing —
+was the alternative, and was rejected because the line between the two does not
+exist in this project: [`records.py`](records.py) is simultaneously a program and
+a piece of the story.
+
+Contributions are welcome under the [Contributor Covenant
+2.1](CODE_OF_CONDUCT.md).
+
 ## More
 
 [`docs/PROJECT.md`](docs/PROJECT.md) — definition, hardware notes, decisions, open
@@ -206,6 +233,9 @@ this repo
 
 Course project for PSAM 5600 B: Small Linux Devices, Large Language Models —
 Parsons School of Design, Fall 2026.
+
+© 2026 Rachel H. ([@RachelH1213](https://github.com/RachelH1213)), under
+CC BY-NC-SA 4.0.
 
 Written with **Claude Opus 5** as a co-author: every commit carries a
 `Co-Authored-By:` trailer, and the commit messages are the record of what was
