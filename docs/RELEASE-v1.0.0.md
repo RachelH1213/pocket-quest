@@ -78,8 +78,8 @@ Symcode printer caused.
 
 ## Credit
 
-Course project for PSAM 5600 B: Small Linux Devices, Large Language Models,
-Parsons School of Design, Fall 2026.
+By Xinyue Huang (Rachel). Course project for PSAM 5600 B: Small Linux Devices,
+Large Language Models, Parsons School of Design, Fall 2026.
 
 Written with Claude Opus 5 as a co-author. Every commit carries a
 `Co-Authored-By:` trailer, and the commit messages record what was decided and

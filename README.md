@@ -232,10 +232,11 @@ this repo
 
 ---
 
-Course project for PSAM 5600 B: Small Linux Devices, Large Language Models —
-Parsons School of Design, Fall 2026.
+By **Xinyue Huang** (Rachel). Course project for PSAM 5600 B: Small Linux
+Devices, Large Language Models — Parsons School of Design, Fall 2026.
 
-© 2026 [@RachelH1213](https://github.com/RachelH1213), under CC BY-NC-SA 4.0.
+© 2026 Xinyue Huang ([@RachelH1213](https://github.com/RachelH1213)), under
+CC BY-NC-SA 4.0.
 
 Written with **Claude Opus 5** as a co-author: every commit carries a
 `Co-Authored-By:` trailer, and the commit messages are the record of what was
