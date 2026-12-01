@@ -54,7 +54,7 @@ None of these are to be built until the must-haves are done.
 - [x] 3. Basic branching game state, no AI — playable on a laptop with stand-in hardware
 - [x] 4. Story and Item receipt formats
 - [x] 5. One short complete playable adventure — Chapter 01 plays end to end,
-      three acts and three endings. The prose is a draft
+      three acts and two endings. The prose is a draft
 - [x] 6. AI narrator
 - [x] 7. Harness validating structured AI output
 - [ ] 8. Only then: remote AI through Oracle or D12 — the Pi still reaches the

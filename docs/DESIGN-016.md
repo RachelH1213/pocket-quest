@@ -518,7 +518,7 @@ glass gate. They stop being atmosphere and start having jobs.
    coin a copy, so a lost piece of paper costs a coin and a walk instead of the
    run.
 5. ~~**Act three.**~~ Built: the terminal, signing, the withdrawal, the
-   release, the walk out and three endings. **Filed together** is not built,
+   release, the walk out and two endings. **Filed together** is not built,
    and it was always first on the cut list.
 6. ~~**The narrator**~~, back on and cut down to one job. The protocol has one
    field, `SCENE`: the model writes prose and the choices stay the author's,

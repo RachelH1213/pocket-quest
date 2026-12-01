@@ -69,8 +69,8 @@ bay — you are standing at the doors reading it. So that sheet prints things th
 did not happen. 01:55 is the same impossibility: 016 was not inside yet. 02:09
 is the one the lens also saw.
 
-That is the whole chapter in miniature. Nothing is taken on trust, and none of
-it requires knowing what the station is.
+That is how the whole chapter works. Nothing has to be taken on trust, and
+none of it depends on knowing what the station is.
 
 ## Paper and screen do different jobs
 
@@ -89,9 +89,10 @@ losing a piece of paper.**
 
 ## The AI is a narrator and nothing else
 
-The program owns the rules. The model gets one field, `SCENE`, and writes two or
-three sentences of prose. The choices are the author's, the routing is the
-program's, and the numbers belong to the station.
+The rules belong to the program. The model is given one field, `SCENE`, and
+writes two or three sentences of description. It does not write the player's
+choices, decide where a choice leads, or produce any of the station's
+numbers.
 
 A harness checks every reply before a character reaches the printer, and throws
 away whole any reply that carries a time, a code, a three-digit number or a bay
@@ -103,9 +104,9 @@ number:
 [narrator] attempt 3: accepted
 ```
 
-Three failures and the game prints what the author wrote instead, so the model
-can never stop the game. Two scenes are open to it — the ones nothing else
-points back at.
+After three rejected replies the game prints the author's own text instead, so
+the model cannot stop a run. Two scenes are open to it: the two that no later
+scene depends on.
 
 **The game is fully playable with the AI switched off**, which is how it was
 built: milestones 1–5 contain no model calls at all.
@@ -156,11 +157,11 @@ cd ~/pocket-quest && git pull
 POCKETQUEST_SCREEN=web ~/pocketquest-venv/bin/python pocketquest.py
 ```
 
-The printer is a Symcode MJ-5890K on USB. Two things cost an afternoon each and
-are worth knowing: **its bulk OUT endpoint is `0x03`, not the `0x01`
-python-escpos assumes**, and **ESC/POS settings live in the printer**, so one
-run that turned on double-width left every later receipt wrapping at 16
-characters until something sent `INIT`. Both are handled in
+The printer is a Symcode MJ-5890K on USB. Two details are worth knowing, each
+having cost an afternoon: **its bulk OUT endpoint is `0x03`, not the `0x01`
+python-escpos assumes**, and **ESC/POS settings are stored in the printer
+itself**, so one run that turned on double-width left every later receipt
+wrapping at 16 characters until something sent `INIT`. Both are handled in
 [`hardware.py`](hardware.py) and written up in [`docs/PROJECT.md`](docs/PROJECT.md).
 
 ## How it is put together
@@ -176,11 +177,11 @@ characters until something sent `INIT`. Both are handled in
 | [`narrator.py`](narrator.py) | One HTTP request to Ollama, standard library only |
 | [`harness.py`](harness.py) | What the model is not allowed to have written |
 
-About 2,600 lines, 53 commits, 30 September to now.
+About 2,600 lines of Python, written between 30 September and 1 December 2026.
 
 ## Status
 
-Chapter 01 plays end to end — three acts, three endings, eleven kinds of paper.
+Chapter 01 plays end to end: three acts, two endings, eleven kinds of paper.
 
 - [x] 1. Pi → printer → `POCKET QUEST / HELLO PLAYER`
 - [x] 2. Input → different printed output
@@ -202,22 +203,22 @@ Everything here — the code, the chapter, the receipt typography — is under
 conditions: credit the original, **don't sell it or anything made from it**, and
 release your changes under the same terms.
 
-A permissive software licence like MIT was the obvious default and is the wrong
-shape for this. Pocket Quest is not a library somebody links against; the code
-and the writing are one object, and the part worth protecting is the chapter.
-MIT would let someone put the station on a shelf for money, and `NC` is the
-clause that says no. `SA` is there because the natural thing to do with this is
-fork it and write your own chapter — which is welcome, and should stay open when
-you do.
+A permissive software licence such as MIT was the default choice and was not
+the right one here. Pocket Quest is not a library that other programs link
+against. The code and the writing are a single work, and the part that most
+needs protecting is the chapter, which MIT would allow someone to sell. The
+`NC` term prevents that. The `SA` term is there because forking the project to
+write another chapter is a reasonable thing to want to do, and that work should
+stay open as well.
 
-The honest objection is that Creative Commons [advises against using CC licences
-for software](https://creativecommons.org/faq/#can-i-apply-a-creative-commons-license-to-software),
-because they say nothing about source versus binary distribution or about patent
-grants. Neither applies here: there is no binary, no patent, and the source *is*
-the work. Splitting the repo — MIT for the code, CC BY-NC-SA for the writing —
-was the alternative, and was rejected because the line between the two does not
-exist in this project: [`records.py`](records.py) is simultaneously a program and
-a piece of the story.
+Creative Commons [advises against using CC licences for
+software](https://creativecommons.org/faq/#can-i-apply-a-creative-commons-license-to-software),
+on the grounds that they do not address source and binary distribution or
+patent grants. Neither concern applies to this project: there is no binary, no
+patent, and the source is the work. The alternative was to license the code and
+the writing separately, MIT for one and CC BY-NC-SA for the other, and that was
+rejected because the two cannot be separated here. [`records.py`](records.py)
+is a program and a piece of the story at the same time.
 
 Contributions are welcome under the [Contributor Covenant
 2.1](CODE_OF_CONDUCT.md).
@@ -234,8 +235,7 @@ this repo
 Course project for PSAM 5600 B: Small Linux Devices, Large Language Models —
 Parsons School of Design, Fall 2026.
 
-© 2026 Rachel H. ([@RachelH1213](https://github.com/RachelH1213)), under
-CC BY-NC-SA 4.0.
+© 2026 [@RachelH1213](https://github.com/RachelH1213), under CC BY-NC-SA 4.0.
 
 Written with **Claude Opus 5** as a co-author: every commit carries a
 `Co-Authored-By:` trailer, and the commit messages are the record of what was
