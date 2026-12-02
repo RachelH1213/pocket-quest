@@ -149,12 +149,37 @@ POCKETQUEST_SCREEN=web POCKETQUEST_PAPER=/tmp/paper.txt python3 pocketquest.py
 tail -F /tmp/paper.txt
 ```
 
-With the narrator, against any Ollama:
+With the narrator, against any Ollama. Which machine the model is on is the
+whole of `POCKETQUEST_OLLAMA` and nothing else in the program changes.
+
+**On this laptop** — fast, and no network between the game and the model:
+
+```bash
+ollama pull qwen3.5:9b
+```
 
 ```bash
 POCKETQUEST_NARRATOR=on POCKETQUEST_OLLAMA=http://127.0.0.1:11434 \
 POCKETQUEST_SCREEN=web python3 pocketquest.py
 ```
+
+**On the cloud node**, through a tunnel from here, because Ollama on the node
+listens on `127.0.0.1` only and should. Port 11435 because this laptop is
+already running an Ollama on 11434:
+
+```bash
+ssh -N -L 11435:127.0.0.1:11434 mynode
+```
+
+```bash
+POCKETQUEST_NARRATOR=on POCKETQUEST_OLLAMA=http://127.0.0.1:11435 \
+POCKETQUEST_SCREEN=web python3 pocketquest.py
+```
+
+Measured on the same `qwen3.5:9b`: **24 tokens/sec** on an M3 Pro against
+**5.6** on the node's Ampere cores, which is two or three seconds a scene
+against twenty-two to thirty-six. Neither of them is required — with no model
+anywhere, the game finds out in three seconds and prints the written scene.
 
 | Variable | What it does |
 | --- | --- |
@@ -171,6 +196,24 @@ ssh rachel@pocketquest.local
 cd ~/pocket-quest && git pull
 POCKETQUEST_SCREEN=web ~/pocketquest-venv/bin/python pocketquest.py
 ```
+
+The Pi has no model of its own — this one is the 4 GB board and a 9B model does
+not fit on it — so the narrator has to be somewhere the Pi can reach. On a local
+network that is this laptop, which has to be told to answer anything but itself:
+
+```bash
+OLLAMA_HOST=0.0.0.0 ollama serve
+```
+
+```bash
+POCKETQUEST_NARRATOR=on POCKETQUEST_OLLAMA=http://<this laptop>:11434 \
+POCKETQUEST_SCREEN=web ~/pocketquest-venv/bin/python pocketquest.py
+```
+
+Reaching the cloud node from the Pi is still open: the tunnel above is opened
+from the laptop, and the Pi is not in it. A public network that keeps its
+clients from seeing each other breaks the local path too, so whichever is used
+on the night is worth trying in the room first.
 
 The printer is a Symcode MJ-5890K on USB. Two details are worth knowing, each
 having cost an afternoon: **its bulk OUT endpoint is `0x03`, not the `0x01`
