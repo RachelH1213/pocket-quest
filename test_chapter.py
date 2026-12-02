@@ -734,6 +734,17 @@ class TheGateSlipTimesOneCrossing(unittest.TestCase):
         self.assertIn("splits", said)
         self.assertIn("SPLIT", "\n".join(records.gate_log(a_player())))
 
+    def test_the_junction_says_it_is_the_split(self):
+        """Act two's one piece of corroboration is 02:09 on two sheets: the
+        lens saw something cross `THE SPLIT BELOW`, and the junction sheet
+        sent 016 to BAY 2. Four names were in play for this one place — the
+        junction, the split below, where the corridor splits, and three
+        numbered doors — and nothing said any two of them were the same, so
+        the two 02:09s did not connect for a first reader."""
+        said = " ".join(pq.SCENES["junction_01"]["text"]).lower()
+        self.assertIn("split", said)
+        self.assertIn("SPLIT", "\n".join(records.gate_log(a_player())))
+
     def test_the_room_shows_the_lens_watching_and_not_only_blinking(self):
         """The slip calls the lens as a witness to a crossing. A blink says
         there is a machine in the wall; it does not say the machine is aimed

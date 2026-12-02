@@ -904,9 +904,18 @@ SCENES = {
         # just been told, in those words, that they have not been down any of
         # them. The author should rewrite everything here except that.
         "text": [
-            "The corridor opens out and",
-            "three doors face you, each",
-            "with a number painted on it.",
+            # `where it split` ties the two names for this place together, and
+            # nothing did. The gate slip's lens reading says something crossed
+            # `THE SPLIT BELOW` at 02:09 and this sheet says 016 was sent to
+            # BAY 2 at 02:09 — an event and an order agreeing, which is the
+            # whole of act two's corroboration. It only works if the player
+            # knows the split and the junction are one place, and this room is
+            # where they can be told: they have walked down from the split to
+            # here, so both words are now theirs.
+            "The corridor opens out where",
+            "it split, and three doors",
+            "face you, each with a number",
+            "painted on it.",
             "",
             "BAY 1. BAY 2. BAY 3.",
             "",
