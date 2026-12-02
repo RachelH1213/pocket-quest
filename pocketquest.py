@@ -149,12 +149,24 @@ WELCOME = (
         #
         # This gives away the *kind* of document, which is vocabulary. It does
         # not give away which line is false, which is the chapter.
+        # This said *they look the same ... it cannot tell them apart, you
+        # can* — and then said nothing about how, which the author asked
+        # about in exactly those terms. It was also out of date by an hour:
+        # the sheets that carry the puzzle were given a line of their own
+        # saying which kind they are, so they no longer look the same, and
+        # the card was the only thing still claiming they did.
+        #
+        # *The ones that matter* and not *every sheet*, because it is four of
+        # them: the gate's log, the junction's orders, the main exit's log and
+        # the night's schedule. The rest are not one kind or the other.
         "THIS STATION PRINTS TWO",
-        "KINDS OF PAPER AND THEY LOOK",
-        "THE SAME. ONE SAYS WHAT",
-        "HAPPENED. ONE SAYS WHAT WAS",
-        "ARRANGED. IT CANNOT TELL",
-        "THEM APART. YOU CAN.",
+        "KINDS OF PAPER. A SHEET THAT",
+        "SAYS WHAT HAPPENED, AND A",
+        "SHEET THAT SAYS WHAT WAS",
+        "ARRANGED. THE ONES THAT",
+        "MATTER SAY WHICH, ON THEIR",
+        "LAST LINE. THE STATION",
+        "TREATS BOTH AS TRUE.",
         "",
         "TAKE EVERY PIECE OF PAPER.",
         "READ IT BEFORE YOU CHOOSE.",
