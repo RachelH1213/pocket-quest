@@ -199,7 +199,7 @@ and 1 December 2026.
 ## Status
 
 Chapter 01 plays end to end: three acts, three endings, sixteen kinds of
-paper. `python3 test_chapter.py` runs eighty-nine tests over it.
+paper. `python3 test_chapter.py` runs ninety-one tests over it.
 
 - [x] 1. Pi → printer → `POCKET QUEST / HELLO PLAYER`
 - [x] 2. Input → different printed output

@@ -804,6 +804,44 @@ SCENES = {
                 "flag": "told_016",
                 "unless": "told_016",
             },
+            # The door answers the first question and 016 answers this one,
+            # and that difference is the chapter. Added at the end so no
+            # letter above it moves; ungated, because the answer reads on its
+            # own and a player who presses it first has still asked a person.
+            #
+            # It is here rather than in `walk_01` because `walk_01` only
+            # happens in the together ending: 016's account of what the
+            # station did to them was in the one scene a player who walks out
+            # alone never sees, which made the chapter's load-bearing exchange
+            # a reward for having already understood it.
+            {"label": "ASK WHY THEY CAME DOWN HERE", "goto": "bay2_02"},
+            {"label": "GO BACK UP", "goto": "junction_01"},
+        ],
+    },
+    "bay2_02": {
+        "place": "bay2",
+        "title": "THROUGH THE GRILLE",
+        # REVIEW-01's draft, kept as it was written. No number in it, and the
+        # sentence the whole chapter rests on is said by the person it happened
+        # to, in the room where the player asked for it.
+        "text": [
+            "\"It read out a number and a",
+            "door and a time. I thought",
+            "it was telling me the way",
+            "out.\"",
+            "",
+            "They are not looking at the",
+            "grille. They are looking at",
+            "the strap under it.",
+        ],
+        "choices": [
+            # Here as well as at the grille, so that hearing them out does not
+            # cost the walk back to say the one thing act three needs.
+            {
+                "label": "TELL THEM YOU WILL BE BACK",
+                "flag": "told_016",
+                "unless": "told_016",
+            },
             {"label": "GO BACK UP", "goto": "junction_01"},
         ],
     },

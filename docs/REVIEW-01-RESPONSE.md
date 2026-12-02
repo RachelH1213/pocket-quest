@@ -23,7 +23,7 @@ was fixed; anything that changes what the chapter *is* was left alone.
 | 4 | The clock is cosmetic | **Done** |
 | 5 | Neither ending can be failed; `Filed together` | **Done** |
 | 6 | Every scene reprints on re-entry | **Done** |
-| 7 | 016 never answers the question the player asks | **Half done** |
+| 7 | 016 never answers the question the player asks | **Done** |
 | 8 | Dead ends beyond the known one | **Done**, and one more |
 | 9 | Somebody drags a foot when 016 is two rooms away | **Done differently** |
 | 10 | Three names for one thing | **Deliberate**, and now tested |
@@ -119,20 +119,33 @@ like every other copy in the station, which is also what bounds it. And the
 number on an item receipt belongs to the object rather than to the order it was
 picked up in, so one key is always `ITEM 01`.
 
-### 7. 016 at the grille — half done
+### 7. 016 at the grille — done
 
-The half that was a contradiction is fixed: the service corridor is no longer
-offered to the narrator. Three things point back at that scene, and
-`harness.NUMBERS` forbids the model any three-digit number — which is how
-everybody in this station is named — so the one scene where 016 explains
-themselves was the one scene the model could rewrite while being forbidden to
-name them in it.
+Both halves now.
 
-The half that is writing — moving the explanation to `bay2_01`, where the
-player asked for it — is **yours**. The review drafted four lines for it.
+The contradiction was fixed first: the service corridor is no longer offered to
+the narrator. Three things point back at that scene, and `harness.NUMBERS`
+forbids the model any three-digit number — which is how everybody in this
+station is named — so the one scene where 016 explains themselves was the one
+scene the model could rewrite while being forbidden to name them in it.
 
-Note that the narrator is down to one scene, `BAY 3`. Restoring a second one
-is tied to this.
+The writing half is in as the review drew it, with one change of shape. The
+explanation is its own scene, `bay2_02`, with the review's four lines kept
+verbatim; it is reached by a second question at the grille,
+`ASK WHY THEY CAME DOWN HERE`, rather than by `ASK WHAT HAPPENED`. So the door
+answers one question and 016 answers the other, which is the difference the
+whole chapter is about, and the player can hear them out without giving up the
+specification `DISPUTE IT` needs.
+
+`TELL THEM YOU WILL BE BACK` is in both rooms, so hearing them out does not
+cost the walk back to say the one thing act three needs. One walk, one minute,
+and only if the player asks.
+
+Two tests hold it: a player who walks out **alone** hears the account, which is
+what was broken — the account used to live in `walk_01`, which only happens in
+the together ending, so the player who most needed it never got it.
+
+The narrator is down to one scene, `BAY 3`.
 
 ### 8. Dead ends — done, and one the review did not find
 
@@ -198,7 +211,11 @@ clue cannot be tidied away by a later pass.
 02:14. Act three has the clock behind it, which is the review's own condition
 for leaving `walk_01` alone rather than folding it into the ending.
 
-Folding `exit_01` into the hub is **yours**.
+Folding `exit_01` into the hub is **not done**, and this is a decision rather
+than a defect. `exit_01` is the only time the player stands at the main exit,
+and the whole chapter is a bet on a plan that has somebody leaving by it at
+02:14. Fold it into the hub and the main exit only ever exists on paper. It
+costs one minute and, since a room is printed once, one page for the run.
 
 ---
 
@@ -279,5 +296,5 @@ player hears is a door rather than a bell they know has not rung.
   the first card, because the line a refusal is written into did not exist
   until the game had said something.
 
-`python3 test_chapter.py` — eighty-nine of them, standard library, about half
+`python3 test_chapter.py` — ninety-one of them, standard library, about half
 a second.

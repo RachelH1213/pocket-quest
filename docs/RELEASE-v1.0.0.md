@@ -16,7 +16,7 @@ handover. The last act of the chapter asks you whether to confirm it.
 
 ## What is in this release
 
-**Chapter 01, complete.** Eight places, twenty scenes, sixteen kinds of
+**Chapter 01, complete.** Eight places, twenty-one scenes, sixteen kinds of
 receipt, three endings.
 
 **The paper puzzle.** The station prints records of what happened and records of

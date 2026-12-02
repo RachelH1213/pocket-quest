@@ -901,7 +901,11 @@ class PlayedEndToEnd(unittest.TestCase):
     # The three routes, as the letters and words a player would type. Every
     # walk is a minute, so the length of these is also the clock.
     OPENING = ("A", "TESTER", "A", "B", "A", "C", "A", "GK-194", "A", "B", "A")
-    TO_THE_GRILLE = ("D", "A", "2", "A", "B", "C", "B")
+    # At the grille: ask the door, tell 016 you will be back, walk up. The
+    # exit is D there now — `ASK WHY THEY CAME DOWN HERE` sits above it, which
+    # is 016's own account and the one thing a player can leave this room
+    # without.
+    TO_THE_GRILLE = ("D", "A", "2", "A", "B", "D", "B")
     DISPUTE = ("E", "B", "02:08", "H-27", "A", "B", "A", "A")
 
     def test_the_together_ending(self):
@@ -983,9 +987,9 @@ class PlayedEndToEnd(unittest.TestCase):
         """
         printed, said = self.run_with(
             *self.OPENING,
-            "D", "A", "2", "A", "C", "B",          # the lock receipt, nothing said
+            "D", "A", "2", "A", "D", "B",          # the lock receipt, nothing said
             "E", "B", "02:08", "H-27", "A", "C",   # dispute, go down to nobody
-            "A", "C", "B",                         # tell them, and walk back up
+            "A", "D", "B",                         # tell them, and walk back up
             "E", "D", "A", "A",                    # release it again, and go
         )
         self.assertIn("OUTSIDE", printed)
@@ -995,6 +999,31 @@ class PlayedEndToEnd(unittest.TestCase):
         self.assertEqual(
             printed.count(receipts.centre("PLAN CANCELLED")), 1, "cancelled twice"
         )
+
+    def test_016_explains_themselves_to_a_player_who_walks_out_alone(self):
+        """The one exchange the design calls load-bearing rather than flavour.
+
+        016's account of what the station did to them used to live in
+        `walk_01`, which only happens in the together ending — so the player
+        who walks out alone, the one who most needs to have heard it, never
+        did. It is at the grille now, where they asked.
+        """
+        printed, _ = self.run_with(
+            *self.OPENING,
+            "D", "A", "2", "C", "B", "B",       # down to the grille, ask, come up
+            "E", "A", "A", "C",                 # sign, take the plan, walk out
+        )
+        self.assertIn("YOU WALK OUT", printed)
+        self.assertIn("it was telling me the way", printed)
+
+    def test_hearing_them_out_does_not_cost_the_walk_back_to_say_so(self):
+        """Act three needs `told_016`, and it may be said in either room."""
+        printed, _ = self.run_with(
+            *self.OPENING,
+            "D", "A", "2", "A", "C", "A", "B", "B",  # spec, their account, said
+            *self.DISPUTE,
+        )
+        self.assertIn("OUTSIDE", printed)
 
     def test_a_room_is_printed_once_however_often_it_is_walked_through(self):
         printed, _ = self.run_with(
