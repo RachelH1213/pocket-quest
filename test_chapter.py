@@ -779,6 +779,51 @@ class TheHarnessHoldsTheNarratorToIt(unittest.TestCase):
         self.assertTrue(self.reply("016 is behind the grille."))
 
 
+class TheModelIsNotToldWhatThePlayerHolds(unittest.TestCase):
+    """The prompt carries the room, and not the pockets.
+
+    The inventory was in there for a reason that has since gone: the model used
+    to write the choices too, and offered to take a key the player already had.
+    One field later, that is impossible — and the fact, left with no job, got
+    used anyway. `BAY 3` came back saying *You hold the glass key, gate slip,
+    and departure slip*, which is the program's state read back to the player,
+    on paper that is wrong the moment they pick anything else up.
+    """
+
+    def test_the_prompt_is_the_room(self):
+        import narrator
+
+        prompt = narrator.build_prompt({"here": "A grille across the corridor."})
+        self.assertIn("A grille across the corridor.", prompt)
+
+    def test_the_prompt_names_nothing_the_player_is_carrying(self):
+        import narrator
+
+        prompt = narrator.build_prompt({"here": "A gear turns."}).lower()
+        for paper in pq.PAPERS.values():
+            self.assertNotIn(paper["name"].lower(), prompt, paper["name"])
+
+    def test_a_scene_is_offered_without_one(self):
+        """`tell` must not be sending a key the prompt no longer formats."""
+        import narrator
+
+        sent = {}
+
+        def catch(state):
+            sent.update(state)
+            raise narrator.NarratorError("not asking a model in a test")
+
+        was_on, was_narrate = pq.NARRATOR_ON, narrator.narrate
+        pq.NARRATOR_ON, narrator.narrate = True, catch
+        try:
+            text = pq.tell(pq.SCENES["bay3_01"], a_player(), lambda m: None)
+        finally:
+            pq.NARRATOR_ON, narrator.narrate = was_on, was_narrate
+
+        self.assertEqual(text, pq.SCENES["bay3_01"]["text"], "it has to fall back")
+        self.assertEqual(set(sent), {"here"}, f"sent more than the room: {set(sent)}")
+
+
 class TheNarratorCannotStopARun(unittest.TestCase):
     """The README's claim, as a test.
 

@@ -52,8 +52,6 @@ the reader. Present tense, second person.
 WHAT IS HERE
 {here}
 
-The player is carrying: {inventory}
-
 RULES
 - Say the same thing in your own words. Everything in this room is listed under
   WHAT IS HERE. Do not add an object that is not in it, and do not take one
@@ -78,12 +76,21 @@ class NarratorError(RuntimeError):
 
 
 def build_prompt(state):
-    """Note what is absent: the map. The model is told what is in the room it is
-    describing, not where the exits lead."""
-    return PROMPT.format(
-        here=state["here"],
-        inventory=", ".join(state["inventory"]) or "nothing",
-    )
+    """Note what is absent: the map, and the player's pockets.
+
+    The model is told what is in the room it is describing, not where the exits
+    lead and not what the player is carrying.
+
+    The inventory used to be in here, and it had a reason: back when the model
+    wrote the choices as well, it offered to take a glass key the player was
+    already holding. There are no choices now — one field, `SCENE` — so that
+    cannot happen, and the fact was left with no job. A fact with no job in a
+    prompt gets used anyway: asked for BAY 3 it wrote *You hold the glass key,
+    gate slip, and departure slip*, which is the program's state read back to
+    the player, on paper that will be wrong as soon as they pick anything else
+    up. What the player is holding is already in their hand, in receipts.
+    """
+    return PROMPT.format(here=state["here"])
 
 
 def listening():

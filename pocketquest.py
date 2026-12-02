@@ -924,7 +924,6 @@ def tell(scene, player, note):
         # only the title left it describing a door it had already walked
         # through and inventing a keypad that exists nowhere.
         "here": " ".join(line for line in scene["text"] if line),
-        "inventory": [PAPERS[held]["name"] for held in player.inventory],
     }
     try:
         reply = harness.validated(
