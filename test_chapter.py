@@ -1,0 +1,837 @@
+"""Tests for chapter 01. Standard library only, like the game.
+
+    python3 test_chapter.py            # all of it, about a second
+    python3 test_chapter.py -v         # with the name of every test
+
+Three kinds of test, in this order:
+
+**The chapter as data.** Every `goto` lands somewhere, every `take` names a
+piece of paper that exists, every `requires` names something that can actually
+be had. These catch the mistakes that come from the chapter being a dictionary
+rather than code: a typo in a scene id is not a syntax error, it is a room the
+player walks into and never comes out of.
+
+**Paper.** Every receipt the game can print, printed, and every line measured
+against the 32 characters a 58mm roll holds. A line that overflows is not an
+exception anywhere — it is a receipt that comes out wrong, three weeks later,
+on the real printer.
+
+**Whole runs.** The game played end to end through its own front door, with a
+script on stdin, checking what came out of the printer. Nothing is stubbed out
+except the seconds spent waiting for paper.
+
+The one thing these cannot do is play the chapter. They check that it works,
+not that it is any good.
+"""
+
+import io
+import os
+import re
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import hardware
+import harness
+import pocketquest as pq
+import receipts
+import records
+import screen
+
+
+# The answers the chapter asks the player to type, and the piece of paper each
+# one is printed on. The game does not check that the player is holding it —
+# somebody who wrote the number on their hand may type it — but a player who
+# never saw the paper cannot know the number, so for the purpose of asking
+# whether a run can still be finished, this is the same as needing the paper.
+#
+# Kept here rather than in the game because it is a fact about the puzzle, and
+# the test is the only thing that has to reason about it.
+PRINTED_ON = {
+    "02:08": "gate_slip",
+    "H-27": "lock_receipt",
+    "GK-194": "glass_key",
+    "017": None,  # the player's own number, on every receipt they own
+    "BAY 1": None,  # painted on the door in front of them
+    "BAY 2": None,
+    "BAY 3": None,
+    "1": None,
+    "2": None,
+    "3": None,
+}
+
+# Prose may not state a number the puzzle turns on: a time, a code, or a bay.
+# The rule and its reason are in docs/DESIGN-016.md.
+#
+# This is **narrower than the rule the narrator is held to**, and deliberately
+# so. `harness.NUMBERS` also forbids any three-digit number, which is how
+# people are named in this chapter — 016 is in the prose of seven of the
+# author's own scenes, and `CONFIRM 016 HAS LEFT` is the terminal's offer. The
+# rule the author is held to is therefore *no number that is evidence*: a
+# person is not evidence, a time on a log is. Question 5 in
+# `docs/REVIEW-01.md` asks the author to settle the wording; this is the
+# reading the chapter already uses.
+PROSE_NUMBERS = re.compile(
+    r"\b\d{1,2}:\d{2}\b|\b[A-Z]{1,3}-\d{1,4}\b|\bBAY\s*\d\b", re.IGNORECASE
+)
+
+# Two places the author's prose says a number on purpose. A door the player is
+# standing in front of is furniture; a door on a log is evidence.
+PROSE_EXEMPT = {
+    # The junction has to show three numbered doors — the design mandates it,
+    # and the scene's last line is the proof the player catches the machine
+    # with. See question 5 in docs/REVIEW-01.md.
+    ("junction_01", "BAY 1. BAY 2. BAY 3."),
+}
+
+
+def a_player(*held):
+    """A player holding the named paper and flags, and nothing else."""
+    player = pq.Player()
+    player.name = "TESTER"
+    player.came_in = pq.START_MINUTE + 3
+    for thing in held:
+        if thing in pq.PAPERS:
+            player.inventory.append(thing)
+        else:
+            player.flags.add(thing)
+    return player
+
+
+def has_a_menu(scene):
+    """Scenes `available_choices` may be asked about."""
+    return not scene.get("ending")
+
+
+def named_by(condition):
+    """A condition as a list, whether it was written as one or not."""
+    if condition is None:
+        return []
+    return [condition] if isinstance(condition, str) else list(condition)
+
+
+def variants(scene):
+    """A scene's conditional texts, however many it has."""
+    swap = scene.get("text_if") or []
+    return [swap] if isinstance(swap, dict) else list(swap)
+
+
+def flags_read_in_code():
+    """Flags that `records.py` and the game loop read directly.
+
+    A flag does not have to be read by a `requires` to be doing work: the
+    cancelled plan carries two more rows for a player who signed first, and it
+    asks `player.has` for that itself.
+    """
+    found = set()
+    here = os.path.dirname(os.path.abspath(__file__))
+    for name in ("records.py", "pocketquest.py", "receipts.py"):
+        with open(os.path.join(here, name)) as source:
+            found.update(re.findall(r'\.has\(\s*"([a-z_0-9]+)"', source.read()))
+    return found
+
+
+def every_choice():
+    """Every choice in the chapter, with the scene it is in."""
+    for scene_id, scene in pq.SCENES.items():
+        for choice in scene.get("choices", []):
+            yield scene_id, choice
+
+
+def settable():
+    """Everything a player can end up having: paper, and flags somebody sets."""
+    things = set(pq.PAPERS)
+    for scene_id, scene in pq.SCENES.items():
+        if "flag" in scene:
+            things.add(scene["flag"])
+    for scene_id, choice in every_choice():
+        if "flag" in choice:
+            things.add(choice["flag"])
+        if "take" in choice:
+            things.add(choice["take"])
+    return things
+
+
+# --------------------------------------------------------- the chapter as data
+
+
+class TheChapterIsWellFormed(unittest.TestCase):
+    def test_every_goto_lands_somewhere(self):
+        for scene_id, choice in every_choice():
+            if "goto" in choice:
+                self.assertIn(
+                    choice["goto"], pq.SCENES, f"{scene_id}: {choice['label']}"
+                )
+
+    def test_every_typed_route_lands_somewhere(self):
+        for scene_id, choice in every_choice():
+            for answer, target in (choice.get("routes") or {}).items():
+                self.assertIn(target, pq.SCENES, f"{scene_id}: {answer!r}")
+
+    def test_every_scene_is_in_a_place_on_the_map(self):
+        for scene_id, scene in pq.SCENES.items():
+            self.assertIn(scene["place"], pq.PLACES, scene_id)
+
+    def test_every_place_on_the_map_has_a_scene_in_it(self):
+        used = {scene["place"] for scene in pq.SCENES.values()}
+        self.assertEqual(set(pq.PLACES), used)
+
+    def test_every_take_names_a_piece_of_paper(self):
+        for scene_id, choice in every_choice():
+            if "take" in choice:
+                self.assertIn(choice["take"], pq.PAPERS, scene_id)
+
+    def test_every_reprint_names_a_piece_of_paper(self):
+        for scene_id, choice in every_choice():
+            if "reprint" in choice:
+                self.assertIn(choice["reprint"], pq.PAPERS, scene_id)
+
+    def test_every_code_prompt_names_paper_with_a_code_on_it(self):
+        for scene_id, choice in every_choice():
+            if "ask" in choice:
+                sheet = pq.PAPERS[choice["ask"]]
+                self.assertIn("code", sheet, scene_id)
+
+    def test_every_condition_names_something_a_player_can_have(self):
+        things = settable()
+        for scene_id, choice in every_choice():
+            for key in ("requires", "unless"):
+                for thing in named_by(choice.get(key)):
+                    self.assertIn(thing, things, f"{scene_id}: {key}={thing!r}")
+        for scene_id, scene in pq.SCENES.items():
+            for variant in variants(scene):
+                for thing in named_by(variant["requires"]):
+                    self.assertIn(thing, things, scene_id)
+
+    def test_every_flag_that_is_set_is_read_by_something(self):
+        """A flag nothing reads is either dead code or a feature left half-built."""
+        read = flags_read_in_code()
+        for scene_id, choice in every_choice():
+            for key in ("requires", "unless"):
+                read.update(named_by(choice.get(key)))
+        for scene in pq.SCENES.values():
+            for variant in variants(scene):
+                read.update(named_by(variant["requires"]))
+        set_somewhere = set()
+        for scene_id, scene in pq.SCENES.items():
+            if "flag" in scene:
+                set_somewhere.add(scene["flag"])
+        for scene_id, choice in every_choice():
+            if "flag" in choice:
+                set_somewhere.add(choice["flag"])
+        self.assertEqual(
+            set_somewhere - read,
+            set(),
+            "flags set and never read",
+        )
+
+    def test_every_ending_scene_ends_and_every_other_one_does_not(self):
+        for scene_id, scene in pq.SCENES.items():
+            if scene.get("ending"):
+                self.assertNotIn("choices", scene, scene_id)
+            else:
+                self.assertTrue(
+                    scene.get("choices") or scene.get("choices_from"), scene_id
+                )
+
+    def test_every_ending_record_exists(self):
+        for scene_id, scene in pq.SCENES.items():
+            if "record" in scene:
+                self.assertTrue(
+                    callable(getattr(records, scene["record"], None)), scene_id
+                )
+
+    def test_every_scene_is_reachable_from_the_start(self):
+        seen, queue = {pq.START}, [pq.START]
+        while queue:
+            scene = pq.SCENES[queue.pop()]
+            for choice in scene.get("choices", []):
+                targets = list((choice.get("routes") or {}).values())
+                if "goto" in choice:
+                    targets.append(choice["goto"])
+                for target in targets:
+                    if target not in seen:
+                        seen.add(target)
+                        queue.append(target)
+        # The handover ending is the one scene nothing routes to on purpose:
+        # the clock routes to it, from anywhere, in `play()`.
+        seen.add("ending_filed")
+        self.assertEqual(set(pq.SCENES) - seen, set(), "scenes nothing routes to")
+
+    def test_the_narrator_is_only_offered_scenes_nothing_points_back_at(self):
+        """The design's test for a narrated scene, as a test.
+
+        A scene may be rewritten by the model only if nothing printed later
+        refers to anything in it. The harness also forbids the model a
+        three-digit number, which includes `016` — so a scene where 016 has to
+        be named is a scene the narrator cannot write.
+        """
+        for scene_id, scene in pq.SCENES.items():
+            if not scene.get("narrate"):
+                continue
+            prose = " ".join(scene["text"])
+            self.assertIsNone(
+                harness.NUMBERS.search(prose),
+                f"{scene_id} is offered to the narrator but its own prose "
+                f"contains a number the harness would reject",
+            )
+
+
+class TheLettersDoNotMove(unittest.TestCase):
+    """A choice's letter is printed on a receipt the player keeps.
+
+    So it may not depend on what the player happens to be holding: a hidden
+    choice takes its letter with it and leaves a gap. This is the bug the first
+    outside playtest found, in ten of the chapter's scenes.
+    """
+
+    def test_a_choice_keeps_its_letter_whatever_the_player_holds(self):
+        everything = sorted(settable())
+        for scene_id, scene in pq.SCENES.items():
+            if not scene.get("choices"):
+                continue
+            expected = {
+                id(choice): receipts.LETTERS[position]
+                for position, choice in enumerate(scene["choices"])
+            }
+            for held in ([], everything, everything[:3], everything[3:]):
+                for choice in pq.available_choices(scene, a_player(*held)):
+                    original = next(
+                        c for c in scene["choices"] if c["label"] == choice["label"]
+                        and c.get("goto") == choice.get("goto")
+                    )
+                    self.assertEqual(
+                        choice["letter"],
+                        expected[id(original)],
+                        f"{scene_id}: {choice['label']}",
+                    )
+
+    def test_no_scene_offers_two_of_the_same_letter(self):
+        everything = sorted(settable())
+        for scene_id, scene in pq.SCENES.items():
+            if not has_a_menu(scene):
+                continue
+            for held in ([], everything):
+                letters = [
+                    c["letter"] for c in pq.available_choices(scene, a_player(*held))
+                ]
+                self.assertEqual(
+                    len(letters), len(set(letters)), f"{scene_id} {held and 'full'}"
+                )
+
+    def test_no_scene_has_more_choices_than_there_are_letters(self):
+        for scene_id, scene in pq.SCENES.items():
+            self.assertLessEqual(
+                len(scene.get("choices", [])), len(receipts.LETTERS), scene_id
+            )
+
+    def test_an_empty_answer_is_not_a_choice(self):
+        """Enter at a menu must not select the first option.
+
+        `letters` used to be a string, and `'' in 'ABC'` is True while
+        `'ABC'.index('')` is 0, so a stray Enter silently did whatever [A] was.
+        """
+        for scene_id, scene in pq.SCENES.items():
+            if not scene.get("choices"):
+                continue
+            letters = [c["letter"] for c in pq.available_choices(scene, a_player())]
+            self.assertNotIn("", letters, scene_id)
+            self.assertIsInstance(letters, list, scene_id)
+
+
+class TheReprintDesk(unittest.TestCase):
+    """The one menu in the game the chapter does not write.
+
+    It is built out of whatever the player is holding, so it is the only place
+    where the number of choices is not known in advance — and the only place
+    where running out of letters is possible.
+    """
+
+    def test_it_can_always_be_left_whatever_the_player_is_holding(self):
+        for how_many in range(len(pq.PAPERS) + 1):
+            player = a_player(*list(pq.PAPERS)[:how_many])
+            choices = pq.available_choices(pq.SCENES["reprint_01"], player)
+            self.assertTrue(
+                any("goto" in choice for choice in choices),
+                f"no way out holding {how_many} pieces of paper",
+            )
+            self.assertEqual(choices[-1]["label"], "NOTHING", how_many)
+
+    def test_it_is_not_itself_behind_a_condition(self):
+        """The thing that stops a lost page ending a run may not be missable."""
+        reprint = next(
+            choice
+            for _, choice in every_choice()
+            if choice.get("goto") == "reprint_01"
+        )
+        self.assertNotIn("requires", reprint)
+
+    def test_there_are_more_letters_than_the_longest_possible_menu(self):
+        self.assertGreater(len(receipts.LETTERS), len(pq.PAPERS))
+
+    def test_one_alphabet_everywhere(self):
+        self.assertEqual(receipts.LETTERS, screen.LETTERS)
+        self.assertEqual(receipts.LETTERS, hardware.Keyboard.LETTERS)
+
+
+class TheWitnessTerminal(unittest.TestCase):
+    def menu(self, *held):
+        return [
+            choice["label"]
+            for choice in pq.available_choices(pq.SCENES["desk_02"], a_player(*held))
+        ]
+
+    def test_a_cancelled_plan_cannot_be_cancelled_again(self):
+        self.assertNotIn("DISPUTE IT", self.menu("lock_receipt", "released"))
+
+    def test_there_is_nothing_left_to_sign_once_the_plan_is_gone(self):
+        self.assertNotIn("SIGN IT: 016 HAS LEFT", self.menu("released"))
+
+    def test_the_door_can_be_released_again_after_a_wasted_release(self):
+        self.assertIn("RELEASE THE SERVICE DOOR", self.menu("released"))
+        self.assertIn("RELEASE THE SERVICE DOOR", self.menu("released", "told_016"))
+
+    def test_releasing_again_goes_to_whoever_is_or_is_not_waiting(self):
+        for held, expected in (
+            (("released", "told_016"), "release_01"),
+            (("released",), "release_empty"),
+        ):
+            where = [
+                choice["goto"]
+                for choice in pq.available_choices(
+                    pq.SCENES["desk_02"], a_player(*held)
+                )
+                if choice["label"] == "RELEASE THE SERVICE DOOR"
+            ]
+            self.assertEqual(where, [expected], held)
+
+    def test_the_receipt_never_describes_a_button_that_is_not_on_the_menu(self):
+        """The paper is the menu, so the two may not disagree.
+
+        Each of the terminal's words for a thing it can do, against whether
+        that thing is actually on offer to the player reading it.
+        """
+        buttons = {
+            "CONFIRM 016 HAS LEFT": "SIGN IT: 016 HAS LEFT",
+            "DISPUTE THE RECORD": "DISPUTE IT",
+            "RELEASE THE SERVICE DOOR": "RELEASE THE SERVICE DOOR",
+        }
+        everything = sorted(settable())
+        for held in ([], ["lock_receipt"], ["released"], ["released", "told_016"],
+                     everything):
+            player = a_player(*held)
+            printed = " ".join(pq.scene_text(pq.SCENES["desk_02"], player))
+            offered = self.menu(*held)
+            for described, label in buttons.items():
+                if described in printed:
+                    self.assertIn(described and label, offered, f"{held}: {label}")
+
+    def test_the_cancelled_plan_carries_the_withdrawal_for_whoever_signed(self):
+        plain = records.cancelled(a_player())
+        after_signing = records.cancelled(a_player("signed"))
+        self.assertNotIn("  WITNESS    WITHDRAWN", plain)
+        self.assertIn("  DEPARTURE  CONFIRMED", after_signing)
+        self.assertIn("  WITNESS    WITHDRAWN", after_signing)
+
+
+class TypedAnswers(unittest.TestCase):
+    def test_punctuation_and_case_are_forgiven(self):
+        for typed in ("GK-194", "gk194", "gk-194", " GK 194 ", "Gk.194"):
+            self.assertEqual(pq.as_printed(typed), pq.as_printed("GK-194"), typed)
+
+    def test_a_different_code_is_still_a_different_code(self):
+        self.assertNotEqual(pq.as_printed("GK-195"), pq.as_printed("GK-194"))
+        self.assertNotEqual(pq.as_printed("02:09"), pq.as_printed("02:08"))
+
+    def test_nothing_typed_matches_nothing(self):
+        self.assertEqual(pq.as_printed(""), "")
+        self.assertEqual(pq.as_printed(None), "")
+        self.assertNotEqual(pq.as_printed(""), pq.as_printed("02:08"))
+
+    def test_every_answer_the_chapter_asks_for_is_printed_somewhere(self):
+        for scene_id, choice in every_choice():
+            answers = list((choice.get("routes") or {}))
+            if choice.get("answer"):
+                answers.append(choice["answer"])
+            for question in choice.get("asks", []):
+                answers.append(question["answer"])
+            for answer in answers:
+                self.assertIn(answer, PRINTED_ON, f"{scene_id}: {answer!r}")
+
+
+class ARunCanAlwaysStillBeFinished(unittest.TestCase):
+    """The promise in the design: no piece of paper walked past may end a run.
+
+    This walks every state the player can reach — where they are standing and
+    what they are holding — and asks whether an ending they chose is still
+    reachable from it. The handover is not counted: being filed is an ending,
+    but it is the one the chapter hands out when the player has run out of
+    time, not a way of finishing.
+    """
+
+    CHOSEN = {"ending_together", "ending_alone"}
+
+    def moves(self, scene_id, held):
+        """Everywhere this state can go, as (scene_id, held) pairs."""
+        scene = pq.SCENES[scene_id]
+        if not has_a_menu(scene):
+            return []
+        player = a_player(*held)
+        out = []
+        for choice in pq.available_choices(scene, player):
+            # A question can only be answered by somebody who has seen the
+            # paper the answer is printed on.
+            needed = [
+                PRINTED_ON[q["answer"]]
+                for q in choice.get("asks", [])
+                if PRINTED_ON.get(q["answer"])
+            ]
+            if choice.get("ask"):
+                needed.append(choice["ask"])
+            if any(paper not in held for paper in needed):
+                continue
+            if "take" in choice:
+                out.append((scene_id, held | {choice["take"]}))
+            if "flag" in choice and "goto" not in choice:
+                out.append((scene_id, held | {choice["flag"]}))
+            after = held | {choice["flag"]} if "flag" in choice else held
+            targets = list((choice.get("routes") or {}).values())
+            if "goto" in choice:
+                targets.append(choice["goto"])
+            for target in targets:
+                entered = pq.SCENES[target]
+                if "flag" in entered:
+                    out.append((target, after | {entered["flag"]}))
+                else:
+                    out.append((target, after))
+        return out
+
+    def test_no_reachable_state_can_only_be_filed(self):
+        start = (pq.START, frozenset())
+        seen, queue, edges = {start}, [start], {}
+        while queue:
+            state = queue.pop()
+            edges[state] = self.moves(*state)
+            for nxt in edges[state]:
+                nxt = (nxt[0], frozenset(nxt[1]))
+                if nxt not in seen:
+                    seen.add(nxt)
+                    queue.append(nxt)
+
+        # Work backwards from the endings the player chooses.
+        good = {s for s in seen if s[0] in self.CHOSEN}
+        changed = True
+        while changed:
+            changed = False
+            for state, out in edges.items():
+                if state in good:
+                    continue
+                if any((n[0], frozenset(n[1])) in good for n in out):
+                    good.add(state)
+                    changed = True
+        stuck = sorted(
+            (s[0], tuple(sorted(s[1]))) for s in seen if s not in good
+        )
+        self.assertEqual(stuck, [], f"{len(stuck)} states that can only be filed")
+
+
+# ----------------------------------------------------------------------- paper
+
+
+class EveryReceiptFitsThePaper(unittest.TestCase):
+    def assertFits(self, lines, what):
+        for line in lines:
+            self.assertLessEqual(
+                len(line), receipts.WIDTH, f"{what}: {len(line)} chars: {line!r}"
+            )
+
+    def test_the_welcome_card(self):
+        self.assertFits(receipts.card(*pq.WELCOME), "the welcome card")
+
+    def test_every_piece_of_paper_the_player_can_hold(self):
+        player = a_player(*pq.PAPERS)
+        for number, paper_id in enumerate(pq.PAPERS, start=1):
+            self.assertFits(pq.paper(paper_id, number, player), paper_id)
+
+    def test_every_record_the_station_prints_by_itself(self):
+        player = a_player(*pq.PAPERS)
+        for what, build in records.ALL:
+            self.assertFits(build(player), what)
+
+    def test_every_scene_receipt(self):
+        everything = sorted(settable())
+        for scene_id, scene in pq.SCENES.items():
+            for held in ([], everything):
+                player = a_player(*held)
+                text = pq.scene_text(scene, player)
+                if scene.get("ending"):
+                    self.assertFits(
+                        receipts.ending(dict(scene, text=text), player), scene_id
+                    )
+                    continue
+                choices = pq.available_choices(scene, player)
+                lines = receipts.story(dict(scene, text=text), player, choices)
+                self.assertFits(lines, scene_id)
+
+    def test_a_long_player_name_does_not_overflow_the_footer(self):
+        player = a_player()
+        player.name = "A" * 60
+        lines = receipts.story(pq.SCENES[pq.START], player, [])
+        self.assertFits(lines, "a very long name")
+
+    def test_a_record_with_a_wide_row_is_cut_rather_than_wrapped(self):
+        lines = receipts.record("X", [("A" * 20, "B" * 20, "C" * 20)])
+        self.assertFits(lines, "a deliberately too-wide row")
+
+
+class TheStationsNumbersAreNotInTheProse(unittest.TestCase):
+    """The chapter's own rule: a number in prose is a number nobody can check.
+
+    Times, codes, three-digit numbers and bay numbers are evidence, and
+    evidence belongs on a record where it can be held up against another one.
+    The narrator is held to this by `harness.py`; the author is held to it
+    here.
+    """
+
+    def test_no_scene_states_one_of_the_stations_numbers(self):
+        offences = []
+        for scene_id, scene in pq.SCENES.items():
+            texts = [scene["text"]] + [v["text"] for v in variants(scene)]
+            for text in texts:
+                for line in text:
+                    found = PROSE_NUMBERS.search(line)
+                    if found and (scene_id, line.strip()) not in PROSE_EXEMPT:
+                        offences.append(f"{scene_id}: {line.strip()!r}")
+        self.assertEqual(offences, [], "\n".join(offences))
+
+    def test_no_choice_label_states_one_either(self):
+        offences = []
+        for scene_id, choice in every_choice():
+            found = PROSE_NUMBERS.search(choice["label"])
+            if found and not re.fullmatch(r"\D*BAY \d\D*", choice["label"]):
+                offences.append(f"{scene_id}: {choice['label']!r}")
+        self.assertEqual(offences, [], "\n".join(offences))
+
+
+class TheHarnessHoldsTheNarratorToIt(unittest.TestCase):
+    def reply(self, *lines):
+        return harness.check(
+            {"SCENE": list(lines)}, {}, ["desk_01"], list(pq.PAPERS)
+        )
+
+    def test_a_good_reply_passes(self):
+        self.assertEqual(self.reply("The lights come on a section at a time."), [])
+
+    def test_an_empty_reply_fails(self):
+        self.assertIn("the scene is empty", self.reply())
+
+    def test_a_time_fails(self):
+        self.assertTrue(any("02:11" in p for p in self.reply("It is 02:11.")))
+
+    def test_a_code_fails(self):
+        self.assertTrue(any("H-27" in p for p in self.reply("The lock is H-27.")))
+
+    def test_a_bay_number_fails(self):
+        self.assertTrue(any("BAY 2" in p for p in self.reply("Go to BAY 2.")))
+
+    def test_too_much_prose_fails(self):
+        problems = self.reply("word " * 200)
+        self.assertTrue(any("characters" in p for p in problems))
+
+    def test_naming_a_scene_id_fails(self):
+        self.assertTrue(any("desk_01" in p for p in self.reply("You are in desk_01.")))
+
+    def test_the_rule_against_three_digit_numbers_also_forbids_naming_016(self):
+        """Known and deliberate: the narrator may not name a person.
+
+        People in this chapter are three-digit numbers, so the rule that keeps
+        the model away from the evidence also keeps it away from 016. Any scene
+        where somebody has to be named is therefore a scene the author writes.
+        """
+        self.assertTrue(self.reply("016 is behind the grille."))
+
+
+# ------------------------------------------------------------------ whole runs
+
+
+class PlayedEndToEnd(unittest.TestCase):
+    """The game through its own front door: a script on stdin, paper out.
+
+    Nothing is stubbed except the seconds the screen spends waiting for the
+    printer, because waiting for 0.07 seconds a line is most of a run.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls._pacing = (hardware.SECONDS_PER_LINE, hardware.SECONDS_OF_FEED)
+        hardware.SECONDS_PER_LINE = hardware.SECONDS_OF_FEED = 0.0
+
+    @classmethod
+    def tearDownClass(cls):
+        hardware.SECONDS_PER_LINE, hardware.SECONDS_OF_FEED = cls._pacing
+
+    def run_with(self, *answers):
+        """Play one run. Returns (what the printer printed, what the screen said)."""
+        roll = tempfile.NamedTemporaryFile("r+", suffix=".txt", delete=False)
+        roll.close()
+        stdin, env = sys.stdin, os.environ.get("POCKETQUEST_PAPER")
+        os.environ["POCKETQUEST_PAPER"] = roll.name
+        sys.stdin = io.StringIO("\n".join(answers) + "\n")
+        shown = io.StringIO()
+        try:
+            with redirect_stdout(shown):
+                pq.play()
+        finally:
+            sys.stdin = stdin
+            if env is None:
+                os.environ.pop("POCKETQUEST_PAPER", None)
+            else:
+                os.environ["POCKETQUEST_PAPER"] = env
+        with open(roll.name) as paper:
+            printed = paper.read()
+        os.unlink(roll.name)
+        return printed, shown.getvalue()
+
+    # The three routes, as the letters and words a player would type. Every
+    # walk is a minute, so the length of these is also the clock.
+    OPENING = ("A", "TESTER", "A", "B", "A", "C", "A", "GK-194", "A", "B", "A")
+    TO_THE_GRILLE = ("D", "A", "2", "A", "B", "C", "B")
+    DISPUTE = ("E", "B", "02:08", "H-27", "A", "B", "A", "A")
+
+    def test_the_together_ending(self):
+        printed, _ = self.run_with(*self.OPENING, *self.TO_THE_GRILLE, *self.DISPUTE)
+        self.assertIn("OUTSIDE", printed)
+        self.assertIn("END OF CHAPTER 01", printed)
+
+    def test_the_alone_ending(self):
+        printed, _ = self.run_with(*self.OPENING, "E", "A", "A", "C")
+        self.assertIn("YOU WALK OUT", printed)
+        self.assertIn("END OF CHAPTER 01", printed)
+
+    def test_the_handover_files_a_player_who_runs_out_of_time(self):
+        printed, _ = self.run_with(
+            "A", "TESTER", "A", "B", "A", "C", *(("B", "C") * 15)
+        )
+        self.assertIn("THE HANDOVER", printed)
+        self.assertIn("TRANSFER MANIFEST", printed)
+        self.assertIn("NOTHING INSIDE.", printed)
+
+    def test_the_handover_is_announced_before_it_arrives(self):
+        printed, _ = self.run_with(
+            "A", "TESTER", "A", "B", "A", "C", *(("B", "C") * 15)
+        )
+        self.assertLess(
+            printed.index("FIVE MINUTES"),
+            printed.index("THE HANDOVER"),
+            "the warning has to come out before the bell",
+        )
+
+    def test_the_departure_desk_prints_by_itself_when_its_own_time_goes_by(self):
+        printed, _ = self.run_with(*self.OPENING, *self.TO_THE_GRILLE, *self.DISPUTE)
+        self.assertIn("AWAITING WITNESS", printed)
+
+    def test_a_typed_code_without_its_punctuation_is_accepted(self):
+        printed, _ = self.run_with(
+            "A", "TESTER", "A", "B", "A", "C", "A", "gk194", "A", "B", "A",
+            "E", "A", "A", "C",
+        )
+        self.assertIn("YOU WALK OUT", printed)
+
+    def test_a_letter_that_is_not_on_the_menu_is_refused_out_loud(self):
+        _, said = self.run_with(
+            "A", "TESTER", "A", "Z", "B", "A", "C", "A", "GK-194", "A", "B", "A",
+            "E", "A", "A", "C",
+        )
+        self.assertIn("no Z here", said)
+
+    def test_pressing_enter_at_a_menu_refuses_instead_of_choosing(self):
+        _, said = self.run_with(
+            "A", "TESTER", "A", "", "B", "A", "C", "A", "GK-194", "A", "B", "A",
+            "E", "A", "A", "C",
+        )
+        self.assertIn("a letter", said)
+
+    def test_walking_away_from_a_question_costs_nothing(self):
+        printed, said = self.run_with(
+            "A", "TESTER", "A", "B", "A", "C", "A", "", "A", "GK-194", "A", "B",
+            "A", "E", "A", "A", "C",
+        )
+        self.assertIn("left it.", said)
+        self.assertIn("YOU WALK OUT", printed)
+
+    def test_signing_and_then_taking_it_back(self):
+        printed, _ = self.run_with(
+            *self.OPENING, *self.TO_THE_GRILLE,
+            "E", "A", "A", "B", "017", "02:08", "A", "B", "A", "A",
+        )
+        self.assertIn("DEPARTURE  CONFIRMED", printed)
+        self.assertIn("WITNESS    WITHDRAWN", printed)
+        self.assertIn("OUTSIDE", printed)
+
+    def test_a_release_spent_on_an_empty_corridor_can_be_walked_back(self):
+        """The design's promise: the walk back to the grille is the whole price.
+
+        Disputing without having told 016 spends the release on nobody. The
+        way back is to say so and release the door again, not — as it was — to
+        cancel the same plan a second time at the terminal.
+        """
+        printed, said = self.run_with(
+            *self.OPENING,
+            "D", "A", "2", "A", "C", "B",          # the lock receipt, nothing said
+            "E", "B", "02:08", "H-27", "A", "C",   # dispute, go down to nobody
+            "A", "C", "B",                         # tell them, and walk back up
+            "E", "D", "A", "A",                    # release it again, and go
+        )
+        self.assertIn("OUTSIDE", printed)
+        # The record's own heading, not the words — the terminal's readout
+        # says `PLAN CANCELLED.` too, which is the machine using one word for
+        # one thing and is the point.
+        self.assertEqual(
+            printed.count(receipts.centre("PLAN CANCELLED")), 1, "cancelled twice"
+        )
+
+    def test_the_shortest_route_to_the_together_ending_is_well_inside_the_clock(self):
+        walks = 13  # counted in docs/DESIGN-016.md
+        self.assertLess(
+            pq.START_MINUTE + walks,
+            records.HANDOVER,
+            "the best ending has to be reachable",
+        )
+
+    def test_a_run_that_takes_every_document_is_also_inside_the_clock(self):
+        walks = 19  # the first outside playtest's own route
+        self.assertLess(
+            pq.START_MINUTE + walks,
+            records.HANDOVER,
+            "reading everything must not cost the chapter",
+        )
+
+
+class TheScreen(unittest.TestCase):
+    def test_the_map_draws_only_places_the_player_has_been(self):
+        player = a_player()
+        player.seen = {"shelter"}
+        drawn = "\n".join(
+            screen.frame(player, pq.PLACES, "shelter", clear=False)
+        )
+        self.assertIn("THE SHELTER", drawn)
+        self.assertNotIn("BAY 1", drawn)
+
+    def test_the_clock_is_on_the_screen(self):
+        player = a_player()
+        drawn = "\n".join(screen.frame(player, pq.PLACES, "shelter", clear=False))
+        self.assertIn(records.clock(player.minute), drawn)
+
+    def test_the_story_is_not_on_the_screen(self):
+        player = a_player()
+        drawn = "\n".join(screen.frame(player, pq.PLACES, "shelter", clear=False))
+        for line in pq.SCENES[pq.START]["text"]:
+            if line.strip():
+                self.assertNotIn(line.strip(), drawn)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
