@@ -732,11 +732,24 @@ off the gate printer is a choice. Each one prints exactly one piece of paper and
 does not reprint the scene. The machine prints; **tearing it off is the
 player's own move**, which is also what a printer actually behaves like.
 
-The letters do not move while the player is standing in one place. Taking the
-key does not promote the two remaining options to `A` and `B`, because the
-receipt in the player's hand lists them as `B` and `C` and **that receipt is the
-only menu there is**. Pressing a letter for something already taken says so and
-costs nothing.
+The letters do not move while the player is standing in one place: taking the
+key does not promote the two remaining options, and pressing a letter for
+something already taken says so and costs nothing.
+
+They do close up on the way back in. Until 2026-12-02 they never did, and the
+reason given here was that **the receipt in the player's hand is the only menu
+there is** — which was never true. `screen.frame` has printed the same letters
+in the panel since the first screen existed, live, and the panel is the one
+that is always right; the receipt carried a second copy that went out of date
+the moment anything changed. The receipts stopped carrying letters, which took
+the reason with it and left seventeen menus with holes in them, nearly one per
+room, and four lines on the welcome card explaining a quirk that need not
+exist. A menu is `A`, `B`, `C` now, with nothing missing.
+
+What follows is that a letter depends on what the player is holding — the red
+light's terminal is `E` on a first visit and `D` on a second, once the
+departure slip is off the machine. That is only tolerable because the one
+place a letter is ever written is the screen.
 
 ### An action first, then the paper to check it against
 

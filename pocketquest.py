@@ -159,15 +159,6 @@ WELCOME = (
         "THE STATION CALLS YOU 017.",
         "LOOK FOR YOUR OWN NUMBER ON",
         "ITS PAPER.",
-        "",
-        # Housekeeping, last. A letter is kept by its choice for the whole run
-        # — see `available_choices` — so a hidden choice leaves a hole, and the
-        # first hole is thirty seconds in. A correct menu that reads as a bug
-        # is a bug.
-        "A LETTER STAYS WITH ONE",
-        "CHOICE ALL RUN, SO A GAP IN",
-        "THEM IS NORMAL: THAT ONE IS",
-        "NOT YOURS RIGHT NOW.",
     ],
 )
 
@@ -1239,18 +1230,27 @@ def available_choices(scene, player):
         ] + [{"label": "NOTHING", "goto": "desk_01"}]
         return [dict(c, letter=L) for c, L in zip(built, receipts.LETTERS)]
 
-    # The letter comes from the choice's place in the scene's whole list, not
-    # from its place in what is showing. A choice that is hidden takes its
-    # letter away with it and leaves a gap, so a choice keeps one letter for
-    # the whole run. Letters that slide up when a used-up option disappears
-    # would leave the player holding two receipts for the same room, both
-    # headed the same way, disagreeing about what [A] means — and paper, which
-    # is the whole point of this game, does not update.
-    return [
-        dict(choice, letter=letter)
-        for letter, choice in zip(receipts.LETTERS, scene["choices"])
+    # Letters are handed out to what is showing, in order, so a menu is always
+    # A, B, C with nothing missing.
+    #
+    # They used to come from the choice's place in the scene's whole list, so
+    # a hidden choice took its letter away and left a hole, and the reason was
+    # good for as long as it was true: a letter that slid up would leave the
+    # player holding two receipts for one room, both headed the same way,
+    # disagreeing about what `[A]` meant, and paper does not update. The
+    # receipts stopped carrying letters on 2026-12-02 — the screen had always
+    # had the live menu — and that took the reason with it. What was left was
+    # seventeen menus with holes in them, nearly one per room, and four lines
+    # on the welcome card explaining a quirk that need not exist.
+    showing = [
+        choice
+        for choice in scene["choices"]
         if holds_all(player, choice.get("requires"))
         and not holds_any(player, choice.get("unless"))
+    ]
+    return [
+        dict(choice, letter=letter)
+        for choice, letter in zip(showing, receipts.LETTERS)
     ]
 
 
