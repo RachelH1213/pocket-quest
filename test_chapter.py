@@ -840,7 +840,7 @@ class TheModelIsNotToldWhatThePlayerHolds(unittest.TestCase):
 
         sent = {}
 
-        def catch(state):
+        def catch(state, problems=()):
             sent.update(state)
             raise narrator.NarratorError("not asking a model in a test")
 
@@ -883,7 +883,7 @@ class TheNarratorCannotStopARun(unittest.TestCase):
         return text, said
 
     def test_an_unreachable_model_prints_the_author_s_scene(self):
-        def nothing_there(state):
+        def nothing_there(state, problems=()):
             raise self.narrator.NarratorError("nothing listening")
 
         self.narrator.narrate = nothing_there
@@ -892,7 +892,9 @@ class TheNarratorCannotStopARun(unittest.TestCase):
         self.assertTrue(any("falling back" in line for line in said))
 
     def test_a_model_that_keeps_writing_numbers_prints_the_author_s_scene(self):
-        self.narrator.narrate = lambda state: {"SCENE": ["It is 02:11 here."]}
+        self.narrator.narrate = (
+            lambda state, problems=(): {"SCENE": ["It is 02:11 here."]}
+        )
         text, said = self.tell()
         self.assertEqual(text, pq.SCENES["bay3_01"]["text"])
         self.assertEqual(
@@ -900,14 +902,18 @@ class TheNarratorCannotStopARun(unittest.TestCase):
         )
 
     def test_a_reply_that_passes_is_used(self):
-        self.narrator.narrate = lambda state: {"SCENE": ["Dust, and nothing in it."]}
+        self.narrator.narrate = (
+            lambda state, problems=(): {"SCENE": ["Dust, and nothing in it."]}
+        )
         text, said = self.tell()
         self.assertEqual(text, ["Dust, and nothing in it."])
         self.assertTrue(any("accepted" in line for line in said))
 
     def test_a_scene_nobody_narrates_never_asks(self):
         asked = []
-        self.narrator.narrate = lambda state: asked.append(state) or {"SCENE": ["x"]}
+        self.narrator.narrate = (
+            lambda state, problems=(): asked.append(state) or {"SCENE": ["x"]}
+        )
         pq.tell(dict(pq.SCENES["shelter_01"]), a_player(), lambda m: None)
         self.assertEqual(asked, [])
 
@@ -1351,6 +1357,56 @@ class TheStrapIsExplainedBeforeAnythingLeansOnIt(unittest.TestCase):
         self.assertIn("strap", said("release_01"))
         self.assertIn("sole", said("release_01"))
         self.assertIn("strap", said("ending_together"))
+
+
+class TheHarnessSaysWhyNotAndNotJustNo(unittest.TestCase):
+    """Three tries against an identical prompt is three rolls of a die.
+
+    The first live run after the length rule was tightened came back 189, 167
+    and 194 characters against a limit of 160, three times, and was never told
+    so — so the game printed the author's scene every time and the narrator
+    was, in practice, switched off. The complaints go back into the next
+    prompt now, in the harness's own words. Four live runs after: four
+    accepted on the first attempt.
+    """
+
+    def test_the_first_attempt_is_asked_with_nothing(self):
+        seen = []
+
+        def narrate(state, problems=()):
+            seen.append(list(problems))
+            return {"SCENE": ["Dust, and nothing in it."]}
+
+        harness.validated({"here": "x"}, [], [], narrate)
+        self.assertEqual(seen, [[]])
+
+    def test_a_rejected_attempt_is_quoted_back_to_the_model(self):
+        seen = []
+
+        def narrate(state, problems=()):
+            seen.append(list(problems))
+            return {"SCENE": ["It is 02:11 here."]}
+
+        with self.assertRaises(harness.HarnessFailure):
+            harness.validated({"here": "x"}, [], [], narrate, attempts=3)
+        self.assertEqual(len(seen), 3)
+        self.assertEqual(seen[0], [])
+        for asked in seen[1:]:
+            self.assertTrue(asked, "the retry was asked with nothing")
+            self.assertIn("02:11", asked[0])
+
+    def test_the_prompt_carries_them_where_the_model_will_read_them(self):
+        import narrator
+
+        plain = narrator.build_prompt({"here": "A gear turns."})
+        again = narrator.build_prompt(
+            {"here": "A gear turns."},
+            ["the scene is 189 characters, the limit is 160"],
+        )
+        self.assertNotIn("THROWN AWAY", plain)
+        self.assertIn("THROWN AWAY", again)
+        self.assertIn("189 characters", again)
+        self.assertTrue(again.startswith(plain), "the room has to come first")
 
 
 # ------------------------------------------------------------------ whole runs

@@ -56,13 +56,20 @@ RULES
 - Say the same thing in your own words. Everything in this room is listed under
   WHAT IS HERE. Do not add an object that is not in it, and do not take one
   away.
-- Two or three short sentences, about 120 characters altogether. Write
-  sentences, not lines; the printer decides where they break.
+- **Two sentences, and no more.** Together they must come to under 150
+  characters. The paper is 32 characters wide and a scene gets five lines of
+  it, so a third sentence will not fit and the reply will be thrown away.
+  Write sentences, not lines; the printer decides where they break.
 - **No numbers of any kind.** No times, no codes, no door numbers, no
   identification numbers. The station prints those itself and it is wrong about
   them more often than not.
 - Nobody speaks. No dialogue, no quotation marks.
 - Do not mention what the player can do next. Those are printed separately.
+- **Describe the room and nothing else.** Do not say who the player is, why
+  they are here, or what they are looking for. The screen says that, in one
+  line, and this is the one room in the chapter that is only a room. The
+  world above is there so you know what kind of place this is, not to be
+  written back out.
 
 Reply with one field and nothing else:
 SCENE:
@@ -71,11 +78,25 @@ SCENE:
 """
 
 
+# Added to the prompt when the harness has already thrown a reply away. Three
+# tries against an identical prompt is three rolls of a die: the first live run
+# after the length rule was tightened came back 189, 167 and 194 characters
+# against a limit of 160 and was never told so. A harness that only says no is
+# a dice cup; this is what makes it a conversation.
+RETRY = """
+
+THE LAST TRY WAS THROWN AWAY
+{problems}
+
+Write it again. Everything in WHAT IS HERE and nothing else, and shorter.
+"""
+
+
 class NarratorError(RuntimeError):
     """The model could not be reached, or sent something unreadable."""
 
 
-def build_prompt(state):
+def build_prompt(state, problems=()):
     """Note what is absent: the map, and the player's pockets.
 
     The model is told what is in the room it is describing, not where the exits
@@ -90,7 +111,12 @@ def build_prompt(state):
     the player, on paper that will be wrong as soon as they pick anything else
     up. What the player is holding is already in their hand, in receipts.
     """
-    return PROMPT.format(here=state["here"])
+    prompt = PROMPT.format(here=state["here"])
+    if problems:
+        prompt += RETRY.format(
+            problems="\n".join(f"- {problem}" for problem in problems)
+        )
+    return prompt
 
 
 def listening():
@@ -156,6 +182,10 @@ def parse(reply):
     return found
 
 
-def narrate(state):
-    """One scene, as the model wrote it. Nothing here has been checked yet."""
-    return parse(ask_model(build_prompt(state)))
+def narrate(state, problems=()):
+    """One scene, as the model wrote it. Nothing here has been checked yet.
+
+    `problems` is what the harness said about the last attempt, in its own
+    words, and is empty on the first.
+    """
+    return parse(ask_model(build_prompt(state, problems)))
