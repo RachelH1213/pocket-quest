@@ -28,6 +28,13 @@ import hardware
 import screen
 
 HOST, PORT = "127.0.0.1", 8013
+# The screen is served to this machine and nothing else, because a game on a
+# laptop has no business on the network. On the Pi the screen is a *different*
+# device — a tablet, a touchscreen, the author's laptop across the room — so
+# the address the server listens on is the one thing that has to be settable
+# from outside. `POCKETQUEST_SCREEN_HOST=0.0.0.0` opens it to the network the
+# Pi is on, and nothing else about the program changes.
+BIND = os.environ.get("POCKETQUEST_SCREEN_HOST", HOST)
 MARK = "pocket-quest"  # how one run recognises another on the same port
 
 PAGE = """<!doctype html>
@@ -420,6 +427,21 @@ def _free_port():
     raise SystemExit(f"  no free port anywhere near {PORT}.")
 
 
+def _lan_address():
+    """This machine's address on the network it is on, or None.
+
+    Nothing is sent and nothing is contacted: connecting a UDP socket only
+    chooses a route, and the local address that route picks is the one another
+    device on that network would have to type.
+    """
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+        try:
+            probe.connect(("192.0.2.1", 1))  # reserved for documentation
+            return probe.getsockname()[0]
+        except OSError:
+            return None
+
+
 class Browser:
     """The screen and the keyboard, both of them in a page."""
 
@@ -466,9 +488,17 @@ class Browser:
                 self._send(b"{}", "application/json")
 
         self.port = _free_port()
-        self._server = http.server.ThreadingHTTPServer((HOST, self.port), Handler)
+        self._server = http.server.ThreadingHTTPServer((BIND, self.port), Handler)
         threading.Thread(target=self._server.serve_forever, daemon=True).start()
         print(f"  the screen is at http://{HOST}:{self.port}")
+        if BIND != HOST:
+            where = _lan_address()
+            print(
+                f"  and from another device at http://{where}:{self.port}"
+                if where
+                else "  it is open to the network, but this machine has no "
+                "address on one."
+            )
 
     # -------------------------------------------------- what the game calls
 
