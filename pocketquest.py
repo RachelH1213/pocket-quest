@@ -548,9 +548,27 @@ SCENES = {
                 "label": "DISPUTE IT",
                 "requires": "lock_receipt",
                 "asks": [
+                    # The junction sheet is the chapter and nothing asked for
+                    # it. A player who guessed `1`, then `3`, then `2` at the
+                    # keypad found 016 by walking, asked the door for the lock
+                    # number, had 02:08 off the gate slip from act one, and
+                    # disputed the record successfully having never read the
+                    # one document the whole thing turns on. That is why
+                    # pressing options at random worked: reading paid nothing.
+                    #
+                    # So the station asks its witness to name the error in its
+                    # own record, and the answer is only on that sheet. The
+                    # question under this one is why it is an error: 01:55 is
+                    # impossible because 016 came in at 02:08, and the two
+                    # answers together are the argument.
+                    {
+                        "prompt": "WHICH LINE DID NOT HAPPEN",
+                        "hint": "a time on the junction sheet",
+                        "answer": "01:55",
+                    },
                     {
                         "prompt": "WHEN DID 016 COME IN",
-                        "hint": "the gate printed it",
+                        "hint": "the gate slip printed it",
                         "answer": "02:08",
                     },
                     {

@@ -52,6 +52,7 @@ import screen
 # Kept here rather than in the game because it is a fact about the puzzle, and
 # the test is the only thing that has to reason about it.
 PRINTED_ON = {
+    "01:55": "junction_sheet",
     "02:08": "gate_slip",
     "H-27": "lock_receipt",
     "GK-194": "glass_key",
@@ -1543,7 +1544,7 @@ class PlayedEndToEnd(unittest.TestCase):
     # showing, and letters close up behind it. Letters depend on what the
     # player is holding now — which is fine, because the only place they are
     # written is the panel, and the panel is live.
-    DISPUTE = ("C", "B", "02:08", "H-27", "A", "B", "A", "A")
+    DISPUTE = ("C", "B", "01:55", "02:08", "H-27", "A", "B", "A", "A")
 
     def test_the_room_is_printed_before_the_sheet_that_contradicts_it(self):
         """The order, on the paper itself, which is where it has to be true."""
@@ -1657,7 +1658,7 @@ class PlayedEndToEnd(unittest.TestCase):
         printed, said = self.run_with(
             *self.OPENING,
             "C", "A", "B", "2", "A", "D", "B",     # the sheet, the lock receipt
-            "C", "B", "02:08", "H-27", "A", "B",   # dispute, go down to nobody
+            "C", "B", "01:55", "02:08", "H-27", "A", "B",   # dispute, nobody
             "A", "B", "B",                         # tell them, and walk back up
             "C", "A", "A", "A",                    # release it again, and go
         )
