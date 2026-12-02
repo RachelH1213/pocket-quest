@@ -908,10 +908,16 @@ think it is.
 
 ## Open questions
 
-- The plan sheet on the wall of `BAY 1` is the clearest statement of the whole
+- ~~The plan sheet on the wall of `BAY 1` is the clearest statement of the whole
   fiction — a night's worth of doors, printed before the night happened. What it
-  says is unwritten, and it may be the most important paragraph in the chapter.
-- `BAY 3` is named and not written.
+  says is unwritten, and it may be the most important paragraph in the chapter.~~
+  Written 2026-11-11 as `records.door_schedule`, and left on this list by
+  mistake until 2026-12-02. Four doors, and `WRITTEN AT 01:50` over them.
+- ~~`BAY 3` is named and not written.~~ Written 2026-11-11 in `bay3_01`, and
+  left on this list by mistake until 2026-12-02: the gear that works the main
+  exit, still turning, with nothing to move, and the dust saying nobody has
+  walked down there tonight. It is also the one scene open to the narrator,
+  because nothing later points back at it.
 - Is `BAY 1` a real route to the main exit, or a store room the schedule opens
   anyway? The second is truer to the theme — the plan does not care whether a
   route goes anywhere — but it reads more easily as an author who did not think
