@@ -262,6 +262,10 @@ async function tick() {
     document.getElementById("clock").textContent = s.clock;
     drawStats(s.player, s.here);
   }
+  // Kept where the key handler can read it: a keypress has to know which
+  // letters are on the menu right now, and the menu is not always A, B, C.
+  document.body.dataset.state = JSON.stringify(
+    { mode: s.mode, labels: s.labels || [], letters: s.letters || [] });
   if (s.stamp === shown) return;
   shown = s.stamp;
   if (s.map) drawMap(s.map);
@@ -310,7 +314,7 @@ async function tick() {
     keys.className = "keys";
     s.labels.forEach((label, i) => {
       const b = document.createElement("button");
-      b.innerHTML = "<i>" + "ABCDEFGH"[i] + "</i>";
+      b.innerHTML = "<i>" + letterAt(s, i) + "</i>";
       b.append(document.createTextNode(label));
       b.onclick = () => send({ pick: i });
       keys.append(b);
@@ -322,10 +326,23 @@ async function tick() {
 function send(body) {
   fetch("/key", { method: "POST", body: JSON.stringify(body) });
 }
+// A choice owns its letter for the whole run, so the letters showing are not
+// always A, B, C in a row and the page must be told which ones they are.
+function letterAt(s, i) {
+  return (s.letters && s.letters[i]) || "ABCDEFGH"[i];
+}
 addEventListener("keydown", e => {
   if (document.activeElement.tagName === "INPUT") return;
-  const i = "ABCDEFGH".indexOf(e.key.toUpperCase());
-  if (i >= 0) send({ pick: i });
+  const last = JSON.parse(document.body.dataset.state || "{}");
+  if (last.mode !== "choose") return;
+  const key = e.key.toUpperCase();
+  if (key.length !== 1 || key < "A" || key > "Z") return;
+  const letters = (last.labels || []).map((_, i) => letterAt(last, i));
+  const i = letters.indexOf(key);
+  if (i >= 0) { send({ pick: i }); return; }
+  // Swallowing a key that is not on the menu looks exactly like a freeze.
+  const said = document.querySelector(".said");
+  if (said) said.textContent = "no " + key + " here. " + letters.join(" or ") + ".";
 });
 addEventListener("resize", () => { shown = -1; });
 tick(); setInterval(tick, 200);
@@ -439,7 +456,7 @@ class Browser:
             self._state.update(changes)
             self._state["stamp"] += 1
 
-    def show(self, player, places, current, labels=()):
+    def show(self, player, places, current, labels=(), letters=None):
         # State, not a picture. The terminal gets dashes and pipes out of
         # screen.py because dashes are what a terminal has; the page gets the
         # facts and draws them with boxes and lines. The fog rules are decided
@@ -457,6 +474,7 @@ class Browser:
             },
             map=screen.map_data(places, player.seen, current),
             labels=list(labels),
+            letters=list(letters or "ABCDEFGH"[: len(labels)]),
             said="",
             printed="",
         )
@@ -475,8 +493,12 @@ class Browser:
         self._put(printed=what, seconds=round(seconds, 2), mode="printing")
         threading.Event().wait(seconds)
 
-    def choose(self, labels):
-        self._put(mode="choose", labels=list(labels))
+    def choose(self, labels, letters=None):
+        self._put(
+            mode="choose",
+            labels=list(labels),
+            letters=list(letters or "ABCDEFGH"[: len(labels)]),
+        )
         while True:
             sent = self._typed.get()
             if "pick" in sent and 0 <= sent["pick"] < len(labels):

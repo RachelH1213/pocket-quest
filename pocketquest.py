@@ -270,6 +270,13 @@ SCENES = {
                 "goto": "reprint_01",
                 "requires": "desk_slip",
             },
+            # Three later questions are answered off the gate slip, the slip is
+            # optional, and until this existed everything upstream of the red
+            # light was one way: a player who walked past it could not go back
+            # for it, and the reprint desk only copies what you already hold.
+            # Walking back costs a minute, like all walking. Added at the end
+            # so that no letter above it moves.
+            {"label": "BACK UP TO THE GLASS GATE", "goto": "gate_02"},
         ],
     },
     "desk_02": {
@@ -279,6 +286,9 @@ SCENES = {
         # not have taken: a condition that can change while they are standing
         # here cannot gate a choice, because the letters were printed on the
         # receipt in their hand before any of it changed.
+        # The receipt may not describe a button that is not on the menu: the
+        # player keeps the paper, and the paper is the menu. DISPUTE needs the
+        # lock number, so it is only on the sheet of someone holding it.
         "text": [
             "The cursor has not moved",
             "since you got here.",
@@ -287,15 +297,30 @@ SCENES = {
             "opens your exit, and shuts",
             "every service door.",
             "",
-            "DISPUTE THE RECORD:",
-            "cancels the plan. Your exit",
-            "is written on the same plan",
-            "and goes with it.",
-            "",
             "Nothing changes without a",
             "witness, and you are the",
             "only number in the station.",
         ],
+        "text_if": {
+            "requires": "lock_receipt",
+            "text": [
+                "The cursor has not moved",
+                "since you got here.",
+                "",
+                "CONFIRM 016 HAS LEFT:",
+                "opens your exit, and shuts",
+                "every service door.",
+                "",
+                "DISPUTE THE RECORD:",
+                "cancels the plan. Your exit",
+                "is written on the same plan",
+                "and goes with it.",
+                "",
+                "Nothing changes without a",
+                "witness, and you are the",
+                "only number in the station.",
+            ],
+        },
         "choices": [
             {
                 "label": "SIGN IT: 016 HAS LEFT",
@@ -722,6 +747,30 @@ def tell(scene, player, note):
     return reply["SCENE"]
 
 
+def scene_text(scene, player):
+    """What this scene says to this player.
+
+    A scene is printed, and the printing is the only menu there is, so it must
+    not describe a button the player has not got. `text_if` lets a scene carry
+    the fuller version for whoever can act on it. The condition is settled on
+    the way in, like the choices, and for the same reason.
+    """
+    swap = scene.get("text_if")
+    if swap and player.has(swap["requires"]):
+        return swap["text"]
+    return scene["text"]
+
+
+def as_printed(answer):
+    """What a typed answer and a printed one have in common.
+
+    A code is copied off a receipt by eye, and the hyphen in GK-194 or the
+    colon in 02:08 is the first thing to go. The station is strict about which
+    code; it has no business being strict about punctuation.
+    """
+    return "".join(ch for ch in (answer or "") if ch.isalnum()).upper()
+
+
 def available_choices(scene, player):
     """Choices the player can actually take right now.
 
@@ -740,13 +789,22 @@ def available_choices(scene, player):
     is not knowable when the scene is written.
     """
     if scene.get("choices_from") == "inventory":
-        return [
+        built = [
             {"label": PAPERS[held]["name"], "reprint": held}
             for held in player.inventory
         ] + [{"label": "NOTHING", "goto": "desk_01"}]
+        return [dict(c, letter=L) for c, L in zip(built, receipts.LETTERS)]
+
+    # The letter comes from the choice's place in the scene's whole list, not
+    # from its place in what is showing. A choice that is hidden takes its
+    # letter away with it and leaves a gap, so a choice keeps one letter for
+    # the whole run. Letters that slide up when a used-up option disappears
+    # would leave the player holding two receipts for the same room, both
+    # headed the same way, disagreeing about what [A] means — and paper, which
+    # is the whole point of this game, does not update.
     return [
-        choice
-        for choice in scene["choices"]
+        dict(choice, letter=letter)
+        for letter, choice in zip(receipts.LETTERS, scene["choices"])
         if ("requires" not in choice or player.has(choice["requires"]))
         and ("unless" not in choice or not player.has(choice["unless"]))
     ]
@@ -824,13 +882,14 @@ def play(note=lambda message: None):
 
         choices = available_choices(scene, player)
         labels = [choice["label"] for choice in choices]
-        text = tell(scene, player, note)
+        letters = [choice["letter"] for choice in choices]
+        text = tell(dict(scene, text=scene_text(scene, player)), player, note)
 
         # Every scene is paper. The screen holds the things that stay put — the
         # map, the clock, what is in your pockets, what you can do — and not one
         # word of the story, because a screen that narrates turns this into a
         # screen game with a printer attached to it.
-        ui.show(player, PLACES, scene["place"], labels)
+        ui.show(player, PLACES, scene["place"], labels, letters)
         hand_over(
             printer,
             ui,
@@ -848,7 +907,7 @@ def play(note=lambda message: None):
         # and that receipt is the only menu there is.
         taken = set()
         while True:
-            picked = ui.choose(labels)
+            picked = ui.choose(labels, letters)
             choice = choices[picked]
 
             if choice.get("end_of_built"):
@@ -873,7 +932,7 @@ def play(note=lambda message: None):
                         f"{sheet['name']} CODE",
                         hint="it is printed on the receipt",
                     )
-                    if typed is None or typed == sheet["code"]:
+                    if typed is None or as_printed(typed) == as_printed(sheet["code"]):
                         left = typed is None
                         break
                     ui.said("not that code.")
@@ -884,7 +943,9 @@ def play(note=lambda message: None):
                 for question in choice["asks"]:
                     while True:
                         typed = ui.ask(question["prompt"], hint=question.get("hint"))
-                        if typed is None or typed == question["answer"]:
+                        if typed is None or as_printed(typed) == as_printed(
+                            question["answer"]
+                        ):
                             left = typed is None
                             break
                         ui.said("the station does not have that.")
@@ -895,12 +956,16 @@ def play(note=lambda message: None):
                 # off two sheets held side by side. `answer` wants one right
                 # reply; `routes` takes several and each goes somewhere.
                 allowed = choice.get("routes") or {choice.get("answer"): None}
+                # Typed punctuation is forgiven, but the game still routes on
+                # the station's own spelling of the answer.
+                canonical = {as_printed(key): key for key in allowed if key}
                 while True:
                     typed = ui.ask(choice["prompt"], hint=choice.get("hint"))
                     if typed is None:
                         left = True
                         break
-                    if typed in allowed:
+                    if as_printed(typed) in canonical:
+                        typed = canonical[as_printed(typed)]
                         break
                     ui.said("the station does not know that one.")
 
@@ -917,7 +982,7 @@ def play(note=lambda message: None):
                     ui.said("no coins left.")
                     continue
                 player.coins -= 1
-                ui.show(player, PLACES, scene["place"], labels)
+                ui.show(player, PLACES, scene["place"], labels, letters)
                 hand_over(
                     printer,
                     ui,
@@ -943,7 +1008,7 @@ def play(note=lambda message: None):
                 taken.add(choice["take"])
                 if choice["take"] not in player.inventory:
                     player.inventory.append(choice["take"])
-                ui.show(player, PLACES, scene["place"], labels)
+                ui.show(player, PLACES, scene["place"], labels, letters)
                 hand_over(
                     printer,
                     ui,

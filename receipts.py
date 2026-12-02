@@ -62,7 +62,10 @@ def story(scene, player, choices):
 
     if choices:
         lines.extend(["", "WHAT DO YOU DO?", ""])
-        for letter, choice in zip(LETTERS, choices):
+        for position, choice in enumerate(choices):
+            # The choice knows its own letter; falling back on position is for
+            # the handful of menus built on the spot, like the welcome card.
+            letter = choice.get("letter") or LETTERS[position]
             lines.append(f"[{letter}] {choice['label']}")
 
     lines.extend(["", rule(LIGHT), signature(player), rule()])

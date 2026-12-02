@@ -191,7 +191,7 @@ def status(player, places, current):
     ]
 
 
-def frame(player, places, current, clear, labels=()):
+def frame(player, places, current, clear, labels=(), letters=None):
     """Everything the screen shows, and it is the same every turn.
 
     Header, map, status, choices. No prose: **the story is on the paper**, all
@@ -214,7 +214,7 @@ def frame(player, places, current, clear, labels=()):
     lines.append("-" * WIDTH)
     if labels:
         lines.append("")
-        for letter, label in zip(LETTERS, labels):
+        for letter, label in zip(letters or LETTERS, labels):
             lines.append(f"[{letter}] {label}")
     return lines
 
@@ -259,9 +259,9 @@ class Terminal:
         self._clear = clear
         self._on_screen = ()
 
-    def show(self, player, places, current, labels=()):
-        print("\n".join(frame(player, places, current, self._clear, labels)))
-        self._on_screen = tuple(labels)
+    def show(self, player, places, current, labels=(), letters=None):
+        print("\n".join(frame(player, places, current, self._clear, labels, letters)))
+        self._on_screen = tuple(zip(letters or LETTERS, labels))
 
     def said(self, message):
         said(message)
@@ -272,14 +272,15 @@ class Terminal:
         said(f">> PRINTING: {what}")
         time.sleep(seconds)
 
-    def choose(self, labels):
+    def choose(self, labels, letters=None):
         # The panel lists whatever it was last drawn with. Anything else — the
         # question about the name, before there is a panel at all — has to say
         # what the letters mean.
-        if tuple(labels) != self._on_screen:
-            for letter, label in zip(LETTERS, labels):
+        letters = list(letters or LETTERS[: len(labels)])
+        if tuple(zip(letters, labels)) != self._on_screen:
+            for letter, label in zip(letters, labels):
                 print(f"  [{letter}] {label}")
-        return self._keys.wait_for_choice(labels)
+        return self._keys.wait_for_choice(labels, letters, say=said)
 
     def ask(self, label, hint=None, limit=20):
         return ask(label, self._keys.prompt, hint)

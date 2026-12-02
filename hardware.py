@@ -142,12 +142,30 @@ class Keyboard:
 
     LETTERS = "ABCDEFGH"
 
-    def wait_for_choice(self, labels):
-        letters = self.LETTERS[: len(labels)]
+    def wait_for_choice(self, labels, letters=None, say=None):
+        """The index of the choice they picked, once they pick one.
+
+        `letters` are the letters those choices own, which are not always
+        A, B, C in a row: a choice that is not showing keeps its letter out of
+        circulation so that the receipts in the player's hands never disagree
+        about what a letter means.
+
+        A key that is not on the menu used to be swallowed in silence, which
+        is indistinguishable from the game having frozen. Every refusal says
+        something now.
+        """
+        letters = list(letters or self.LETTERS[: len(labels)])
         while True:
             answer = input(f"  {' / '.join(letters)} > ").strip().upper()
             if answer in letters:
                 return letters.index(answer)
+            if say:
+                if not answer:
+                    say(f"a letter: {' or '.join(letters)}.")
+                elif len(answer) > 1:
+                    say("a letter here, not a word.")
+                else:
+                    say(f"no {answer} here. {' or '.join(letters)}.")
 
     def prompt(self, written, limit=20):
         """Read one line of text, after whatever has already been written.
