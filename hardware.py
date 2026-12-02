@@ -13,6 +13,8 @@ left no room for walking back the way you came.
 
 import os
 
+import receipts
+
 # The Symcode MJ-5890K, as macOS and the Pi both see it. The endpoints are not
 # the ones python-escpos assumes: this printer takes data on 0x03, not 0x01,
 # and the only way to learn that was to read the device descriptor. Measured
@@ -140,7 +142,7 @@ class Keyboard:
     name, an item code — comes through `prompt`.
     """
 
-    LETTERS = "ABCDEFGH"
+    LETTERS = receipts.LETTERS
 
     def wait_for_choice(self, labels, letters=None, say=None):
         """The index of the choice they picked, once they pick one.

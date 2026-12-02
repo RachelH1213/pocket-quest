@@ -14,10 +14,22 @@ import textwrap
 
 WIDTH = 32  # characters per line on 58mm paper
 
+# The footer is "PLAYER 017 " and then whatever the player typed, and it is on
+# the bottom of every receipt in the run. What is left over after the number is
+# all the name there is room for.
+NAME_WIDTH = WIDTH - len("PLAYER 000 ")
+
 # The letters printed beside the choices. They are what the player types, so
 # they have to agree with hardware.Keyboard.LETTERS. Kept here as well, so that
 # this file still has no idea a keyboard exists.
-LETTERS = "ABCDEFGH"
+#
+# There have to be more of these than the longest menu in the game. The longest
+# one is not written in the chapter at all: the reprint desk builds its menu
+# out of whatever the player is holding, plus a way out, so it is as long as
+# the number of things there are to hold. Eight letters ran out at eight pieces
+# of paper and the way out was the entry that fell off the end, which left the
+# reprint desk a room a well-read player could not leave.
+LETTERS = "ABCDEFGHIJKLMN"
 
 HEAVY = "="
 LIGHT = "-"
@@ -49,8 +61,13 @@ def rule(char=HEAVY):
 
 
 def signature(player):
-    """Who this run belongs to. The number is the machine's, the name is theirs."""
-    return f"PLAYER {player.number} {player.name}".rstrip()
+    """Who this run belongs to. The number is the machine's, the name is theirs.
+
+    Cut to the paper. Somebody will type a sentence into the name field, and a
+    footer that overflows wraps onto a second line under a rule, on every
+    receipt, for the whole run.
+    """
+    return f"PLAYER {player.number} {player.name[:NAME_WIDTH]}".rstrip()
 
 
 def story(scene, player, choices):

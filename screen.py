@@ -10,8 +10,10 @@ screen is a scene that did not need the printer.
 Unlike the paper, this is not 32 characters wide. A screen is a screen.
 """
 
+import receipts
+
 CELL = 18  # characters per map column; the widest place name has to fit
-LETTERS = "ABCDEFGH"  # agreeing with receipts.LETTERS and hardware.Keyboard
+LETTERS = receipts.LETTERS  # one alphabet, defined where the paper is
 UNSEEN = "? ? ?"
 
 

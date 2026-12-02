@@ -265,11 +265,11 @@ SCENES = {
             {"label": "GO TO THE MAIN EXIT", "goto": "exit_01"},
             {"label": "GO DOWN TO THE JUNCTION", "goto": "junction_01"},
             {"label": "THE TERMINAL IS WAITING", "goto": "desk_02"},
-            {
-                "label": "REPRINT SOMETHING (1 COIN)",
-                "goto": "reprint_01",
-                "requires": "desk_slip",
-            },
+            # Not behind a condition. The whole job of this desk is to stop
+            # a lost piece of paper ending a run, so it may not be the thing
+            # that was missed: it used to want the departure slip, which a
+            # player who had walked past both slips did not have.
+            {"label": "REPRINT SOMETHING (1 COIN)", "goto": "reprint_01"},
             # Three later questions are answered off the gate slip, the slip is
             # optional, and until this existed everything upstream of the red
             # light was one way: a player who walked past it could not go back
@@ -301,30 +301,56 @@ SCENES = {
             "witness, and you are the",
             "only number in the station.",
         ],
-        "text_if": {
-            "requires": "lock_receipt",
-            "text": [
-                "The cursor has not moved",
-                "since you got here.",
-                "",
-                "CONFIRM 016 HAS LEFT:",
-                "opens your exit, and shuts",
-                "every service door.",
-                "",
-                "DISPUTE THE RECORD:",
-                "cancels the plan. Your exit",
-                "is written on the same plan",
-                "and goes with it.",
-                "",
-                "Nothing changes without a",
-                "witness, and you are the",
-                "only number in the station.",
-            ],
-        },
+        # Most specific first. Once the plan is cancelled there is nothing
+        # on this screen left to witness, and what the terminal is for is the
+        # door — which is the only way back for a player whose release was
+        # spent on an empty corridor.
+        "text_if": [
+            {
+                "requires": "released",
+                "text": [
+                    "The cursor has not moved",
+                    "since you got here.",
+                    "",
+                    "PLAN CANCELLED. Nothing on",
+                    "this screen is waiting for a",
+                    "witness now.",
+                    "",
+                    "RELEASE THE SERVICE DOOR:",
+                    "holds it up for a moment.",
+                    "Somebody has to be under it",
+                    "on the other side.",
+                ],
+            },
+            {
+                "requires": "lock_receipt",
+                "text": [
+                    "The cursor has not moved",
+                    "since you got here.",
+                    "",
+                    "CONFIRM 016 HAS LEFT:",
+                    "opens your exit, and shuts",
+                    "every service door.",
+                    "",
+                    "DISPUTE THE RECORD:",
+                    "cancels the plan. Your exit",
+                    "is written on the same plan",
+                    "and goes with it.",
+                    "",
+                    "Nothing changes without a",
+                    "witness, and you are the",
+                    "only number in the station.",
+                ],
+            },
+        ],
         "choices": [
             {
                 "label": "SIGN IT: 016 HAS LEFT",
                 "goto": "signed_01",
+                # There is nothing left to sign once the plan is gone, and
+                # the witness slip says one withdrawal is allowed. This is
+                # what makes that true.
+                "unless": "released",
             },
             {
                 # Two answers, off two separate pieces of paper, which is the
@@ -345,8 +371,27 @@ SCENES = {
                     },
                 ],
                 "goto": "disputed_01",
+                # A cancelled plan cannot be cancelled again. Without this the
+                # terminal would reprint PLAN CANCELLED for a plan that went
+                # five minutes ago — which was the only way back from a
+                # wasted release, by accident.
+                "unless": "released",
             },
             {"label": "GO BACK", "goto": "desk_01"},
+            # Added at the end, so no letter above moves. The release holds
+            # the door for a moment and no longer; if nobody was under it, the
+            # walk back to say so is the whole price, and this is the walk.
+            {
+                "label": "RELEASE THE SERVICE DOOR",
+                "goto": "release_01",
+                "requires": ["released", "told_016"],
+            },
+            {
+                "label": "RELEASE THE SERVICE DOOR",
+                "goto": "release_empty",
+                "requires": "released",
+                "unless": "told_016",
+            },
         ],
     },
     "reprint_01": {
@@ -479,7 +524,18 @@ SCENES = {
     },
     "walk_01": {
         "place": "bay2",
-        "narrate": True,
+        # Not narrated, though it was. Two reasons, and either is enough.
+        #
+        # The design's test is whether anything later points back at a scene,
+        # and three things point back at this one: the strap in the door, the
+        # split sole, and 016's own account of why they went where the station
+        # told them to.
+        #
+        # And `harness.NUMBERS` rejects any three-digit number, which is how
+        # everybody in this station is named. So the one scene where 016
+        # explains themselves was the one scene the model could rewrite, and
+        # the harness forbade it from naming 016 while it did — any reply that
+        # passed was a reply with 016 taken out of their own explanation.
         "title": "THE SERVICE CORRIDOR",
         "text": [
             "Nobody has been down here",
@@ -813,6 +869,30 @@ def tell(scene, player, note):
     return reply["SCENE"]
 
 
+def holds_all(player, condition):
+    """Whether the player has everything this condition names.
+
+    A condition is one thing, or a list of things. Both `requires` and
+    `unless` read it, so "you are carrying the gate slip" and "you have
+    cancelled the plan and told 016 you were coming" are the same kind of
+    sentence and are written the same way.
+    """
+    if condition is None:
+        return True
+    if isinstance(condition, str):
+        condition = [condition]
+    return all(player.has(thing) for thing in condition)
+
+
+def holds_any(player, condition):
+    """Whether the player has any of what this condition names."""
+    if condition is None:
+        return False
+    if isinstance(condition, str):
+        condition = [condition]
+    return any(player.has(thing) for thing in condition)
+
+
 def scene_text(scene, player):
     """What this scene says to this player.
 
@@ -821,9 +901,13 @@ def scene_text(scene, player):
     the fuller version for whoever can act on it. The condition is settled on
     the way in, like the choices, and for the same reason.
     """
-    swap = scene.get("text_if")
-    if swap and player.has(swap["requires"]):
-        return swap["text"]
+    swap = scene.get("text_if") or []
+    if isinstance(swap, dict):
+        swap = [swap]
+    # First match wins, so a scene lists its variants most specific first.
+    for variant in swap:
+        if holds_all(player, variant["requires"]):
+            return variant["text"]
     return scene["text"]
 
 
@@ -855,9 +939,15 @@ def available_choices(scene, player):
     is not knowable when the scene is written.
     """
     if scene.get("choices_from") == "inventory":
+        # The way out is reserved a letter before any copy gets one. There are
+        # more letters than there are things to hold, but if that ever stops
+        # being true, what falls off the end has to be a copy the player can
+        # come back for and not the door: at eight letters and eight pieces of
+        # paper this was a room a well-read player could not leave.
+        room = len(receipts.LETTERS) - 1
         built = [
             {"label": PAPERS[held]["name"], "reprint": held}
-            for held in player.inventory
+            for held in player.inventory[:room]
         ] + [{"label": "NOTHING", "goto": "desk_01"}]
         return [dict(c, letter=L) for c, L in zip(built, receipts.LETTERS)]
 
@@ -871,8 +961,8 @@ def available_choices(scene, player):
     return [
         dict(choice, letter=letter)
         for letter, choice in zip(receipts.LETTERS, scene["choices"])
-        if ("requires" not in choice or player.has(choice["requires"]))
-        and ("unless" not in choice or not player.has(choice["unless"]))
+        if holds_all(player, choice.get("requires"))
+        and not holds_any(player, choice.get("unless"))
     ]
 
 
@@ -928,7 +1018,10 @@ def play(note=lambda message: None):
     # It goes on the bottom of every receipt for the rest of the run, so it is
     # worth one question before it is printed forty times.
     while True:
-        player.name = ui.ask("YOUR NAME") or "SOMEBODY"
+        # Cut to what the footer holds before it is shown back, so that the
+        # name the player confirms is the name that gets printed.
+        typed = ui.ask("YOUR NAME") or "SOMEBODY"
+        player.name = typed.strip()[: receipts.NAME_WIDTH] or "SOMEBODY"
         if ui.choose([f"{player.name} is right", "type it again"]) == 0:
             break
     scene_id = START

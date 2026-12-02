@@ -200,19 +200,22 @@ def witness(player):
 
 # What the station prints when it gives up a plan. The last line is the one
 # that costs: cancelling one departure cancels the document it was written on.
+#
+# A player who signed and then came back gets the same sheet with two more
+# rows on it, because the station has to carry both: a departure it recorded as
+# confirmed, and the witness for it gone. One piece of paper holding a thing
+# and its own retraction is the chapter's argument in four words.
 def cancelled(player):
-    return receipts.record(
-        "PLAN CANCELLED",
-        [
-            f"ITEM 016 DID NOT LEAVE AT",
-            f"{clock(LEAVES_016)}.",
-            "",
-            ("BAY 2", "RELEASED"),
-            ("MAIN EXIT", "SHUT"),
-            "",
-            f"HANDOVER AT {clock(HANDOVER)} STANDS.",
-        ],
-    )
+    rows = ["ITEM 016 DID NOT LEAVE AT", f"{clock(LEAVES_016)}.", ""]
+    if player.has("signed"):
+        rows += [("DEPARTURE", "CONFIRMED"), ("WITNESS", "WITHDRAWN"), ""]
+    rows += [
+        ("BAY 2", "RELEASED"),
+        ("MAIN EXIT", "SHUT"),
+        "",
+        f"HANDOVER AT {clock(HANDOVER)} STANDS.",
+    ]
+    return receipts.record("PLAN CANCELLED", rows)
 
 
 def service_lock(player):
@@ -319,7 +322,11 @@ ALL = [
 
 if __name__ == "__main__":
     # A stand-in run, so the sheets can be printed and read on their own.
-    sample = type("Sample", (), {"number": "017", "came_in": 131})()
+    sample = type(
+        "Sample",
+        (),
+        {"number": "017", "came_in": 131, "has": staticmethod(lambda thing: False)},
+    )()
     printer, _ = hardware.get_hardware()
     for name, build in ALL:
         print(f"  [{name}]")
