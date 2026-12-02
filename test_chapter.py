@@ -1097,6 +1097,60 @@ class EachSheetSaysWhichKindOfPaperItIs(unittest.TestCase):
         self.assertIn("LOOKING FOR 016", "\n".join(pq.WELCOME[1]))
 
 
+class TheCardSaysWhereTheCoinsCameFrom(unittest.TestCase):
+    """Three coins, in the player's pocket since the first commit, unexplained.
+
+    `COINS 03` sat in the panel for a whole run with nothing anywhere saying
+    where they came from or what they buy — REVIEW-01 said so, and the author
+    asked the same question on 2026-12-02. The card says it now, including the
+    part a first player most needs: losing a page cannot end a run.
+
+    Worth knowing while reading this: coins are on the screen and on no
+    receipt at all. A player watching the paper rather than the panel sees a
+    coin spent and nothing change, which is what happened.
+    """
+
+    def test_the_card_says_how_many_and_what_for(self):
+        card = "\n".join(pq.WELCOME[1])
+        self.assertIn("THREE COINS", card)
+        self.assertIn("ONE COIN EACH", card)
+
+    def test_the_card_is_telling_the_truth_about_how_many(self):
+        self.assertEqual(pq.Player().coins, 3)
+
+
+class TheGlassGateIsNotADeadEnd(unittest.TestCase):
+    """A room with one option in it, two moves into a first run.
+
+    A player who follows the footprints before searching the bench arrives at
+    the glass gate with no key, and the whole page used to say: go back. The
+    tag on the wall does tell them where the spare is, so the information was
+    never missing — what was missing was anything to do, and a full page with
+    one letter on it reads as a dead end rather than as a direction.
+    """
+
+    def test_there_is_something_to_do_without_the_key(self):
+        offered = pq.available_choices(pq.SCENES["gate_01"], a_player())
+        self.assertGreater(len(offered), 1, "one option is a dead end")
+
+    def test_what_it_says_points_at_the_shape(self):
+        said = [
+            choice["says"] for choice in pq.SCENES["gate_01"]["choices"]
+            if "says" in choice
+        ]
+        self.assertEqual(len(said), 1)
+        self.assertIn("shape", said[0])
+        self.assertIn("triangular", " ".join(pq.SCENES["gate_01"]["text"]))
+
+    def test_it_is_gone_once_the_key_is_in_hand(self):
+        offered = pq.available_choices(
+            pq.SCENES["gate_01"], a_player("glass_key")
+        )
+        self.assertNotIn(
+            "TRY THE OPENING", [choice["label"] for choice in offered]
+        )
+
+
 # ------------------------------------------------------------------ whole runs
 
 
@@ -1159,6 +1213,27 @@ class PlayedEndToEnd(unittest.TestCase):
             printed.index("WHERE THIS DOOR SENDS THINGS"),
             "the sheet came out before the room it contradicts",
         )
+
+    def test_two_copies_at_the_bench_cost_two_coins(self):
+        """Nothing may be made unwinnable by losing a page, and the reprint
+        desk is how that is true. It charges, which is also what bounds it,
+        and until 2026-12-02 no test anywhere checked that a coin is taken."""
+        _, said = self.run_with(
+            "A", "TESTER", "A", "B", "A", "C",   # take the key, walk to the gate
+            "B", "B", "B",                       # back to the bench, two copies
+            "C", "A", "GK-194", "B",             # on through the door
+            "E", "A", "A", "C",                  # sign, take the slip, walk out
+        )
+        self.assertIn("COINS 01", said)
+
+    def test_the_desk_charges_until_there_is_nothing_left(self):
+        _, said = self.run_with(
+            *self.OPENING,
+            "F", "A", "A", "A", "A", "D",        # four copies against three coins
+            "E", "A", "A", "C",
+        )
+        self.assertIn("COINS 00", said)
+        self.assertIn("no coins left.", said)
 
     def test_the_together_ending(self):
         printed, _ = self.run_with(*self.OPENING, *self.TO_THE_GRILLE, *self.DISPUTE)

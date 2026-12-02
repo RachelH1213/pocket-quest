@@ -140,6 +140,17 @@ WELCOME = (
         "EVIDENCE AND YOU WILL BE",
         "ASKED FOR IT LATER.",
         "",
+        # Three coins have been in the player's pocket since the first commit
+        # and nothing has ever said so, or what they are for. `COINS 03` sat
+        # in the panel for a whole run with no explanation — REVIEW-01 said so
+        # too — and the one thing it guarantees, that losing a page cannot end
+        # a run, is the thing a first player most needs to be told.
+        "YOU HAVE THREE COINS. THE",
+        "STATION SELLS COPIES OF ITS",
+        "OWN PAPER, ONE COIN EACH, SO",
+        "LOSING A PAGE IS NEVER THE",
+        "END OF A RUN.",
+        "",
         # The chapter's one unargued deduction is the player finding their own
         # number on a sheet that is wrong about them, and nothing on the
         # station's own paper says 017 is them: `receipts.record` has no
@@ -271,6 +282,21 @@ SCENES = {
                 "ask": "glass_key",
             },
             {"label": "GO BACK TO THE SHELTER", "goto": "shelter_02"},
+            # Added at the end so no letter above it moves, and only for
+            # somebody who has not got the key — which is the player who
+            # walked the footprints before searching the bench, and who used
+            # to arrive at the third page of the chapter in a full-page room
+            # with one option on it: go back. A page is a lot of paper for a
+            # room that cannot be done anything in, and it read as a dead end
+            # thirty seconds into a first run.
+            #
+            # It costs nothing and it teaches the one thing this room is for:
+            # the hole is a shape, and something in the shelter is that shape.
+            {
+                "label": "TRY THE OPENING",
+                "says": "nothing you have is that shape.",
+                "unless": "glass_key",
+            },
         ],
     },
     "gate_02": {
