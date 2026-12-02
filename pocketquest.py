@@ -580,9 +580,14 @@ SCENES = {
             "and unties your strap and",
             "hands it back.",
             "",
-            "Behind you the handover bell",
-            "goes, for a station with",
-            "nobody in it.",
+            # Not the handover bell. The handover is 02:40 and a player
+            # still inside at 02:40 is filed with the station, so this ending
+            # can only ever happen before the bell — the shortest route
+            # reaches it at 02:21, and that number is on the screen and on the
+            # manifest this ending hands over.
+            "Behind you something closes,",
+            "a long way in, and the",
+            "station goes quiet.",
             "",
             "   END OF CHAPTER 01",
         ],
