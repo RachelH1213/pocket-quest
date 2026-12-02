@@ -110,15 +110,28 @@ WELCOME = (
         "AND WHAT YOU CAN DO. NOTHING",
         "ELSE HAPPENS ON IT.",
         "",
-        # A letter is kept by its choice for the whole run, so a hidden choice
-        # leaves a hole — see `available_choices`, which explains why letters
-        # may not slide up. The first hole is thirty seconds in: the bench
-        # prints [A] and [C]. The rule is right and it read as a bug, because
-        # nothing had said it out loud anywhere.
-        "A LETTER STAYS WITH ONE",
-        "CHOICE ALL RUN, SO A GAP IN",
-        "THEM IS NORMAL: THAT ONE IS",
-        "NOT YOURS RIGHT NOW.",
+        # The goal, second, because it is the reason to do any of the rest.
+        # The chapter did not say it anywhere and the first player to read it
+        # cold did not know what she was doing for twenty minutes.
+        "YOU CAME IN LOOKING FOR 016.",
+        "FIND THEM.",
+        "",
+        # And the premise, third, in plain words. It was carried entirely by
+        # the difference between two sentences five receipts apart — THIS DOOR
+        # PRINTS WHAT GOES THROUGH IT against WHERE THIS DOOR SENDS THINGS —
+        # which is a difference of grammar. Every word that would have said it
+        # outright appeared nowhere in anything a player can read: `arranged`
+        # nought times, `actually` nought, `did not` nought, against `witness`
+        # twelve. The mechanism was everywhere and the reason was nowhere.
+        #
+        # This gives away the *kind* of document, which is vocabulary. It does
+        # not give away which line is false, which is the chapter.
+        "THIS STATION PRINTS TWO",
+        "KINDS OF PAPER AND THEY LOOK",
+        "THE SAME. ONE SAYS WHAT",
+        "HAPPENED. ONE SAYS WHAT WAS",
+        "ARRANGED. IT CANNOT TELL",
+        "THEM APART. YOU CAN.",
         "",
         "TAKE EVERY PIECE OF PAPER.",
         "READ IT BEFORE YOU CHOOSE.",
@@ -128,15 +141,22 @@ WELCOME = (
         "ASKED FOR IT LATER.",
         "",
         # The chapter's one unargued deduction is the player finding their own
-        # number on a sheet that is wrong about them. Nothing on the station's
-        # own paper says 017 is them: `receipts.record` has no footer, and it
-        # must not get one, because a `PLAYER 017` line on a station document
-        # would blur the one distinction this chapter is built on. So it is
-        # said here, on the only sheet that is allowed to talk to the player
-        # instead of to the file.
+        # number on a sheet that is wrong about them, and nothing on the
+        # station's own paper says 017 is them: `receipts.record` has no
+        # footer, and must not get one, because a `PLAYER 017` line on a
+        # station document would blur the difference this chapter is built on.
         "THE STATION CALLS YOU 017.",
         "LOOK FOR YOUR OWN NUMBER ON",
         "ITS PAPER.",
+        "",
+        # Housekeeping, last. A letter is kept by its choice for the whole run
+        # — see `available_choices` — so a hidden choice leaves a hole, and the
+        # first hole is thirty seconds in. A correct menu that reads as a bug
+        # is a bug.
+        "A LETTER STAYS WITH ONE",
+        "CHOICE ALL RUN, SO A GAP IN",
+        "THEM IS NORMAL: THAT ONE IS",
+        "NOT YOURS RIGHT NOW.",
     ],
 )
 

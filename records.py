@@ -110,6 +110,12 @@ def gate_log(player):
             "",
             (clock(CROSSED_016),),
         ],
+        # Which kind of paper this is, said outright. It used to be carried by
+        # the lede alone — *this door prints what goes through it* against the
+        # junction's *where this door sends things* — and a first reader went
+        # straight past the difference, because it is a difference of grammar
+        # between two sentences five receipts apart.
+        note="EVERY LINE ON THIS SHEET HAPPENED.",
     )
 
 
@@ -185,6 +191,11 @@ def junction_log(player):
             (clock(CROSSED_016), "ITEM 016", "BAY 2"),
             (clock(player.came_in - 1), f"ITEM {player.number}", "BAY 3"),
         ],
+        # The other half of the pair, and the sentence the whole chapter rests
+        # on. It says the kind and not the answer: which of these three lines
+        # did not happen is still the player's to work out, off their own line
+        # first and then the lens.
+        note="THIS IS WHAT WAS ARRANGED. NOT ALL OF IT HAPPENED.",
     )
 
 
@@ -201,6 +212,11 @@ def exit_log(player):
             "",
             "NOTHING SINCE.",
         ],
+        # The same mark as the gate slip, because it is the same kind of
+        # machine: a door that writes down what went through it. Two sheets
+        # saying it the same way is how the player learns to tell the kinds
+        # apart by eye.
+        note="EVERY LINE ON THIS SHEET HAPPENED.",
     )
 
 
@@ -268,7 +284,13 @@ def door_schedule(player):
             (clock(LEAVES_016), "SERVICE", "SHUT"),
             (clock(HANDOVER), "EVERYTHING", "SHUT"),
         ],
-        note="NOTHING CHANGES WITHOUT A WITNESS.",
+        # Both sentences. The first says which kind of paper this is — the
+        # master plan, written before the night it plans — and the second is
+        # what act three turns on.
+        note=(
+            "THIS IS WHAT WAS ARRANGED. "
+            "NOTHING CHANGES WITHOUT A WITNESS."
+        ),
     )
 
 

@@ -1047,6 +1047,56 @@ class TheJunctionSheetIsReadWhereItCanBeChecked(unittest.TestCase):
         self.assertIn("says", asked[0])
 
 
+class EachSheetSaysWhichKindOfPaperItIs(unittest.TestCase):
+    """The premise, in plain words, on the paper it is about.
+
+    It used to live entirely in the difference between two sentences five
+    receipts apart — `THIS DOOR PRINTS WHAT GOES THROUGH IT` against
+    `WHERE THIS DOOR SENDS THINGS` — which is a difference of grammar. Of the
+    words that would have said it outright, counted over everything a player
+    can read, `arranged` appeared nought times, `actually` nought, `did not`
+    nought, against `witness` twelve: the mechanism everywhere and the reason
+    for it nowhere. The first player to read the chapter cold finished it not
+    knowing what it was about. Said outright 2026-12-02.
+
+    What is given away is the kind of document, which is vocabulary. Which
+    line is false is still the player's, off their own line first and then the
+    lens.
+    """
+
+    HAPPENED = "EVERY LINE ON THIS SHEET HAPPENED."
+    ARRANGED = "THIS IS WHAT WAS ARRANGED."
+
+    def said(self, build):
+        return " ".join(line.strip() for line in build(a_player()) if line.strip())
+
+    def test_the_doors_that_write_down_what_passed_say_so(self):
+        for build in (records.gate_log, records.exit_log):
+            self.assertIn(self.HAPPENED, self.said(build))
+
+    def test_the_sheets_that_were_written_in_advance_say_so(self):
+        for build in (records.junction_log, records.door_schedule):
+            self.assertIn(self.ARRANGED, self.said(build))
+
+    def test_the_pair_the_chapter_is_read_from_does_not_say_both(self):
+        """One of each, and never both on one sheet: a sheet that claimed to
+        be both kinds would be the one thing the station cannot print."""
+        for build in (records.gate_log, records.junction_log):
+            said = self.said(build)
+            self.assertNotEqual(
+                self.HAPPENED in said, self.ARRANGED in said, said
+            )
+
+    def test_the_card_says_there_are_two_kinds_before_either_is_seen(self):
+        card = "\n".join(pq.WELCOME[1])
+        self.assertIn("TWO", card)
+        self.assertIn("HAPPENED", card)
+        self.assertIn("ARRANGED", card)
+
+    def test_the_card_says_what_the_player_came_in_to_do(self):
+        self.assertIn("LOOKING FOR 016", "\n".join(pq.WELCOME[1]))
+
+
 # ------------------------------------------------------------------ whole runs
 
 
