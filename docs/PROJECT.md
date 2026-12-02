@@ -326,6 +326,20 @@ Measured on the node, 2026-10-07:
 | One scene | 22–36 seconds |
 | `qwen3.5:0.8b` | 37 tok/s but cannot hold the format; it invented an item and ran every field onto one line |
 
+And on the author's own laptop, 2026-12-02, after the node was reclaimed:
+
+| | |
+| --- | --- |
+| Machine | MacBook Pro, Apple M3 Pro, 36 GB |
+| Speed | **24 tokens/sec** on the same `qwen3.5:9b`, which is 4.3× the node |
+| One scene | 2–3 seconds, against 22–36 on the node |
+| A whole run | `BAY 3` narrated, accepted on the first attempt, no harness rejections |
+
+The model is the same and the endpoint is the same shape, so swapping between
+them is one environment variable — `POCKETQUEST_OLLAMA`. That is the whole
+migration, in either direction, and it is why losing the node did not cost a
+line of code.
+
 Two things that are easy to lose a morning to:
 
 - **qwen3.5 reasons by default.** Left alone it spends the whole token budget
