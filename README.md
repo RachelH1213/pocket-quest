@@ -56,12 +56,24 @@ THROUGH IT.
   ITEM 016  CAME IN  02:08          02:09  ITEM 016  BAY 2
   ITEM 017  CAME IN  02:11          02:10  ITEM 017  BAY 3
 
-THE LENS PAST THIS DOOR SAW
-SOMETHING GO BY.
+THE LENS PAST THIS DOOR SAW       THIS IS WHAT WAS ARRANGED. NOT
+SOMETHING CROSS THE SPLIT         ALL OF IT HAPPENED.
+BELOW, AND NOTHING ELSE
+TONIGHT.
 
   02:09
-  02:12
+
+EVERY LINE ON THIS SHEET
+HAPPENED.
 ```
+
+Each sheet says which kind it is, in those words. It did not until
+2026-12-02, and the difference lived entirely in the two ledes — *prints what
+goes through it* against *where this door sends things* — which is a
+difference of grammar, and the first player to read the chapter cold went
+straight past it and finished not knowing what the chapter was about. What the
+sheets say is the **kind** of document. Which line did not happen is still the
+player's.
 
 Which bay is 016 in? The last line of the junction sheet says the station sent
 **you** down BAY 3, a minute before you came in, and you have not been down any
@@ -78,7 +90,9 @@ none of it depends on knowing what the station is.
 record, the endings. It comes out, it is yours, it does not update.
 
 **Screen** carries only what has to be watched: the map, the station clock, what
-is in your pockets, and what you can do. Not one word of the story.
+is in your pockets, what you can do, and one line saying what you are trying to
+do — `YOU WANT TO FIND 016`, and later `WORK OUT WHICH BAY 016 IS IN`. Not one
+word of the story. A goal is state, like the clock; it happens nowhere.
 
 The clock is the number on it that costs something. Reading is free — typos,
 re-reading, turning a receipt over — and walking is a minute. The handover is at
@@ -242,7 +256,7 @@ and 1 December 2026.
 ## Status
 
 Chapter 01 plays end to end: three acts, three endings, sixteen kinds of
-paper. `python3 test_chapter.py` runs ninety-one tests over it.
+paper. `python3 test_chapter.py` runs a hundred and thirteen tests over it.
 
 - [x] 1. Pi → printer → `POCKET QUEST / HELLO PLAYER`
 - [x] 2. Input → different printed output
@@ -253,9 +267,16 @@ paper. `python3 test_chapter.py` runs ninety-one tests over it.
 - [x] 7. Harness validating the narrator
 - [ ] 8. The Pi reaching the model host on its own
 
-Known rough: the prose is a first draft, the chapter has had no playtesting by
-anyone who did not write it, and the arcade buttons were dropped in favour of a
-keyboard because two buttons cannot take a typed name.
+Known rough: the prose is a first draft, and the arcade buttons were dropped in
+favour of a keyboard because two buttons cannot take a typed name.
+
+It has now been played once, on 2026-12-02, by somebody who had not read a line
+of it. She played it well — ten documents, the grille, told 016 to wait, signed
+and withdrew, out together at 02:32 — and said afterwards that she had not known
+what she was supposed to be doing at any point, and did not know what the story
+had been about. Everything above about the goal line on the screen, the two
+sheets naming their own kind, and the terminal's wording is what came out of
+that. It has not been played again by anyone since.
 
 ## Licence, and why this one
 
