@@ -1252,6 +1252,66 @@ class TheChapterCanBeStartedOverWithoutLeaving(unittest.TestCase):
                 keys.prompt("> ")
 
 
+class EverySheetIsCalledWhatIsPrintedOnIt(unittest.TestCase):
+    """A sheet's name is the words across the top of it, and nothing else.
+
+    The name is what the screen announces while the thing comes out and what
+    the reprint desk lists, so a player who has lost a page looks down a menu
+    and finds the words they were reading an hour ago.
+
+    All eleven disagreed until 2026-12-02 — `NIGHT SHIFT / DOORS` was listed
+    as `THE NIGHT'S DOOR SCHEDULE`, `GLASS GATE` as `THE GATE SLIP`,
+    `PLAN CANCELLED` as `THE CANCELLED PLAN` — so the one room in the chapter
+    whose whole job is to replace a lost page asked the player to translate
+    every line of its own menu. The headings could not move: `GLASS GATE` and
+    `DEPARTURE DESK` are the machine saying which door or desk spoke, and that
+    is most of what a record is for.
+    """
+
+    def heading(self, paper_id):
+        lines = pq.paper(paper_id, a_player(*pq.PAPERS))
+        return next(
+            line.strip() for line in lines[1:5]
+            if line.strip() and set(line.strip()) != {"="}
+        )
+
+    def test_a_record_is_called_by_its_own_heading(self):
+        for paper_id, sheet in pq.PAPERS.items():
+            if sheet["form"] != "record":
+                continue
+            self.assertEqual(sheet["name"], self.heading(paper_id), paper_id)
+
+    def test_an_item_is_called_by_the_name_in_its_box(self):
+        """An ITEM receipt is headed `ITEM 01`, which belongs to the object
+        rather than to the sheet, and carries the name under the picture."""
+        for paper_id, sheet in pq.PAPERS.items():
+            if sheet["form"] != "item":
+                continue
+            printed = "\n".join(pq.paper(paper_id, a_player()))
+            self.assertIn(sheet["name"], printed, paper_id)
+
+    def test_the_one_exception_is_the_handwritten_one(self):
+        """016's note has no heading, because a person wrote it. It is the
+        only sheet in the run in mixed case and the only one with a signature
+        on it, which is how it is told from the rest across a desk."""
+        odd = [
+            paper_id for paper_id, sheet in pq.PAPERS.items()
+            if sheet["name"] not in "\n".join(pq.paper(paper_id, a_player()))
+        ]
+        self.assertEqual(odd, ["note_016"])
+        self.assertEqual(pq.PAPERS["note_016"]["form"], "hand")
+
+    def test_the_reprint_desk_lists_them_by_those_names(self):
+        player = a_player(*pq.PAPERS)
+        offered = [
+            choice["label"]
+            for choice in pq.available_choices(pq.SCENES["reprint_01"], player)
+        ]
+        for sheet in pq.PAPERS.values():
+            self.assertIn(sheet["name"], offered)
+        self.assertEqual(offered[-1], "NOTHING")
+
+
 # ------------------------------------------------------------------ whole runs
 
 

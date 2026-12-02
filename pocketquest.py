@@ -33,6 +33,22 @@ NARRATOR_ATTEMPTS = 3
 #   item    a boxed receipt with a code on it, the station handing you an object
 #   hand    mixed case, indented, signed — paper a person wrote
 #   record  one of the station's own documents, from records.py
+#
+# **A sheet's `name` is the words printed across the top of it**, and nothing
+# else. It is what the screen announces while the thing is coming out and what
+# the reprint desk lists, so a player who has lost a page looks down a menu and
+# finds the words they were reading an hour ago.
+#
+# All eleven disagreed until 2026-12-02. The sheet headed `NIGHT SHIFT / DOORS`
+# was called `THE NIGHT'S DOOR SCHEDULE` in the menu, `GLASS GATE` was `THE
+# GATE SLIP`, `PLAN CANCELLED` was `THE CANCELLED PLAN` — eleven out of eleven,
+# so somebody at the reprint desk had to translate every line of it. The
+# headings could not move: `GLASS GATE` and `DEPARTURE DESK` are the machine
+# saying which door or desk spoke, which is most of what a record is for. So
+# the names moved.
+#
+# `docs/DESIGN-016.md` still calls them the gate slip and the door schedule,
+# which is what they are in English. This is what they are on paper.
 PAPERS = {
     "note_016": {
         "form": "hand",
@@ -63,37 +79,37 @@ PAPERS = {
         # Triangular, like the opening in the door it opens.
         "art": ["/\\", "/ o \\", "/_____\\"],
     },
-    "gate_slip": {"form": "record", "name": "THE GATE SLIP", "record": "gate_log"},
+    "gate_slip": {"form": "record", "name": "GLASS GATE", "record": "gate_log"},
     "desk_slip": {
         "form": "record",
-        "name": "THE DEPARTURE SLIP",
+        "name": "DEPARTURE DESK",
         "record": "departure_desk",
     },
     "junction_sheet": {
         "form": "record",
-        "name": "THE JUNCTION SHEET",
+        "name": "THE JUNCTION",
         "record": "junction_log",
     },
-    "exit_log": {"form": "record", "name": "THE EXIT LOG", "record": "exit_log"},
+    "exit_log": {"form": "record", "name": "MAIN EXIT", "record": "exit_log"},
     "schedule": {
         "form": "record",
-        "name": "THE NIGHT'S DOOR SCHEDULE",
+        "name": "NIGHT SHIFT / DOORS",
         "record": "door_schedule",
     },
     "manifest": {
         "form": "record",
-        "name": "AN OLD MANIFEST",
+        "name": "TRANSFER MANIFEST",
         "record": "old_manifest",
     },
-    "witness_slip": {"form": "record", "name": "THE WITNESS SLIP", "record": "witness"},
+    "witness_slip": {"form": "record", "name": "WITNESS", "record": "witness"},
     "cancelled": {
         "form": "record",
-        "name": "THE CANCELLED PLAN",
+        "name": "PLAN CANCELLED",
         "record": "cancelled",
     },
     "lock_receipt": {
         "form": "record",
-        "name": "THE SERVICE DOOR RECEIPT",
+        "name": "SERVICE DOOR / BAY 2",
         "record": "service_lock",
     },
 }
