@@ -13,8 +13,20 @@ Unlike the paper, this is not 32 characters wide. A screen is a screen.
 import receipts
 
 CELL = 18  # characters per map column; the widest place name has to fit
-LETTERS = receipts.LETTERS  # one alphabet, defined where the paper is
 UNSEEN = "? ? ?"
+
+# The letters beside the choices. One alphabet, defined here, because this is
+# the only place in the game a letter is written: the receipts stopped carrying
+# them on 2026-12-02 and it had always been the panel that was live and right.
+# `hardware.Keyboard` reads them from here, being the thing they are typed on.
+#
+# There have to be more of them than the longest menu in the game, and the
+# longest one is not written in the chapter at all: the reprint desk builds its
+# menu out of whatever the player is holding, plus a way out, so it is as long
+# as the number of things there are to hold. Eight letters ran out at eight
+# pieces of paper and the way out was the entry that fell off the end, which
+# left the reprint desk a room a well-read player could not leave.
+LETTERS = "ABCDEFGHIJKLMN"
 
 
 def _neighbours(places):

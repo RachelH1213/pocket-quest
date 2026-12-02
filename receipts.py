@@ -19,17 +19,10 @@ WIDTH = 32  # characters per line on 58mm paper
 # all the name there is room for.
 NAME_WIDTH = WIDTH - len("PLAYER 000 ")
 
-# The letters printed beside the choices. They are what the player types, so
-# they have to agree with hardware.Keyboard.LETTERS. Kept here as well, so that
-# this file still has no idea a keyboard exists.
-#
-# There have to be more of these than the longest menu in the game. The longest
-# one is not written in the chapter at all: the reprint desk builds its menu
-# out of whatever the player is holding, plus a way out, so it is as long as
-# the number of things there are to hold. Eight letters ran out at eight pieces
-# of paper and the way out was the entry that fell off the end, which left the
-# reprint desk a room a well-read player could not leave.
-LETTERS = "ABCDEFGHIJKLMN"
+# The letters lived here, next to a comment saying they were *the letters
+# printed beside the choices*. Nothing is printed beside a choice any more —
+# see `story` — so they moved to `screen.py`, which is now the only place in
+# the game a letter is ever written.
 
 HEAVY = "="
 LIGHT = "-"

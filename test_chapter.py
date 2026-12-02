@@ -353,7 +353,7 @@ class TheLettersHaveNoHoles(unittest.TestCase):
                 ]
                 self.assertEqual(
                     letters,
-                    list(receipts.LETTERS[: len(letters)]),
+                    list(screen.LETTERS[: len(letters)]),
                     f"{scene_id}: a hole in the menu",
                 )
 
@@ -373,7 +373,7 @@ class TheLettersHaveNoHoles(unittest.TestCase):
     def test_no_scene_has_more_choices_than_there_are_letters(self):
         for scene_id, scene in pq.SCENES.items():
             self.assertLessEqual(
-                len(scene.get("choices", [])), len(receipts.LETTERS), scene_id
+                len(scene.get("choices", [])), len(screen.LETTERS), scene_id
             )
 
     def test_an_empty_answer_is_not_a_choice(self):
@@ -418,11 +418,13 @@ class TheReprintDesk(unittest.TestCase):
         self.assertNotIn("requires", reprint)
 
     def test_there_are_more_letters_than_the_longest_possible_menu(self):
-        self.assertGreater(len(receipts.LETTERS), len(pq.PAPERS))
+        self.assertGreater(len(screen.LETTERS), len(pq.PAPERS))
 
     def test_one_alphabet_everywhere(self):
-        self.assertEqual(receipts.LETTERS, screen.LETTERS)
-        self.assertEqual(receipts.LETTERS, hardware.Keyboard.LETTERS)
+        """Defined in `screen.py`, which is the only place a letter is
+        written, and read from there by the thing it is typed on."""
+        self.assertEqual(screen.LETTERS, hardware.Keyboard.LETTERS)
+        self.assertFalse(hasattr(receipts, "LETTERS"), "the paper has no menu")
 
 
 class ItemNumbers(unittest.TestCase):
@@ -1164,7 +1166,7 @@ class TheChapterCanBeStartedOverWithoutLeaving(unittest.TestCase):
     def test_the_key_is_not_a_letter_and_is_on_no_menu(self):
         key = hardware.Keyboard.RESTART_KEY
         self.assertFalse(key.isalnum())
-        self.assertNotIn(key, receipts.LETTERS)
+        self.assertNotIn(key, screen.LETTERS)
         for scene in pq.SCENES.values():
             for choice in scene.get("choices", []):
                 self.assertNotIn(key, choice["label"])

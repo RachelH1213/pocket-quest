@@ -14,6 +14,7 @@ left no room for walking back the way you came.
 import os
 
 import receipts
+import screen
 
 # The Symcode MJ-5890K, as macOS and the Pi both see it. The endpoints are not
 # the ones python-escpos assumes: this printer takes data on 0x03, not 0x01,
@@ -152,12 +153,12 @@ class ThermalPrinter:
 class Keyboard:
     """The player's input.
 
-    Choices are letters, the same letters the receipt prints next to them, so
-    what is on the paper is what you type. Anything longer than a letter — a
+    Choices are letters, the same letters the panel draws next to them, so
+    what is on the screen is what you type. Anything longer than a letter — a
     name, an item code — comes through `prompt`.
     """
 
-    LETTERS = receipts.LETTERS
+    LETTERS = screen.LETTERS
 
     RESTART_KEY = "!"
 

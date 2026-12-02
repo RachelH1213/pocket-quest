@@ -697,11 +697,15 @@ SCENES = {
         # passed was a reply with 016 taken out of their own explanation.
         "title": "THE SERVICE CORRIDOR",
         "text": [
+            # `as if something is keeping up` was here, and it asked the
+            # reader to work out what was keeping up with what. The picture is
+            # the point and the picture is plain: a pool of light that moves
+            # with them and leaves nothing behind it.
             "Nobody has been down here",
             "tonight. The lights come on",
-            "a section at a time, ahead",
-            "of you, as if something is",
-            "keeping up.",
+            "a section at a time, just",
+            "ahead of you, and go out",
+            "again behind.",
             "",
             "016 says the station printed",
             "a number and they went where",
@@ -1230,12 +1234,12 @@ def available_choices(scene, player):
         # being true, what falls off the end has to be a copy the player can
         # come back for and not the door: at eight letters and eight pieces of
         # paper this was a room a well-read player could not leave.
-        room = len(receipts.LETTERS) - 1
+        room = len(screen.LETTERS) - 1
         built = [
             {"label": PAPERS[held]["name"], "reprint": held}
             for held in player.inventory[:room]
         ] + [{"label": "NOTHING", "goto": "desk_01"}]
-        return [dict(c, letter=L) for c, L in zip(built, receipts.LETTERS)]
+        return [dict(c, letter=L) for c, L in zip(built, screen.LETTERS)]
 
     # Letters are handed out to what is showing, in order, so a menu is always
     # A, B, C with nothing missing.
@@ -1257,7 +1261,7 @@ def available_choices(scene, player):
     ]
     return [
         dict(choice, letter=letter)
-        for choice, letter in zip(showing, receipts.LETTERS)
+        for choice, letter in zip(showing, screen.LETTERS)
     ]
 
 
