@@ -159,14 +159,28 @@ WELCOME = (
         # *The ones that matter* and not *every sheet*, because it is four of
         # them: the gate's log, the junction's orders, the main exit's log and
         # the night's schedule. The rest are not one kind or the other.
-        "THIS STATION PRINTS TWO",
-        "KINDS OF PAPER. A SHEET THAT",
-        "SAYS WHAT HAPPENED, AND A",
-        "SHEET THAT SAYS WHAT WAS",
-        "ARRANGED. THE ONES THAT",
-        "MATTER SAY WHICH, ON THEIR",
-        "LAST LINE. THE STATION",
-        "TREATS BOTH AS TRUE.",
+        # Why there are two kinds at all, which is the question the author
+        # asked after the card had already been told to say that there are
+        # two and how to tell them apart. Both of those are useless without
+        # this one, and it had never been written down anywhere a player
+        # could read: not in the chapter, not in the design document.
+        #
+        # The answer is ordinary, and being ordinary is the point. Every
+        # system that moves things keeps a plan written in advance and a log
+        # written as things pass — an airport, a warehouse, a railway. This
+        # one has nobody left to reconcile them, so both keep printing and
+        # the shift cannot be closed until somebody signs that they agree.
+        # That somebody is the player, and that is the whole chapter.
+        "THIS STATION WRITES THE",
+        "NIGHT DOWN BEFORE IT",
+        "HAPPENS. THEN IT WRITES DOWN",
+        "WHAT ACTUALLY HAPPENS. WHEN",
+        "THE TWO DISAGREE IT CANNOT",
+        "TELL WHICH ONE IS TRUE, AND",
+        "IT NEEDS SOMEBODY TO SIGN.",
+        "",
+        "THE LAST LINE OF A SHEET",
+        "SAYS WHICH KIND IT IS.",
         "",
         "TAKE EVERY PIECE OF PAPER.",
         "READ IT BEFORE YOU CHOOSE.",

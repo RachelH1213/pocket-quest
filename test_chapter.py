@@ -1179,11 +1179,22 @@ class EachSheetSaysWhichKindOfPaperItIs(unittest.TestCase):
                 self.HAPPENED in said, self.ARRANGED in said, said
             )
 
-    def test_the_card_says_there_are_two_kinds_before_either_is_seen(self):
+    def test_the_card_says_why_there_are_two_kinds_before_either_is_seen(self):
+        """Three things, in this order, and the third is the one that was
+        missing longest: that there are two kinds, how to tell them apart,
+        and **why a station would keep both.** The author asked all three in
+        turn, which is the order a player needs them in.
+
+        The answer to the third is ordinary and that is the point: every
+        system that moves things keeps a plan written in advance and a log
+        written as things pass. This one has nobody left to reconcile them.
+        """
         card = "\n".join(pq.WELCOME[1])
-        self.assertIn("TWO", card)
-        self.assertIn("HAPPENED", card)
-        self.assertIn("ARRANGED", card)
+        self.assertIn("BEFORE IT", card)          # the plan, written first
+        self.assertIn("ACTUALLY HAPPENS", card)   # the log, written after
+        self.assertIn("DISAGREE", card)           # why that is a problem
+        self.assertIn("SOMEBODY TO SIGN", card)   # why the player is here
+        self.assertIn("LAST LINE", card)          # how to tell them apart
 
     def test_the_card_says_what_the_player_came_in_to_do(self):
         self.assertIn("LOOKING FOR 016", "\n".join(pq.WELCOME[1]))
