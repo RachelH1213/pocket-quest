@@ -44,8 +44,14 @@ PAPERS = {
             "I'll check the red light.",
             "Meet me there when you wake.",
             "",
+            # `It squeaks.` was here, and it was a sound the station never
+            # made. Its payoff used to be two rooms away — the glass gate's
+            # own sound was *somebody drags a foot across the floor and
+            # stops* — and `f5a9b86` made that the machine, for good reasons,
+            # and left the setup standing with nothing to arrive. A planted
+            # sound that never comes is worse than no sound: a first player
+            # spends the chapter listening for it. Struck 2026-12-02.
             "I'm still wearing your strap.",
-            "It squeaks.",
         ],
         "signature": "016",
     },

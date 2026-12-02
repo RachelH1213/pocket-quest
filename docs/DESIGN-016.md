@@ -103,10 +103,16 @@ I'll check the red light.
 Meet me there when you wake.
 
 I'm still wearing your strap.
-It squeaks.
 
 016
 ```
+
+`It squeaks.` was the last line of the note until 2026-12-02. Nothing in the
+station ever squeaked. Its payoff was two rooms away — the glass gate's own
+sound was *somebody drags a foot across the floor and stops* — and `f5a9b86`
+made that sound the machine, for reasons that hold, and left the note
+promising a sound that never arrives. The first player to read it spent the
+chapter listening for it.
 
 - **SEARCH THE SHELTER** → under the bench, the glass key 016 left. Its own
   ITEM receipt, carrying this run's key code. Then the footprints, to the light.
