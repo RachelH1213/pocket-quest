@@ -354,25 +354,6 @@ SCENES = {
                 "take": "desk_slip",
                 "unless": "desk_slip",
             },
-            # The lookup wants the one fact the gate slip carries. Typing it is
-            # the player saying what they have read, and the answer is the
-            # same fact act three will ask them for.
-            #
-            # It used to hand over the junction sheet, which put the sheet two
-            # rooms before the doors it is about, against the chapter's own
-            # rule — *an action first, then the paper to check it against* —
-            # and the first player to read it cold read the lie about `BAY 3`
-            # here, at a desk, with nothing to check it against, and never
-            # noticed it. The sheet is the junction's now. All this does is
-            # say so, which is the only honest answer the station has to
-            # `where did 016 go`: the junction keeps that, go and read it.
-            {
-                "label": "ASK THE DESK WHERE 016 WENT",
-                "prompt": "WHEN DID 016 COME IN",
-                "hint": "the gate slip printed it",
-                "answer": "02:08",
-                "says": "the junction keeps that. it is printing.",
-            },
             {"label": "GO TO THE MAIN EXIT", "goto": "exit_01"},
             {"label": "GO DOWN TO THE JUNCTION", "goto": "junction_01"},
             # Every other label in the chapter is something to do. This one
@@ -385,13 +366,24 @@ SCENES = {
             # that was missed: it used to want the departure slip, which a
             # player who had walked past both slips did not have.
             {"label": "REPRINT SOMETHING (1 COIN)", "goto": "reprint_01"},
-            # Three later questions are answered off the gate slip, the slip is
-            # optional, and until this existed everything upstream of the red
-            # light was one way: a player who walked past it could not go back
-            # for it, and the reprint desk only copies what you already hold.
-            # Walking back costs a minute, like all walking. Last in the room
-            # because it is the least of the seven things to do here.
-            {"label": "BACK UP TO THE GLASS GATE", "goto": "gate_02"},
+            # Three later questions are answered off the gate slip, the slip
+            # is optional, and until this existed everything upstream of the
+            # red light was one way: a player who walked past it could not go
+            # back for it, and the reprint desk only copies what you already
+            # hold. Walking back costs a minute, like all walking.
+            #
+            # Only for a player who has not got the slip, which is the only
+            # player it was ever for. There is nothing else up there. The
+            # trade is that somebody holding the slip has no way back to a
+            # room the map still draws, against one fewer thing to read at
+            # the busiest menu in the chapter — and this was the busiest by a
+            # long way: seven options, which is where the first player to
+            # read it cold said it stopped being a room and became a form.
+            {
+                "label": "BACK UP TO THE GLASS GATE",
+                "goto": "gate_02",
+                "unless": "gate_slip",
+            },
         ],
     },
     "desk_02": {
@@ -1494,10 +1486,16 @@ def one_run(printer, ui, note):
                     if left:
                         break
             elif "prompt" in choice:
-                # Something the player worked out: a time off a log, a bay
-                # off two sheets held side by side. `answer` wants one right
-                # reply; `routes` takes several and each goes somewhere.
-                allowed = choice.get("routes") or {choice.get("answer"): None}
+                # Something the player worked out, and where each answer
+                # goes. The only one in the chapter is the keypad at the
+                # junction, which wants a bay read off two sheets held side by
+                # side.
+                #
+                # There was a one-right-answer form as well, `answer`, for the
+                # red light's lookup — *when did 016 come in* — which went on
+                # 2026-12-02 along with the lookup. One line to bring back:
+                # `choice.get("routes") or {choice.get("answer"): None}`.
+                allowed = choice["routes"]
                 # Typed punctuation is forgiven, but the game still routes on
                 # the station's own spelling of the answer.
                 canonical = {as_printed(key): key for key in allowed if key}

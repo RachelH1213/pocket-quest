@@ -1033,17 +1033,83 @@ class TheJunctionSheetIsReadWhereItCanBeChecked(unittest.TestCase):
         self.assertIn("not been through any of them", said)
         self.assertIn("BAY 3", "\n".join(records.junction_log(a_player())))
 
-    def test_the_desk_still_asks_for_the_minute_act_three_wants(self):
-        """What the desk lost was the document, not the question: typing 02:08
-        here is the rehearsal for typing it at the terminal, and it is the one
-        place in act two where the player states something they read."""
-        asked = [
-            choice for choice in pq.SCENES["desk_01"]["choices"]
-            if choice.get("answer") == records.clock(records.IN_016)
+    def test_the_desk_does_not_hand_it_over_any_more(self):
+        """It did, in exchange for the minute off the gate slip, and that was
+        the bug. The lookup itself went on 2026-12-02 too — see
+        `TheRedLightIsARoomAndNotAForm`."""
+        for choice in pq.SCENES["desk_01"]["choices"]:
+            self.assertNotEqual(choice.get("take"), "junction_sheet")
+
+
+class TheRedLightIsARoomAndNotAForm(unittest.TestCase):
+    """The busiest menu in the chapter, and it was a list of seven.
+
+    The first player to read the chapter cold got that far and said, of six or
+    more options at once, that it plainly would not do. Two of the seven were
+    `ASK THE DESK WHERE 016 WENT` and `STEP UP TO THE TERMINAL`, which are two
+    doors to one machine: the room's own prose has a terminal in it and
+    nothing else. The lookup had also stopped handing anything over when the
+    junction took its sheet back, so what it gave for a correct answer was one
+    line of text. It is gone. The lesson it taught — type what you read off a
+    receipt — is taught better by the keypad at the junction, which wants a
+    bay worked out from two sheets held side by side.
+
+    `BACK UP TO THE GLASS GATE` is now only shown to a player who has not got
+    the gate slip, which is the only player it was ever for: there is nothing
+    else up there. The trade is that somebody holding the slip has no way back
+    to a room the map still draws.
+    """
+
+    def test_the_terminal_has_one_door(self):
+        going = [
+            choice["label"] for choice in pq.SCENES["desk_01"]["choices"]
+            if choice.get("goto") == "desk_02"
         ]
-        self.assertEqual(len(asked), 1)
-        self.assertNotIn("take", asked[0])
-        self.assertIn("says", asked[0])
+        self.assertEqual(len(going), 1)
+        asking = [
+            choice for choice in pq.SCENES["desk_01"]["choices"]
+            if "prompt" in choice or "answer" in choice
+        ]
+        self.assertEqual(asking, [])
+
+    def test_a_player_who_took_the_slips_is_offered_at_most_four_things(self):
+        held = ["gate_slip", "desk_slip"]
+        offered = pq.available_choices(pq.SCENES["desk_01"], a_player(*held))
+        self.assertLessEqual(len(offered), 4, [c["label"] for c in offered])
+
+    def test_no_room_in_the_chapter_offers_more_than_six(self):
+        """Six happens in one place and for one player: the red light, before
+        either slip has been torn off, by somebody who walked past the gate's.
+        They are offered the departure slip, three ways to walk, the reprint
+        desk, and the walk back for the slip they skipped — and the first
+        thing any of them does is tear the slip, which makes it five.
+
+        The reprint desk is excluded on purpose: its menu is the player's own
+        inventory, one line per piece of paper, which is a list to pick from
+        rather than a room to read.
+        """
+        for scene_id, scene in pq.SCENES.items():
+            if not has_a_menu(scene) or scene.get("choices_from") == "inventory":
+                continue
+            for held in ([], ["glass_key"], sorted(settable())):
+                offered = pq.available_choices(scene, a_player(*held))
+                self.assertLessEqual(
+                    len(offered), 6,
+                    f"{scene_id}: {[c['label'] for c in offered]}",
+                )
+
+    def test_the_walk_back_is_there_for_whoever_skipped_the_slip(self):
+        without = [
+            choice["label"]
+            for choice in pq.available_choices(pq.SCENES["desk_01"], a_player())
+        ]
+        self.assertIn("BACK UP TO THE GLASS GATE", without)
+        with_it = [
+            choice["label"] for choice in pq.available_choices(
+                pq.SCENES["desk_01"], a_player("gate_slip")
+            )
+        ]
+        self.assertNotIn("BACK UP TO THE GLASS GATE", with_it)
 
 
 class EachSheetSaysWhichKindOfPaperItIs(unittest.TestCase):
@@ -1235,13 +1301,13 @@ class PlayedEndToEnd(unittest.TestCase):
     # be back, walk up. The exit is D there — `ASK WHY THEY CAME DOWN HERE`
     # sits above it, which is 016's own account and the one thing a player can
     # leave this room without.
-    TO_THE_GRILLE = ("D", "A", "B", "2", "A", "B", "D", "B")
+    TO_THE_GRILLE = ("C", "A", "B", "2", "A", "B", "D", "B")
     # The terminal is `D` on a second visit to the red light, not `E`: the
     # departure slip is in hand by then, `TEAR OFF WHAT IT PRINTED` is not
     # showing, and letters close up behind it. Letters depend on what the
     # player is holding now — which is fine, because the only place they are
     # written is the panel, and the panel is live.
-    DISPUTE = ("D", "B", "02:08", "H-27", "A", "B", "A", "A")
+    DISPUTE = ("C", "B", "02:08", "H-27", "A", "B", "A", "A")
 
     def test_the_room_is_printed_before_the_sheet_that_contradicts_it(self):
         """The order, on the paper itself, which is where it has to be true."""
@@ -1262,15 +1328,15 @@ class PlayedEndToEnd(unittest.TestCase):
             "A", "TESTER", "A", "B", "A", "B",   # take the key, walk to the gate
             "B", "A", "A",                       # back to the bench, two copies
             "B", "A", "GK-194", "B",             # on through the door
-            "E", "A", "A", "C",                  # sign, take the slip, walk out
+            "D", "A", "A", "C",                  # sign, take the slip, walk out
         )
         self.assertIn("COINS 01", said)
 
     def test_the_desk_charges_until_there_is_nothing_left(self):
         _, said = self.run_with(
             *self.OPENING,
-            "F", "A", "A", "A", "A", "D",        # four copies against three coins
-            "D", "A", "A", "C",
+            "E", "A", "A", "A", "A", "D",        # four copies against three coins
+            "C", "A", "A", "C",
         )
         self.assertIn("COINS 00", said)
         self.assertIn("no coins left.", said)
@@ -1281,7 +1347,7 @@ class PlayedEndToEnd(unittest.TestCase):
         self.assertIn("END OF CHAPTER 01", printed)
 
     def test_the_alone_ending(self):
-        printed, _ = self.run_with(*self.OPENING, "E", "A", "A", "C")
+        printed, _ = self.run_with(*self.OPENING, "D", "A", "A", "C")
         self.assertIn("YOU WALK OUT", printed)
         self.assertIn("END OF CHAPTER 01", printed)
 
@@ -1310,28 +1376,28 @@ class PlayedEndToEnd(unittest.TestCase):
     def test_a_typed_code_without_its_punctuation_is_accepted(self):
         printed, _ = self.run_with(
             "A", "TESTER", "A", "B", "A", "B", "A", "gk194", "A", "B", "A",
-            "E", "A", "A", "C",
+            "D", "A", "A", "C",
         )
         self.assertIn("YOU WALK OUT", printed)
 
     def test_a_letter_that_is_not_on_the_menu_is_refused_out_loud(self):
         _, said = self.run_with(
             "A", "TESTER", "A", "Z", "B", "A", "B", "A", "GK-194", "A", "B", "A",
-            "E", "A", "A", "C",
+            "D", "A", "A", "C",
         )
         self.assertIn("no Z here", said)
 
     def test_pressing_enter_at_a_menu_refuses_instead_of_choosing(self):
         _, said = self.run_with(
             "A", "TESTER", "A", "", "B", "A", "B", "A", "GK-194", "A", "B", "A",
-            "E", "A", "A", "C",
+            "D", "A", "A", "C",
         )
         self.assertIn("a letter", said)
 
     def test_walking_away_from_a_question_costs_nothing(self):
         printed, said = self.run_with(
             "A", "TESTER", "A", "B", "A", "B", "A", "", "A", "GK-194", "A", "B",
-            "A", "E", "A", "A", "C",
+            "A", "D", "A", "A", "C",
         )
         self.assertIn("left it.", said)
         self.assertIn("YOU WALK OUT", printed)
@@ -1339,7 +1405,7 @@ class PlayedEndToEnd(unittest.TestCase):
     def test_signing_and_then_taking_it_back(self):
         printed, _ = self.run_with(
             *self.OPENING, *self.TO_THE_GRILLE,
-            "D", "A", "A", "B", "017", "02:08", "A", "B", "A", "A",
+            "C", "A", "A", "B", "017", "02:08", "A", "B", "A", "A",
         )
         self.assertIn("DEPARTURE  CONFIRMED", printed)
         self.assertIn("WITNESS    WITHDRAWN", printed)
@@ -1354,10 +1420,10 @@ class PlayedEndToEnd(unittest.TestCase):
         """
         printed, said = self.run_with(
             *self.OPENING,
-            "D", "A", "B", "2", "A", "D", "B",     # the sheet, the lock receipt
-            "D", "B", "02:08", "H-27", "A", "B",   # dispute, go down to nobody
+            "C", "A", "B", "2", "A", "D", "B",     # the sheet, the lock receipt
+            "C", "B", "02:08", "H-27", "A", "B",   # dispute, go down to nobody
             "A", "B", "B",                         # tell them, and walk back up
-            "D", "A", "A", "A",                    # release it again, and go
+            "C", "A", "A", "A",                    # release it again, and go
         )
         self.assertIn("OUTSIDE", printed)
         # The record's own heading, not the words — the terminal's readout
@@ -1377,8 +1443,8 @@ class PlayedEndToEnd(unittest.TestCase):
         """
         printed, _ = self.run_with(
             *self.OPENING,
-            "D", "A", "B", "2", "C", "B", "B",  # the sheet, the grille, ask, up
-            "D", "A", "A", "C",                 # sign, take the plan, walk out
+            "C", "A", "B", "2", "C", "B", "B",  # the sheet, the grille, ask, up
+            "C", "A", "A", "C",                 # sign, take the plan, walk out
         )
         self.assertIn("YOU WALK OUT", printed)
         self.assertIn("it was telling me the way", printed)
@@ -1387,7 +1453,7 @@ class PlayedEndToEnd(unittest.TestCase):
         """Act three needs `told_016`, and it may be said in either room."""
         printed, _ = self.run_with(
             *self.OPENING,
-            "D", "A", "B", "2", "A", "C", "A", "B", "B",  # spec, account, said
+            "C", "A", "B", "2", "A", "C", "A", "B", "B",  # spec, account, said
             *self.DISPUTE,
         )
         self.assertIn("OUTSIDE", printed)
@@ -1395,7 +1461,7 @@ class PlayedEndToEnd(unittest.TestCase):
     def test_a_room_is_printed_once_however_often_it_is_walked_through(self):
         printed, _ = self.run_with(
             "A", "TESTER", "A", "B", "A", "B", *(("B", "B") * 6), "A", "GK-194",
-            "A", "B", "A", "E", "A", "A", "C",
+            "A", "B", "A", "D", "A", "A", "C",
         )
         # Counted by the rooms' own prose: a menu slip carries the room's
         # title so the player knows which receipt it belongs with, so titles
@@ -1418,8 +1484,8 @@ class PlayedEndToEnd(unittest.TestCase):
         """
         printed, _ = self.run_with(
             *self.OPENING,                      # takes the departure slip
-            "D", "C",                           # down to the junction and back
-            "D", "A", "A", "C",                 # sign, take the slip, walk out
+            "C", "C",                           # down to the junction and back
+            "C", "A", "A", "C",                 # sign, take the slip, walk out
         )
         self.assertNotIn("WHAT YOU CAN DO NOW", printed)
         self.assertNotIn("WHAT DO YOU DO?", printed)
@@ -1429,12 +1495,12 @@ class PlayedEndToEnd(unittest.TestCase):
         """The terminal, before and after the player can act on both roads."""
         printed, _ = self.run_with(
             *self.OPENING,
-            "E", "B",                           # look at the terminal, go back
+            "D", "B",                           # look at the terminal, go back
             # `TO_THE_GRILLE` starts from the first visit to the red light,
             # where the departure slip is still on the machine. This is a
             # second visit: the slip is in hand, so the letters have closed up
             # behind it and the junction is `C`.
-            "C", "A", "B", "2", "A", "B", "D", "B",
+            "B", "A", "B", "2", "A", "B", "D", "B",
             *self.DISPUTE,
         )
         self.assertEqual(
@@ -1446,7 +1512,7 @@ class PlayedEndToEnd(unittest.TestCase):
         self.assertIn("OUTSIDE", printed)
 
     def test_walking_out_alone_hands_over_the_shift_manifest(self):
-        printed, _ = self.run_with(*self.OPENING, "E", "A", "A", "C")
+        printed, _ = self.run_with(*self.OPENING, "D", "A", "A", "C")
         self.assertIn("THIS SHIFT.", printed)
         self.assertIn("  ITEM 016      LEFT ALONE", printed)
         self.assertIn("  WITNESSED BY  017", printed)
