@@ -236,8 +236,10 @@ Contributions are welcome under the [Contributor Covenant
 
 [`docs/PROJECT.md`](docs/PROJECT.md) — definition, hardware notes, decisions, open
 questions · [`docs/DESIGN-016.md`](docs/DESIGN-016.md) — the chapter's design, and
-why each rule in it exists · [`AGENTS.md`](AGENTS.md) — how AI assistants work on
-this repo
+why each rule in it exists · [`docs/REVIEW-01.md`](docs/REVIEW-01.md) — the first
+reading from outside the project, and
+[what was done about it](docs/REVIEW-01-RESPONSE.md) ·
+[`AGENTS.md`](AGENTS.md) — how AI assistants work on this repo
 
 ---
 

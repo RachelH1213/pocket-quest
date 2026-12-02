@@ -1,0 +1,219 @@
+# What was done about REVIEW-01
+
+Written 2026-12-01, against [`REVIEW-01.md`](REVIEW-01.md) — the first reading
+of chapter 01 by somebody outside the project.
+
+Three columns of answer. **Done** means it is in the build and there is a test
+holding it there. **Done differently** means the defect is closed but not the
+way the review proposed, and says why. **Yours** means it is a decision about
+the chapter rather than a defect in it, and nothing has been touched.
+
+The rule used to sort them: anything that makes the game disagree with itself
+was fixed; anything that changes what the chapter *is* was left alone.
+
+---
+
+## The eleven
+
+| # | What | Status |
+| --- | --- | --- |
+| 1 | The lens reading does not corroborate `BAY 2` | **Yours** |
+| 2 | The paper offers a judgment the screen withholds | **Done** |
+| 3 | The gate slip cannot be recovered | **Done differently** |
+| 4 | The clock is cosmetic | **Done** |
+| 5 | Neither ending can be failed; `Filed together` | **Done** |
+| 6 | Every scene reprints on re-entry | **Done** |
+| 7 | 016 never answers the question the player asks | **Half done** |
+| 8 | Dead ends beyond the known one | **Done**, and one more |
+| 9 | Somebody drags a foot when 016 is two rooms away | **Yours** |
+| 10 | Three names for one thing | **Yours** |
+| 11 | Pacing | **Partly** |
+
+### 1. The lens — yours
+
+Untouched. Dropping the second reading and naming what the lens watches changes
+what the player has to work out and how hard the chapter's one piece of
+reasoning is. That is the chapter, not a bug in it.
+
+Worth saying plainly, because it is the review's own headline: as the build
+stands, the reading that `BAY 2` is where 016 went is available by elimination
+and not by corroboration, which is the habit `DESIGN-016.md` says the scene
+exists to prevent.
+
+### 2. The terminal — done
+
+`desk_02` carries three texts now and the first match wins: one for a player
+who can dispute, one for a player who cannot, and one for a player whose plan
+is already cancelled. The receipt never describes a button that is not on the
+menu, and a test checks all three against what is actually offered.
+
+### 3. The gate slip — done differently
+
+Two of the three fixes are in. `desk_01` has `[G] BACK UP TO THE GLASS GATE`,
+added at the end so no letter above it moved, so everything upstream of the red
+light stopped being one-way. And the reprint desk is no longer behind
+`requires: desk_slip` — the thing whose whole job is to stop a lost page ending
+a run may not itself be the page that was missed.
+
+The third — *let the reprint desk offer anything the station has printed this
+run, not only what is in the inventory* — is **not** done, because it does not
+close its own case. The gate slip is printed by the player tearing it off. A
+player who walked past that choice never had one printed, so a desk that
+reprints what the station has printed would have nothing to give them either.
+The walk back is the fix.
+
+### 4. The clock — done
+
+One check at the top of the scene loop. At 02:40 every door goes where the
+schedule said it would, whoever is standing between them.
+
+The station announces itself twice on the way, because a deadline nobody is
+told about is a trap rather than a deadline: at 02:14 the departure desk prints
+by itself to say the departure is still `AWAITING WITNESS` and the record
+stands until the handover, and at 02:35 the doors print five minutes and what
+being inside costs.
+
+02:40 is thirty-two moves from 02:08, against thirteen for the shortest route
+to the together ending and nineteen for a run that visits every room and takes
+every document. Reading is still free. Walking is the minute.
+
+### 5. The endings — done
+
+`Filed together` is built, as the consequence of the clock rather than as a
+fourth ending, which is what the review argued for. Being slow does not hand
+the player `Out alone`: that is the ending beside it, and its receipt would say
+they chose something they did not.
+
+All three endings now hand over a `TRANSFER MANIFEST` — the document the player
+found under a schedule in `BAY 1`, one shift later, with their own number in
+it. That also took three-digit numbers out of the last receipt's prose.
+
+`signed` is read now too. A player who confirmed and then withdrew gets the
+cancelled plan with `DEPARTURE CONFIRMED` over `WITNESS WITHDRAWN` on it, which
+is the design's "Signed, then came back" — not a fourth ending, but a run with
+a different object at the end of it.
+
+### 6. Duplicate receipts — done
+
+A room is printed the first time the player is in it. Walking back in prints
+nothing. If what the room *says* has changed the room is printed again in full;
+if only what the player can *do* has changed, they get a slip with the new menu
+and nothing else, under light rules so a slip is visibly not a page.
+
+On the review's own route: twenty-one room pages become sixteen pages and one
+slip, 479 lines of paper become 401. In a loop between two rooms the saving is
+all of it.
+
+The two smaller cases are done as well. A copy of the glass key costs a coin,
+like every other copy in the station, which is also what bounds it. And the
+number on an item receipt belongs to the object rather than to the order it was
+picked up in, so one key is always `ITEM 01`.
+
+### 7. 016 at the grille — half done
+
+The half that was a contradiction is fixed: the service corridor is no longer
+offered to the narrator. Three things point back at that scene, and
+`harness.NUMBERS` forbids the model any three-digit number — which is how
+everybody in this station is named — so the one scene where 016 explains
+themselves was the one scene the model could rewrite while being forbidden to
+name them in it.
+
+The half that is writing — moving the explanation to `bay2_01`, where the
+player asked for it — is **yours**. The review drafted four lines for it.
+
+Note that the narrator is down to one scene, `BAY 3`. Restoring a second one
+is tied to this.
+
+### 8. Dead ends — done, and one the review did not find
+
+A release spent on an empty corridor is recoverable the way the design says it
+should be: tell 016 at the grille, walk back, and the terminal offers the door
+again. The accidental route — cancelling the same plan a second time — is
+closed, and so is signing after the plan is gone, which is what the witness
+slip's `ONE WITHDRAWAL IS ALLOWED` has always claimed and nothing enforced.
+`bay2_01` no longer reprints itself after the door has come down, because no
+room does.
+
+And one more, found by the tests rather than by playing: **the reprint desk was
+a hard lock.** Its menu is built from what the player is holding plus `NOTHING`
+to leave, zipped against an eight-letter alphabet, so at eight pieces of paper
+the entry that fell off the end was the way out. Every player the chapter wants
+— the one who takes the documents — would have walked in and not come out.
+There are more letters now, the alphabet is defined once instead of four times
+by hand, and the way out is given its letter before any copy gets one.
+
+### 9. The sound behind the glass gate — yours
+
+Untouched. It is one of the best notes in the review and the fix it proposes
+plants `BAY 3`'s payoff in act one, but it is three lines of prose and a
+decision about what the chapter's one sound is.
+
+### 10. `TRAVELER 016` — yours
+
+Question 4. One word either way, and it matters more than one word.
+
+### 11. Pacing — partly
+
+`desk_01` no longer reprints itself four times. The middle has its beat at
+02:14. Act three has the clock behind it, which is the review's own condition
+for leaving `walk_01` alone rather than folding it into the ending.
+
+Folding `exit_01` into the hub is **yours**.
+
+---
+
+## Prose
+
+All of it is yours and none of it is touched, with one exception: the endings'
+own numbers, which are now on a record instead of in prose, because
+three-digit numbers in prose is the one rule the chapter holds the narrator to.
+
+The test suite now enforces that rule on the author as well — see question 5.
+
+---
+
+## The seven questions
+
+None of them are answered here. What follows is only what the build now says,
+where that has changed since the review was written.
+
+1. **Where is 015?** Nothing added, nothing closed off. Worth knowing that
+   `Filed together` now exists, and that its manifest is the same document as
+   the one naming 015 — which may be an answer, or may be a coincidence the
+   chapter should not leave lying there.
+2. **Is `02:08` the fact the player reasoned with?** Unchanged. Both answers
+   are still things copied off paper.
+3. **Does the handover kill a run or hand it the alone ending?** Built your
+   way *as the review argued it*, not as the design had it: the handover has
+   its own ending.
+4. **Is `TRAVELER 016` deliberate?** Unchanged.
+5. **Does the prose rule exempt a number the player is looking at?** The tests
+   had to assume a rule in order to run, and they assume the one the review
+   suggests: *no number that is evidence*. A time, a code or a bay number in
+   prose fails; naming a person does not, because 016 is in the prose of seven
+   scenes and `CONFIRM 016 HAS LEFT` is the terminal's offer. `junction_01`'s
+   three doors are exempt by name. If you want a different rule, it is
+   `PROSE_NUMBERS` and `PROSE_EXEMPT` at the top of `test_chapter.py`.
+6. **Should the coins be told what they are for?** The player meets them
+   earlier now: the reprint desk is no longer gated, and a copy of the glass
+   key costs one, which is a thing to spend a coin on in act one. The kill
+   condition is still untested by a person.
+7. **`PAPERS` counts something other than paper.** Unchanged. It counts what
+   is in the inventory, which is what the station has handed over and not what
+   is on the desk.
+
+---
+
+## Found by the tests, not by the review
+
+- The reprint desk was a hard lock at eight pieces of paper (above).
+- A name longer than the paper broke the footer of every receipt in the run.
+- `released` and `signed` were set and read by nothing.
+- With the narrator on and the model host not there, the game would have waited
+  the full three-minute generation timeout to find out.
+- In the browser, a key that is not on the menu was still swallowed silently on
+  the first card, because the line a refusal is written into did not exist
+  until the game had said something.
+
+`python3 test_chapter.py` — seventy-nine of them, standard library, about half
+a second.
