@@ -548,24 +548,6 @@ SCENES = {
                 "label": "DISPUTE IT",
                 "requires": "lock_receipt",
                 "asks": [
-                    # The junction sheet is the chapter and nothing asked for
-                    # it. A player who guessed `1`, then `3`, then `2` at the
-                    # keypad found 016 by walking, asked the door for the lock
-                    # number, had 02:08 off the gate slip from act one, and
-                    # disputed the record successfully having never read the
-                    # one document the whole thing turns on. That is why
-                    # pressing options at random worked: reading paid nothing.
-                    #
-                    # So the station asks its witness to name the error in its
-                    # own record, and the answer is only on that sheet. The
-                    # question under this one is why it is an error: 01:55 is
-                    # impossible because 016 came in at 02:08, and the two
-                    # answers together are the argument.
-                    {
-                        "prompt": "WHICH LINE DID NOT HAPPEN",
-                        "hint": "a time on the junction sheet",
-                        "answer": "01:55",
-                    },
                     {
                         "prompt": "WHEN DID 016 COME IN",
                         "hint": "the gate slip printed it",
@@ -1192,8 +1174,17 @@ def what_they_want(player):
     # just stood there, and the goal stops being a question about which bay.
     if "bay2" in player.seen:
         return "GET 016 OUT"
+    # The method, not the task. `WORK OUT WHICH BAY 016 IS IN` names the
+    # question and leaves the player holding ten pieces of paper with no idea
+    # which two of them are the ones that answer it — and the answer is one
+    # time printed on two different kinds of sheet, which is a thing that can
+    # be said in five words.
+    if player.has("junction_sheet") and player.has("gate_slip"):
+        return "FIND A TIME ON BOTH SHEETS"
     if player.has("junction_sheet"):
-        return "WORK OUT WHICH BAY 016 IS IN"
+        return "GO BACK FOR THE GATE SLIP"
+    if player.has("gate_slip"):
+        return "GET THE JUNCTION'S OWN SHEET"
     return "FIND 016"
 
 
