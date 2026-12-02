@@ -190,6 +190,11 @@ def status(player, places, current):
     return [
         f"{who}{held.rjust(WIDTH - len(who))}",
         f"YOU ARE IN {places[current]['name']}",
+        # Where they are, and what they are trying to do. Both are state, both
+        # are answered by the run rather than by anything that just happened,
+        # and the second one was missing — which is most of why the first
+        # player to read the chapter cold never knew what she was doing.
+        f"YOU WANT TO {player.goal}",
     ]
 
 

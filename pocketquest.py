@@ -981,8 +981,53 @@ class Player:
     def has(self, thing):
         return thing in self.inventory or thing in self.flags
 
+    @property
+    def goal(self):
+        """What this player is trying to do, in one line, right now.
+
+        Read fresh every time the screen is drawn, so it is never stale.
+        """
+        return what_they_want(self)
+
 
 # ---------------------------------------------------------------- the game
+
+
+def what_they_want(player):
+    """The one sentence about the story that is allowed on the screen.
+
+    It is not prose and it is not narration: a goal is **state**, in exactly
+    the way the clock and the pockets are, and it goes in the panel beside
+    `YOU ARE IN THE JUNCTION` because it answers the same kind of question.
+    The rule the screen is held to is that it carries nothing that happens —
+    no scene, no dialogue, no event. This happens nowhere. It is a standing
+    fact about the run, and it is redrawn from the run every time.
+
+    It is here because the chapter did not have it, and the first player to
+    read the chapter cold said, in these words, that she did not know what she
+    was supposed to be doing — for the whole twenty minutes. 016's note gives
+    act one a goal, *meet me at the red light*, and the moment the player
+    reaches the red light the chapter stops saying what they want and never
+    says it again.
+
+    Most specific first, like every other condition in this file.
+    """
+    if player.has("together"):
+        return "GET BOTH OF YOU OUT BY 02:40"
+    if player.has("released"):
+        return "GET 016 OUT BEFORE 02:40"
+    if player.has("signed"):
+        return "WALK OUT, OR TAKE IT BACK"
+    if player.has("told_016") or player.has("lock_receipt"):
+        return "DECIDE AT THE TERMINAL"
+    # `seen` rather than anything they are holding: the moment they have been
+    # in BAY 2 they have found 016, whether they took the door's receipt or
+    # just stood there, and the goal stops being a question about which bay.
+    if "bay2" in player.seen:
+        return "GET 016 OUT"
+    if player.has("junction_sheet"):
+        return "WORK OUT WHICH BAY 016 IS IN"
+    return "FIND 016"
 
 
 def tell(scene, player, note):

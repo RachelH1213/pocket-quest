@@ -238,12 +238,13 @@ function drawMap(map) {
   });
 }
 
-function drawStats(p, here) {
+function drawStats(p, here, goal) {
   document.getElementById("stats").innerHTML =
       `<div class="who">PLAYER <span>${p.number}</span> <span>${p.name}</span></div>`
     + `<div>COINS <span>${p.coins}</span></div>`
     + `<div>PAPERS <span>${p.papers}</span></div>`
-    + `<div>YOU ARE IN <span>${here}</span></div>`;
+    + `<div>YOU ARE IN <span>${here}</span></div>`
+    + `<div>YOU WANT TO <span>${goal}</span></div>`;
 }
 
 async function tick() {
@@ -260,7 +261,7 @@ async function tick() {
   // moment it had a question on it.
   if (s.player) {
     document.getElementById("clock").textContent = s.clock;
-    drawStats(s.player, s.here);
+    drawStats(s.player, s.here, s.goal);
   }
   // Kept where the key handler can read it: a keypress has to know which
   // letters are on the menu right now, and the menu is not always A, B, C.
@@ -482,6 +483,7 @@ class Browser:
         self._put(
             clock=records.clock(player.minute),
             here=places[current]["name"],
+            goal=player.goal,
             player={
                 "number": player.number,
                 "name": player.name,
