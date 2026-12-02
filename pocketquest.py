@@ -310,13 +310,21 @@ SCENES = {
             # The lookup wants the one fact the gate slip carries. Typing it is
             # the player saying what they have read, and the answer is the
             # same fact act three will ask them for.
+            #
+            # It used to hand over the junction sheet, which put the sheet two
+            # rooms before the doors it is about, against the chapter's own
+            # rule — *an action first, then the paper to check it against* —
+            # and the first player to read it cold read the lie about `BAY 3`
+            # here, at a desk, with nothing to check it against, and never
+            # noticed it. The sheet is the junction's now. All this does is
+            # say so, which is the only honest answer the station has to
+            # `where did 016 go`: the junction keeps that, go and read it.
             {
                 "label": "ASK THE DESK WHERE 016 WENT",
                 "prompt": "WHEN DID 016 COME IN",
-                "hint": "the gate printed it",
+                "hint": "the gate slip printed it",
                 "answer": "02:08",
-                "take": "junction_sheet",
-                "unless": "junction_sheet",
+                "says": "the junction keeps that. it is printing.",
             },
             {"label": "GO TO THE MAIN EXIT", "goto": "exit_01"},
             {"label": "GO DOWN TO THE JUNCTION", "goto": "junction_01"},
@@ -758,8 +766,24 @@ SCENES = {
             "",
             "A keypad, and one line of",
             "type above it: OPEN WHICH?",
+            "",
+            # Last, and after the line above it, because the sheet hanging
+            # here is about to claim the player went down BAY 3 and the only
+            # thing that catches it is having just read that they have not
+            # been through any of these doors.
+            "Paper hangs out of the slot",
+            "below it, already printed.",
         ],
         "choices": [
+            # First, so it is the thing a player reaches for before they guess
+            # a bay. This is step three of the chapter's own order: the room
+            # says where they are standing, and *then* the sheet says
+            # otherwise, in the same words, while they are standing there.
+            {
+                "label": "TEAR OFF THE SHEET",
+                "take": "junction_sheet",
+                "unless": "junction_sheet",
+            },
             {
                 "label": "TYPE A BAY NUMBER",
                 "prompt": "OPEN WHICH BAY",
@@ -1338,6 +1362,15 @@ def play(note=lambda message: None):
                     paper(choice["reprint"], player),
                     PAPERS[choice["reprint"]]["name"] + " (AGAIN)",
                 )
+                continue
+
+            # Some choices only answer. The station says one line back and
+            # nothing is printed, nothing moves, and no minute is spent: the
+            # player asked a question and got told where to look.
+            if "says" in choice and "goto" not in choice:
+                if "flag" in choice:
+                    player.flags.add(choice["flag"])
+                ui.said(choice["says"])
                 continue
 
             if "flag" in choice:

@@ -997,6 +997,56 @@ class TheCardSaysWhatAHoleInTheLettersMeans(unittest.TestCase):
         self.assertEqual([choice["letter"] for choice in offered], ["A", "C"])
 
 
+class TheJunctionSheetIsReadWhereItCanBeChecked(unittest.TestCase):
+    """The chapter's one unargued deduction, and the order it needs.
+
+    `DESIGN-016.md`: *an action first, then the paper to check it against.*
+    The player reaches the junction, the room says three doors and that they
+    have not been through any of them, and **then** the sheet says the station
+    sent them down `BAY 3` a minute before they came in. That order is the
+    whole of it.
+
+    The sheet was handed over at the red light, two rooms earlier, in exchange
+    for the minute off the gate slip — so the first player to read it cold
+    read the lie at a desk, with nothing in front of them to check it against,
+    and never saw it. By the time they stood at the doors it was five pieces of
+    paper down the pile. They finished the chapter not knowing what it was
+    about. Moved 2026-12-02.
+    """
+
+    def test_the_junction_is_the_only_room_that_hands_it_over(self):
+        for scene_id, scene in pq.SCENES.items():
+            for choice in scene.get("choices", []):
+                if choice.get("take") == "junction_sheet":
+                    self.assertEqual(scene["place"], "junction", scene_id)
+
+    def test_the_junction_does_hand_it_over(self):
+        offered = [
+            choice for choice in pq.SCENES["junction_01"]["choices"]
+            if choice.get("take") == "junction_sheet"
+        ]
+        self.assertEqual(len(offered), 1)
+
+    def test_the_room_says_what_the_sheet_is_about_to_deny(self):
+        """The load-bearing line. The sheet claims a bay; this is the sentence
+        that makes the claim checkable, and it is in the same words."""
+        said = " ".join(pq.SCENES["junction_01"]["text"])
+        self.assertIn("not been through any of them", said)
+        self.assertIn("BAY 3", "\n".join(records.junction_log(a_player())))
+
+    def test_the_desk_still_asks_for_the_minute_act_three_wants(self):
+        """What the desk lost was the document, not the question: typing 02:08
+        here is the rehearsal for typing it at the terminal, and it is the one
+        place in act two where the player states something they read."""
+        asked = [
+            choice for choice in pq.SCENES["desk_01"]["choices"]
+            if choice.get("answer") == records.clock(records.IN_016)
+        ]
+        self.assertEqual(len(asked), 1)
+        self.assertNotIn("take", asked[0])
+        self.assertIn("says", asked[0])
+
+
 # ------------------------------------------------------------------ whole runs
 
 
@@ -1041,12 +1091,24 @@ class PlayedEndToEnd(unittest.TestCase):
     # The three routes, as the letters and words a player would type. Every
     # walk is a minute, so the length of these is also the clock.
     OPENING = ("A", "TESTER", "A", "B", "A", "C", "A", "GK-194", "A", "B", "A")
-    # At the grille: ask the door, tell 016 you will be back, walk up. The
-    # exit is D there now — `ASK WHY THEY CAME DOWN HERE` sits above it, which
-    # is 016's own account and the one thing a player can leave this room
-    # without.
-    TO_THE_GRILLE = ("D", "A", "2", "A", "B", "D", "B")
+    # Down to the junction, tear off the sheet the junction now prints for
+    # itself, then the keypad. At the grille: ask the door, tell 016 you will
+    # be back, walk up. The exit is D there — `ASK WHY THEY CAME DOWN HERE`
+    # sits above it, which is 016's own account and the one thing a player can
+    # leave this room without.
+    TO_THE_GRILLE = ("D", "A", "B", "2", "A", "B", "D", "C")
     DISPUTE = ("E", "B", "02:08", "H-27", "A", "B", "A", "A")
+
+    def test_the_room_is_printed_before_the_sheet_that_contradicts_it(self):
+        """The order, on the paper itself, which is where it has to be true."""
+        printed, _ = self.run_with(
+            *self.OPENING, *self.TO_THE_GRILLE, *self.DISPUTE
+        )
+        self.assertLess(
+            printed.index("not been through any of them"),
+            printed.index("WHERE THIS DOOR SENDS THINGS"),
+            "the sheet came out before the room it contradicts",
+        )
 
     def test_the_together_ending(self):
         printed, _ = self.run_with(*self.OPENING, *self.TO_THE_GRILLE, *self.DISPUTE)
@@ -1127,9 +1189,9 @@ class PlayedEndToEnd(unittest.TestCase):
         """
         printed, said = self.run_with(
             *self.OPENING,
-            "D", "A", "2", "A", "D", "B",          # the lock receipt, nothing said
+            "D", "A", "B", "2", "A", "D", "C",     # the sheet, the lock receipt
             "E", "B", "02:08", "H-27", "A", "C",   # dispute, go down to nobody
-            "A", "D", "B",                         # tell them, and walk back up
+            "A", "D", "C",                         # tell them, and walk back up
             "E", "D", "A", "A",                    # release it again, and go
         )
         self.assertIn("OUTSIDE", printed)
@@ -1150,7 +1212,7 @@ class PlayedEndToEnd(unittest.TestCase):
         """
         printed, _ = self.run_with(
             *self.OPENING,
-            "D", "A", "2", "C", "B", "B",       # down to the grille, ask, come up
+            "D", "A", "B", "2", "C", "B", "C",  # the sheet, the grille, ask, up
             "E", "A", "A", "C",                 # sign, take the plan, walk out
         )
         self.assertIn("YOU WALK OUT", printed)
@@ -1160,7 +1222,7 @@ class PlayedEndToEnd(unittest.TestCase):
         """Act three needs `told_016`, and it may be said in either room."""
         printed, _ = self.run_with(
             *self.OPENING,
-            "D", "A", "2", "A", "C", "A", "B", "B",  # spec, their account, said
+            "D", "A", "B", "2", "A", "C", "A", "B", "C",  # spec, account, said
             *self.DISPUTE,
         )
         self.assertIn("OUTSIDE", printed)
@@ -1184,7 +1246,7 @@ class PlayedEndToEnd(unittest.TestCase):
     def test_a_room_whose_menu_has_changed_hands_over_the_new_menu(self):
         printed, _ = self.run_with(
             *self.OPENING,                      # takes the departure slip
-            "D", "B",                           # down to the junction and back
+            "D", "C",                           # down to the junction and back
             "E", "A", "A", "C",                 # sign, take the slip, walk out
         )
         self.assertIn("WHAT YOU CAN DO NOW", printed)

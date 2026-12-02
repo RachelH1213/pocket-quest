@@ -748,6 +748,15 @@ A record never prints on its own, and never before the thing it is about.
    three doors, and **that they have not gone through any of them.**
 3. *Then* the junction sheet prints.
 
+Built the other way round until 2026-12-02: the sheet was handed over at the
+red light, two rooms earlier, in exchange for the minute off the gate slip. The
+first player to read it cold read `02:10 ITEM 017 BAY 3` standing at a desk,
+with nothing in front of her to check it against, and never saw it; by the time
+she was at the three doors the sheet was five pieces of paper down the pile. She
+played the chapter well — ten documents, the grille, the together ending at
+02:32 — and finished it not knowing what it had been about. The junction prints
+its own sheet now.
+
 That order is what gives a first-time player the chance to catch the
 contradiction themselves. The story receipt has to state the player's own
 position in the same words the sheet is about to use — a door they have not been
