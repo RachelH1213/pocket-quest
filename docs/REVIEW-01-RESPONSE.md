@@ -204,6 +204,33 @@ where that has changed since the review was written.
 
 ---
 
+## One thing these changes broke, and did not fix
+
+`ending_together` ends:
+
+    Behind you the handover bell
+    goes, for a station with
+    nobody in it.
+
+That was true when the clock was cosmetic. It is not true now. The handover is
+at 02:40 and a player still inside at 02:40 is filed, so **the together ending
+can only ever happen before the bell** — the shortest route reaches it at
+02:21, and that number is on the screen and on the manifest the ending hands
+over.
+
+Left alone for the same reason as the sound behind the glass gate: it is the
+last image in the chapter. The smallest honest fix is to stop the line naming
+the handover, so that what the player hears is a door and not a bell they know
+has not rung yet. For instance:
+
+    Behind you something closes,
+    a long way in, and the
+    station goes quiet.
+
+Yours either way, and it is one line.
+
+---
+
 ## Found by the tests, not by the review
 
 - The reprint desk was a hard lock at eight pieces of paper (above).

@@ -44,8 +44,12 @@ Times:
     02:10  the plan sends 017 to BAY 3 — before 017 is inside either
     02:11  the player actually comes in
     02:12  the player passes the lens; the gate slip prints
-    02:14  the plan has 016 leaving by the main exit, and the service doors shut
-    02:40  the handover. Every service door locks for good
+    02:14  the plan has 016 leaving by the main exit, and the service doors
+           shut — and, since nothing has been witnessed, the desk prints by
+           itself to say so and nothing moves
+    02:35  five minutes out, the doors print what the handover is for
+    02:40  the handover. Every service door locks for good, and whoever is
+           still inside is filed with the station
 """
 
 import hardware
