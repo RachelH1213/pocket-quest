@@ -41,13 +41,25 @@ CONNECT_TIMEOUT = 3
 # making that thing impossible.
 FIELDS = ("SCENE",)
 
+# What is not in here is as considered as what is. There used to be a second
+# sentence of world — *Somebody came in looking for the person who came in
+# ahead of them* — and over eight live runs two of the eight wrote the player's
+# purpose back out (*you stand here looking for someone who came before*) and
+# two named a thing the room has not got, one of them a printer in a room that
+# contains a gear. Without it: none wrote a purpose and all eight wrote about
+# the gear and the dust.
+#
+# It is the same fault as the inventory, taken out of this prompt the same
+# morning. **A fact in a prompt with no rule referring to it does not sit
+# there; the model finds a use for it**, and the use it finds for a sentence of
+# story is to tell the story. What the model needs to know is the register and
+# what is in the room.
 PROMPT = """\
 You write one short paragraph for a game that prints on receipt paper.
 
-The world: a transfer station nobody works at any more, still running, still
-printing. Somebody came in looking for the person who came in ahead of them.
-Flat, plain sentences. No fantasy, no exclamation marks, nothing addressed to
-the reader. Present tense, second person.
+The place: a transfer station nobody works at any more, still running, still
+printing. Flat, plain sentences. No fantasy, no exclamation marks, nothing
+addressed to the reader. Present tense, second person.
 
 WHAT IS HERE
 {here}
