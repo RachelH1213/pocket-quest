@@ -296,14 +296,27 @@ instruction to go to the exit. Once they were in the service corridor the door
 behind them came down. The inside handle turns; the lock is held by the
 departure desk.
 
-- **ASK THE DOOR WHAT HAPPENED** → the service door printed a receipt when 016 came
-  through, and it is still on this side of the grille, within reach. It carries
-  the bay number and the lock record `H-27`.
-- **TRY THE DOOR** → it lifts an inch and drops. The small printer beside the
-  lock prints the same `H-27` and `RELEASE AT DEPARTURE DESK`.
+- **ASK THE DOOR WHAT HAPPENED** → the service door printed a receipt when 016
+  came through, and it is still on this side of the grille, within reach. It
+  carries the bay number and the lock record `H-27`. Named `ASK WHAT HAPPENED`
+  until 2026-12-02, when it stopped being the only question in the room and
+  had to say who was answering it.
+- **ASK WHY THEY CAME DOWN HERE** → 016's own account, in `bay2_02`. Added
+  2026-12-02 out of REVIEW-01, which found that the one scene where they
+  explain themselves was in the together ending, so the player who walks out
+  alone — the one who most needs to have heard it — never did.
+- **TELL THEM YOU WILL BE BACK** → nothing is printed and nothing moves. It
+  costs one line of dialogue and it decides act three.
+- ~~**TRY THE DOOR** → it lifts an inch and drops. The small printer beside the
+  lock prints the same `H-27` and `RELEASE AT DEPARTURE DESK`.~~ Never built,
+  and struck 2026-12-02. It was a second way to the same number for a player
+  who would rather not talk to anybody, and renaming the first question
+  `ASK THE DOOR WHAT HAPPENED` does that job already: it says on the menu
+  that the answer comes off the machine, which is all this road was for.
 
-Both roads hand over the number the last act needs. Asking also buys the reason
-016 walked in there — and the chance to tell them what you are about to do.
+**One** road hands over the number the last act needs, and it is the door's.
+Asking 016 buys the reason they walked in there, and nothing else — the
+specification and the explanation are deliberately not the same button.
 
 **That exchange is load-bearing, not flavour.** The desk can only hold the lock
 open for a moment, so somebody has to be on the other side of the door when it
