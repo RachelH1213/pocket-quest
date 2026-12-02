@@ -323,13 +323,14 @@ async function tick() {
   }
 }
 
+const LETTERS = "__LETTERS__";
 function send(body) {
   fetch("/key", { method: "POST", body: JSON.stringify(body) });
 }
 // A choice owns its letter for the whole run, so the letters showing are not
 // always A, B, C in a row and the page must be told which ones they are.
 function letterAt(s, i) {
-  return (s.letters && s.letters[i]) || "ABCDEFGH"[i];
+  return (s.letters && s.letters[i]) || LETTERS[i];
 }
 addEventListener("keydown", e => {
   if (document.activeElement.tagName === "INPUT") return;
@@ -340,9 +341,21 @@ addEventListener("keydown", e => {
   const letters = (last.labels || []).map((_, i) => letterAt(last, i));
   const i = letters.indexOf(key);
   if (i >= 0) { send({ pick: i }); return; }
-  // Swallowing a key that is not on the menu looks exactly like a freeze.
-  const said = document.querySelector(".said");
-  if (said) said.textContent = "no " + key + " here. " + letters.join(" or ") + ".";
+  // Swallowing a key that is not on the menu looks exactly like a freeze. The
+  // line this writes into is only in the page once the game has said
+  // something, so if there is not one yet, there is one now: before the first
+  // scene — on the card the printer hands over — there never was, which is
+  // the first menu anybody ever presses a wrong key at.
+  let said = document.querySelector(".said");
+  if (!said) {
+    said = document.createElement("p");
+    said.className = "said";
+    const keys = document.querySelector(".keys");
+    if (keys) keys.before(said); else document.getElementById("below").append(said);
+  }
+  said.textContent = letters.length
+    ? "no " + key + " here. " + letters.join(" or ") + "."
+    : "not that one.";
 });
 addEventListener("resize", () => { shown = -1; });
 tick(); setInterval(tick, 200);
@@ -411,7 +424,10 @@ class Browser:
         }
         self._typed = queue.Queue()
         self._lock = threading.Lock()
-        page, state, typed, lock = PAGE, self._state, self._typed, self._lock
+        # The page carries the same alphabet as the paper and the terminal,
+        # written in at serve time rather than typed out again in JavaScript.
+        page = PAGE.replace("__LETTERS__", screen.LETTERS)
+        state, typed, lock = self._state, self._typed, self._lock
 
         class Handler(http.server.BaseHTTPRequestHandler):
             def log_message(self, *args):
@@ -474,7 +490,7 @@ class Browser:
             },
             map=screen.map_data(places, player.seen, current),
             labels=list(labels),
-            letters=list(letters or "ABCDEFGH"[: len(labels)]),
+            letters=list(letters or screen.LETTERS[: len(labels)]),
             said="",
             printed="",
         )
@@ -497,7 +513,7 @@ class Browser:
         self._put(
             mode="choose",
             labels=list(labels),
-            letters=list(letters or "ABCDEFGH"[: len(labels)]),
+            letters=list(letters or screen.LETTERS[: len(labels)]),
         )
         while True:
             sent = self._typed.get()
