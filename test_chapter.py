@@ -244,6 +244,17 @@ class TheChapterIsWellFormed(unittest.TestCase):
                     callable(getattr(records, scene["record"], None)), scene_id
                 )
 
+    def test_every_ending_hands_over_the_stations_own_paperwork(self):
+        """The last thing in a run is a document, not a sentence about one.
+
+        All three are the manifest from BAY 1 one shift later, so the chapter
+        ends with the player holding the object they found under a schedule in
+        an optional room, with their own number in it.
+        """
+        for scene_id, scene in pq.SCENES.items():
+            if scene.get("ending"):
+                self.assertIn("record", scene, scene_id)
+
     def test_every_scene_is_reachable_from_the_start(self):
         seen, queue = {pq.START}, [pq.START]
         while queue:
@@ -852,6 +863,30 @@ class PlayedEndToEnd(unittest.TestCase):
         )
         self.assertEqual(printed.count("THE WITNESS TERMINAL"), 2)
         self.assertIn("OUTSIDE", printed)
+
+    def test_walking_out_alone_hands_over_the_shift_manifest(self):
+        printed, _ = self.run_with(*self.OPENING, "E", "A", "A", "C")
+        self.assertIn("THIS SHIFT.", printed)
+        self.assertIn("  ITEM 016      LEFT ALONE", printed)
+        self.assertIn("  WITNESSED BY  017", printed)
+        # The old one, from BAY 1, is the same document one shift earlier.
+        # This run never went to BAY 1, so only one of them is on the desk.
+        self.assertNotIn("LAST SHIFT.", printed)
+
+    def test_walking_out_together_hands_over_one_too(self):
+        printed, _ = self.run_with(*self.OPENING, *self.TO_THE_GRILLE, *self.DISPUTE)
+        self.assertIn("NO DEPARTURE WAS WITNESSED.", printed)
+        out = [l for l in printed.splitlines() if l.strip().endswith(("OUT",))]
+        self.assertEqual(
+            printed.count("  ITEM 016  OUT  "), 1, "016 has to be recorded out"
+        )
+
+    def test_the_last_receipt_is_the_same_document_as_the_one_in_bay_one(self):
+        player = a_player()
+        player.minute = pq.START_MINUTE + 13
+        for build in (records.old_manifest, records.out_alone,
+                      records.out_together, records.filed):
+            self.assertIn(receipts.centre("TRANSFER MANIFEST"), build(player))
 
     def test_the_shortest_route_to_the_together_ending_is_well_inside_the_clock(self):
         walks = 13  # counted in docs/DESIGN-016.md

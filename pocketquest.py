@@ -564,6 +564,7 @@ SCENES = {
     "ending_together": {
         "place": "exit",
         "title": "OUTSIDE",
+        "record": "out_together",
         "text": [
             "The door gives onto wet",
             "grass and the back of the",
@@ -584,6 +585,7 @@ SCENES = {
     "ending_alone": {
         "place": "exit",
         "title": "YOU WALK OUT",
+        "record": "out_alone",
         "text": [
             "The main exit is wide and",
             "open and takes nine steps.",
@@ -592,10 +594,7 @@ SCENES = {
             "it.",
             "",
             "Behind you the station",
-            "finishes its paperwork:",
-            "",
-            "   017 / OUT",
-            "   016 / DEPARTED ALONE",
+            "finishes its paperwork.",
             "",
             "   END OF CHAPTER 01",
         ],

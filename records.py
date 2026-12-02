@@ -306,6 +306,51 @@ def filed(player):
     )
 
 
+# The other two ways a shift can close. All three are the same document as the
+# one in BAY 1, one shift later, which is the point: the player ends the chapter
+# holding the object they found under a schedule in an optional room, with their
+# own number in it.
+#
+# These used to be prose inside the last story receipt, which put three-digit
+# numbers in prose — the one rule the chapter holds the narrator to — and left
+# the together ending with no paperwork at all, though the design specifies it.
+def out_alone(player):
+    """Signed, and walked out of the door the signature opened.
+
+    The two rows are `ITEM 014 LEFT ALONE / WITNESSED BY 015` happening again
+    with the player in the witness column. Nothing is said about it.
+    """
+    return receipts.record(
+        "TRANSFER MANIFEST",
+        [
+            "THIS SHIFT.",
+            "",
+            ("ITEM 016", "LEFT ALONE"),
+            ("WITNESSED BY", player.number),
+        ],
+        note=f"ITEM {player.number} WENT OUT AT {clock(player.minute)}.",
+    )
+
+
+def out_together(player):
+    """The plan cancelled, and both of them out by a door nobody planned.
+
+    The same time on both lines, which no record in this chapter has managed
+    before: every other one is a time something was arranged for.
+    """
+    return receipts.record(
+        "TRANSFER MANIFEST",
+        [
+            "THIS SHIFT.",
+            "",
+            ("ITEM 016", "OUT", clock(player.minute)),
+            (f"ITEM {player.number}", "OUT", clock(player.minute)),
+            "",
+            "NO DEPARTURE WAS WITNESSED.",
+        ],
+    )
+
+
 ALL = [
     ("the glass gate, as you come in", gate_log),
     ("the departure desk", departure_desk),
@@ -317,6 +362,8 @@ ALL = [
     ("the desk, when the departure's own time goes by", pending),
     ("the doors, five minutes out", handover_notice),
     ("the manifest the handover files", filed),
+    ("the manifest after walking out alone", out_alone),
+    ("the manifest after walking out together", out_together),
 ]
 
 

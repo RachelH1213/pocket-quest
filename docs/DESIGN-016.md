@@ -374,10 +374,17 @@ The chapter ends after the player has walked out, not when a door opens.
 
 | Ending | What happens | The last receipt |
 | --- | --- | --- |
-| **Out together** | The record is cancelled, 016 holds the door, the two of them make the service exit before the handover. On the steps out 016 unties the strap and hands it back. Outside the trees it is already light | `017 / OUT` and `016 / OUT`, the same time on both |
-| **Signed, then came back** | The player confirms, hears the service door lock from the exit, and withdraws their own signature. 016 asks where they went. The player can say they signed, or only that they found the exit | One receipt holding both `DEPARTURE CONFIRMED` and `WITNESS WITHDRAWN` |
-| **Out alone** | The player takes the single exit the machine opened. They can push 016's note under the duty window or keep it. The handover bell goes off behind them | `017 / OUT`, and under it `016 / DEPARTED ALONE` — the machine prints the conclusion it had printed once already |
+| **Out together** | The record is cancelled, 016 holds the door, the two of them make the service exit before the handover. On the steps out 016 unties the strap and hands it back. Outside the trees it is already light | A `TRANSFER MANIFEST`: `ITEM 016 OUT` and `ITEM 017 OUT`, the same time on both — which no other record in the chapter manages, because every other time on paper is a time something was arranged for — and `NO DEPARTURE WAS WITNESSED.` |
+| **Signed, then came back** | The player confirms, hears the service door lock from the exit, and withdraws their own signature. Not an ending of its own: it is a route into the cancelled plan, and what makes it a different run is the paper it leaves behind. 016 asking where they went is unwritten | The cancelled plan, with two more rows on it: `DEPARTURE CONFIRMED` over `WITNESS WITHDRAWN`. One sheet holding a thing and its own retraction |
+| **Out alone** | The player takes the single exit the machine opened. They can push 016's note under the duty window or keep it. The handover bell goes off behind them | A `TRANSFER MANIFEST` in the shape of the one in `BAY 1`: `ITEM 016 LEFT ALONE` over `WITNESSED BY 017`, and under it the time the player went out. The machine prints the conclusion it had printed once already, with the player in the witness column |
 | **Filed together** | The handover arrives with the player still inside — in the corridor with 016, or anywhere else in the station. Every door goes where the schedule said it would at 02:40. The bleakest, and the only ending nobody chooses | A `TRANSFER MANIFEST` in the same shape as the one in `BAY 1`: `ITEM 016` and `ITEM 017`, both `LEFT 02:40`, `WITNESSED BY ____`, `NOTHING INSIDE.` Printed while both of them are still inside |
+
+**All four last receipts are the same document**, the `TRANSFER MANIFEST` the
+player found under a schedule in `BAY 1`, one shift later, with their own
+number in it. That is deliberate and it is cheap: the ending is an object the
+player has already learnt to read, in a room the chapter never made them visit.
+None of this is in prose. Three-digit numbers in prose are the one thing the
+chapter holds the narrator to, and the endings used to break it.
 
 ## [graft] The station clock
 

@@ -16,7 +16,7 @@ handover. The last act of the chapter asks you whether to confirm it.
 
 ## What is in this release
 
-**Chapter 01, complete.** Eight places, twenty scenes, fourteen kinds of
+**Chapter 01, complete.** Eight places, twenty scenes, sixteen kinds of
 receipt, three endings.
 
 **The paper puzzle.** The station prints records of what happened and records of
@@ -43,9 +43,16 @@ model cannot stop a run.
 **No dependencies for the game itself**, and it runs with the printer absent
 and the AI switched off.
 
+**Tests.** `python3 test_chapter.py` checks the chapter as data, measures every
+receipt the game can print against the 32 characters a 58mm roll holds, and
+plays whole runs through the game's own front door with a script on stdin.
+Standard library, about a third of a second.
+
 ## Known limitations
 
-- The chapter has not been playtested by anyone outside the project.
+- The chapter has been read and played once from outside the project, and by
+  a language model rather than a person. Its report is `docs/REVIEW-01.md` and
+  not all of it is acted on.
 - The prose is a first draft.
 - Print timing is estimated rather than measured. The game waits a calculated
   number of seconds for a receipt to finish, and those constants have not been

@@ -182,13 +182,15 @@ wrapping at 16 characters until something sent `INIT`. Both are handled in
 | [`hardware.py`](hardware.py) | The only file that touches a printer or a GPIO pin |
 | [`narrator.py`](narrator.py) | One HTTP request to Ollama, standard library only |
 | [`harness.py`](harness.py) | What the model is not allowed to have written |
+| [`test_chapter.py`](test_chapter.py) | The chapter as data, every receipt measured, and whole runs played |
 
-About 2,600 lines of Python, written between 30 September and 1 December 2026.
+About 4,000 lines of Python, a fifth of it tests, written between 30 September
+and 1 December 2026.
 
 ## Status
 
-Chapter 01 plays end to end: three acts, three endings, fourteen kinds of
-paper.
+Chapter 01 plays end to end: three acts, three endings, sixteen kinds of
+paper. `python3 test_chapter.py` runs seventy-three tests over it.
 
 - [x] 1. Pi → printer → `POCKET QUEST / HELLO PLAYER`
 - [x] 2. Input → different printed output
