@@ -224,9 +224,15 @@ SCENES = {
             "",
             "A lens the size of a coin is",
             "set into the wall. It blinks",
-            "once as you pass it, and",
-            "something further down the",
-            "corridor starts printing.",
+            "once as you pass it.",
+            "",
+            # The slip the next choice tears off says THE SPLIT BELOW. A
+            # record may not name anything the player has not seen, so the
+            # room has to show them the corridor splitting first, in their own
+            # words, before the paper is allowed the noun.
+            "Below, where the corridor",
+            "splits, something starts",
+            "printing.",
         ],
         # The action first, then the paper: the slip's last entry is the player,
         # a moment ago, and that is the only reason to believe any of it. The
@@ -792,8 +798,8 @@ START = "shelter_01"
 # 02:08, in minutes since midnight, which is also the minute 016 came in
 # through the gate on the other side of the forest. Walking costs a minute, and
 # the shortest way through act one is three of them — bench, footprints, door —
-# so a player who wastes none is stamped in at 02:11 and the lens reads 02:12,
-# the times the chapter was designed around. Anyone slower shifts all of their
+# so a player who wastes none is stamped in at 02:11, the time the chapter was
+# designed around. Anyone slower shifts all of their
 # own times with them, which is the whole reason these are printed from the
 # clock instead of written down.
 START_MINUTE = 128

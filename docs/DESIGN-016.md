@@ -135,10 +135,26 @@ THROUGH IT.
   ITEM 016  CAME IN  02:08
   ITEM 017  CAME IN  02:11
 
-THE SENSOR PAST THIS DOOR SAW
-SOMETHING CROSS THE JUNCTION
-AT 02:09.
+THE LENS PAST THIS DOOR SAW
+SOMETHING CROSS THE SPLIT
+BELOW, AND NOTHING ELSE
+TONIGHT.
+
+  02:09
 ```
+
+`THE SPLIT BELOW` rather than `THE JUNCTION`: a record may not name anything
+the player has not seen, and the junction is two rooms away and not yet called
+anything. `gate_02`'s prose shows them the corridor splitting on the way past
+the lens, and the paper is then allowed the noun. `AND NOTHING ELSE TONIGHT`
+does the second job — 016 went down once and has not come back up.
+
+**One reading, and it is 016's.** The build carried a second one for a while,
+the player's own crossing a minute after their stamp, and the first outside
+reader took the pair for a rhythm: 016 in at 02:08 and past at 02:09, me in at
+02:11 and past at 02:12. Nothing in it pointed at a bay, so they chose `BAY 2`
+because it was 016's surviving line — the elimination habit this scene exists
+to prevent. 02:09 has to be a thing that happened **once**.
 
 And the terminal under the red light prints:
 
@@ -729,7 +745,7 @@ So each document is first checked against the player themselves:
 
 | Document | The player's own line | What it teaches |
 | --- | --- | --- |
-| The gate slip | `ITEM 017  CAME IN  02:11`, and the lens at `02:12`, a moment ago | This machine is **the kind that records what actually passed**. Worth reading the rest of |
+| The gate slip | `ITEM 017  CAME IN  02:11`, printed a moment ago, while they stood there | This machine is **the kind that records what actually passed**. Worth reading the rest of |
 | The junction sheet | `02:10  ITEM 017  BAY 3` — written a minute before they came in at 02:11, for a bay they have never been down | This machine prints things that did not happen. **The player catches it being wrong about themselves** |
 
 That second row is the most important line in the chapter and it used to be

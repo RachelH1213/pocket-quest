@@ -17,7 +17,7 @@ was fixed; anything that changes what the chapter *is* was left alone.
 
 | # | What | Status |
 | --- | --- | --- |
-| 1 | The lens reading does not corroborate `BAY 2` | **Yours** |
+| 1 | The lens reading does not corroborate `BAY 2` | **Done** |
 | 2 | The paper offers a judgment the screen withholds | **Done** |
 | 3 | The gate slip cannot be recovered | **Done differently** |
 | 4 | The clock is cosmetic | **Done** |
@@ -29,16 +29,26 @@ was fixed; anything that changes what the chapter *is* was left alone.
 | 10 | Three names for one thing | **Yours** |
 | 11 | Pacing | **Partly** |
 
-### 1. The lens — yours
+### 1. The lens — done
 
-Untouched. Dropping the second reading and naming what the lens watches changes
-what the player has to work out and how hard the chapter's one piece of
-reasoning is. That is the chapter, not a bug in it.
+Done the review's way, with one word changed. The second reading is gone, so
+02:09 is a thing that happened once, and the lens says what it watched:
 
-Worth saying plainly, because it is the review's own headline: as the build
-stands, the reading that `BAY 2` is where 016 went is available by elimination
-and not by corroboration, which is the habit `DESIGN-016.md` says the scene
-exists to prevent.
+    THE LENS PAST THIS DOOR SAW
+    SOMETHING CROSS THE SPLIT
+    BELOW, AND NOTHING ELSE
+    TONIGHT.
+
+      02:09
+
+`THE SPLIT BELOW`, not `THE JUNCTION`, because a record may not name what the
+player has not seen and the junction is two rooms further on. So `gate_02`'s
+prose shows them the corridor splitting on the way past the lens, which is the
+review's own condition for the word, and a test holds the two together: if the
+room stops saying `splits`, the test that reads the slip fails.
+
+`AND NOTHING ELSE TONIGHT` is doing the second job the review wanted from it —
+016 went down once and has not come back up.
 
 ### 2. The terminal — done
 
@@ -242,5 +252,5 @@ Yours either way, and it is one line.
   the first card, because the line a refusal is written into did not exist
   until the game had said something.
 
-`python3 test_chapter.py` — eighty-four of them, standard library, about half
+`python3 test_chapter.py` — eighty-nine of them, standard library, about half
 a second.

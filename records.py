@@ -75,8 +75,20 @@ WRITTEN = 110         # 01:50  the night's doors are written down
 # opens, so that the last line on it is them, a moment ago. That is what makes
 # it worth reading: the player checks it against the one thing they cannot be
 # lied to about, which is what just happened to them — and against the clock on
-# their own screen, which is why these two times are taken from the run and not
+# their own screen, which is why their own time is taken from the run and not
 # written here.
+#
+# The lens gets **one** reading, and it is 016's. A second reading — the
+# player's own crossing, a minute behind their stamp — reads as a rhythm rather
+# than as evidence, and a 02:09 sitting in a pair is no longer a thing that
+# happened once. The whole weight of act two is that 02:09 appears on the
+# junction sheet as an order and here as an event, and that two documents of
+# different kinds agree about one minute.
+#
+# `THE SPLIT BELOW` is the junction, named the way the player saw it rather
+# than the way the station numbers it — `gate_02`'s prose has to show the
+# corridor splitting before this word is allowed on paper, which is the rule at
+# the top of this file and there is a test holding it.
 #
 # It establishes what kind of document this is, and no more than that. The lens
 # timed a crossing at 02:09; it did not say who crossed. Act two ends with a
@@ -92,10 +104,11 @@ def gate_log(player):
             (f"ITEM {player.number}", "CAME IN", clock(player.came_in)),
             "",
             "THE LENS PAST THIS DOOR SAW",
-            "SOMETHING GO BY.",
+            "SOMETHING CROSS THE SPLIT",
+            "BELOW, AND NOTHING ELSE",
+            "TONIGHT.",
             "",
             (clock(CROSSED_016),),
-            (clock(player.came_in + 1),),
         ],
     )
 

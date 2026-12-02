@@ -675,6 +675,44 @@ class TheStationsNumbersAreNotInTheProse(unittest.TestCase):
         self.assertEqual(offences, [], "\n".join(offences))
 
 
+class TheGateSlipTimesOneCrossing(unittest.TestCase):
+    """Act two turns on one minute appearing on two kinds of document.
+
+    The junction sheet orders 016 into `BAY 2` at 02:09 and the lens records
+    something crossing at 02:09. That is corroboration — an order and an event
+    agreeing — and it only works while 02:09 is a thing that happened once.
+
+    The slip used to carry a second reading, the player's own crossing a minute
+    after their stamp, and a pair of times reads as a rhythm. The reading was
+    then available by elimination: `BAY 1` is ruled out, so take `BAY 2`
+    because it is the line that survived, which is the habit act three needs
+    the player not to have.
+    """
+
+    def test_the_lens_prints_one_time_and_it_is_016s(self):
+        player = a_player()
+        player.came_in = records.IN_016 + 3
+        lines = records.gate_log(player)
+        start = lines.index("TONIGHT.")
+        after = [line.strip() for line in lines[start:] if ":" in line]
+        self.assertEqual(after, [records.clock(records.CROSSED_016)])
+
+    def test_the_players_own_crossing_is_not_on_it(self):
+        player = a_player()
+        player.came_in = records.IN_016 + 3
+        printed = "\n".join(records.gate_log(player))
+        self.assertIn(records.clock(player.came_in), printed, "their stamp is")
+        self.assertNotIn(records.clock(player.came_in + 1), printed)
+
+    def test_the_room_shows_the_split_before_the_paper_names_it(self):
+        """`records.py`'s rule: a record may not name what the player has not
+        seen. The slip says THE SPLIT BELOW, so the room the slip comes out of
+        has to put a corridor splitting in front of them first, in prose."""
+        said = " ".join(pq.SCENES["gate_02"]["text"]).lower()
+        self.assertIn("splits", said)
+        self.assertIn("SPLIT", "\n".join(records.gate_log(a_player())))
+
+
 class TheHarnessHoldsTheNarratorToIt(unittest.TestCase):
     def reply(self, *lines):
         return harness.check(
