@@ -793,6 +793,48 @@ class PlayedEndToEnd(unittest.TestCase):
             printed.count(receipts.centre("PLAN CANCELLED")), 1, "cancelled twice"
         )
 
+    def test_a_room_is_printed_once_however_often_it_is_walked_through(self):
+        printed, _ = self.run_with(
+            "A", "TESTER", "A", "B", "A", "C", *(("B", "C") * 6), "A", "GK-194",
+            "A", "B", "A", "E", "A", "A", "C",
+        )
+        # Counted by the rooms' own prose: a menu slip carries the room's
+        # title so the player knows which receipt it belongs with, so titles
+        # are not the thing to count.
+        self.assertEqual(
+            printed.count("Dry socks, folded."), 1, "the shelter printed twice"
+        )
+        self.assertEqual(
+            printed.count("a small triangular opening."), 1, "the gate printed twice"
+        )
+        self.assertIn("YOU WALK OUT", printed)
+
+    def test_a_room_whose_menu_has_changed_hands_over_the_new_menu(self):
+        printed, _ = self.run_with(
+            *self.OPENING,                      # takes the departure slip
+            "D", "B",                           # down to the junction and back
+            "E", "A", "A", "C",                 # sign, take the slip, walk out
+        )
+        self.assertIn("WHAT YOU CAN DO NOW", printed)
+        slip = printed[printed.index("WHAT YOU CAN DO NOW"):]
+        self.assertNotIn("[A] TEAR OFF THE SLIP", slip.split("----")[0])
+
+    def test_a_room_whose_prose_has_changed_is_printed_again_in_full(self):
+        """The terminal, before and after the player can act on both roads."""
+        printed, _ = self.run_with(
+            *self.OPENING,
+            "E", "C",                           # look at the terminal, go back
+            *self.TO_THE_GRILLE,                # fetch the lock receipt
+            *self.DISPUTE,
+        )
+        self.assertEqual(
+            printed.count("DISPUTE THE RECORD"),
+            1,
+            "the terminal's second road has to be printed once it exists",
+        )
+        self.assertEqual(printed.count("THE WITNESS TERMINAL"), 2)
+        self.assertIn("OUTSIDE", printed)
+
     def test_the_shortest_route_to_the_together_ending_is_well_inside_the_clock(self):
         walks = 13  # counted in docs/DESIGN-016.md
         self.assertLess(

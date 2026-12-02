@@ -89,6 +89,26 @@ def story(scene, player, choices):
     return lines
 
 
+def again(scene, player, choices):
+    """A short slip for a room the player has walked back into.
+
+    The room's own receipt is already on their desk, and paper does not
+    update: a second copy of a scene nobody has changed fails the test the
+    whole chapter is typeset against — *would the player still want to be
+    holding this ten minutes from now?*
+
+    What can change is what they can do. So when that changes they get the new
+    menu and nothing else, under light rules rather than heavy ones, so that a
+    slip is visibly not a page.
+    """
+    lines = [rule(LIGHT), scene["title"].split("\n")[-1], "", "WHAT YOU CAN DO NOW", ""]
+    for position, choice in enumerate(choices):
+        letter = choice.get("letter") or LETTERS[position]
+        lines.append(f"[{letter}] {choice['label']}")
+    lines.extend(["", signature(player), rule(LIGHT)])
+    return lines
+
+
 DEFAULT_ART = ["/\\", "/  \\", "/____\\"]
 
 

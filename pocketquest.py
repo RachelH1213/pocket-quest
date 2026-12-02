@@ -826,6 +826,10 @@ class Player:
         # Announcements are not flags: a flag is something the player did, and
         # these are things the clock did while they were reading.
         self.announced = set()
+        # What each room's receipt said when it was last printed: its prose,
+        # and the menu that was printed under it. A room is only printed again
+        # when one of those two has changed.
+        self.printed = {}
         self.number = "017"  # placeholder until save codes exist
 
     def has(self, thing):
@@ -1068,23 +1072,47 @@ def play(note=lambda message: None):
         choices = available_choices(scene, player)
         labels = [choice["label"] for choice in choices]
         letters = [choice["letter"] for choice in choices]
-        text = tell(dict(scene, text=scene_text(scene, player)), player, note)
+        said = scene_text(scene, player)
 
         # Every scene is paper. The screen holds the things that stay put — the
         # map, the clock, what is in your pockets, what you can do — and not one
         # word of the story, because a screen that narrates turns this into a
         # screen game with a printer attached to it.
         ui.show(player, PLACES, scene["place"], labels, letters)
-        hand_over(
-            printer,
-            ui,
-            receipts.story(
-                dict(scene, text=text),
-                player,
-                [dict(c, label=l) for c, l in zip(choices, labels)],
-            ),
-            scene["title"].split("\n")[-1],
-        )
+
+        # A room is printed the first time the player is in it. Walking back
+        # into it prints nothing: the receipt is already on their desk, paper
+        # does not update, and a second copy of a room nobody has changed is
+        # several seconds of standing and watching for a page they already
+        # have. The screen is carrying the menu the whole time.
+        #
+        # Two things can change. If what the room *says* has changed — the
+        # terminal, once the player can act on both of its roads — they get
+        # the room again, because that is new reading. If only what they can
+        # *do* has changed, they get a slip with the new menu on it, because
+        # the receipt in their hand lists letters that are used up.
+        was = player.printed.get(scene_id)
+        now = (tuple(said), tuple(zip(letters, labels)))
+        if was is None or was[0] != now[0]:
+            text = tell(dict(scene, text=said), player, note)
+            hand_over(
+                printer,
+                ui,
+                receipts.story(
+                    dict(scene, text=text),
+                    player,
+                    [dict(c, label=l) for c, l in zip(choices, labels)],
+                ),
+                scene["title"].split("\n")[-1],
+            )
+        elif was[1] != now[1]:
+            hand_over(
+                printer,
+                ui,
+                receipts.again(scene, player, choices),
+                "WHAT YOU CAN DO NOW",
+            )
+        player.printed[scene_id] = now
 
         # Whatever the clock has gone past since the player last looked up.
         # Printed after the room, because that is the order it happens in: you
