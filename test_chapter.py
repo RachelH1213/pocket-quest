@@ -713,6 +713,34 @@ class TheGateSlipTimesOneCrossing(unittest.TestCase):
         self.assertIn("SPLIT", "\n".join(records.gate_log(a_player())))
 
 
+class OneDocumentCallsThemAPerson(unittest.TestCase):
+    """`TRAVELER 016` once, `ITEM 016` everywhere else, on purpose.
+
+    The only piece of paper in the station about somebody leaving is the only
+    piece of paper in the station that calls them a person. Both halves are
+    load-bearing: drift either way and the difference stops being readable.
+    """
+
+    def test_the_departure_desk_is_the_one_that_says_traveler(self):
+        player = a_player(*pq.PAPERS)
+        saying = {
+            what: "\n".join(build(player))
+            for what, build in records.ALL
+            if "016" in "\n".join(build(player))
+        }
+        traveler = sorted(w for w, text in saying.items() if "TRAVELER 016" in text)
+        self.assertEqual(traveler, ["the departure desk"])
+
+    def test_every_other_record_files_them_like_a_till_roll(self):
+        player = a_player(*pq.PAPERS)
+        for what, build in records.ALL:
+            if what == "the departure desk":
+                continue
+            text = "\n".join(build(player))
+            if "016" in text:
+                self.assertNotIn("TRAVELER", text, what)
+
+
 class TheHarnessHoldsTheNarratorToIt(unittest.TestCase):
     def reply(self, *lines):
         return harness.check(

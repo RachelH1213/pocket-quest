@@ -837,7 +837,11 @@ in the chapter. Why it is true can land late, or never.
 The optional tier is delivered by vocabulary and costs nothing. **Every machine
 in the station says `ITEM` except the departure desk, which says `TRAVELER`** —
 the desk is the only terminal that faces people and the only one anyone
-relabelled. A player who notices that two receipts disagree about what they are
+relabelled. The first outside reader took the two words for an oversight, which
+is worth knowing: it is the only clue in the chapter that can be read as a
+typo. Both halves are load-bearing and `OneDocumentCallsThemAPerson` in
+`test_chapter.py` holds them, so neither can drift — nine `ITEM 016`, one
+`TRAVELER 016`, on the one document about leaving. A player who notices that two receipts disagree about what they are
 has found the bottom of the story without being told. And in the store room in
 `BAY 1`, under the schedule, one old slip:
 

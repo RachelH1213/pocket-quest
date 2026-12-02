@@ -116,6 +116,12 @@ def gate_log(player):
 # Future tense, and it says so. "BEFORE IT CAN HAPPEN" is the thesis of the
 # chapter printed in five words: the paper is not describing the world, it is
 # waiting for permission to change it.
+# `TRAVELER`, once, here, and `ITEM 016` on the other nine. It is not a slip.
+# This is the only piece of paper in the station about somebody leaving, and it
+# is the only piece of paper in the station that calls them a person. Every
+# other document files them the way it files a till roll — the same way the
+# player's own footer numbers them `PLAYER 017`. Keep both halves; a test holds
+# them.
 def departure_desk(player):
     return receipts.record(
         "DEPARTURE DESK",

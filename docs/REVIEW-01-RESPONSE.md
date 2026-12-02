@@ -26,7 +26,7 @@ was fixed; anything that changes what the chapter *is* was left alone.
 | 7 | 016 never answers the question the player asks | **Half done** |
 | 8 | Dead ends beyond the known one | **Done**, and one more |
 | 9 | Somebody drags a foot when 016 is two rooms away | **Yours** |
-| 10 | Three names for one thing | **Yours** |
+| 10 | Three names for one thing | **Deliberate**, and now tested |
 | 11 | Pacing | **Partly** |
 
 ### 1. The lens — done
@@ -158,9 +158,19 @@ Untouched. It is one of the best notes in the review and the fix it proposes
 plants `BAY 3`'s payoff in act one, but it is three lines of prose and a
 decision about what the chapter's one sound is.
 
-### 10. `TRAVELER 016` — yours
+### 10. `TRAVELER 016` — deliberate, and now tested
 
-Question 4. One word either way, and it matters more than one word.
+Not a drift. `DESIGN-016.md` has said since the first draft that **every
+machine in the station says `ITEM` except the departure desk, which says
+`TRAVELER`**: the one document about somebody leaving is the one document that
+calls them a person, and the desk is the only terminal that faces people.
+
+Counted: nine `ITEM 016` and one `TRAVELER 016`. Kept as it is, with two
+changes. `records.departure_desk` now says on the spot why it is the odd one,
+because the review read it as an oversight and the next reader would too. And
+`OneDocumentCallsThemAPerson` in `test_chapter.py` holds both halves — the
+departure desk must say `TRAVELER`, and every other record must not — so the
+clue cannot be tidied away by a later pass.
 
 ### 11. Pacing — partly
 
@@ -196,7 +206,9 @@ where that has changed since the review was written.
 3. **Does the handover kill a run or hand it the alone ending?** Built your
    way *as the review argued it*, not as the design had it: the handover has
    its own ending.
-4. **Is `TRAVELER 016` deliberate?** Unchanged.
+4. **Is `TRAVELER 016` deliberate?** **Yes** — answered 2026-12-02. One
+   document about leaving, one document that calls them a person. Nine against
+   one, and a test now holds the count.
 5. **Does the prose rule exempt a number the player is looking at?** The tests
    had to assume a rule in order to run, and they assume the one the review
    suggests: *no number that is evidence*. A time, a code or a bay number in
