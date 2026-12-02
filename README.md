@@ -110,38 +110,74 @@ item receipt and type it. Lose a receipt and the reprint desk will sell you
 another for one coin, because **nothing in the chapter may be made unwinnable by
 losing a piece of paper.**
 
-## The AI is a narrator and nothing else
+## What the AI does, and what stops it
 
-The rules belong to the program. The model is given one field, `SCENE`, and
-writes two or three sentences of description. It does not write the player's
-choices, decide where a choice leads, or produce any of the station's
-numbers.
+The harness is the interesting half of this, not the narrator.
 
-A harness checks every reply before a character reaches the printer, and throws
-away whole any reply that carries a time, a code, a three-digit number or a bay
-number:
+The model is handed one field, `SCENE`, and the room's own lines, and asked to
+say the same thing in its own words. It does not write the player's choices,
+decide where a choice leads, grant an item, or produce any of the station's
+numbers. Everything it sends goes through [`harness.py`](harness.py) first,
+which throws away whole any reply carrying a time, a code, a three-digit number
+or a bay number — those numbers are the evidence the puzzle is made of, and one
+invented minute breaks it:
 
 ```
 [narrator] attempt 1: rejected — the scene writes '02:11'; numbers are the station's
-[narrator] attempt 2: rejected — the scene writes 'BAY 2'; numbers are the station's
-[narrator] attempt 3: accepted
+[narrator] attempt 2: accepted
 ```
 
-After three rejected replies the game prints the author's own text instead, so
-the model cannot stop a run — and so does a model that is not there, which is
-found out in seconds rather than at the end of a three-minute timeout.
+A rejected reply is not re-rolled. The harness hands its complaints back, in
+its own words, and the next prompt carries them under `THE LAST TRY WAS THROWN
+AWAY` — because three tries against an identical prompt is three throws of the
+same die.
 
 **One scene is open to it**, `BAY 3`, and the test for which scenes qualify is
-not how atmospheric a room is but whether anything later points back at it. It
-used to be two. The service corridor was taken back because three things point
-at it — the strap in the door, the split sole, and 016's own account of why
-they went where the station told them to — and because the rule against
-three-digit numbers is also the rule against naming anybody here, so the one
-scene where 016 explains themselves was the one scene the model could rewrite
-while being forbidden to name them in it.
+not how atmospheric a room is but whether anything later points back at it.
+Which is also the admission, and it is worth making plainly: **BAY 3 was
+chosen because nothing in the chapter depends on it.** It used to be two. The
+service corridor was taken back because three things point at it — the strap in
+the door, the split sole, and 016's own account of why they went where the
+station told them to — and because the rule against three-digit numbers is also
+the rule against naming anybody here, so the one scene where 016 explains
+themselves was the one scene the model could rewrite while being forbidden to
+name them in it.
+
+### The experiment, and what it measured
+
+Three states of the same prompt, asking for `BAY 3` on an M3 Pro against
+`qwen3.5:9b`:
+
+| | accepted first try | wrote the player's purpose | named a thing not in the room |
+| --- | --- | --- | --- |
+| as built | **0 of 3** | — | — |
+| + the real length budget, + complaints handed back | 7 of 8 | 2 of 8 | 2 of 8 |
+| + the sentence of story taken out of the prompt | 6 of 8 | **0 of 8** | 1 of 8 |
+
+**As built, the narrator was switched off and nothing said so.** The prompt
+asked for "about 120 characters", the harness allowed 160, the model wrote
+190, and three identical retries later the game printed the author's scene —
+every time.
+
+The second fix is the one worth keeping. A rule had been added first,
+forbidding the model in words to say why the player is here, and it changed
+nothing measurable. What worked was deleting one sentence of the prompt —
+*Somebody came in looking for the person who came in ahead of them* — because
+**a fact in a prompt with no rule referring to it does not sit there. The
+model finds a use for it**, and the use it finds for a sentence of story is to
+tell the story. One run had put a printer in a room that contains a gear and
+some dust.
+
+What is still true: about half of the accepted replies are near-paraphrases of
+the author's own two sentences, the last hit in that table is a figure of
+speech my own word list counted as an object, and eight runs is eight runs.
+A 9B model does not fit on the 4 GB Pi, so this is a laptop-or-node feature
+and not a device feature.
 
 **The game is fully playable with the AI switched off**, which is how it was
-built: milestones 1–5 contain no model calls at all.
+built: milestones 1–5 contain no model calls at all. The model's real place in
+this project is the commit history — a hundred and one commits, every one of
+them carrying a `Co-Authored-By:` trailer, from 30 September to now.
 
 ## Running it
 
@@ -264,7 +300,7 @@ and 1 December 2026.
 ## Status
 
 Chapter 01 plays end to end: three acts, three endings, sixteen kinds of
-paper. `python3 test_chapter.py` runs a hundred and thirteen tests over it.
+paper. `python3 test_chapter.py` runs a hundred and thirty-five tests over it.
 
 - [x] 1. Pi → printer → `POCKET QUEST / HELLO PLAYER`
 - [x] 2. Input → different printed output
