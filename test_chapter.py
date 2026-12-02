@@ -902,6 +902,54 @@ class TheNarratorCannotStopARun(unittest.TestCase):
             self.narrator.parse("   ")
 
 
+class TheWayOutIsShutUntilItIsSigned(unittest.TestCase):
+    """The main exit is the door act three is a bargain about.
+
+    `desk_02` offers to open it, `signed_01` announces it open, `disputed_01`
+    rolls it shut again, and the night's schedule has it opening at 02:14 —
+    which is the minute the departure desk prints NO DOOR HAS MOVED. `exit_01`
+    described it standing open, two moves into act two, against all four. That
+    made the signature open a door that was already open, and it left a player
+    at a wide open door with no reason they could not walk through it.
+    """
+
+    def test_the_room_does_not_say_the_main_exit_is_open(self):
+        said = " ".join(pq.SCENES["exit_01"]["text"]).lower()
+        self.assertIn("shut", said)
+        self.assertNotIn("open", said)
+
+    def test_the_terminal_is_the_thing_that_opens_it(self):
+        self.assertIn("opens your exit", " ".join(pq.SCENES["desk_02"]["text"]))
+
+    def test_the_main_exit_is_a_room_to_read_and_not_a_way_out(self):
+        for choice in pq.SCENES["exit_01"]["choices"]:
+            self.assertNotIn(
+                choice.get("goto"), ("ending_alone", "ending_together")
+            )
+
+
+class ThePlayerIsToldTheirOwnNumber(unittest.TestCase):
+    """The chapter's one unargued deduction needs a word the player has met.
+
+    They catch the junction sheet being wrong about `ITEM 017`, and nothing on
+    the station's own paper says 017 is them: `receipts.record` has no footer,
+    and it must not get one, because a `PLAYER 017` line on a station document
+    would blur the difference between the station's file and the player's run.
+    So the welcome card says it, being the only sheet in the game that talks to
+    the player rather than to the file.
+    """
+
+    def test_the_card_says_which_number_is_theirs(self):
+        self.assertIn("017", "\n".join(pq.WELCOME[1]))
+
+    def test_no_station_record_signs_itself_with_the_player(self):
+        player = a_player(*pq.PAPERS)
+        for what, build in records.ALL:
+            self.assertNotIn(
+                receipts.signature(player), "\n".join(build(player)), what
+            )
+
+
 # ------------------------------------------------------------------ whole runs
 
 
@@ -1094,7 +1142,7 @@ class PlayedEndToEnd(unittest.TestCase):
         )
         self.assertIn("WHAT YOU CAN DO NOW", printed)
         slip = printed[printed.index("WHAT YOU CAN DO NOW"):]
-        self.assertNotIn("[A] TEAR OFF THE SLIP", slip.split("----")[0])
+        self.assertNotIn("[A] TEAR OFF WHAT IT PRINTED", slip.split("----")[0])
 
     def test_a_room_whose_prose_has_changed_is_printed_again_in_full(self):
         """The terminal, before and after the player can act on both roads."""

@@ -110,6 +110,17 @@ WELCOME = (
         "KEEP ALL OF IT. SOME OF IT IS",
         "EVIDENCE AND YOU WILL BE",
         "ASKED FOR IT LATER.",
+        "",
+        # The chapter's one unargued deduction is the player finding their own
+        # number on a sheet that is wrong about them. Nothing on the station's
+        # own paper says 017 is them: `receipts.record` has no footer, and it
+        # must not get one, because a `PLAYER 017` line on a station document
+        # would blur the one distinction this chapter is built on. So it is
+        # said here, on the only sheet that is allowed to talk to the player
+        # instead of to the file.
+        "THE STATION CALLS YOU 017.",
+        "LOOK FOR YOUR OWN NUMBER ON",
+        "ITS PAPER.",
     ],
 )
 
@@ -269,8 +280,14 @@ SCENES = {
             "asked.",
         ],
         "choices": [
+            # Not `TEAR OFF THE SLIP`: that is the gate's label, two rooms
+            # back, and both receipts stay on the player's desk for the rest
+            # of the run saying `[A] TEAR OFF THE SLIP` about different pieces
+            # of paper. This one is grounded in the line above it — the
+            # terminal prints without being asked — and it does not name the
+            # departure before the player has read it.
             {
-                "label": "TEAR OFF THE SLIP",
+                "label": "TEAR OFF WHAT IT PRINTED",
                 "take": "desk_slip",
                 "unless": "desk_slip",
             },
@@ -287,7 +304,11 @@ SCENES = {
             },
             {"label": "GO TO THE MAIN EXIT", "goto": "exit_01"},
             {"label": "GO DOWN TO THE JUNCTION", "goto": "junction_01"},
-            {"label": "THE TERMINAL IS WAITING", "goto": "desk_02"},
+            # Every other label in the chapter is something to do. This one
+            # read as weather, and it is the door to act three: a player who
+            # takes it for scene-setting never finds the only two endings they
+            # can choose.
+            {"label": "STEP UP TO THE TERMINAL", "goto": "desk_02"},
             # Not behind a condition. The whole job of this desk is to stop
             # a lost piece of paper ending a run, so it may not be the thing
             # that was missed: it used to want the departure slip, which a
@@ -672,10 +693,22 @@ SCENES = {
     "exit_01": {
         "place": "exit",
         "title": "THE MAIN EXIT",
+        # Shut, and it has to be. Four documents say so — the terminal offers
+        # to open it, the witness slip is what opens it, `disputed_01` has it
+        # roll shut again, and the night's schedule has it opening at 02:14,
+        # which is the minute the departure desk prints NO DOOR HAS MOVED.
+        # It stood open here for one room and that made the signature, which
+        # is the whole of act three, open a door that was already open.
+        #
+        # No handle, like the glass gate: in this station a door is opened by
+        # paperwork or not at all, which is the chapter's own argument said as
+        # a piece of ironmongery. Written by the assistant, 2026-12-02, and
+        # the author's to say again in her own words.
         "text": [
-            "A wide door, standing open,",
-            "and the forest black behind",
-            "it.",
+            "A wide door, shut, with the",
+            "forest on the other side of",
+            "it and no handle on this",
+            "one.",
             "",
             "A printed notice is screwed",
             "to the frame:",
@@ -1207,12 +1240,6 @@ def play(note=lambda message: None):
         while True:
             picked = ui.choose(labels, letters)
             choice = choices[picked]
-
-            if choice.get("end_of_built"):
-                print()
-                ui.said("[act three is not built yet]")
-                ui.close()
-                return
 
             if "take" in choice and choice["take"] in taken:
                 ui.said("you already took that one.")
