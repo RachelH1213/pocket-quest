@@ -104,6 +104,16 @@ WELCOME = (
         "AND WHAT YOU CAN DO. NOTHING",
         "ELSE HAPPENS ON IT.",
         "",
+        # A letter is kept by its choice for the whole run, so a hidden choice
+        # leaves a hole — see `available_choices`, which explains why letters
+        # may not slide up. The first hole is thirty seconds in: the bench
+        # prints [A] and [C]. The rule is right and it read as a bug, because
+        # nothing had said it out loud anywhere.
+        "A LETTER STAYS WITH ONE",
+        "CHOICE ALL RUN, SO A GAP IN",
+        "THEM IS NORMAL: THAT ONE IS",
+        "NOT YOURS RIGHT NOW.",
+        "",
         "TAKE EVERY PIECE OF PAPER.",
         "READ IT BEFORE YOU CHOOSE.",
         "",
@@ -824,8 +834,16 @@ SCENES = {
             "nothing shut.",
         ],
         "choices": [
+            # `ASK WHAT HAPPENED` for as long as it was the only question
+            # here, and REVIEW-01 read it exactly as it was written: *I asked
+            # a person a question and the machine answered with a lock
+            # specification.* The answer comes off the door — it printed a
+            # receipt when 016 came through and it is still on this side of
+            # the grille — so the label names the door, and the one below
+            # that names nobody is 016 talking. Two questions, two sources,
+            # and the difference between them is the chapter.
             {
-                "label": "ASK WHAT HAPPENED",
+                "label": "ASK THE DOOR WHAT HAPPENED",
                 "take": "lock_receipt",
                 "unless": "lock_receipt",
             },

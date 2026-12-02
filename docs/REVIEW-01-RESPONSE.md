@@ -132,10 +132,10 @@ scene the model could rewrite while being forbidden to name them in it.
 The writing half is in as the review drew it, with one change of shape. The
 explanation is its own scene, `bay2_02`, with the review's four lines kept
 verbatim; it is reached by a second question at the grille,
-`ASK WHY THEY CAME DOWN HERE`, rather than by `ASK WHAT HAPPENED`. So the door
-answers one question and 016 answers the other, which is the difference the
-whole chapter is about, and the player can hear them out without giving up the
-specification `DISPUTE IT` needs.
+`ASK WHY THEY CAME DOWN HERE`, rather than by `ASK THE DOOR WHAT HAPPENED`. So
+the door answers one question and 016 answers the other, which is the
+difference the whole chapter is about, and the player can hear them out
+without giving up the specification `DISPUTE IT` needs.
 
 `TELL THEM YOU WILL BE BACK` is in both rooms, so hearing them out does not
 cost the walk back to say the one thing act three needs. One walk, one minute,

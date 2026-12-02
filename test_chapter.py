@@ -950,6 +950,53 @@ class ThePlayerIsToldTheirOwnNumber(unittest.TestCase):
             )
 
 
+class TheDoorAndThePersonAreAskedSeparately(unittest.TestCase):
+    """Two questions at the grille, answered by two different things.
+
+    One prints the service door's own receipt and one is 016 talking, and the
+    chapter is the difference between those. REVIEW-01 read the first label
+    exactly as it was written: *I asked a person a question and the machine
+    answered with a lock specification.* So the label that gets the machine
+    says which machine, and the label 016 answers names nobody.
+    """
+
+    def test_the_question_that_prints_a_receipt_names_the_door(self):
+        for choice in pq.SCENES["bay2_01"]["choices"]:
+            if choice.get("take") == "lock_receipt":
+                self.assertIn("DOOR", choice["label"])
+                return
+        self.fail("the lock receipt is not offered at the grille")
+
+    def test_the_question_016_answers_does_not(self):
+        for choice in pq.SCENES["bay2_01"]["choices"]:
+            if choice.get("goto") == "bay2_02":
+                self.assertNotIn("DOOR", choice["label"])
+                return
+        self.fail("016's own account is not offered at the grille")
+
+
+class TheCardSaysWhatAHoleInTheLettersMeans(unittest.TestCase):
+    """A letter is kept by its choice for the whole run, so menus have holes.
+
+    The rule is right — see `available_choices`: a letter that slid up when an
+    option was used would leave the player holding two receipts for one room,
+    both headed the same way, disagreeing about what `[A]` means. But the
+    first hole is thirty seconds into a first run and nothing had said the
+    rule out loud, so a menu that skips a letter read as a bug.
+    """
+
+    def test_the_card_explains_it(self):
+        said = "\n".join(pq.WELCOME[1])
+        self.assertIn("LETTER", said)
+        self.assertIn("GAP", said)
+
+    def test_the_bench_is_the_hole_the_card_is_about(self):
+        """`UNDER THE BENCH`, before the key is taken: [A] and [C]. The copy
+        between them is only for somebody already holding one."""
+        offered = pq.available_choices(pq.SCENES["shelter_02"], a_player())
+        self.assertEqual([choice["letter"] for choice in offered], ["A", "C"])
+
+
 # ------------------------------------------------------------------ whole runs
 
 

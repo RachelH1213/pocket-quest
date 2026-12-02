@@ -296,7 +296,7 @@ instruction to go to the exit. Once they were in the service corridor the door
 behind them came down. The inside handle turns; the lock is held by the
 departure desk.
 
-- **ASK WHAT HAPPENED** → the service door printed a receipt when 016 came
+- **ASK THE DOOR WHAT HAPPENED** → the service door printed a receipt when 016 came
   through, and it is still on this side of the grille, within reach. It carries
   the bay number and the lock record `H-27`.
 - **TRY THE DOOR** → it lifts an inch and drops. The small printer beside the
