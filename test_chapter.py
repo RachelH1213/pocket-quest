@@ -919,7 +919,7 @@ class TheWayOutIsShutUntilItIsSigned(unittest.TestCase):
         self.assertNotIn("open", said)
 
     def test_the_terminal_is_the_thing_that_opens_it(self):
-        self.assertIn("opens your exit", " ".join(pq.SCENES["desk_02"]["text"]))
+        self.assertIn("way out opens", " ".join(pq.SCENES["desk_02"]["text"]))
 
     def test_the_main_exit_is_a_room_to_read_and_not_a_way_out(self):
         for choice in pq.SCENES["exit_01"]["choices"]:

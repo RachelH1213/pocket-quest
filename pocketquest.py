@@ -308,12 +308,22 @@ SCENES = {
     "desk_01": {
         "place": "desk",
         "title": "UNDER THE RED LIGHT",
+        # The last two lines are new. This room offers `GO TO THE MAIN EXIT`
+        # and `GO DOWN TO THE JUNCTION`, and said nothing about either of
+        # them being there: seven letters under four lines of prose, five of
+        # the letters going somewhere the room had not mentioned. The rule
+        # `records.py` holds the station's paper to — nothing may name what
+        # the player has not seen — applies to a menu as well.
         "text": [
             "A terminal, and the red light",
             "on top of it going round.",
             "",
             "It prints without being",
             "asked.",
+            "",
+            "Stairs go down from here.",
+            "The main exit is along the",
+            "wall to your right.",
         ],
         "choices": [
             # Not `TEAR OFF THE SLIP`: that is the gate's label, two rooms
@@ -377,17 +387,40 @@ SCENES = {
         # The receipt may not describe a button that is not on the menu: the
         # player keeps the paper, and the paper is the menu. DISPUTE needs the
         # lock number, so it is only on the sheet of someone holding it.
+        # Rewritten in plain words 2026-12-02. This is the page the whole
+        # chapter is decided on, and it used to say `opens your exit, and
+        # shuts every service door` and leave the player to work out that one
+        # of those doors is the one 016 is behind. The first player to read
+        # the chapter cold signed, then took it back, which is what somebody
+        # with no idea what either button does would do.
+        #
+        # What is said outright now: that the departure has not happened,
+        # that the station will not write it down until somebody says it did,
+        # that the player is the only candidate, and what each button costs.
+        # What is still not said is which line on the junction sheet is the
+        # false one. The prose carries no time, because the one rule this
+        # chapter holds the narrator to it holds the author to as well.
         "text": [
             "The cursor has not moved",
             "since you got here.",
             "",
-            "CONFIRM 016 HAS LEFT:",
-            "opens your exit, and shuts",
-            "every service door.",
+            "The station has 016 leaving",
+            "by the main exit tonight,",
+            "and no door has moved. It",
+            "does not count as having",
+            "happened until somebody",
+            "signs for it, and you are",
+            "the only other person in",
+            "here.",
             "",
-            "Nothing changes without a",
-            "witness, and you are the",
-            "only number in the station.",
+            "CONFIRM 016 HAS LEFT:",
+            "your way out opens, and",
+            "every service door shuts",
+            "for good. The door 016 is",
+            "behind is one of them.",
+            "",
+            "Nothing in this station",
+            "changes without a witness.",
         ],
         # Most specific first. Once the plan is cancelled there is nothing
         # on this screen left to witness, and what the terminal is for is the
@@ -400,14 +433,16 @@ SCENES = {
                     "The cursor has not moved",
                     "since you got here.",
                     "",
-                    "PLAN CANCELLED. Nothing on",
-                    "this screen is waiting for a",
-                    "witness now.",
+                    "PLAN CANCELLED. There is",
+                    "nothing on this screen",
+                    "waiting for a witness now.",
                     "",
                     "RELEASE THE SERVICE DOOR:",
-                    "holds it up for a moment.",
-                    "Somebody has to be under it",
-                    "on the other side.",
+                    "it holds up for a moment",
+                    "and no longer. Somebody has",
+                    "to be under it on the other",
+                    "side, or it comes down on an",
+                    "empty corridor.",
                 ],
             },
             {
@@ -416,18 +451,31 @@ SCENES = {
                     "The cursor has not moved",
                     "since you got here.",
                     "",
+                    "The station has 016 leaving",
+                    "by the main exit tonight,",
+                    "and no door has moved. It",
+                    "does not count as having",
+                    "happened until somebody",
+                    "signs for it, and you are",
+                    "the only other person in",
+                    "here.",
+                    "",
                     "CONFIRM 016 HAS LEFT:",
-                    "opens your exit, and shuts",
-                    "every service door.",
+                    "your way out opens, and",
+                    "every service door shuts",
+                    "for good. The door 016 is",
+                    "behind is one of them.",
                     "",
                     "DISPUTE THE RECORD:",
-                    "cancels the plan. Your exit",
-                    "is written on the same plan",
-                    "and goes with it.",
+                    "the departure is cancelled.",
+                    "Your own way out was",
+                    "written on the same sheet,",
+                    "so it goes with it, and the",
+                    "only way left is the one",
+                    "nobody has been down.",
                     "",
-                    "Nothing changes without a",
-                    "witness, and you are the",
-                    "only number in the station.",
+                    "Nothing in this station",
+                    "changes without a witness.",
                 ],
             },
         ],
