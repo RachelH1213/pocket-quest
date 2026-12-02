@@ -111,8 +111,17 @@ number:
 ```
 
 After three rejected replies the game prints the author's own text instead, so
-the model cannot stop a run. Two scenes are open to it: the two that no later
-scene depends on.
+the model cannot stop a run — and so does a model that is not there, which is
+found out in seconds rather than at the end of a three-minute timeout.
+
+**One scene is open to it**, `BAY 3`, and the test for which scenes qualify is
+not how atmospheric a room is but whether anything later points back at it. It
+used to be two. The service corridor was taken back because three things point
+at it — the strap in the door, the split sole, and 016's own account of why
+they went where the station told them to — and because the rule against
+three-digit numbers is also the rule against naming anybody here, so the one
+scene where 016 explains themselves was the one scene the model could rewrite
+while being forbidden to name them in it.
 
 **The game is fully playable with the AI switched off**, which is how it was
 built: milestones 1–5 contain no model calls at all.
@@ -151,7 +160,7 @@ POCKETQUEST_SCREEN=web python3 pocketquest.py
 | --- | --- |
 | `POCKETQUEST_SCREEN=web` | Serve the screen as a page instead of the terminal |
 | `POCKETQUEST_PAPER=<file>` | Send receipts to a file when there is no printer |
-| `POCKETQUEST_NARRATOR=on` | Let the model write the prose of two scenes |
+| `POCKETQUEST_NARRATOR=on` | Let the model write the prose of the one scene that is open to it |
 | `POCKETQUEST_OLLAMA=<url>` | Where Ollama is. Default `http://127.0.0.1:11434` |
 | `POCKETQUEST_MODEL=<name>` | Which model. Default `qwen3.5:9b` |
 

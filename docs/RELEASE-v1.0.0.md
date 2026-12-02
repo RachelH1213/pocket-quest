@@ -33,12 +33,13 @@ standard library. Places that have not been visited are not drawn, and the
 marker moves between places as the player travels.
 
 **An AI narrator with one job.** The model is given a single field and writes
-two or three sentences of description. It does not choose the player's options,
-decide where the player goes, or grant items. A harness checks every reply and
-discards any that contains a time, a code, a bay number or a three-digit
-number, because those numbers are the evidence the puzzle is built from. After
-three rejected replies the game prints the author's own text instead, so the
-model cannot stop a run.
+two or three sentences of description for one scene. It does not choose the
+player's options, decide where the player goes, or grant items. A harness
+checks every reply and discards any that contains a time, a code, a bay number
+or a three-digit number, because those numbers are the evidence the puzzle is
+built from. After three rejected replies the game prints the author's own text
+instead, and a model that cannot be reached at all is given up on in seconds,
+so nothing about the narrator can stop a run.
 
 **No dependencies for the game itself**, and it runs with the printer absent
 and the AI switched off.

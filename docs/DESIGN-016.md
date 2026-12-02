@@ -543,11 +543,20 @@ glass gate. They stop being atmosphere and start having jobs.
    that thing impossible. The harness throws away any reply carrying a time, a
    code, a three-digit number or a bay.
 
-   Two scenes are open to it — `BAY 3` and the service corridor — and the test
-   for which is not how atmospheric a room is but **whether anything later
-   points back at it.** The lens at the gate, the footprints at the shelter and
-   the three numbered doors are all referred to again by something printed, so
-   none of them may be reworded.
+   One scene is open to it — `BAY 3` — and the test for which is not how
+   atmospheric a room is but **whether anything later points back at it.** The
+   lens at the gate, the footprints at the shelter and the three numbered doors
+   are all referred to again by something printed, so none of them may be
+   reworded.
+
+   It was two. The service corridor was taken back on 2026-12-01: the strap in
+   the door, the split sole and 016's account of why they went where the
+   station told them to are all pointed at from elsewhere, and on top of that
+   `harness.NUMBERS` rejects any three-digit number, which is how everybody
+   here is named — so a reply that passed was a reply with 016 removed from
+   their own explanation. A second narrated scene is worth having back, and the
+   cheapest way to it is the review's: move what 016 says to the grille, where
+   the player asked, and leave the corridor as a corridor.
 
 Steps 1 and 2 are a week. Step 3 is the week after and is mostly writing. That
 leaves the last fortnight for 4, 5, 6 and for playtesting, which is the only
