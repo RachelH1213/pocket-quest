@@ -28,6 +28,21 @@ SECONDS_PER_LINE = 0.07
 SECONDS_OF_FEED = 0.8  # the blank lines and the cut at the end of every receipt
 
 
+class Restart(Exception):
+    """The player asked for a fresh run without leaving the program.
+
+    Raised by whatever is reading the keyboard, from anywhere in a run —
+    a menu or a typed answer — and caught by `pocketquest.play`, which starts
+    over with the same printer and the same screen. That last part is the
+    whole point: with the browser screen a new run in a new process gets a new
+    port, and the page the player is looking at goes dead. This way the page
+    does not even reload.
+
+    `!` on a keyboard, because it is on no menu and is not a letter, so it
+    cannot be the answer to anything.
+    """
+
+
 def seconds_for(lines):
     return SECONDS_OF_FEED + SECONDS_PER_LINE * len(lines)
 
@@ -144,6 +159,8 @@ class Keyboard:
 
     LETTERS = receipts.LETTERS
 
+    RESTART_KEY = "!"
+
     def wait_for_choice(self, labels, letters=None, say=None):
         """The index of the choice they picked, once they pick one.
 
@@ -159,6 +176,8 @@ class Keyboard:
         letters = list(letters or self.LETTERS[: len(labels)])
         while True:
             answer = input(f"  {' / '.join(letters)} > ").strip().upper()
+            if answer == self.RESTART_KEY:
+                raise Restart()
             if answer in letters:
                 return letters.index(answer)
             if say:
@@ -177,7 +196,10 @@ class Keyboard:
         How the question looks on the screen is the screen's business, not
         this file's; it is handed in already written.
         """
-        return input(written).strip().upper()[:limit]
+        typed = input(written).strip().upper()
+        if typed == self.RESTART_KEY:
+            raise Restart()
+        return typed[:limit]
 
 
 def get_hardware():

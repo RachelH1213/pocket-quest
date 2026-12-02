@@ -70,42 +70,27 @@ def signature(player):
     return f"PLAYER {player.number} {player.name[:NAME_WIDTH]}".rstrip()
 
 
-def story(scene, player, choices):
-    """A STORY receipt: a scene, the player's state, and what they can do."""
+def story(scene, player):
+    """A STORY receipt: a scene, and whose run it belongs to.
+
+    **No menu.** It carried one — `WHAT DO YOU DO?` and the letters under it —
+    until 2026-12-02, and the design's reason for that was that *the receipt
+    is the only menu there is*. It never was: `screen.frame` has printed the
+    same letters in the panel since the first screen existed, live, and the
+    panel is the one that is always right. So the paper was printing a second
+    copy of the menu, out of date the moment anything changed, and the whole
+    `WHAT YOU CAN DO NOW` slip existed only to patch up the copy.
+
+    What the paper is for is the thing that happens once and is worth keeping.
+    A menu is not that. It is the author's own test of this typography —
+    *would the player still want to be holding this ten minutes from now* —
+    and a list of letters fails it.
+    """
     lines = [rule(), centre("POCKET QUEST"), rule(), ""]
     lines.extend(scene["title"].split("\n"))
     lines.append("")
     lines.extend(wrap(scene["text"]))
-
-    if choices:
-        lines.extend(["", "WHAT DO YOU DO?", ""])
-        for position, choice in enumerate(choices):
-            # The choice knows its own letter; falling back on position is for
-            # the handful of menus built on the spot, like the welcome card.
-            letter = choice.get("letter") or LETTERS[position]
-            lines.append(f"[{letter}] {choice['label']}")
-
     lines.extend(["", rule(LIGHT), signature(player), rule()])
-    return lines
-
-
-def again(scene, player, choices):
-    """A short slip for a room the player has walked back into.
-
-    The room's own receipt is already on their desk, and paper does not
-    update: a second copy of a scene nobody has changed fails the test the
-    whole chapter is typeset against — *would the player still want to be
-    holding this ten minutes from now?*
-
-    What can change is what they can do. So when that changes they get the new
-    menu and nothing else, under light rules rather than heavy ones, so that a
-    slip is visibly not a page.
-    """
-    lines = [rule(LIGHT), scene["title"].split("\n")[-1], "", "WHAT YOU CAN DO NOW", ""]
-    for position, choice in enumerate(choices):
-        letter = choice.get("letter") or LETTERS[position]
-        lines.append(f"[{letter}] {choice['label']}")
-    lines.extend(["", signature(player), rule(LIGHT)])
     return lines
 
 

@@ -1066,9 +1066,9 @@ class Player:
         # Announcements are not flags: a flag is something the player did, and
         # these are things the clock did while they were reading.
         self.announced = set()
-        # What each room's receipt said when it was last printed: its prose,
-        # and the menu that was printed under it. A room is only printed again
-        # when one of those two has changed.
+        # The prose each room's receipt carried when it was last printed. A
+        # room is printed again only when that has changed; the menu is not on
+        # the paper, so a menu that changes prints nothing.
         self.printed = {}
         self.number = "017"  # placeholder until save codes exist
 
@@ -1307,9 +1307,25 @@ def hand_over(printer, ui, lines, label):
 
 
 def play(note=lambda message: None):
+    """Play, and keep playing for as long as the player asks for another run.
+
+    The printer and the screen are made once and handed to each run, which is
+    the whole reason this is a loop rather than a program somebody restarts:
+    with the browser screen a new process means a new port, and the page the
+    player is looking at goes dead. `!` on the keyboard, or `START AGAIN` at
+    an ending, and the same page starts the chapter over.
+    """
     printer, keys = hardware.get_hardware()
     ui = get_screen(keys, clear=printer.is_paper)
+    while True:
+        try:
+            one_run(printer, ui, note)
+        except hardware.Restart:
+            continue
+        return
 
+
+def one_run(printer, ui, note):
     # The first thing that happens is paper coming out, and the first thing the
     # player does is go and pick it up. That is the whole game in one move, and
     # it is worth spending the first move teaching it.
@@ -1364,6 +1380,19 @@ def play(note=lambda message: None):
                     getattr(records, scene["record"])(player),
                     "THE STATION FILES THE SHIFT",
                 )
+            # Nothing is printed for this. It is not part of the chapter and
+            # it must not come out on paper beside the manifest that closes
+            # the shift — it is a thing to press, and the screen is where
+            # things to press live.
+            #
+            # A scripted run — the tests, or a chapter piped in on stdin — has
+            # nothing left to say here, and that is an answer: stop.
+            try:
+                again = ui.choose(["START AGAIN", "STOP"])
+            except EOFError:
+                again = 1
+            if again == 0:
+                raise hardware.Restart()
             return
 
         choices = available_choices(scene, player)
@@ -1377,37 +1406,27 @@ def play(note=lambda message: None):
         # screen game with a printer attached to it.
         ui.show(player, PLACES, scene["place"], labels, letters)
 
-        # A room is printed the first time the player is in it. Walking back
-        # into it prints nothing: the receipt is already on their desk, paper
-        # does not update, and a second copy of a room nobody has changed is
-        # several seconds of standing and watching for a page they already
-        # have. The screen is carrying the menu the whole time.
+        # A room is printed the first time the player is in it, and again only
+        # if what it *says* has changed — the terminal, once the player can
+        # act on both of its roads. Walking back into an unchanged room prints
+        # nothing: the receipt is already on their desk, paper does not
+        # update, and a second copy of a room nobody has changed is several
+        # seconds of standing and watching for a page they already have.
         #
-        # Two things can change. If what the room *says* has changed — the
-        # terminal, once the player can act on both of its roads — they get
-        # the room again, because that is new reading. If only what they can
-        # *do* has changed, they get a slip with the new menu on it, because
-        # the receipt in their hand lists letters that are used up.
+        # What the player can *do* is not on the paper at all, so a menu that
+        # changes while they stand here costs nothing and prints nothing. It
+        # used to hand over a slip with the new letters on it, which existed
+        # only because the paper carried a copy of the menu — see
+        # `receipts.story`, and the panel, which has always had the live one.
         was = player.printed.get(scene_id)
-        now = (tuple(said), tuple(zip(letters, labels)))
-        if was is None or was[0] != now[0]:
+        now = tuple(said)
+        if was != now:
             text = tell(dict(scene, text=said), player, note)
             hand_over(
                 printer,
                 ui,
-                receipts.story(
-                    dict(scene, text=text),
-                    player,
-                    [dict(c, label=l) for c, l in zip(choices, labels)],
-                ),
+                receipts.story(dict(scene, text=text), player),
                 scene["title"].split("\n")[-1],
-            )
-        elif was[1] != now[1]:
-            hand_over(
-                printer,
-                ui,
-                receipts.again(scene, player, choices),
-                "WHAT YOU CAN DO NOW",
             )
         player.printed[scene_id] = now
 

@@ -31,15 +31,18 @@ not been through any of them.
 A keypad, and one line of
 type above it: OPEN WHICH?
 
-WHAT DO YOU DO?
-
-[A] TYPE A BAY NUMBER
-[B] GO BACK UP TO THE RED LIGHT
+Paper hangs out of the slot
+below it, already printed.
 
 --------------------------------
 PLAYER 017 RACHEL
 ================================
 ```
+
+No menu on it. The letters are on the screen, live, where they are always
+right; a receipt carrying a second copy of them was out of date the moment
+anything changed, and a list of letters is not a thing anybody wants to be
+holding ten minutes later. **The paper gets what happens once.**
 
 ## The puzzle is two receipts
 
@@ -89,9 +92,9 @@ none of it depends on knowing what the station is.
 **Paper** carries everything that happens once: scenes, 016's note, every
 record, the endings. It comes out, it is yours, it does not update.
 
-**Screen** carries only what has to be watched: the map, the station clock, what
-is in your pockets, what you can do, and one line saying what you are trying to
-do — `YOU WANT TO FIND 016`, and later `WORK OUT WHICH BAY 016 IS IN`. Not one
+**Screen** carries everything that has to stay right: the map, the station
+clock, what is in your pockets, **what you can do and which key does it**, and
+one line saying what you are trying to do — `YOU WANT TO FIND 016`, and later `WORK OUT WHICH BAY 016 IS IN`. Not one
 word of the story. A goal is state, like the clock; it happens nowhere.
 
 The clock is the number on it that costs something. Reading is free — typos,
@@ -202,6 +205,11 @@ anywhere, the game finds out in three seconds and prints the written scene.
 | `POCKETQUEST_NARRATOR=on` | Let the model write the prose of the one scene that is open to it |
 | `POCKETQUEST_OLLAMA=<url>` | Where Ollama is. Default `http://127.0.0.1:11434` |
 | `POCKETQUEST_MODEL=<name>` | Which model. Default `qwen3.5:9b` |
+
+`!` starts the chapter over at any point, and an ending offers `START AGAIN`.
+Both keep the same printer and the same page open — a new process would take a
+new port and leave the browser looking at a dead screen. The roll is not
+rewound: a second run prints under the first, the way a real one would.
 
 ## On the Pi
 

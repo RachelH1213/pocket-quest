@@ -24,6 +24,7 @@ The one thing these cannot do is play the chapter. They check that it works,
 not that it is any good.
 """
 
+import contextlib
 import io
 import os
 import re
@@ -86,6 +87,16 @@ PROSE_EXEMPT = {
     # with. See question 5 in docs/REVIEW-01.md.
     ("junction_01", "BAY 1. BAY 2. BAY 3."),
 }
+
+
+@contextlib.contextmanager
+def mock_stdin(*lines):
+    """Stand in for the keyboard for the length of a `with`."""
+    was, sys.stdin = sys.stdin, io.StringIO("\n".join(lines) + "\n")
+    try:
+        yield
+    finally:
+        sys.stdin = was
 
 
 def a_player(*held):
@@ -632,13 +643,13 @@ class EveryReceiptFitsThePaper(unittest.TestCase):
                     )
                     continue
                 choices = pq.available_choices(scene, player)
-                lines = receipts.story(dict(scene, text=text), player, choices)
+                lines = receipts.story(dict(scene, text=text), player)
                 self.assertFits(lines, scene_id)
 
     def test_a_long_player_name_does_not_overflow_the_footer(self):
         player = a_player()
         player.name = "A" * 60
-        lines = receipts.story(pq.SCENES[pq.START], player, [])
+        lines = receipts.story(pq.SCENES[pq.START], player)
         self.assertFits(lines, "a very long name")
 
     def test_a_record_with_a_wide_row_is_cut_rather_than_wrapped(self):
@@ -1151,6 +1162,42 @@ class TheGlassGateIsNotADeadEnd(unittest.TestCase):
         )
 
 
+class TheChapterCanBeStartedOverWithoutLeaving(unittest.TestCase):
+    """`!` from anywhere, and `START AGAIN` at an ending.
+
+    Both are handled by whatever is reading the keyboard, which raises
+    `hardware.Restart`, and caught by `play`, which keeps the printer and the
+    screen it already made. That is the point rather than a convenience: with
+    the browser screen a new run in a new process takes a new port and the
+    page the player is looking at goes dead.
+
+    The roll is not rewound. A real printer cannot, so a second run prints
+    under the first.
+    """
+
+    def test_the_key_is_not_a_letter_and_is_on_no_menu(self):
+        key = hardware.Keyboard.RESTART_KEY
+        self.assertFalse(key.isalnum())
+        self.assertNotIn(key, receipts.LETTERS)
+        for scene in pq.SCENES.values():
+            for choice in scene.get("choices", []):
+                self.assertNotIn(key, choice["label"])
+
+    def test_a_menu_takes_it(self):
+        keys = hardware.Keyboard()
+        with mock_stdin(hardware.Keyboard.RESTART_KEY):
+            with self.assertRaises(hardware.Restart):
+                keys.wait_for_choice(["ONLY"], ["A"])
+
+    def test_a_typed_answer_takes_it_too(self):
+        """Nothing in this game is a room with one door, the name field
+        included: a run can be abandoned from inside a question."""
+        keys = hardware.Keyboard()
+        with mock_stdin(hardware.Keyboard.RESTART_KEY):
+            with self.assertRaises(hardware.Restart):
+                keys.prompt("> ")
+
+
 # ------------------------------------------------------------------ whole runs
 
 
@@ -1368,15 +1415,22 @@ class PlayedEndToEnd(unittest.TestCase):
         )
         self.assertIn("YOU WALK OUT", printed)
 
-    def test_a_room_whose_menu_has_changed_hands_over_the_new_menu(self):
+    def test_a_room_whose_menu_has_changed_prints_nothing(self):
+        """The menu is not on the paper, so a menu that changes costs nothing.
+
+        It used to hand over a `WHAT YOU CAN DO NOW` slip with the new letters
+        on it, which existed only because every story receipt carried a copy
+        of the menu that went out of date. The panel has always had the live
+        one.
+        """
         printed, _ = self.run_with(
             *self.OPENING,                      # takes the departure slip
             "D", "C",                           # down to the junction and back
             "E", "A", "A", "C",                 # sign, take the slip, walk out
         )
-        self.assertIn("WHAT YOU CAN DO NOW", printed)
-        slip = printed[printed.index("WHAT YOU CAN DO NOW"):]
-        self.assertNotIn("[A] TEAR OFF WHAT IT PRINTED", slip.split("----")[0])
+        self.assertNotIn("WHAT YOU CAN DO NOW", printed)
+        self.assertNotIn("WHAT DO YOU DO?", printed)
+        self.assertNotIn("[A]", printed, "a letter reached the paper")
 
     def test_a_room_whose_prose_has_changed_is_printed_again_in_full(self):
         """The terminal, before and after the player can act on both roads."""

@@ -24,6 +24,7 @@ import threading
 import urllib.error
 import urllib.request
 
+import hardware
 import screen
 
 HOST, PORT = "127.0.0.1", 8013
@@ -337,6 +338,9 @@ addEventListener("keydown", e => {
   if (document.activeElement.tagName === "INPUT") return;
   const last = JSON.parse(document.body.dataset.state || "{}");
   if (last.mode !== "choose") return;
+  // Not a letter and on no menu, so it cannot be the answer to anything:
+  // start the run again, in this same page, without reloading it.
+  if (e.key === "!") { send({ restart: true }); return; }
   const key = e.key.toUpperCase();
   if (key.length !== 1 || key < "A" || key > "Z") return;
   const letters = (last.labels || []).map((_, i) => letterAt(last, i));
@@ -519,6 +523,8 @@ class Browser:
         )
         while True:
             sent = self._typed.get()
+            if sent.get("restart"):
+                raise hardware.Restart()
             if "pick" in sent and 0 <= sent["pick"] < len(labels):
                 self._put(mode=None)
                 return sent["pick"]
@@ -527,6 +533,8 @@ class Browser:
         self._put(mode="ask", field={"label": label, "hint": hint})
         while True:
             sent = self._typed.get()
+            if sent.get("restart"):
+                raise hardware.Restart()
             if "text" not in sent:
                 continue
             self._put(mode=None)
