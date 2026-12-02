@@ -313,9 +313,22 @@ SCENES = {
             "The door swings and stays",
             "open behind you.",
             "",
+            # `It blinks once as you pass it.` and no more, until 2026-12-02.
+            # The slip two rooms later calls this thing as a witness — *the
+            # lens past this door saw something cross the split below* — and
+            # a blink is not a sentence about watching. The reader had to
+            # supply that it is a sensor and that it is aimed down the
+            # corridor, which is the one place it has to be aimed for the
+            # slip to corroborate the junction sheet.
+            #
+            # It may not look as though it recorded the player: it blinked at
+            # them, and what it reports is crossings of the split, which they
+            # have not reached. One reading on that slip, 016's, is REVIEW-01
+            # item 1.
             "A lens the size of a coin is",
             "set into the wall. It blinks",
-            "once as you pass it.",
+            "once as you pass it, and goes",
+            "on watching the way down.",
             "",
             # The slip the next choice tears off says THE SPLIT BELOW. A
             # record may not name anything the player has not seen, so the

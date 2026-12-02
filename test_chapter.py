@@ -733,6 +733,16 @@ class TheGateSlipTimesOneCrossing(unittest.TestCase):
         self.assertIn("splits", said)
         self.assertIn("SPLIT", "\n".join(records.gate_log(a_player())))
 
+    def test_the_room_shows_the_lens_watching_and_not_only_blinking(self):
+        """The slip calls the lens as a witness to a crossing. A blink says
+        there is a machine in the wall; it does not say the machine is aimed
+        at anything, and the reader was left to supply the one fact the slip
+        then leans on."""
+        said = " ".join(pq.SCENES["gate_02"]["text"]).lower()
+        self.assertIn("lens", said)
+        self.assertIn("watching", said)
+        self.assertIn("LENS", "\n".join(records.gate_log(a_player())))
+
 
 class OneDocumentCallsThemAPerson(unittest.TestCase):
     """`TRAVELER 016` once, `ITEM 016` everywhere else, on purpose.
