@@ -19,12 +19,21 @@ for in week 11.
 
 import json
 import os
+import socket
 import urllib.error
+import urllib.parse
 import urllib.request
 
 ENDPOINT = os.environ.get("POCKETQUEST_OLLAMA", "http://127.0.0.1:11434")
 MODEL = os.environ.get("POCKETQUEST_MODEL", "qwen3.5:9b")
 TIMEOUT = 180  # the node is CPU-only; a scene takes about 22 seconds
+# Whether anything is listening is a different question from how long a scene
+# takes to write, and it has a different answer. A host that is simply not
+# there — the tunnel down, the laptop on somebody else's wifi — would spend
+# the whole generation timeout finding out, which in front of people is three
+# minutes of a game that looks broken. So the socket is tried first, briefly,
+# and a dead narrator costs a few seconds and a line in the log.
+CONNECT_TIMEOUT = 3
 
 # One field. The model writes the prose for a scene and nothing else — not the
 # choices, which are the author's, and not a number of any kind, which belong
@@ -77,8 +86,21 @@ def build_prompt(state):
     )
 
 
+def listening():
+    """Whether there is anything at the other end, settled in seconds."""
+    where = urllib.parse.urlsplit(ENDPOINT)
+    port = where.port or (443 if where.scheme == "https" else 80)
+    try:
+        socket.create_connection((where.hostname, port), CONNECT_TIMEOUT).close()
+        return True
+    except OSError:
+        return False
+
+
 def ask_model(prompt):
     """Send the prompt to Ollama and hand back the raw reply."""
+    if not listening():
+        raise NarratorError(f"nothing listening at {ENDPOINT}")
     body = json.dumps(
         {
             "model": MODEL,

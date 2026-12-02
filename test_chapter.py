@@ -683,6 +683,84 @@ class TheHarnessHoldsTheNarratorToIt(unittest.TestCase):
         self.assertTrue(self.reply("016 is behind the grille."))
 
 
+class TheNarratorCannotStopARun(unittest.TestCase):
+    """The README's claim, as a test.
+
+    The model writes the prose of one scene. Everything about that scene has
+    to survive the model being wrong, slow, or not there at all — which, on
+    the night, is the likely one: the Pi reaches the model host through a
+    tunnel from a laptop, and the laptop is on somebody else's wifi.
+    """
+
+    def setUp(self):
+        import narrator
+
+        self.narrator = narrator
+        self.scene = dict(pq.SCENES["bay3_01"])
+        self.assertTrue(self.scene.get("narrate"), "bay3_01 should be narrated")
+        self.was_on, pq.NARRATOR_ON = pq.NARRATOR_ON, True
+        self.was_asking = narrator.narrate
+
+    def tearDown(self):
+        pq.NARRATOR_ON = self.was_on
+        self.narrator.narrate = self.was_asking
+
+    def tell(self):
+        said = []
+        text = pq.tell(self.scene, a_player(), said.append)
+        return text, said
+
+    def test_an_unreachable_model_prints_the_author_s_scene(self):
+        def nothing_there(state):
+            raise self.narrator.NarratorError("nothing listening")
+
+        self.narrator.narrate = nothing_there
+        text, said = self.tell()
+        self.assertEqual(text, pq.SCENES["bay3_01"]["text"])
+        self.assertTrue(any("falling back" in line for line in said))
+
+    def test_a_model_that_keeps_writing_numbers_prints_the_author_s_scene(self):
+        self.narrator.narrate = lambda state: {"SCENE": ["It is 02:11 here."]}
+        text, said = self.tell()
+        self.assertEqual(text, pq.SCENES["bay3_01"]["text"])
+        self.assertEqual(
+            len([l for l in said if "rejected" in l]), pq.NARRATOR_ATTEMPTS
+        )
+
+    def test_a_reply_that_passes_is_used(self):
+        self.narrator.narrate = lambda state: {"SCENE": ["Dust, and nothing in it."]}
+        text, said = self.tell()
+        self.assertEqual(text, ["Dust, and nothing in it."])
+        self.assertTrue(any("accepted" in line for line in said))
+
+    def test_a_scene_nobody_narrates_never_asks(self):
+        asked = []
+        self.narrator.narrate = lambda state: asked.append(state) or {"SCENE": ["x"]}
+        pq.tell(dict(pq.SCENES["shelter_01"]), a_player(), lambda m: None)
+        self.assertEqual(asked, [])
+
+    def test_a_dead_host_is_given_up_on_in_seconds_not_minutes(self):
+        """Port 1 on this machine: refused at once, and no network touched."""
+        import time
+
+        was, self.narrator.ENDPOINT = self.narrator.ENDPOINT, "http://127.0.0.1:1"
+        try:
+            started = time.time()
+            with self.assertRaises(self.narrator.NarratorError):
+                self.narrator.ask_model("anything")
+            self.assertLess(time.time() - started, self.narrator.CONNECT_TIMEOUT + 1)
+        finally:
+            self.narrator.ENDPOINT = was
+
+    def test_the_reply_is_read_loosely_and_checked_strictly(self):
+        self.assertEqual(
+            self.narrator.parse("SCENE:\nOne.\nTwo.")["SCENE"], ["One.", "Two."]
+        )
+        self.assertEqual(self.narrator.parse("One.\nTwo.")["SCENE"], ["One.", "Two."])
+        with self.assertRaises(self.narrator.NarratorError):
+            self.narrator.parse("   ")
+
+
 # ------------------------------------------------------------------ whole runs
 
 
