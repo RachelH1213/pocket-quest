@@ -1409,6 +1409,85 @@ class TheHarnessSaysWhyNotAndNotJustNo(unittest.TestCase):
         self.assertTrue(again.startswith(plain), "the room has to come first")
 
 
+class ATableSaysWhatItsColumnsAre(unittest.TestCase):
+    """Two of the station's records are tables, and neither was labelled.
+
+    The junction sheet is three rows of `01:55  ITEM 016  BAY 1` with nothing
+    saying which column is which, and the chapter's whole deduction is read
+    off it. The night's schedule is the same shape. Real paper labels its
+    columns; these were asking the player to work out the document's shape
+    before they could start on what it said. Labelled 2026-12-02, after the
+    author played her own chapter and reported that she could not tell what
+    any of the nouns meant.
+    """
+
+    def test_the_junction_sheet_names_its_columns(self):
+        printed = records.junction_log(a_player())
+        self.assertTrue(
+            any("TIME" in line and "SENT TO" in line for line in printed),
+            printed,
+        )
+
+    def test_the_schedule_names_its_columns(self):
+        printed = records.door_schedule(a_player())
+        self.assertTrue(
+            any("TIME" in line and "DOOR" in line for line in printed), printed
+        )
+
+    def test_a_heading_sits_above_its_own_rows(self):
+        """`receipts.record` aligns columns inside a block, so the heading has
+        to be part of the same block as the rows it describes."""
+        printed = records.junction_log(a_player())
+        head = next(i for i, line in enumerate(printed) if "SENT TO" in line)
+        self.assertIn("BAY 1", printed[head + 1])
+        self.assertEqual(
+            printed[head].index("TIME"), printed[head + 1].index("01:55")
+        )
+
+
+class WhoThePeopleOnThePaperAre(unittest.TestCase):
+    """`ITEM 016` is on nine of the eleven sheets and meant nothing.
+
+    It is the chapter's conceit — a machine that files people the way it files
+    stock — and the word was explained nowhere. 014 and 015 arrived in an
+    optional room as two numbers out of nowhere, and the thing they are there
+    to say, *this has happened before and the witness is the one who stayed*,
+    needed this sheet, the main exit's log in another optional room, and the
+    player noticing that `NOTHING SINCE` means 015 never left.
+    """
+
+    def test_the_card_says_what_an_item_is(self):
+        card = "\n".join(pq.WELCOME[1])
+        self.assertIn("FILES PEOPLE", card)
+        self.assertIn("PERSON", card)
+
+    def test_the_old_manifest_places_014_and_015_in_time(self):
+        said = " ".join(records.old_manifest(a_player()))
+        self.assertIn("BEFORE YOU DID", said)
+        self.assertIn("THE WITNESS DID NOT", said)
+
+    def test_everybody_on_the_stations_paper_is_an_item(self):
+        """The witness column was the one place a person was a bare number.
+
+        One document is allowed the exception and it is the whole of
+        `OneDocumentCallsThemAPerson`: the departure desk says `TRAVELER 016`,
+        being the only piece of paper in the station about somebody leaving
+        and the only one that calls them a person.
+        """
+        player = a_player(*pq.PAPERS)
+        for what, build in records.ALL:
+            if what == "the departure desk":
+                continue
+            for line in build(player):
+                for number in ("014", "015", "016"):
+                    if number in str(line):
+                        self.assertIn(
+                            "ITEM", str(line),
+                            f"{what}: {line!r} names somebody without ITEM",
+                        )
+                        break
+
+
 # ------------------------------------------------------------------ whole runs
 
 

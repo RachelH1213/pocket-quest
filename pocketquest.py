@@ -182,6 +182,14 @@ WELCOME = (
         "THE STATION CALLS YOU 017.",
         "LOOK FOR YOUR OWN NUMBER ON",
         "ITS PAPER.",
+        "",
+        # `ITEM 016` is on nine of the eleven sheets and the word was never
+        # explained anywhere. It is the chapter's whole conceit — a machine
+        # that files people the way it files stock — and a first player read
+        # it as forty capitalised nouns they could not place.
+        "IT FILES PEOPLE THE WAY IT",
+        "FILES PAPER. 016 IS A",
+        "PERSON. SO ARE YOU.",
     ],
 )
 

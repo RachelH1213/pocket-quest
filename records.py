@@ -187,6 +187,12 @@ def junction_log(player):
         [
             "WHERE THIS DOOR SENDS THINGS.",
             "",
+            # A heading, because this is a table and it had none: three rows
+            # of `01:55  ITEM 016  BAY 1` with nothing saying which column was
+            # which. Real paper labels its columns, and the one document the
+            # chapter's whole deduction is read off was asking the player to
+            # work out its own shape first.
+            ("TIME", "ITEM", "SENT TO"),
             (clock(PLAN_016), "ITEM 016", "BAY 1"),
             (clock(CROSSED_016), "ITEM 016", "BAY 2"),
             (clock(player.came_in - 1), f"ITEM {player.number}", "BAY 3"),
@@ -279,6 +285,7 @@ def door_schedule(player):
         [
             f"WRITTEN AT {clock(WRITTEN)}.",
             "",
+            ("TIME", "DOOR", "DOES"),
             (clock(PLAN_016), "BAY 1", "OPEN"),
             (clock(LEAVES_016), "MAIN EXIT", "OPEN"),
             (clock(LEAVES_016), "SERVICE", "SHUT"),
@@ -323,8 +330,21 @@ def old_manifest(player):
             "LAST SHIFT.",
             "",
             ("ITEM 014", "LEFT ALONE"),
-            ("WITNESSED BY", "015"),
+            ("WITNESSED BY", "ITEM 015"),
         ],
+        # Two numbers out of nowhere, in an optional room, and the inference
+        # they support — *you are 015* — needed this sheet, the main exit's
+        # log in another optional room, and the player noticing that
+        # `NOTHING SINCE` means 015 never left. Three pieces and a leap, for
+        # the only place in the chapter that says this has happened before.
+        #
+        # So the sheet says it. `ITEM 015` rather than `015`, too: everybody
+        # else on the station's paper is an `ITEM`, and the witness column was
+        # the one place a person appeared as a bare number.
+        note=(
+            "THEY CAME IN BEFORE YOU DID. "
+            "ONE WENT OUT. THE WITNESS DID NOT."
+        ),
     )
 
 
