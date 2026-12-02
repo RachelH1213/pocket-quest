@@ -41,7 +41,7 @@ Times:
     01:55  the plan sends 016 to BAY 1 — before 016 is even inside
     02:08  016 actually comes in
     02:09  016 actually crosses the junction, into BAY 2, off the plan
-    02:10  the plan sends 017 to BAY 3 — before 017 is inside either
+    01:58  the plan sends 017 to BAY 3 — before anybody is inside at all
     02:11  the player actually comes in
     02:12  the player passes the lens; the gate slip prints
     02:14  the plan has 016 leaving by the main exit, and the service doors
@@ -64,6 +64,13 @@ def clock(minute):
 # History. These happened before the player arrived and they never move: the
 # whole chapter turns on 01:55 having been written before 016 was inside.
 PLAN_016 = 115        # 01:55  the plan sends 016 down BAY 1
+# 01:58, and it used to be a minute before the player came in — 02:10 against a
+# stamp of 02:11. That minute was the chapter's load-bearing proof and it was
+# invisible: four of the five times on these sheets sat inside 02:08 to 02:11
+# and looked like each other. Moved out to its own hour so the sheet reads the
+# way it is meant to: **two of its three lines were written before anybody was
+# inside the building, and the third is the only one that could have happened.**
+PLAN_017 = 118        # 01:58  the plan sends 017 down BAY 3 — before anyone is in
 IN_016 = 128          # 02:08  016 actually comes in
 CROSSED_016 = 129     # 02:09  016 actually crosses the junction, into BAY 2
 LEAVES_016 = 134      # 02:14  the plan has 016 leaving by the main exit
@@ -185,17 +192,23 @@ def junction_log(player):
     return receipts.record(
         "THE JUNCTION",
         [
-            "WHERE THIS DOOR SENDS THINGS.",
+            "ORDERS, NOT EVENTS.",
             "",
-            # A heading, because this is a table and it had none: three rows
-            # of `01:55  ITEM 016  BAY 1` with nothing saying which column was
-            # which. Real paper labels its columns, and the one document the
-            # chapter's whole deduction is read off was asking the player to
-            # work out its own shape first.
-            ("TIME", "ITEM", "SENT TO"),
-            (clock(PLAN_016), "ITEM 016", "BAY 1"),
-            (clock(CROSSED_016), "ITEM 016", "BAY 2"),
-            (clock(player.came_in - 1), f"ITEM {player.number}", "BAY 3"),
+            # Sentences rather than a table. It was three columns under a
+            # heading, and a reader's first reading of *016 to BAY 1, 016 to
+            # BAY 2* is that 016 went to one and then the other — which is a
+            # perfectly good reading, and it makes the whole puzzle invisible,
+            # because there is nothing left to work out.
+            # In time order, so the two lines written before anybody was in
+            # the building sit together and the late one stands out.
+            ("ITEM 016", "TO BAY 1,", f"AT {clock(PLAN_016)}"),
+            (f"ITEM {player.number}", "TO BAY 3,", f"AT {clock(PLAN_017)}"),
+            ("ITEM 016", "TO BAY 2,", f"AT {clock(CROSSED_016)}"),
+            "",
+            # The sentence that turns a list into a question. It says there is
+            # something wrong on this sheet and does not say what.
+            "ITEM 016 CANNOT HAVE GONE TO",
+            "BOTH.",
         ],
         # The other half of the pair, and the sentence the whole chapter rests
         # on. It says the kind and not the answer: which of these three lines

@@ -1433,12 +1433,17 @@ class ATableSaysWhatItsColumnsAre(unittest.TestCase):
     any of the nouns meant.
     """
 
-    def test_the_junction_sheet_names_its_columns(self):
+    def test_the_junction_sheet_is_sentences_rather_than_a_table(self):
+        """It had a labelled table for an afternoon and that was not enough.
+        A reader's first reading of *016 to BAY 1, 016 to BAY 2* is that 016
+        went to one and then the other, which makes the puzzle invisible — so
+        the sheet says outright that 016 cannot have gone to both."""
         printed = records.junction_log(a_player())
-        self.assertTrue(
-            any("TIME" in line and "SENT TO" in line for line in printed),
-            printed,
-        )
+        said = " ".join(printed)
+        self.assertIn("CANNOT HAVE GONE TO", said)
+        self.assertNotIn("SENT TO", said, "the table came back")
+        for line in printed:
+            self.assertNotIn("TIME", line, "the table came back")
 
     def test_the_schedule_names_its_columns(self):
         printed = records.door_schedule(a_player())
@@ -1449,8 +1454,8 @@ class ATableSaysWhatItsColumnsAre(unittest.TestCase):
     def test_a_heading_sits_above_its_own_rows(self):
         """`receipts.record` aligns columns inside a block, so the heading has
         to be part of the same block as the rows it describes."""
-        printed = records.junction_log(a_player())
-        head = next(i for i, line in enumerate(printed) if "SENT TO" in line)
+        printed = records.door_schedule(a_player())
+        head = next(i for i, line in enumerate(printed) if "DOES" in line)
         self.assertIn("BAY 1", printed[head + 1])
         self.assertEqual(
             printed[head].index("TIME"), printed[head + 1].index("01:55")
@@ -1564,7 +1569,7 @@ class PlayedEndToEnd(unittest.TestCase):
         )
         self.assertLess(
             printed.index("not been through any of them"),
-            printed.index("WHERE THIS DOOR SENDS THINGS"),
+            printed.index("ORDERS, NOT EVENTS."),
             "the sheet came out before the room it contradicts",
         )
 

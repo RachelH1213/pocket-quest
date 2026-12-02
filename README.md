@@ -53,17 +53,17 @@ the same.
 ```
 GLASS GATE                        THE JUNCTION
 
-THIS DOOR PRINTS WHAT GOES        WHERE THIS DOOR SENDS THINGS.
+THIS DOOR PRINTS WHAT GOES        ORDERS, NOT EVENTS.
 THROUGH IT.
-                                    01:55  ITEM 016  BAY 1
-  ITEM 016  CAME IN  02:08          02:09  ITEM 016  BAY 2
-  ITEM 017  CAME IN  02:11          02:10  ITEM 017  BAY 3
+                                    ITEM 016  TO BAY 1,  AT 01:55
+  ITEM 016  CAME IN  02:08          ITEM 017  TO BAY 3,  AT 01:58
+  ITEM 017  CAME IN  02:11          ITEM 016  TO BAY 2,  AT 02:09
 
-THE LENS PAST THIS DOOR SAW       THIS IS WHAT WAS ARRANGED. NOT
-SOMETHING CROSS THE SPLIT         ALL OF IT HAPPENED.
+THE LENS PAST THIS DOOR SAW       ITEM 016 CANNOT HAVE GONE TO
+SOMETHING CROSS THE SPLIT         BOTH.
 BELOW, AND NOTHING ELSE
-TONIGHT.
-
+TONIGHT.                          THIS IS WHAT WAS ARRANGED.
+                                  NOT ALL OF IT HAPPENED.
   02:09
 
 EVERY LINE ON THIS SHEET
@@ -78,11 +78,13 @@ straight past it and finished not knowing what the chapter was about. What the
 sheets say is the **kind** of document. Which line did not happen is still the
 player's.
 
-Which bay is 016 in? The last line of the junction sheet says the station sent
-**you** down BAY 3, a minute before you came in, and you have not been down any
-bay — you are standing at the doors reading it. So that sheet prints things that
-did not happen. 01:55 is the same impossibility: 016 was not inside yet. 02:09
-is the one the lens also saw.
+Which bay is 016 in? **Two of those three orders were written before anybody
+was inside the building.** One of them is about you: the station sent you down
+BAY 3 at 01:58, ten minutes before the gate stamped you in at 02:11, and you
+have not been down any bay — you are standing at the doors reading it. So that
+sheet prints things that did not happen, and 01:55 is the same impossibility:
+016 was not inside yet either. That leaves 02:09, which is the one the lens
+also saw.
 
 That is how the whole chapter works. Nothing has to be taken on trust, and
 none of it depends on knowing what the station is.

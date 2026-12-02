@@ -207,11 +207,11 @@ exit first teaches the deadline; taking the lookup first gets closer to 016.
 ```
 THE JUNCTION
 
-WHERE THIS DOOR SENDS THINGS.
+ORDERS, NOT EVENTS.
 
-  01:55  ITEM 016  BAY 1
-  02:09  ITEM 016  BAY 2
-  02:10  ITEM 017  BAY 3
+  ITEM 016  TO BAY 1,  AT 01:55
+  ITEM 016  TO BAY 2,  AT 02:09
+  ITEM 017  TO BAY 3,  AT 01:58
 ```
 
 Two of those lines are 016. The machine has printed both the corridor it had
@@ -763,7 +763,7 @@ A record never prints on its own, and never before the thing it is about.
 
 Built the other way round until 2026-12-02: the sheet was handed over at the
 red light, two rooms earlier, in exchange for the minute off the gate slip. The
-first player to read it cold read `02:10 ITEM 017 BAY 3` standing at a desk,
+first player to read it cold read her own line on it standing at a desk,
 with nothing in front of her to check it against, and never saw it; by the time
 she was at the three doors the sheet was five pieces of paper down the pile. She
 played the chapter well — ten documents, the grille, the together ending at
@@ -787,7 +787,7 @@ So each document is first checked against the player themselves:
 | Document | The player's own line | What it teaches |
 | --- | --- | --- |
 | The gate slip | `ITEM 017  CAME IN  02:11`, printed a moment ago, while they stood there | This machine is **the kind that records what actually passed**. Worth reading the rest of |
-| The junction sheet | `02:10  ITEM 017  BAY 3` — written a minute before they came in at 02:11, for a bay they have never been down | This machine prints things that did not happen. **The player catches it being wrong about themselves** |
+| The junction sheet | `ITEM 017 TO BAY 3, AT 01:58` — written ten minutes before they came in at 02:11, for a bay they have never been down. It was one minute until 2026-12-02, which nobody could see | This machine prints things that did not happen. **The player catches it being wrong about themselves** |
 
 That second row is the most important line in the chapter and it used to be
 decoration.
@@ -835,7 +835,7 @@ GLASS GATE
 THIS DOOR PRINTS WHAT GOES THROUGH IT.
 
 THE JUNCTION
-WHERE THIS DOOR SENDS THINGS.
+ORDERS, NOT EVENTS.
 ```
 
 One is a record. One is an order. **The player can read which is which**, in
