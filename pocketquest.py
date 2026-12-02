@@ -272,14 +272,13 @@ SCENES = {
                 # doors here. The answer is on the item receipt in their hand.
                 "ask": "glass_key",
             },
-            {"label": "GO BACK TO THE SHELTER", "goto": "shelter_02"},
-            # Added at the end so no letter above it moves, and only for
-            # somebody who has not got the key — which is the player who
-            # walked the footprints before searching the bench, and who used
-            # to arrive at the third page of the chapter in a full-page room
-            # with one option on it: go back. A page is a lot of paper for a
-            # room that cannot be done anything in, and it read as a dead end
-            # thirty seconds into a first run.
+            # Above the way back, because it is the thing to do and the way
+            # back is the way back. Only for somebody who has not got the key
+            # — the player who walked the footprints before searching the
+            # bench, and who used to arrive at the third page of the chapter
+            # in a full-page room with one option on it: go back. A page is a
+            # lot of paper for a room nothing can be done in, and it read as a
+            # dead end thirty seconds into a first run.
             #
             # It costs nothing and it teaches the one thing this room is for:
             # the hole is a shape, and something in the shelter is that shape.
@@ -288,6 +287,7 @@ SCENES = {
                 "says": "nothing you have is that shape.",
                 "unless": "glass_key",
             },
+            {"label": "GO BACK TO THE SHELTER", "goto": "shelter_02"},
         ],
     },
     "gate_02": {
@@ -389,8 +389,8 @@ SCENES = {
             # optional, and until this existed everything upstream of the red
             # light was one way: a player who walked past it could not go back
             # for it, and the reprint desk only copies what you already hold.
-            # Walking back costs a minute, like all walking. Added at the end
-            # so that no letter above it moves.
+            # Walking back costs a minute, like all walking. Last in the room
+            # because it is the least of the seven things to do here.
             {"label": "BACK UP TO THE GLASS GATE", "goto": "gate_02"},
         ],
     },
@@ -530,10 +530,15 @@ SCENES = {
                 # wasted release, by accident.
                 "unless": "released",
             },
-            {"label": "GO BACK", "goto": "desk_01"},
-            # Added at the end, so no letter above moves. The release holds
-            # the door for a moment and no longer; if nobody was under it, the
-            # walk back to say so is the whole price, and this is the walk.
+            # Above `GO BACK`, because once the plan is cancelled this is the
+            # only thing this terminal is still for, and a menu reading
+            # `[A] GO BACK / [B] RELEASE THE SERVICE DOOR` puts the way out of
+            # the room above the way out of the station. It used to be last so
+            # that no letter above it moved, which stopped being a reason when
+            # letters closed up.
+            #
+            # The release holds the door for a moment and no longer; if nobody
+            # was under it, the walk back to say so is the whole price.
             {
                 "label": "RELEASE THE SERVICE DOOR",
                 "goto": "release_01",
@@ -545,6 +550,7 @@ SCENES = {
                 "requires": "released",
                 "unless": "told_016",
             },
+            {"label": "GO BACK", "goto": "desk_01"},
         ],
     },
     "reprint_01": {
@@ -971,9 +977,10 @@ SCENES = {
                 "unless": "told_016",
             },
             # The door answers the first question and 016 answers this one,
-            # and that difference is the chapter. Added at the end so no
-            # letter above it moves; ungated, because the answer reads on its
-            # own and a player who presses it first has still asked a person.
+            # and that difference is the chapter. Below the door's question
+            # because the door is what the room shows them first; ungated,
+            # because the answer reads on its own and a player who presses it
+            # first has still asked a person.
             #
             # It is here rather than in `walk_01` because `walk_01` only
             # happens in the together ending: 016's account of what the

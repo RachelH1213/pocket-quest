@@ -1355,7 +1355,7 @@ class PlayedEndToEnd(unittest.TestCase):
             "D", "A", "B", "2", "A", "D", "B",     # the sheet, the lock receipt
             "D", "B", "02:08", "H-27", "A", "B",   # dispute, go down to nobody
             "A", "B", "B",                         # tell them, and walk back up
-            "D", "B", "A", "A",                    # release it again, and go
+            "D", "A", "A", "A",                    # release it again, and go
         )
         self.assertIn("OUTSIDE", printed)
         # The record's own heading, not the words — the terminal's readout
