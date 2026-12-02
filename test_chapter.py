@@ -590,6 +590,18 @@ class EveryReceiptFitsThePaper(unittest.TestCase):
         for what, build in records.ALL:
             self.assertFits(build(player), what)
 
+    def test_every_record_also_prints_on_its_own(self):
+        """`python3 records.py` puts the station's paper on the printer.
+
+        It is how the records were read on real paper before a line of the
+        story existed, and it is still the quickest way to look at a sheet. It
+        runs against a stand-in rather than a run, so a record that starts
+        asking the player for something new breaks it — which it did, silently,
+        until this test existed.
+        """
+        for what, build in records.ALL:
+            self.assertFits(build(records.Nobody()), what)
+
     def test_every_scene_receipt(self):
         everything = sorted(settable())
         for scene_id, scene in pq.SCENES.items():

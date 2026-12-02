@@ -371,14 +371,28 @@ ALL = [
 ]
 
 
+class Nobody:
+    """A stand-in run, so the sheets can be printed and read on their own.
+
+    Everything on this page that a record asks a player for. It is a class
+    rather than four keyword arguments because the records are written against
+    the game's `Player`, and this is the list of what that means — which is
+    short, and is the point: a record may ask the run for a number or a time,
+    and nothing else.
+    """
+
+    number = "017"
+    came_in = 131      # 02:11, the minute a player who wastes none is stamped in
+    minute = 149       # 02:29, somewhere in act three
+    coins = 3
+    inventory = ()
+
+    def has(self, thing):
+        return False
+
+
 if __name__ == "__main__":
-    # A stand-in run, so the sheets can be printed and read on their own.
-    sample = type(
-        "Sample",
-        (),
-        {"number": "017", "came_in": 131, "has": staticmethod(lambda thing: False)},
-    )()
     printer, _ = hardware.get_hardware()
     for name, build in ALL:
         print(f"  [{name}]")
-        printer.print_lines(build(sample))
+        printer.print_lines(build(Nobody()))
