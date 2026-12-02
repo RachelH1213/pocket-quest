@@ -174,8 +174,14 @@ SCENES = {
                 # is one. A player who threw the first receipt away would
                 # otherwise be standing at a door they cannot open and cannot
                 # walk away from.
-                "label": "TAKE ANOTHER COPY",
-                "take": "glass_key",
+                #
+                # A coin, like every other copy in the station. It was free
+                # and unlimited, which printed a full item receipt every time
+                # somebody walked back through the shelter — the first
+                # playtest took eight — while the reprint desk charged for the
+                # identical service on paper that says DO NOT LOSE THIS.
+                "label": "TAKE ANOTHER COPY (1 COIN)",
+                "reprint": "glass_key",
                 "requires": "glass_key",
             },
             {"label": "FOLLOW THE FOOTPRINTS", "goto": "gate_01"},
@@ -970,14 +976,27 @@ def available_choices(scene, player):
     ]
 
 
-def paper(paper_id, number, player):
+# The number across the top of an ITEM receipt belongs to the object, not to
+# the order it was picked up in. It used to be `len(player.inventory)`, so the
+# same glass key printed as ITEM 01 or ITEM 02 depending on whether the player
+# read 016's note first — and two copies of one object that disagree about what
+# it is are two objects to somebody reading them side by side.
+ITEM_NUMBERS = {
+    paper_id: position
+    for position, paper_id in enumerate(
+        (pid for pid, sheet in PAPERS.items() if sheet["form"] == "item"), start=1
+    )
+}
+
+
+def paper(paper_id, player):
     """One piece of paper, typeset the way its kind of paper is typeset."""
     sheet = PAPERS[paper_id]
     if sheet["form"] == "hand":
         return receipts.hand(sheet["lines"], sheet["signature"])
     if sheet["form"] == "record":
         return getattr(records, sheet["record"])(player)
-    return receipts.item(sheet, number)
+    return receipts.item(sheet, ITEM_NUMBERS[paper_id])
 
 
 def get_screen(keys, clear):
@@ -1207,7 +1226,7 @@ def play(note=lambda message: None):
                 hand_over(
                     printer,
                     ui,
-                    paper(choice["reprint"], player.inventory.index(choice["reprint"]) + 1, player),
+                    paper(choice["reprint"], player),
                     PAPERS[choice["reprint"]]["name"] + " (AGAIN)",
                 )
                 continue
@@ -1233,7 +1252,7 @@ def play(note=lambda message: None):
                 hand_over(
                     printer,
                     ui,
-                    paper(choice["take"], len(player.inventory), player),
+                    paper(choice["take"], player),
                     PAPERS[choice["take"]]["name"],
                 )
                 continue

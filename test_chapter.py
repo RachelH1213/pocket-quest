@@ -377,6 +377,24 @@ class TheReprintDesk(unittest.TestCase):
         self.assertEqual(receipts.LETTERS, hardware.Keyboard.LETTERS)
 
 
+class ItemNumbers(unittest.TestCase):
+    def test_one_object_always_prints_as_the_same_number(self):
+        early = a_player("glass_key")
+        late = a_player("note_016", "glass_key", "gate_slip")
+        self.assertEqual(
+            pq.paper("glass_key", early), pq.paper("glass_key", late)
+        )
+
+    def test_a_copy_of_the_key_costs_what_a_copy_costs_anywhere_else(self):
+        copy = next(
+            choice
+            for _, choice in every_choice()
+            if choice["label"].startswith("TAKE ANOTHER COPY")
+        )
+        self.assertEqual(copy.get("reprint"), "glass_key")
+        self.assertIn("1 COIN", copy["label"])
+
+
 class TheWitnessTerminal(unittest.TestCase):
     def menu(self, *held):
         return [
@@ -553,8 +571,8 @@ class EveryReceiptFitsThePaper(unittest.TestCase):
 
     def test_every_piece_of_paper_the_player_can_hold(self):
         player = a_player(*pq.PAPERS)
-        for number, paper_id in enumerate(pq.PAPERS, start=1):
-            self.assertFits(pq.paper(paper_id, number, player), paper_id)
+        for paper_id in pq.PAPERS:
+            self.assertFits(pq.paper(paper_id, player), paper_id)
 
     def test_every_record_the_station_prints_by_itself(self):
         player = a_player(*pq.PAPERS)
