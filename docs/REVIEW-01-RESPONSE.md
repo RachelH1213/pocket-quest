@@ -242,5 +242,5 @@ Yours either way, and it is one line.
   the first card, because the line a refusal is written into did not exist
   until the game had said something.
 
-`python3 test_chapter.py` — seventy-nine of them, standard library, about half
+`python3 test_chapter.py` — eighty-four of them, standard library, about half
 a second.

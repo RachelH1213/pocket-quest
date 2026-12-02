@@ -184,6 +184,24 @@ class TheChapterIsWellFormed(unittest.TestCase):
             if "take" in choice:
                 self.assertIn(choice["take"], pq.PAPERS, scene_id)
 
+    def test_every_take_is_guarded_so_no_copy_is_free(self):
+        """Taking something twice must not print it twice.
+
+        A room is only printed once, but its choices stay on the menu for as
+        long as they are offered. If a `take` is not hidden once the player has
+        the thing, walking back in and pressing it again hands over another
+        copy for nothing — which is the reprint desk's job, and the reprint
+        desk charges a coin.
+        """
+        for scene_id, choice in every_choice():
+            if "take" not in choice:
+                continue
+            self.assertIn(
+                choice["take"],
+                named_by(choice.get("unless")),
+                f"{scene_id}: {choice['label']} can be taken twice",
+            )
+
     def test_every_reprint_names_a_piece_of_paper(self):
         for scene_id, choice in every_choice():
             if "reprint" in choice:
@@ -1009,6 +1027,30 @@ class TheScreen(unittest.TestCase):
         player = a_player()
         drawn = "\n".join(screen.frame(player, pq.PLACES, "shelter", clear=False))
         self.assertIn(records.clock(player.minute), drawn)
+
+    def test_a_place_that_opens_onto_several_draws_them_all(self):
+        player = a_player()
+        player.seen = {"junction", "bay1", "bay2", "bay3"}
+        drawn = "\n".join(
+            screen.frame(player, pq.PLACES, "junction", clear=False)
+        )
+        for name in ("BAY 1", "BAY 2", "BAY 3"):
+            self.assertIn(name, drawn)
+
+    def test_a_place_next_to_one_you_have_seen_is_drawn_as_unknown(self):
+        player = a_player()
+        player.seen = {"junction"}
+        drawn = "\n".join(
+            screen.frame(player, pq.PLACES, "junction", clear=False)
+        )
+        self.assertIn(screen.UNSEEN, drawn)
+        self.assertNotIn("BAY 1", drawn)
+
+    def test_the_player_is_marked_where_they_are(self):
+        player = a_player()
+        player.seen = {"shelter", "gate"}
+        drawn = "\n".join(screen.frame(player, pq.PLACES, "gate", clear=False))
+        self.assertIn(">THE GLASS GATE<", drawn)
 
     def test_the_story_is_not_on_the_screen(self):
         player = a_player()
