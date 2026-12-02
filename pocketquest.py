@@ -199,9 +199,20 @@ SCENES = {
             "A tag hangs beside it:",
             "SPARE KEY: SHELTER BENCH.",
             "",
-            "On the other side, somebody",
-            "drags a foot across the",
-            "floor and stops.",
+            # Not a person. 016 is two rooms past this door by now and
+            # nobody else is in the station, and the gate slip the player is
+            # about to tear off says nothing else crossed the split tonight.
+            # Letting it be somebody meant a third person standing in the one
+            # stretch of corridor the player walks down thirty seconds later,
+            # which turns a vague contradiction into one they can check.
+            #
+            # So it is the machine, and it is the same machine they find in
+            # BAY 3 in act three: the gear that works the main exit, still
+            # turning, with nothing to move. Heard in act one, seen in act
+            # three, and it is the chapter's own sentence said as a sound.
+            "On the other side something",
+            "heavy turns over, and keeps",
+            "turning.",
         ],
         "choices": [
             {

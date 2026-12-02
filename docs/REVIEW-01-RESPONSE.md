@@ -25,7 +25,7 @@ was fixed; anything that changes what the chapter *is* was left alone.
 | 6 | Every scene reprints on re-entry | **Done** |
 | 7 | 016 never answers the question the player asks | **Half done** |
 | 8 | Dead ends beyond the known one | **Done**, and one more |
-| 9 | Somebody drags a foot when 016 is two rooms away | **Yours** |
+| 9 | Somebody drags a foot when 016 is two rooms away | **Done differently** |
 | 10 | Three names for one thing | **Deliberate**, and now tested |
 | 11 | Pacing | **Partly** |
 
@@ -152,11 +152,31 @@ the entry that fell off the end was the way out. Every player the chapter wants
 There are more letters now, the alphabet is defined once instead of four times
 by hand, and the way out is given its letter before any copy gets one.
 
-### 9. The sound behind the glass gate — yours
+### 9. The sound behind the glass gate — done differently
 
-Untouched. It is one of the best notes in the review and the fix it proposes
-plants `BAY 3`'s payoff in act one, but it is three lines of prose and a
-decision about what the chapter's one sound is.
+The review's prose, not the review's reasoning, and the reasoning matters
+because the slip changed under it.
+
+With `AND NOTHING ELSE TONIGHT` on the gate slip the sound could have been a
+third person: the slip speaks for the split, and the corridor between the gate
+and the split is not in it, so somebody standing up there has crossed nothing.
+That reading was tempting — it would have tied the sound to `015`, who is named
+on the old manifest and never explained.
+
+It does not survive the next thirty seconds of play. That corridor is the one
+the player walks down immediately, past the lens, through the red light, to the
+junction, and there is nobody in it. A vague contradiction would have become a
+concrete one the player can check, which is worse.
+
+So it is the machine, and it is the review's own line:
+
+    On the other side something
+    heavy turns over, and keeps
+    turning.
+
+Which is what they find in `BAY 3` in act three — *the gear that works the main
+exit, still turning, with nothing to move.* Heard in act one, seen in act three,
+and no third person in the station.
 
 ### 10. `TRAVELER 016` — deliberate, and now tested
 
