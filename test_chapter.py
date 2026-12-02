@@ -1322,6 +1322,37 @@ class EverySheetIsCalledWhatIsPrintedOnIt(unittest.TestCase):
         self.assertEqual(offered[-1], "NOTHING")
 
 
+class TheStrapIsExplainedBeforeAnythingLeansOnIt(unittest.TestCase):
+    """Four rooms lean on the strap, and nothing said what it was for.
+
+    `DESIGN-016.md` has had it since the first draft — 016's sole split and
+    the player strapped it shut with their own yellow strap — and no sentence
+    a player could read said so. What they got instead was *I'm still wearing
+    your strap*, then a thin line dragged across the shelter floor, then the
+    strap flat under a service door, then `release_01` telling them the sole
+    of that shoe is **still** split, about a fact they had never been told.
+
+    The note says it now. It is the only place it can be said: the strap is
+    off the player's own kit and onto somebody else's shoe before the chapter
+    starts, so the only witness is 016, writing.
+    """
+
+    def test_the_note_says_what_the_strap_is_holding(self):
+        said = " ".join(pq.PAPERS["note_016"]["lines"]).lower()
+        self.assertIn("strap", said)
+        self.assertIn("shoe", said)
+
+    def test_the_four_rooms_that_lean_on_it(self):
+        def said(scene_id):
+            return " ".join(pq.SCENES[scene_id]["text"]).lower()
+
+        self.assertIn("thin line", said("shelter_01"))
+        self.assertIn("strap", said("bay2_01"))
+        self.assertIn("strap", said("release_01"))
+        self.assertIn("sole", said("release_01"))
+        self.assertIn("strap", said("ending_together"))
+
+
 # ------------------------------------------------------------------ whole runs
 
 

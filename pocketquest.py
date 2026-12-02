@@ -67,7 +67,14 @@ PAPERS = {
             # and left the setup standing with nothing to arrive. A planted
             # sound that never comes is worse than no sound: a first player
             # spends the chapter listening for it. Struck 2026-12-02.
-            "I'm still wearing your strap.",
+            # What the strap is *for* was in the design and in no sentence a
+            # player could read. Everything it does later leans on this: the
+            # thin line dragged across the shelter floor, the strap flat under
+            # the service door, the strap going in sideways and taking the
+            # weight, and `release_01` saying the sole is still split — which
+            # was a sentence about a fact the player had never been told.
+            "Your strap is still holding",
+            "my shoe together.",
         ],
         "signature": "016",
     },
@@ -362,7 +369,7 @@ SCENES = {
         # the player has not seen — applies to a menu as well.
         "text": [
             "A terminal, and the red light",
-            "on top of it going round.",
+            "on top of it turning.",
             "",
             "It prints without being",
             "asked.",
@@ -442,10 +449,10 @@ SCENES = {
             "The cursor has not moved",
             "since you got here.",
             "",
-            "The station has 016 leaving",
-            "by the main exit tonight,",
-            "and no door has moved. It",
-            "does not count as having",
+            "The station's plan says 016",
+            "leaves by the main exit",
+            "tonight. No door has moved.",
+            "It does not count as having",
             "happened until somebody",
             "signs for it, and you are",
             "the only other person in",
@@ -489,10 +496,10 @@ SCENES = {
                     "The cursor has not moved",
                     "since you got here.",
                     "",
-                    "The station has 016 leaving",
-                    "by the main exit tonight,",
-                    "and no door has moved. It",
-                    "does not count as having",
+                    "The station's plan says 016",
+                    "leaves by the main exit",
+                    "tonight. No door has moved.",
+                    "It does not count as having",
                     "happened until somebody",
                     "signs for it, and you are",
                     "the only other person in",
@@ -594,8 +601,8 @@ SCENES = {
         "title": "YOU SIGN",
         "text": [
             "Somewhere below, a door",
-            "comes down, and the sound",
-            "of it arrives late.",
+            "comes down. You hear it a",
+            "moment later.",
             "",
             "The main exit is open. It is",
             "the only thing in this",
@@ -693,7 +700,7 @@ SCENES = {
             "",
             "They are slower than you.",
             "The sole of that shoe is",
-            "still open.",
+            "still split.",
         ],
         # From the moment the strap takes the weight there are two people
         # walking, and the handover has to know that if it arrives.
@@ -758,8 +765,8 @@ SCENES = {
             # reaches it at 02:21, and that number is on the screen and on the
             # manifest this ending hands over.
             "Behind you something closes,",
-            "a long way in, and the",
-            "station goes quiet.",
+            "far inside, and the station",
+            "goes quiet.",
             "",
             "   END OF CHAPTER 01",
         ],
@@ -771,7 +778,7 @@ SCENES = {
         "record": "out_alone",
         "text": [
             "The main exit is wide and",
-            "open and takes nine steps.",
+            "open, and nine steps long.",
             "",
             "The forest is where you left",
             "it.",
@@ -917,16 +924,24 @@ SCENES = {
         "place": "bay1",
         "title": "BAY 1",
         "text": [
-            "A store room. Boxes of till",
-            "rolls, most of them empty.",
+            # `till rolls` is what the trade calls them and not what a
+            # player reading English as a second language calls them, in the
+            # room that holds the most important document in the chapter.
+            "A store room. Boxes of",
+            "receipt paper, most of them",
+            "empty.",
             "",
             "Taped to the wall, a sheet",
             "listing every door in the",
             "station and when it opens.",
             "",
-            "It was printed at ten to two,",
-            "before any of tonight",
-            "happened.",
+            # The time was spelled out — `ten to two` — to keep digits out of
+            # prose, and that left the player converting it to 01:50 to match
+            # the sheet they are about to take. The sheet says `WRITTEN AT
+            # 01:50` across the top of itself. The prose only has to say that
+            # it came first.
+            "It was printed before any of",
+            "tonight happened.",
             "",
             "Something older is pinned",
             "under it.",
@@ -976,8 +991,8 @@ SCENES = {
             "\"Did you get my note?\"",
             "",
             "Your yellow strap is under",
-            "the door, flattened, holding",
-            "nothing shut.",
+            "the door, flattened. It did",
+            "not stop it coming down.",
         ],
         "choices": [
             # `ASK WHAT HAPPENED` for as long as it was the only question
