@@ -80,6 +80,12 @@ record, the endings. It comes out, it is yours, it does not update.
 **Screen** carries only what has to be watched: the map, the station clock, what
 is in your pockets, and what you can do. Not one word of the story.
 
+The clock is the number on it that costs something. Reading is free — typos,
+re-reading, turning a receipt over — and walking is a minute. The handover is at
+02:40 — printed on the service door receipt and on the night's door schedule,
+and announced from the printer twice as it comes — and a player still inside
+when it arrives is filed with everything else that was still inside.
+
 <!-- PHOTO: the screen and a hand holding a receipt, in the same shot. -->
 
 A printed code is how paper gets back into the game — you read `GK-194` off an
@@ -181,7 +187,8 @@ About 2,600 lines of Python, written between 30 September and 1 December 2026.
 
 ## Status
 
-Chapter 01 plays end to end: three acts, two endings, eleven kinds of paper.
+Chapter 01 plays end to end: three acts, three endings, fourteen kinds of
+paper.
 
 - [x] 1. Pi → printer → `POCKET QUEST / HELLO PLAYER`
 - [x] 2. Input → different printed output

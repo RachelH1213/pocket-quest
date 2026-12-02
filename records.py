@@ -114,6 +114,30 @@ def departure_desk(player):
     )
 
 
+# Printed by itself, when the clock goes past the time on the departure slip.
+#
+# The first mystery of the chapter is a departure dated later than now. This is
+# that mystery closing, and it closes by saying nothing happened: the time
+# arrives, the station prints, and all it has to report is that it is still
+# waiting. A time on paper is not a thing that happens.
+#
+# The note is also the only fair warning the player gets, so it names the
+# handover and says what the handover is for.
+def pending(player):
+    return receipts.record(
+        "DEPARTURE DESK",
+        [
+            "ITEM 016 WAS DUE OUT BY THE",
+            f"MAIN EXIT AT {clock(LEAVES_016)}.",
+            "",
+            ("STATUS", "AWAITING WITNESS"),
+            "",
+            "NO DOOR HAS MOVED.",
+        ],
+        note=f"THIS RECORD STANDS UNTIL THE HANDOVER, {clock(HANDOVER)}.",
+    )
+
+
 # The lede is the trick, and the last line is the proof.
 #
 # The player's own line says the junction sent them down BAY 3 a minute before
@@ -222,6 +246,25 @@ def door_schedule(player):
     )
 
 
+# Five minutes out, from the same machine that wrote the schedule, in the same
+# words. The player has read 02:40 on four documents by now; this is the one
+# that says what it means for somebody standing inside. A deadline nobody is
+# told about is not a deadline, it is a trap.
+def handover_notice(player):
+    return receipts.record(
+        "NIGHT SHIFT / DOORS",
+        [
+            "FIVE MINUTES TO THE",
+            "HANDOVER.",
+            "",
+            (clock(HANDOVER), "EVERYTHING", "SHUT"),
+            "",
+            "WHATEVER IS INSIDE IS FILED",
+            "WITH THE STATION.",
+        ],
+    )
+
+
 # Under the schedule, in BAY 1. Three lines, and the only place in the chapter
 # that says this has happened before — and that the witness was whoever came in
 # next.
@@ -237,6 +280,29 @@ def old_manifest(player):
     )
 
 
+# The same document as the one above, one shift later, with the player's own
+# number in it. The shift has to close with nothing in the station, so the
+# manifest closes it — and the manifest is the last and worst use in this
+# chapter of a record that describes something that did not happen. Both of
+# them left at the handover. Neither of them left.
+#
+# The witness line is blank on purpose. Everything in the chapter needs a
+# witness before it can happen, except this.
+def filed(player):
+    return receipts.record(
+        "TRANSFER MANIFEST",
+        [
+            "THIS SHIFT.",
+            "",
+            ("ITEM 016", "LEFT", clock(HANDOVER)),
+            (f"ITEM {player.number}", "LEFT", clock(HANDOVER)),
+            ("WITNESSED BY", "", "____"),
+            "",
+            "NOTHING INSIDE.",
+        ],
+    )
+
+
 ALL = [
     ("the glass gate, as you come in", gate_log),
     ("the departure desk", departure_desk),
@@ -245,6 +311,9 @@ ALL = [
     ("the service door in BAY 2", service_lock),
     ("the schedule on the wall in BAY 1", door_schedule),
     ("an old manifest, under it", old_manifest),
+    ("the desk, when the departure's own time goes by", pending),
+    ("the doors, five minutes out", handover_notice),
+    ("the manifest the handover files", filed),
 ]
 
 

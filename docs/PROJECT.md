@@ -54,7 +54,7 @@ None of these are to be built until the must-haves are done.
 - [x] 3. Basic branching game state, no AI — playable on a laptop with stand-in hardware
 - [x] 4. Story and Item receipt formats
 - [x] 5. One short complete playable adventure — Chapter 01 plays end to end,
-      three acts and two endings. The prose is a draft
+      three acts and three endings. The prose is a draft
 - [x] 6. AI narrator
 - [x] 7. Harness validating structured AI output
 - [ ] 8. Only then: remote AI through Oracle or D12 — the Pi still reaches the
@@ -491,4 +491,5 @@ rate is not yet a feature. See the open question below.
 | 2026-11-11 | A person's paper is typeset differently from the station's | Mixed case, an indent and a signature, against boxed tables in capitals. 016's note has to look like it came from somebody |
 | 2026-11-11 | The screen is a web page, served by the game itself | The terminal was a stand-in. A laptop beside the printer with one page on it is the real thing, and `screen.py` still draws every line, so there is one map and two ways of looking at it |
 | 2026-12-01 | Licence is CC BY-NC-SA 4.0, for the code as well as the writing | The code and the chapter are one object, and the part worth protecting is the chapter. MIT would let someone sell it. Splitting the repo — MIT for code, CC for prose — was considered and rejected: `records.py` is a program and a piece of the story at the same time. CC's own advice against CC-for-software is about binaries and patents, and there are neither here. Reasoning is in the README so it can be defended out loud |
+| 2026-12-01 | The handover at 02:40 is a real deadline, and running out ends the run in **Filed together** | The clock was printed on four documents and read by nothing, so walking cost nothing and `BAY 2` could be brute-forced by opening all three bays. Being slow must not hand the player **Out alone** — that is the ending beside it, and its receipt says the player chose something they did not. So the deadline got its own ending and its own manifest, and the station announces itself on paper at 02:14 and again at 02:35, because a deadline nobody is told about is a trap |
 | 2026-12-01 | `CODE_OF_CONDUCT.md` is Contributor Covenant 2.1, unmodified except the reporting route | Reports go to a repository issue rather than a personal email address, so nothing private is published in a public repo |

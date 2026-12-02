@@ -470,6 +470,9 @@ SCENES = {
             "The sole of that shoe is",
             "still open.",
         ],
+        # From the moment the strap takes the weight there are two people
+        # walking, and the handover has to know that if it arrives.
+        "flag": "together",
         "choices": [
             {"label": "GO, BOTH OF YOU", "goto": "walk_01"},
         ],
@@ -534,6 +537,53 @@ SCENES = {
             "",
             "   END OF CHAPTER 01",
         ],
+        "ending": True,
+    },
+    # The one ending nobody picks. The clock reaches the handover, every door
+    # in the station goes where the schedule said it would at 02:40, and
+    # whoever is standing between them is filed. It is reached from any scene
+    # in the chapter, so it borrows the place it happens in rather than
+    # declaring one — the marker on the map must not teleport at the bell.
+    "ending_filed": {
+        "place": "desk",
+        "title": "THE HANDOVER",
+        "record": "filed",
+        "text": [
+            "The bell goes somewhere above",
+            "you, once.",
+            "",
+            "Every door in the station",
+            "moves at the same time, and",
+            "all of them move the same",
+            "way. Then nothing moves at",
+            "all.",
+            "",
+            "Somewhere behind you the",
+            "printer starts, and it is a",
+            "long one.",
+            "",
+            "   END OF CHAPTER 01",
+        ],
+        # Said differently when there are two of you, because the whole price
+        # of disputing the record is that it leaves somebody else in here too.
+        "text_if": {
+            "requires": "together",
+            "text": [
+                "The bell goes above you,",
+                "once.",
+                "",
+                "016 has your arm. Every door",
+                "in the station moves at the",
+                "same time, and all of them",
+                "move the same way.",
+                "",
+                "Then the printer starts,",
+                "somewhere behind you both,",
+                "and it is a long one.",
+                "",
+                "   END OF CHAPTER 01",
+            ],
+        },
         "ending": True,
     },
     "exit_01": {
@@ -687,6 +737,19 @@ START = "shelter_01"
 # clock instead of written down.
 START_MINUTE = 128
 
+# The two times the station announces by itself. The clock has been in the
+# corner of the screen since the first move; these are the proof that it is
+# live, because a printed time goes by and paper comes out of the machine
+# without the player having touched anything.
+#
+# They are also what makes the handover a deadline instead of a trap. 02:14
+# teaches that the clock crosses times on paper and the paper answers, and
+# 02:35 says in plain words what being inside at 02:40 costs.
+ANNOUNCEMENTS = [
+    (records.LEAVES_016, "pending", "THE DEPARTURE DESK PRINTS"),
+    (records.HANDOVER - 5, "handover_notice", "THE DOORS PRINT"),
+]
+
 
 # ---------------------------------------------------------------- the player
 
@@ -704,6 +767,9 @@ class Player:
         # `has` reads them the same way it reads paper, so `requires` and
         # `unless` work on both without knowing the difference.
         self.flags = set()
+        # Announcements are not flags: a flag is something the player did, and
+        # these are things the clock did while they were reading.
+        self.announced = set()
         self.number = "017"  # placeholder until save codes exist
 
     def has(self, thing):
@@ -875,9 +941,35 @@ def play(note=lambda message: None):
         if scene.get("gate") and player.came_in is None:
             player.came_in = player.minute
 
+        # The clock is the only thing in this chapter that moves on its own,
+        # and this is the one line where it moves something. The player arrives
+        # in the room and the room becomes true first — including who is
+        # standing in it — and then the bell goes: at the handover every door
+        # goes where it was written down going, whoever is between them.
+        #
+        # This is the one ending that is not chosen, so it happens where the
+        # player is and takes that room's place with it, rather than teleporting
+        # the marker on the map at the bell.
+        if player.minute >= records.HANDOVER and not scene.get("ending"):
+            scene = dict(SCENES["ending_filed"], place=scene["place"])
+
         if scene.get("ending"):
             ui.show(player, PLACES, scene["place"])
-            hand_over(printer, ui, receipts.ending(scene, player), "THE END")
+            hand_over(
+                printer,
+                ui,
+                receipts.ending(dict(scene, text=scene_text(scene, player)), player),
+                "THE END",
+            )
+            # An ending may also be a document. The station does its paperwork
+            # after the player has stopped being able to argue with it.
+            if "record" in scene:
+                hand_over(
+                    printer,
+                    ui,
+                    getattr(records, scene["record"])(player),
+                    "THE STATION FILES THE SHIFT",
+                )
             return
 
         choices = available_choices(scene, player)
@@ -900,6 +992,14 @@ def play(note=lambda message: None):
             ),
             scene["title"].split("\n")[-1],
         )
+
+        # Whatever the clock has gone past since the player last looked up.
+        # Printed after the room, because that is the order it happens in: you
+        # walk in, the room prints, and then the station interrupts.
+        for minute, builder, label in ANNOUNCEMENTS:
+            if player.minute >= minute and builder not in player.announced:
+                player.announced.add(builder)
+                hand_over(printer, ui, getattr(records, builder)(player), label)
 
         # Everything the player then does here prints one piece of paper, and
         # the scene is not printed again for it. The letters do not move while

@@ -377,7 +377,7 @@ The chapter ends after the player has walked out, not when a door opens.
 | **Out together** | The record is cancelled, 016 holds the door, the two of them make the service exit before the handover. On the steps out 016 unties the strap and hands it back. Outside the trees it is already light | `017 / OUT` and `016 / OUT`, the same time on both |
 | **Signed, then came back** | The player confirms, hears the service door lock from the exit, and withdraws their own signature. 016 asks where they went. The player can say they signed, or only that they found the exit | One receipt holding both `DEPARTURE CONFIRMED` and `WITNESS WITHDRAWN` |
 | **Out alone** | The player takes the single exit the machine opened. They can push 016's note under the duty window or keep it. The handover bell goes off behind them | `017 / OUT`, and under it `016 / DEPARTED ALONE` — the machine prints the conclusion it had printed once already |
-| **Filed together** | *(not built)* The handover arrives while the two of them are still in the corridor. The doors go where the plan said. The bleakest, and the first thing on the cut list | `017 / OUT` and `016 / OUT` at the planned time, printed while both of them are still inside |
+| **Filed together** | The handover arrives with the player still inside — in the corridor with 016, or anywhere else in the station. Every door goes where the schedule said it would at 02:40. The bleakest, and the only ending nobody chooses | A `TRANSFER MANIFEST` in the same shape as the one in `BAY 1`: `ITEM 016` and `ITEM 017`, both `LEFT 02:40`, `WITNESSED BY ____`, `NOTHING INSIDE.` Printed while both of them are still inside |
 
 ## [graft] The station clock
 
@@ -394,9 +394,17 @@ to every bay.
 - Walking to a wrong bay and back costs two minutes. **This is the reason the
   clock exists** — guessing `BAY 1`, `BAY 2`, `BAY 3` in turn now costs more than
   reading the two receipts.
-- Running out before the last act is not a game over. At 02:40 the service door
-  locks and the player is in **Out alone**, an ending that is already written.
-  Being slow closes the best ending; it does not take the chapter away.
+- Running out ends the run in **Filed together**, not in **Out alone**. Being
+  slow must not hand the player the other ending's receipt — that would make
+  the chapter's second-best outcome into its failure state, and the receipt the
+  player is holding would say they chose something they did not. The handover
+  has its own ending and its own document.
+- The player is told, on paper, twice. At 02:14 the departure desk prints by
+  itself to say the departure is still `AWAITING WITNESS` and that the record
+  stands until the handover — which teaches that the clock crosses times on
+  paper and the paper answers. At 02:35 the doors print `FIVE MINUTES TO THE
+  HANDOVER` and `WHATEVER IS INSIDE IS FILED WITH THE STATION`. A deadline
+  nobody is told about is not a deadline, it is a trap.
 - In the last scene the clock stops being an accountant and becomes the
   antagonist: two people, one of them limping, in a corridor nobody has used,
   with the handover coming. Nothing new has to be built for that. It is the same
@@ -518,8 +526,10 @@ glass gate. They stop being atmosphere and start having jobs.
    coin a copy, so a lost piece of paper costs a coin and a walk instead of the
    run.
 5. ~~**Act three.**~~ Built: the terminal, signing, the withdrawal, the
-   release, the walk out and two endings. **Filed together** is not built,
-   and it was always first on the cut list.
+   release, the walk out and three endings. **Filed together** is built, and
+   it had to be: the handover is the price on the clock, and without an ending
+   of its own the only thing the deadline could do was hand out the ending
+   beside it.
 6. ~~**The narrator**~~, back on and cut down to one job. The protocol has one
    field, `SCENE`: the model writes prose and the choices stay the author's,
    because a protocol with no field for a thing is the cheapest way of making
@@ -870,12 +880,16 @@ think it is.
   anyway? The second is truer to the theme — the plan does not care whether a
   route goes anywhere — but it reads more easily as an author who did not think
   it through. Undecided.
-- Does **Filed together** exist? It is the only ending where the machine wins
-  outright, and it is the first thing to cut if time runs out.
+- ~~Does **Filed together** exist?~~ Built, 2026-12-01, together with the
+  deadline it is the consequence of. It is the only ending where the machine
+  wins outright and the only one the player does not pick.
 - 016 has to be a person in act three too, not a pair of hands holding a door.
   What they say while the two of them are walking out is unwritten, and it is the
   last chance the chapter has to make the player glad they came back.
-- 02:40 and twenty-nine moves are a guess until somebody plays it.
+- 02:40 is thirty-two moves from 02:08, against thirteen for the shortest
+  route to **Out together** and nineteen for a run that visits every room and
+  takes every document. That is thirteen moves of slack for a thorough player,
+  and it is a guess until somebody who did not write it plays it.
 - Does the map steer, or only show. Still only shows, and walking back is still
   a scene offering it.
 - Whether `194` in `GK-194` means anything.
