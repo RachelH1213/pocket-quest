@@ -2046,14 +2046,22 @@ class ThePaperDoesNotContradictWhatJustHappened(unittest.TestCase):
         self.assertIn("AWAITING WITNESS", printed)
 
     def test_a_witness_slip_says_the_minute_it_was_signed(self):
-        """Latent rather than live: signing is a one-way door, so there is no
-        route from a signature back to the reprint desk today. The record was
-        wrong anyway — it read the clock at the moment it was typeset rather
-        than the moment it reports — and a document that describes an act and
-        dates it *now* is the one kind of paper this chapter cannot afford,
-        the whole of it being a disagreement between two dated sheets. The
-        minute an act happened is kept on the player now, against every later
-        sheet that has to report one.
+        """Reachable in play, by a route that was missed when this was first
+        written down as latent.
+
+        Signing looked like a one-way door, because `signed_01` leads only to
+        `disputed_01` or an ending. It is not: `disputed_01` goes down for
+        016, and a player who has not yet told 016 anything arrives at
+        `release_empty`, which opens into `BAY 2`, which goes back up to the
+        junction and from there to the reprint desk. Signed at 02:14, bought
+        again at 02:20, the slip came back saying 02:20.
+
+        The record read the clock at the moment it was typeset rather than
+        the moment it reports, and a document that describes an act and dates
+        it *now* is the one kind of paper this chapter cannot afford, the
+        whole of it being a disagreement between two dated sheets. The minute
+        an act happened is kept on the player now, against every later sheet
+        that has to report one.
         """
         player = a_player("signed")
         player.when["signed"] = records.LEAVES_016        # signed then
