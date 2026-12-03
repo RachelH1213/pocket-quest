@@ -1060,9 +1060,18 @@ START_MINUTE = 128
 # They are also what makes the handover a deadline instead of a trap. 02:14
 # teaches that the clock crosses times on paper and the paper answers, and
 # 02:35 says in plain words what being inside at 02:40 costs.
+#
+# The last item is what makes an announcement false. These are written in
+# advance and fire on the clock, so one can arrive after the thing it reports
+# has already been settled: signing at 02:13 brought a door down and opened
+# the main exit, and then 02:14 printed AWAITING WITNESS, NO DOOR HAS MOVED,
+# two receipts later. A station that contradicts itself within a minute is
+# not an atmosphere, it is a bug, and it lands on the one sheet a player is
+# most likely to be rereading.
 ANNOUNCEMENTS = [
-    (records.LEAVES_016, "pending", "THE DEPARTURE DESK PRINTS"),
-    (records.HANDOVER - 5, "handover_notice", "THE DOORS PRINT"),
+    (records.LEAVES_016, "pending", "THE DEPARTURE DESK PRINTS",
+     ("signed", "released")),
+    (records.HANDOVER - 5, "handover_notice", "THE DOORS PRINT", ()),
 ]
 
 
@@ -1073,6 +1082,12 @@ class Player:
     def __init__(self):
         self.coins = 3
         self.inventory = []
+        # Flag -> the minute it was first set. Paper that reports an act is
+        # typeset when it is asked for, which for a reprint is much later
+        # than the act: the witness slip read the live clock, so a slip
+        # signed at 02:14 and bought again at 02:20 came back saying 02:20.
+        # A player pays a coin for the page they lost, not a different one.
+        self.when = {}
         self.name = ""  # asked for at the start of a run
         self.minute = START_MINUTE
         self.came_in = None  # stamped by the gate when they go through it
@@ -1385,6 +1400,11 @@ def one_run(printer, ui, note):
         player.seen.add(scene["place"])
         if "flag" in scene:
             player.flags.add(scene["flag"])
+            # When, and not only whether. A document that records an act has
+            # to say the minute the act happened, and the only place that
+            # minute exists is here. `setdefault`, because walking back into
+            # a room does not sign anything twice.
+            player.when.setdefault(scene["flag"], player.minute)
         if scene.get("gate") and player.came_in is None:
             player.came_in = player.minute
 
@@ -1470,10 +1490,16 @@ def one_run(printer, ui, note):
         # Whatever the clock has gone past since the player last looked up.
         # Printed after the room, because that is the order it happens in: you
         # walk in, the room prints, and then the station interrupts.
-        for minute, builder, label in ANNOUNCEMENTS:
-            if player.minute >= minute and builder not in player.announced:
-                player.announced.add(builder)
-                hand_over(printer, ui, getattr(records, builder)(player), label)
+        for minute, builder, label, stale_if in ANNOUNCEMENTS:
+            if player.minute < minute or builder in player.announced:
+                continue
+            # Marked either way. The minute has gone past, and an
+            # announcement that was already untrue when it came due does not
+            # become true again later.
+            player.announced.add(builder)
+            if any(player.has(flag) for flag in stale_if):
+                continue
+            hand_over(printer, ui, getattr(records, builder)(player), label)
 
         # Everything the player then does here prints one piece of paper, and
         # the scene is not printed again for it. The letters do not move while

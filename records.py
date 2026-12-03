@@ -262,7 +262,7 @@ def witness(player):
             f"{clock(LEAVES_016)}.",
             "",
             ("WITNESS", player.number),
-            ("SIGNED", clock(player.minute)),
+            ("SIGNED", clock(player.when.get("signed", player.minute))),
         ],
         note="ONE WITHDRAWAL IS ALLOWED.",
     )

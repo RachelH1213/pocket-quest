@@ -2000,5 +2000,68 @@ class TheScreen(unittest.TestCase):
                 self.assertNotIn(line.strip(), drawn)
 
 
+class ThePaperDoesNotContradictWhatJustHappened(unittest.TestCase):
+    """Two faults found by a design pass that replayed the routes instead of
+    reading them, 2026-12-02. One of them a player can walk into.
+
+    The station's two announcements are written in advance and fire on the
+    clock, so one can come due after the thing it reports has been settled.
+    Signing at the terminal brings a door down and opens the main exit, and
+    both of those are on the receipt in the player's hand; the departure desk
+    then printed AWAITING WITNESS and NO DOOR HAS MOVED one minute later.
+    Nothing was wrong with either sheet. What was missing was the question of
+    whether the first one was still true when its minute came.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls._pacing = hardware.SECONDS_PER_LINE, hardware.SECONDS_OF_FEED
+        hardware.SECONDS_PER_LINE = hardware.SECONDS_OF_FEED = 0
+
+    @classmethod
+    def tearDownClass(cls):
+        hardware.SECONDS_PER_LINE, hardware.SECONDS_OF_FEED = cls._pacing
+
+    run_with = PlayedEndToEnd.run_with
+
+    def test_the_desk_stops_asking_for_a_witness_once_one_has_signed(self):
+        """Sign at the terminal and walk out, which crosses 02:14 signed."""
+        printed, _ = self.run_with(
+            *PlayedEndToEnd.OPENING, "D", "A", "A", "C",
+        )
+        self.assertIn("YOU SIGN", printed)
+        self.assertNotIn("AWAITING WITNESS", printed)
+        self.assertNotIn("NO DOOR HAS MOVED", printed)
+
+    def test_it_still_asks_of_a_player_who_has_signed_nothing(self):
+        """The other half, and what keeps the fix from being a deletion: the
+        announcement is the proof that the clock is live — a time goes past
+        and paper comes out with nobody having touched anything — so a player
+        who walks past the terminal has to still get it."""
+        printed, _ = self.run_with(
+            *PlayedEndToEnd.OPENING,
+            *PlayedEndToEnd.TO_THE_GRILLE,
+            *PlayedEndToEnd.DISPUTE,
+        )
+        self.assertIn("AWAITING WITNESS", printed)
+
+    def test_a_witness_slip_says_the_minute_it_was_signed(self):
+        """Latent rather than live: signing is a one-way door, so there is no
+        route from a signature back to the reprint desk today. The record was
+        wrong anyway — it read the clock at the moment it was typeset rather
+        than the moment it reports — and a document that describes an act and
+        dates it *now* is the one kind of paper this chapter cannot afford,
+        the whole of it being a disagreement between two dated sheets. The
+        minute an act happened is kept on the player now, against every later
+        sheet that has to report one.
+        """
+        player = a_player("signed")
+        player.when["signed"] = records.LEAVES_016        # signed then
+        player.minute = records.LEAVES_016 + 6            # asked for now
+        printed = " ".join(str(line) for line in records.witness(player))
+        self.assertIn(records.clock(records.LEAVES_016), printed)
+        self.assertNotIn(records.clock(player.minute), printed)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
