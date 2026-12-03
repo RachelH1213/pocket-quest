@@ -706,3 +706,118 @@ new sheet comes from `records.py`. Every proposal names its tests.
    the last door. I think a finished game needs it. You ruled against its
    cousin on 12/2 for a good reason, and that reason still holds until the
    chapter has been understood by somebody at least once.
+
+---
+
+## 2026-12-02, later — decisions after review
+
+The owner handed the four questions above to the designer session and the
+coordinating session to settle between them. This section records what was
+decided and what changed. **Where it disagrees with the text above, this
+section wins.** The text above is left as written so the disagreement stays
+visible.
+
+Nothing here is built. The owner sees these decisions first, and B0 comes
+before B1 regardless.
+
+### What was checked and corrected since the document was written
+
+- The correction to the brief's `02:18` against `02:21` was replayed
+  independently and stands. The brief and the 12/2 decision row are corrected,
+  with the error recorded rather than deleted.
+- **B3a and B3c are fixed and committed** (151 tests to 154). The 02:14
+  announcement is no longer printed to somebody who has signed, and the
+  witness slip dates itself from the minute of signing.
+- The witness-slip bug was **live, not latent**. The route from a signature
+  back to the reprint desk goes through the empty release: `signed_01` →
+  `TAKE IT BACK` → `disputed_01` → `GO DOWN FOR 016` → `release_empty` →
+  `TELL THEM THE PLAN` → `bay2_01` → `GO BACK UP` → `junction_01` → `desk_01`
+  → `reprint_01`. Before the fix it printed `SIGNED 02:14` and then
+  `SIGNED 02:20`; replayed after the fix, both copies say 02:14.
+
+### The four decisions
+
+| | Decision | What was argued, and why it fell this way |
+| --- | --- | --- |
+| **Q1** | Build B1. It can be guessed in three tries and that is accepted. Tries are unlimited, free and unrecorded. One record prints, on the right answer. | Proposed and rejected: the record carrying a count of tries, or one record per attempt. The player with three tries on their souvenir is not the guesser — the guesser uses the keypad and never touches this choice. It is the reader who struggled. It would also charge for a typo, against the standing rule that reading is free. Wrong tries may teach on the screen and vanish (B1b). |
+| **Q2** | Drop the number, keep the title: `THE LOST SIGNAL`, and an ending line in the station's word, `END OF THE SHIFT` (wording the author's). Said aloud: *"It is one shift. The station has had others. The next one is not built."* Change the strings **last**, after B1 and B2 are green. | "Chapter one is shift one" was proposed. The shift framing is right, but there was a last shift, so this is not the first; and if the paper says `CHAPTER 01` above a manifest headed `THIS SHIFT.`, the paper contradicts her out loud. A player checks that once and stops trusting. |
+| **Q3** | 015 signed last shift, 014 really left, and 015 was still inside at the handover. **015 is the Filed ending.** Nothing new is written. The existing sentence — `ONE WENT OUT. THE WITNESS DID NOT.` — travels to every ending through B2. | "The player is becoming 015 by signing" was proposed. The alone ending refutes it: 017 signs and walks out, so signing is not what trapped 015. `NOTHING INSIDE.` is the station's claim about 015 and about a filed player in the same words. No line may have the station say 015 is inside; it cannot know that. |
+| **Q4** | No A2 before 12/9. Afterwards, only once a playtest has produced one player who can say what the chapter was about. | Agreed by both without argument. |
+
+### What the designer changed their mind about
+
+- **B3b, the bypass, is withdrawn.** It was called a hole. It is not:
+  `PLAN CANCELLED` prints `BAY 2 RELEASED`, so the station tells a repentant
+  signer which door, on paper. That is a legitimate second road. What it
+  really costs is the reunion scene, which is a writing matter for later.
+  Under B2 that player's manifest reads `WITNESSED WITHDRAWN` and
+  `RECORD CORRECTED NO`, which is an accurate account of their night.
+- **Renaming `CHAPTER 01`** moves from "not before 12/9" to before, last in
+  the queue. B2 puts the mismatch on the last two sheets of every run.
+- **`PAPERS 06 OF 12`, B1b and B1c** are demoted to "only if there is time
+  after the 12/5 playtest".
+- **The code freeze is the night of 12/6**, as in the calendar above. 12/7
+  and 12/8 are hardware: print timing is uncalibrated and the Pi has never
+  been on the school network.
+
+### B0, as something to do tomorrow evening
+
+One evening, one person, the build as it stands tonight, the real printer.
+
+- **Who.** Somebody who has not read the repository, not seen it played, and
+  is not in the course. Not the author, and not the first outside player.
+- **What they are told.** One sentence and no more: *"It prints the story;
+  the screen is the map. Play until it ends."* Then sit behind them and say
+  nothing — not when they are stuck, not when they ask. Write down every
+  question they ask out loud and the time on the game clock when they ask it.
+- **Afterwards, before explaining anything,** ask the four questions under B0
+  above and write the answers down in their words.
+- **It passes if** they can answer two of them without help: *which line on
+  which sheet told you where 016 was*, and *what did you do at the terminal
+  and what else could you have done*. An answer that points at paper is a
+  pass even if it is the wrong paper. "I just tried the doors" is not a
+  failure of the player; it is the measurement B1 exists to change.
+- **Whatever happens, do not fix anything that evening.** Write what they
+  said into `docs/` and build B1 the next day as planned. One player decides
+  nothing by themselves; the two on 12/5 play the build with B1 and B2 in it,
+  and the three runs are read together.
+
+### The minimal build, as agreed
+
+Order of work: B1, then B2, then the Q2 strings. Tests green after each.
+
+**B1 — about three hours with tests. No engine change.**
+
+| File | Change |
+| --- | --- |
+| `records.py` | New `reconciled(player)`, as typeset under B1 above. No timestamp on it, so a reprint cannot drift. One entry in `records.ALL` |
+| `pocketquest.py` | `PAPERS["reconciled"]`, named `JUNCTION / RECONCILED` to match its heading. Two lines of prose in `junction_01` grounding the label. One choice **appended last**: `asks` for `02:09`, `take: "reconciled"`, `unless: "reconciled"` |
+| `test_chapter.py` | `"02:09": "junction_sheet"` in `PRINTED_ON`, or `test_every_answer_the_chapter_asks_for_is_printed_somewhere` fails. Reword the docstring of `test_the_pair_the_chapter_is_read_from_does_not_say_both`. New tests: only a right answer prints it; it marks exactly one order as seen; it is the only record saying both kinds; a run that ignores it reaches all three endings; one run end to end |
+
+No scripted route changes, because no existing letter moves. Not in the
+minimal build: wrong-answer replies, 016's line, any terminal variant, any
+count of tries.
+
+**B2 — about two hours.**
+
+| File | Change |
+| --- | --- |
+| `records.py` | One helper for last shift's rows **and its sentence**, used by `old_manifest`, `out_alone`, `out_together` and `filed`, so there is one copy. Three form rows on each ending, read from flags that already exist. `CORRECTED ONE RECORD AND SIGNED ANOTHER` on the alone ending for a holder of the B1 sheet. The widest row, `DEPARTURE WITNESSED  WITHDRAWN`, is exactly 32 with its indent |
+| `test_chapter.py` | `test_walking_out_alone_hands_over_the_shift_manifest` asserts `LAST SHIFT.` is absent: invert it, and check its exact-spacing assertions. New tests: both shifts on every ending; the three rows on all three manifests; `RECORD CORRECTED YES` only with the sheet |
+| `docs/DESIGN-016.md` | The table of last receipts |
+
+**Q2 strings — fifteen minutes, last.** The title, the ending line, and the
+assertions that quote `END OF CHAPTER 01`. No routes.
+
+**Does it fit.** One working day for all three.
+
+| Day | Do |
+| --- | --- |
+| Thu 12/3 | B0, evening. Time the printer; teach the Pi the school network |
+| Thu 12/3 – Fri 12/4 | B1, B2, strings |
+| Sat 12/5 | Two outside players on the new build |
+| Sun 12/6 | Fix only what they broke. **Freeze at night. Tag it** |
+| Mon 12/7 – Tue 12/8 | Hardware and rehearsal only. No code |
+
+If B1 is not green by the night of 12/4, ship B2 alone. It stands without
+B1: the `RECORD CORRECTED` row reads `NO` for everybody and waits.
