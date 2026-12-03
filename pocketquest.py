@@ -126,6 +126,22 @@ PAPERS = {
 # lesson is that the paper is where you look.
 WELCOME = (
     "POCKET QUEST",
+    # Four things, and only four, because a player cannot hold ten. This card
+    # grew to forty lines over one afternoon: every time somebody did not
+    # understand something, the explanation was added here, where it is read
+    # before any of it means anything. Forty lines of rules in front of a
+    # ten-line first scene is a manual, and a game that needs a manual has
+    # moved its own work onto the player.
+    #
+    # Everything else now arrives where it is first true, and each of those
+    # places is a test:
+    #   coins, and keeping paper  -> the first object you pocket
+    #   two kinds of paper, which
+    #   kind a sheet is, ITEM,
+    #   and that 017 is you       -> the junction's sheet, which is the first
+    #                                time two sheets in hand disagree and the
+    #                                first time the station files the player
+    #   why somebody has to sign  -> the desk, which is where it is asked
     [
         "THE STORY PRINTS HERE.",
         "",
@@ -133,89 +149,11 @@ WELCOME = (
         "AND WHAT YOU CAN DO. NOTHING",
         "ELSE HAPPENS ON IT.",
         "",
-        # The goal, second, because it is the reason to do any of the rest.
-        # The chapter did not say it anywhere and the first player to read it
-        # cold did not know what she was doing for twenty minutes.
         "YOU CAME IN LOOKING FOR 016.",
         "FIND THEM.",
         "",
-        # And the premise, third, in plain words. It was carried entirely by
-        # the difference between two sentences five receipts apart — THIS DOOR
-        # PRINTS WHAT GOES THROUGH IT against WHERE THIS DOOR SENDS THINGS —
-        # which is a difference of grammar. Every word that would have said it
-        # outright appeared nowhere in anything a player can read: `arranged`
-        # nought times, `actually` nought, `did not` nought, against `witness`
-        # twelve. The mechanism was everywhere and the reason was nowhere.
-        #
-        # This gives away the *kind* of document, which is vocabulary. It does
-        # not give away which line is false, which is the chapter.
-        # This said *they look the same ... it cannot tell them apart, you
-        # can* — and then said nothing about how, which the author asked
-        # about in exactly those terms. It was also out of date by an hour:
-        # the sheets that carry the puzzle were given a line of their own
-        # saying which kind they are, so they no longer look the same, and
-        # the card was the only thing still claiming they did.
-        #
-        # *The ones that matter* and not *every sheet*, because it is four of
-        # them: the gate's log, the junction's orders, the main exit's log and
-        # the night's schedule. The rest are not one kind or the other.
-        # Why there are two kinds at all, which is the question the author
-        # asked after the card had already been told to say that there are
-        # two and how to tell them apart. Both of those are useless without
-        # this one, and it had never been written down anywhere a player
-        # could read: not in the chapter, not in the design document.
-        #
-        # The answer is ordinary, and being ordinary is the point. Every
-        # system that moves things keeps a plan written in advance and a log
-        # written as things pass — an airport, a warehouse, a railway. This
-        # one has nobody left to reconcile them, so both keep printing and
-        # the shift cannot be closed until somebody signs that they agree.
-        # That somebody is the player, and that is the whole chapter.
-        "THIS STATION WRITES THE",
-        "NIGHT DOWN BEFORE IT",
-        "HAPPENS. THEN IT WRITES DOWN",
-        "WHAT ACTUALLY HAPPENS. WHEN",
-        "THE TWO DISAGREE IT CANNOT",
-        "TELL WHICH ONE IS TRUE, AND",
-        "IT NEEDS SOMEBODY TO SIGN.",
-        "",
-        "THE LAST LINE OF A SHEET",
-        "SAYS WHICH KIND IT IS.",
-        "",
         "TAKE EVERY PIECE OF PAPER.",
         "READ IT BEFORE YOU CHOOSE.",
-        "",
-        "KEEP ALL OF IT. SOME OF IT IS",
-        "EVIDENCE AND YOU WILL BE",
-        "ASKED FOR IT LATER.",
-        "",
-        # Three coins have been in the player's pocket since the first commit
-        # and nothing has ever said so, or what they are for. `COINS 03` sat
-        # in the panel for a whole run with no explanation — REVIEW-01 said so
-        # too — and the one thing it guarantees, that losing a page cannot end
-        # a run, is the thing a first player most needs to be told.
-        "YOU HAVE THREE COINS. THE",
-        "STATION SELLS COPIES OF ITS",
-        "OWN PAPER, ONE COIN EACH, SO",
-        "LOSING A PAGE IS NEVER THE",
-        "END OF A RUN.",
-        "",
-        # The chapter's one unargued deduction is the player finding their own
-        # number on a sheet that is wrong about them, and nothing on the
-        # station's own paper says 017 is them: `receipts.record` has no
-        # footer, and must not get one, because a `PLAYER 017` line on a
-        # station document would blur the difference this chapter is built on.
-        "THE STATION CALLS YOU 017.",
-        "LOOK FOR YOUR OWN NUMBER ON",
-        "ITS PAPER.",
-        "",
-        # `ITEM 016` is on nine of the eleven sheets and the word was never
-        # explained anywhere. It is the chapter's whole conceit — a machine
-        # that files people the way it files stock — and a first player read
-        # it as forty capitalised nouns they could not place.
-        "IT FILES PEOPLE THE WAY IT",
-        "FILES PAPER. 016 IS A",
-        "PERSON. SO ARE YOU.",
     ],
 )
 
@@ -1373,7 +1311,7 @@ def paper(paper_id, player):
         return receipts.hand(sheet["lines"], sheet["signature"])
     if sheet["form"] == "record":
         return getattr(records, sheet["record"])(player)
-    return receipts.item(sheet, ITEM_NUMBERS[paper_id])
+    return receipts.item(sheet, ITEM_NUMBERS[paper_id], player.coins)
 
 
 def get_screen(keys, clear):

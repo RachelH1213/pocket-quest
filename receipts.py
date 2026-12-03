@@ -90,11 +90,21 @@ def story(scene, player):
 DEFAULT_ART = ["/\\", "/  \\", "/____\\"]
 
 
-def item(item_data, number):
-    """An ITEM receipt. This piece of paper is the object."""
+def item(item_data, number, coins=None):
+    """A receipt for something you are carrying. This paper *is* the object.
+
+    Headed FOUND and not ITEM. `ITEM` is the station's word for the things it
+    files, and the things it files include people: `ITEM 016` is a person.
+    Heading the glass key `ITEM 01` taught every player the wrong meaning
+    first, two scenes before the right one, and the card then had to spend
+    three lines taking it back.
+
+    This is also where a run first says what the coins are for, because it is
+    the first moment a player is holding something they could lose.
+    """
     lines = [
         rule(),
-        centre(f"ITEM {number:02d}"),
+        centre(f"FOUND {number:02d}"),
         rule(),
         "",
     ]
@@ -104,7 +114,17 @@ def item(item_data, number):
         centre(item_data["name"]),
         centre(item_data["rarity"]),
         "",
-        centre("DO NOT LOSE THIS."),
+        centre("KEEP IT. YOU WILL BE"),
+        centre("ASKED FOR IT."),
+    ])
+    if coins is not None:
+        lines.extend([
+            "",
+            centre("IF IT GOES MISSING THE"),
+            centre("STATION SELLS ANOTHER"),
+            centre(f"FOR ONE COIN. YOU HAVE {coins}."),
+        ])
+    lines.extend([
         "",
         "CODE",
         centre(item_data["code"]),
@@ -197,8 +217,13 @@ def record(title, rows, note=None):
             lines.append(
                 ("  " + (" " * COLUMN_GAP).join(cells)).rstrip()[:WIDTH]
             )
+    # A note may be several paragraphs. The mark that says which kind of
+    # paper this is has to be the last of them and standing on its own: the
+    # junction's sheet tells the reader to look at the bottom for it, and a
+    # mark wrapped into the middle of a paragraph is not at the bottom.
     if note:
-        lines.extend([""] + wrap([note]))
+        for paragraph in [note] if isinstance(note, str) else note:
+            lines.extend([""] + wrap([paragraph]))
     lines.extend(["", rule()])
     return lines
 

@@ -214,7 +214,19 @@ def junction_log(player):
         # on. It says the kind and not the answer: which of these three lines
         # did not happen is still the player's to work out, off their own line
         # first and then the lens.
-        note="THIS IS WHAT WAS ARRANGED. NOT ALL OF IT HAPPENED.",
+        # The sheet that has to carry the vocabulary, because it is the
+        # first place every one of these words is true at once: the player is
+        # holding a second sheet that contradicts this one, this one is the
+        # first station document with their own number on it, and both of the
+        # numbers on it are people. All of this used to be on the welcome
+        # card, read before any of it could mean anything.
+        note=(
+            "THE STATION ALSO PRINTS SHEETS OF WHAT DID HAPPEN, AND IT "
+            "CANNOT TELL THE TWO APART. IT FILES PEOPLE AS ITEMS: 016 IS A "
+            f"PERSON, AND SO ARE YOU. YOU ARE {player.number}. "
+            "THE BOTTOM OF A SHEET SAYS WHICH KIND IT IS.",
+            "THIS IS WHAT WAS ARRANGED. NOT ALL OF IT HAPPENED.",
+        ),
     )
 
 

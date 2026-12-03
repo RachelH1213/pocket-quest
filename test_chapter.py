@@ -987,8 +987,13 @@ class ThePlayerIsToldTheirOwnNumber(unittest.TestCase):
     the player rather than to the file.
     """
 
-    def test_the_card_says_which_number_is_theirs(self):
-        self.assertIn("017", "\n".join(pq.WELCOME[1]))
+    def test_the_sheet_that_files_them_says_the_number_is_theirs(self):
+        """On the sheet, not on the card. It is the first station document
+        with the player's number on it, so it is the first place the sentence
+        is about something the reader is looking at."""
+        said = " ".join(str(row) for row in records.junction_log(a_player()))
+        self.assertIn("017", said)
+        self.assertIn("YOU ARE", said)
 
     def test_no_station_record_signs_itself_with_the_player(self):
         player = a_player(*pq.PAPERS)
@@ -1170,6 +1175,37 @@ class EachSheetSaysWhichKindOfPaperItIs(unittest.TestCase):
         for build in (records.junction_log, records.door_schedule):
             self.assertIn(self.ARRANGED, self.said(build))
 
+    def blocks(self, build):
+        """The sheet's paragraphs, the rules and blank lines taken out."""
+        out, current = [], []
+        for line in build(a_player()):
+            if set(line.strip()) in ({"-"}, {"="}):
+                continue
+            if line.strip():
+                current.append(line.strip())
+            elif current:
+                out.append(" ".join(current))
+                current = []
+        if current:
+            out.append(" ".join(current))
+        return out
+
+    def test_the_mark_is_at_the_bottom_where_the_sheet_says_it_is(self):
+        """The junction's sheet tells the reader where to look for this, so
+        where it is has to be a rule and not a habit. `THE LAST LINE` was the
+        first wording and it was false of the night schedule, whose mark is
+        followed by a sentence of its own — which is the kind of thing a
+        player checks once, finds wrong, and stops trusting."""
+        for build in (records.gate_log, records.exit_log,
+                      records.junction_log, records.door_schedule):
+            blocks = self.blocks(build)
+            self.assertTrue(blocks, build.__name__)
+            last = blocks[-1]
+            self.assertTrue(
+                last.startswith(self.HAPPENED) or last.startswith(self.ARRANGED),
+                f"{build.__name__}: the bottom of the sheet is {last!r}",
+            )
+
     def test_the_pair_the_chapter_is_read_from_does_not_say_both(self):
         """One of each, and never both on one sheet: a sheet that claimed to
         be both kinds would be the one thing the station cannot print."""
@@ -1189,18 +1225,29 @@ class EachSheetSaysWhichKindOfPaperItIs(unittest.TestCase):
         system that moves things keeps a plan written in advance and a log
         written as things pass. This one has nobody left to reconcile them.
         """
-        card = "\n".join(pq.WELCOME[1])
-        self.assertIn("BEFORE IT", card)          # the plan, written first
-        self.assertIn("ACTUALLY HAPPENS", card)   # the log, written after
-        self.assertIn("DISAGREE", card)           # why that is a problem
-        self.assertIn("SOMEBODY TO SIGN", card)   # why the player is here
-        self.assertIn("LAST LINE", card)          # how to tell them apart
+        said = " ".join(str(row) for row in records.junction_log(a_player()))
+        self.assertIn("WAS ARRANGED", said)       # the plan, written first
+        self.assertIn("WHAT DID HAPPEN", said)    # the log, written after
+        self.assertIn("CANNOT TELL", said)        # why that is a problem
+        self.assertIn("THE BOTTOM OF A SHEET", said)  # how to tell them apart
+
+    def test_the_desk_says_why_anybody_has_to_sign(self):
+        """The fourth half of it, and it is said where it is asked for.
+
+        A player reads this while looking at the button that does it, which
+        is the one place the sentence is a decision rather than a fact."""
+        scene = pq.SCENES["desk_02"]
+        said = " ".join(scene["text"])
+        for variant in scene.get("text_if", ()):
+            said += " " + " ".join(variant["text"])
+        self.assertIn("signs for it", said)
+        self.assertIn("only other person", said)
 
     def test_the_card_says_what_the_player_came_in_to_do(self):
         self.assertIn("LOOKING FOR 016", "\n".join(pq.WELCOME[1]))
 
 
-class TheCardSaysWhereTheCoinsCameFrom(unittest.TestCase):
+class ThePaperInYourHandSaysWhereTheCoinsCameFrom(unittest.TestCase):
     """Three coins, in the player's pocket since the first commit, unexplained.
 
     `COINS 03` sat in the panel for a whole run with nothing anywhere saying
@@ -1213,13 +1260,50 @@ class TheCardSaysWhereTheCoinsCameFrom(unittest.TestCase):
     coin spent and nothing change, which is what happened.
     """
 
-    def test_the_card_says_how_many_and_what_for(self):
-        card = "\n".join(pq.WELCOME[1])
-        self.assertIn("THREE COINS", card)
-        self.assertIn("ONE COIN EACH", card)
+    def test_the_first_thing_you_pocket_says_how_many_and_what_for(self):
+        """On the receipt for the object, which is the first moment a player
+        is holding something they could lose, and two scenes before the first
+        REPRINT is offered. On the card it was rule seven of ten."""
+        printed = "\n".join(pq.paper("glass_key", a_player()))
+        self.assertIn("ONE COIN", printed)
+        self.assertIn("YOU HAVE 3", printed)
+        self.assertIn("KEEP IT", printed)
 
     def test_the_card_is_telling_the_truth_about_how_many(self):
         self.assertEqual(pq.Player().coins, 3)
+
+
+class TheCardDoesNotGrowBackIntoAManual(unittest.TestCase):
+    """It reached forty lines once and that is how it happens.
+
+    Each line was added for a real reason, on an afternoon when two players
+    in a row did not know what they were doing. None of them was wrong. The
+    sum of them was a manual in front of a ten-line first scene, which is the
+    one shape a game cannot teach from: nobody holds ten rules before the
+    first thing happens.
+
+    So the limit is a test and not an intention. A rule that wants to go on
+    this card has somewhere else it belongs, and finding that place is the
+    work. The card is for what has to be true before the first scene, which
+    is four things: where the story comes out, what the screen is, what the
+    player came in to do, and to take the paper.
+    """
+
+    def test_the_card_is_shorter_than_the_first_scene_is_long(self):
+        card = [line for line in pq.WELCOME[1] if line]
+        first = [line for line in pq.SCENES["shelter_01"]["text"] if line]
+        self.assertLessEqual(
+            len(card), len(first) + 2,
+            "the card is turning back into a manual: "
+            f"{len(card)} lines of rules before a {len(first)}-line scene",
+        )
+
+    def test_the_card_still_says_the_four_things(self):
+        card = "\n".join(pq.WELCOME[1])
+        self.assertIn("PRINTS HERE", card)        # where the story comes out
+        self.assertIn("THE SCREEN IS", card)      # what the screen is for
+        self.assertIn("LOOKING FOR 016", card)    # what you came in to do
+        self.assertIn("TAKE EVERY PIECE", card)   # the one habit to have
 
 
 class TheGlassGateIsNotADeadEnd(unittest.TestCase):
@@ -1483,10 +1567,22 @@ class WhoThePeopleOnThePaperAre(unittest.TestCase):
     player noticing that `NOTHING SINCE` means 015 never left.
     """
 
-    def test_the_card_says_what_an_item_is(self):
-        card = "\n".join(pq.WELCOME[1])
-        self.assertIn("FILES PEOPLE", card)
-        self.assertIn("PERSON", card)
+    def test_the_sheet_says_what_an_item_is(self):
+        """Where both numbers on the page are people and one of them is the
+        reader, which is the only place the sentence proves itself."""
+        said = " ".join(str(row) for row in records.junction_log(a_player()))
+        self.assertIn("FILES PEOPLE AS ITEMS", said)
+        self.assertIn("PERSON", said)
+
+    def test_nothing_you_carry_is_called_an_item(self):
+        """The word belongs to the station and to people it files. The glass
+        key was headed `ITEM 01`, which taught the wrong meaning two scenes
+        before the right one and cost the card three lines to undo."""
+        for paper_id, sheet in pq.PAPERS.items():
+            if sheet["form"] != "item":
+                continue
+            printed = "\n".join(pq.paper(paper_id, a_player()))
+            self.assertNotIn("ITEM", printed, paper_id)
 
     def test_the_old_manifest_places_014_and_015_in_time(self):
         said = " ".join(records.old_manifest(a_player()))
