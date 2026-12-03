@@ -51,13 +51,31 @@ reached the best ending — and afterwards could not say what she had been
 trying to do at any point, or what the story was about. The second was the
 author, who wrote it.
 
-**Guessing beats reasoning.** Typing 1, 3, 2 at the junction keypad finds 016
-at 02:18. Reading both sheets and working it out honestly arrives at 02:21.
-The deadline is 02:40. The intended solution is the slower path, which means
-the puzzle is currently optional and the chapter does not reward its own
-central act. **This is believed to be the deepest design fault and has not
-been fixed**, because fixing it moves times and routes and nobody has had a
-safe week to do that.
+**Reading the sheets buys four minutes of a budget nothing can be spent on.**
+An earlier version of this brief said guessing was *faster* than reasoning.
+That was wrong, and it was wrong in a way worth recording: it compared the
+minute a guesser finds 016 with the minute a reader finishes the chapter —
+two different events. Re-measured by replay on 2026-12-02:
+
+| route | reaches 016 |
+| --- | --- |
+| reads the sheet, opens `BAY 2` | 02:14 |
+| guesses, wrong twice (1, 3, 2) | 02:18 |
+| guesses, right first time (2) | 02:14 |
+
+So reading is never slower, and a lucky guess ties it exactly. The fault is
+not that guessing wins; it is that **winning buys nothing.** The deadline is
+02:40, so the reader's four minutes are four out of roughly twenty-two of
+slack, spent on nothing. The chapter's one deduction is unpriced.
+
+Worse, and this was found by replay rather than by reading: the two wrong
+doors hold the better rooms. `BAY 1` has the night schedule and the old
+manifest that every ending echoes; `BAY 3` answers the sound heard through
+the glass gate in act one. **A player who reasons correctly never sees
+either.** Being right is currently the impoverished path.
+
+This has not been fixed, because fixing it moves times and routes, and
+nobody has had a safe week to do that.
 
 **The game was handing out a manual.** As of this morning the welcome card had
 grown to 40 lines of rules in front of a 10-line first scene. It has been cut
