@@ -230,6 +230,63 @@ def junction_log(player):
     )
 
 
+# The twelfth kind of paper, and the only one the player causes to exist.
+#
+# Act two is about reconciling two sheets and act three is about witnessing,
+# and until this sheet existed the two were unconnected: the player worked out
+# which order happened, and the only thing that changed was which door they
+# guessed. The deduction had no input, no output and no paper. Now the station
+# can be told, and what comes out has the player's number in the witness box.
+#
+# Why the station can print this at all, when `junction_log` says in its own
+# words that it cannot tell the two kinds of sheet apart: it still cannot. This
+# is an *arranged* sheet -- it carries the arranged mark at the bottom like any
+# other, and every line on it is still an order -- with one line marked as
+# having been seen, and a witness named for the marking. The station did not
+# work anything out. Somebody told it, and it wrote down who.
+#
+# It is the first thing in the chapter the player signs, and it is true. The
+# second thing they are asked to sign, upstairs at the terminal, is not. That
+# the honest one comes first is the whole reason this sheet is worth printing.
+def junction_reconciled(player):
+    return receipts.record(
+        "JUNCTION / RECONCILED",
+        [
+            f"ITEM {player.number} SAYS WHICH OF THESE THREE ORDERS HAPPENED.",
+            "",
+            # The same three lines as `junction_log`, in the same order and
+            # the same words. A sheet that reworded them would be a second
+            # document to compare rather than the first one answered, and the
+            # player is meant to be able to lay the two side by side and see
+            # that only the bottom block is new.
+            ("ITEM 016", "TO BAY 1,", f"AT {clock(PLAN_016)}"),
+            (f"ITEM {player.number}", "TO BAY 3,", f"AT {clock(PLAN_017)}"),
+            ("ITEM 016", "TO BAY 2,", f"AT {clock(CROSSED_016)}"),
+            "",
+            # Prose and not a fourth column: a column would have to read
+            # `SEEN` against `NOT SEEN`, and `  ITEM 016  BAY 2  02:09  SEEN`
+            # is 34 characters on 32 of paper even with `TO ` taken out. Said
+            # in words it also names the minute the player typed, which is the
+            # sheet repeating their own answer back to them.
+            f"A DOOR SAW {clock(CROSSED_016)}.",
+            "NO DOOR SAW THE OTHER TWO.",
+            "",
+            # Its own block, so its width does not stretch the columns above.
+            # `WITNESS 017` and not the `PLAYER 017 NAME` footer: that footer
+            # is the run's signature and a station record may never carry it.
+            # This is the station naming who told it something.
+            ("WITNESS", player.number),
+        ],
+        # The arranged mark, unchanged and still at the bottom, because that is
+        # what this sheet is. What follows it is the one sentence no other sheet
+        # in the station can say.
+        note=(
+            "THIS IS WHAT WAS ARRANGED. ONE LINE OF IT HAPPENED. THE "
+            "STATION COULD NOT TELL WHICH. A WITNESS DID.",
+        ),
+    )
+
+
 # On the door the plan would have sent everybody out through. The last line is
 # somebody else, last night — nobody has left this way since.
 def exit_log(player):
@@ -445,6 +502,7 @@ ALL = [
     ("the glass gate, as you come in", gate_log),
     ("the departure desk", departure_desk),
     ("the junction", junction_log),
+    ("the junction, once somebody has told it", junction_reconciled),
     ("the main exit's log", exit_log),
     ("the service door in BAY 2", service_lock),
     ("the schedule on the wall in BAY 1", door_schedule),

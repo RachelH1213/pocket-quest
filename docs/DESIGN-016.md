@@ -803,6 +803,30 @@ check BAY 2 first, because…" has solved it.** Confirmation is 016's voice behi
 the grille, which is the right way for an investigation to end: you go to the
 place and see.
 
+### What 2026-12-05 added, and what it did not
+
+`TELL THE JUNCTION WHICH ORDER HAPPENED` lets the player hand the deduction
+back to the machine, and the machine countersigns it: see
+`records.junction_reconciled`. This bends the paragraph above and the bending
+is deliberate, so it is written down here rather than left for somebody to
+find as a contradiction.
+
+What changed: the hypothesis is now **countersigned**. The station agrees in
+writing that one of its three orders is the one a door also saw.
+
+What did not change, and is the reason this is a bend and not a break:
+
+- The sheet never says where 016 is. It says which order happened. `BAY 2` is
+  still a door the player has to walk up to and open.
+- The deduction still has to be made before the question can be answered. The
+  sheet is the receipt for the reasoning, not a substitute for it.
+- Confirmation is still 016's voice behind the grille. Nothing on paper says
+  anybody is there.
+
+So act two still ends with a reason to go and look. What it no longer ends
+with is *nothing to show for it* — which was the real fault: the one piece of
+reasoning in the chapter had no input, no output and no paper.
+
 Nothing here is taken on faith, and no part of it requires knowing what the
 station is.
 

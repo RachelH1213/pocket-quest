@@ -55,6 +55,11 @@ import screen
 # the test is the only thing that has to reason about it.
 PRINTED_ON = {
     "02:08": "gate_slip",
+    # On the junction's own sheet, as the one order a door also saw. Which is
+    # the whole of the reconcile question: the time is printed twice, on an
+    # order and on an event, and nowhere else in the station do two sheets
+    # agree on a minute.
+    "02:09": "junction_sheet",
     "H-27": "lock_receipt",
     "GK-194": "glass_key",
     "017": None,  # the player's own number, on every receipt they own
@@ -1132,6 +1137,23 @@ class TheRedLightIsARoomAndNotAForm(unittest.TestCase):
                     f"{scene_id}: {[c['label'] for c in offered]}",
                 )
 
+    def test_every_menu_line_fits_the_panel(self):
+        """`[D] TELL THE JUNCTION WHICH ORDER HAPPENED` is 42 characters in a
+        44-character panel, which is the longest label in the chapter by a
+        dozen characters and the reason this test exists. Nothing checked it
+        before, so the next long label would have wrapped in front of an
+        audience rather than failed here.
+        """
+        for scene_id, scene in pq.SCENES.items():
+            if not has_a_menu(scene):
+                continue
+            for held in ([], ["glass_key"], sorted(settable())):
+                for choice in pq.available_choices(scene, a_player(*held)):
+                    line = f"[{choice['letter']}] {choice['label']}"
+                    self.assertLessEqual(
+                        len(line), screen.WIDTH, f"{scene_id}: {line!r}"
+                    )
+
     def test_the_walk_back_is_there_for_whoever_skipped_the_slip(self):
         without = [
             choice["label"]
@@ -1199,7 +1221,8 @@ class EachSheetSaysWhichKindOfPaperItIs(unittest.TestCase):
         followed by a sentence of its own — which is the kind of thing a
         player checks once, finds wrong, and stops trusting."""
         for build in (records.gate_log, records.exit_log,
-                      records.junction_log, records.door_schedule):
+                      records.junction_log, records.door_schedule,
+                      records.junction_reconciled):
             blocks = self.blocks(build)
             self.assertTrue(blocks, build.__name__)
             last = blocks[-1]
@@ -1209,8 +1232,17 @@ class EachSheetSaysWhichKindOfPaperItIs(unittest.TestCase):
             )
 
     def test_the_pair_the_chapter_is_read_from_does_not_say_both(self):
-        """One of each, and never both on one sheet: a sheet that claimed to
-        be both kinds would be the one thing the station cannot print."""
+        """One of each, and never both on **these two**: a sheet that claimed
+        to be both kinds would be the one thing the station cannot print.
+
+        It used to say no sheet may, full stop. That rule was changed on
+        purpose on 2026-12-05, and `records.junction_reconciled` is the
+        change: the sheet the station cannot print is exactly what the player
+        gets for solving the chapter, and it only exists because a witness
+        said so. The pair the chapter is *read* from is untouched, which is
+        what this test is for -- if either of these two ever went soft, the
+        reconciled sheet would stop being remarkable.
+        """
         for build in (records.gate_log, records.junction_log):
             said = self.said(build)
             self.assertNotEqual(
@@ -2624,6 +2656,195 @@ class ThePaperSpentOnEachSheetIsMeasured(unittest.TestCase):
             else:
                 os.environ["POCKETQUEST_TEAR_FEED"] = was
             importlib.reload(hardware)
+
+
+class TellingTheJunctionWhichOrderHappened(unittest.TestCase):
+    """B1. The deduction gets an input, a sheet, and a consequence.
+
+    Act two is about reconciling two sheets; act three is about witnessing.
+    Until this existed the two were unconnected: a player worked out which
+    order happened and the only thing that changed was which door they
+    guessed. The reasoning had nowhere to go.
+
+    Now it has somewhere to go, and what comes out is the first thing in the
+    chapter the player signs -- and it is true. The second thing they are
+    asked to sign, upstairs, is not. That the honest one comes first is the
+    whole reason this sheet is worth printing.
+
+    Guessable in three tries, and that is accepted: the player taking three
+    tries is not the guesser, who uses the keypad and never presses this. It
+    is the reader who struggled.
+    """
+
+    def the_choice(self):
+        for choice in pq.SCENES["junction_01"]["choices"]:
+            if choice.get("take") == "reconciled":
+                return choice
+        self.fail("the junction does not offer it")
+
+    def sheet(self, player=None):
+        return records.junction_reconciled(player or a_player())
+
+    def said(self, lines):
+        return " ".join(line.strip() for line in lines if line.strip())
+
+    def test_it_is_offered_at_the_junction_and_nowhere_else(self):
+        rooms = [
+            scene_id
+            for scene_id, scene in pq.SCENES.items()
+            for choice in scene.get("choices", ())
+            if choice.get("take") == "reconciled"
+        ]
+        self.assertEqual(rooms, ["junction_01"])
+
+    def test_it_is_offered_to_everybody_and_is_last_on_the_menu(self):
+        """Both halves are engine facts, not taste.
+
+        A scene's menu is settled on the way in, so gating this on holding
+        the junction sheet would hide it until the player had left and come
+        back. And appending it means no existing letter moves, so every
+        scripted route in this file still plays.
+        """
+        for held in ([], ["junction_sheet"]):
+            offered = pq.available_choices(pq.SCENES["junction_01"], a_player(*held))
+            self.assertEqual(
+                offered[-1]["label"],
+                "TELL THE JUNCTION WHICH ORDER HAPPENED",
+                [c["label"] for c in offered],
+            )
+
+    def test_it_goes_away_once_the_station_has_been_told(self):
+        """Like every other `take` in the chapter: the sheet exists, so the
+        offer to make it does not. It is the one condition this choice may
+        carry, because it cannot come true while the player is standing here
+        -- pressing it is what makes it true, and that ends the visit."""
+        offered = [
+            choice["label"] for choice in pq.available_choices(
+                pq.SCENES["junction_01"], a_player("reconciled")
+            )
+        ]
+        self.assertNotIn("TELL THE JUNCTION WHICH ORDER HAPPENED", offered)
+
+    def test_the_answer_is_the_one_minute_two_sheets_agree_on(self):
+        """Not a literal. The whole of act two is that one minute is printed
+        twice -- once as an order and once as an event -- and this question
+        asks for exactly that minute, so if the chapter's times ever move the
+        question moves with them."""
+        asks = self.the_choice()["asks"]
+        self.assertEqual(len(asks), 1)
+        self.assertEqual(asks[0]["answer"], records.clock(records.CROSSED_016))
+
+    def test_the_sheet_repeats_all_three_orders_in_the_same_words(self):
+        """The player should be able to lay this beside the junction's own
+        sheet and see that only the bottom is new. A reworded line would make
+        it a second document to compare rather than the first one answered."""
+        orders = [
+            line for line in records.junction_log(a_player())
+            if "TO BAY" in line
+        ]
+        self.assertEqual(len(orders), 3)
+        for order in orders:
+            self.assertIn(order, self.sheet())
+
+    def test_exactly_one_order_is_marked_as_seen_and_it_is_the_answer(self):
+        said = self.said(self.sheet())
+        seen = records.clock(records.CROSSED_016)
+        self.assertIn(f"A DOOR SAW {seen}.", said)
+        self.assertIn("NO DOOR SAW THE OTHER TWO.", said)
+        for other in (records.PLAN_016, records.PLAN_017):
+            self.assertNotIn(
+                f"A DOOR SAW {records.clock(other)}", said,
+                "two lines marked as seen is no deduction at all",
+            )
+
+    def test_the_witness_box_is_filled_in_with_the_players_number(self):
+        """And it is the only box in the station that is.
+
+        The departure desk prints `WITNESS  ____` and waits for a signature
+        on something that did not happen. This prints `WITNESS  017` on
+        something that did. The two rows are the chapter, and a player who
+        has filled the honest one in reads the blank one differently.
+        """
+        player = a_player()
+        row = f"  WITNESS  {player.number}"
+        self.assertIn(row, self.sheet(player))
+        elsewhere = [
+            build.__name__
+            for _, build in records.ALL
+            if build is not records.junction_reconciled
+            and row in build(player)
+        ]
+        self.assertEqual(elsewhere, [])
+
+    def test_the_bottom_of_the_sheet_still_says_which_kind_it_is(self):
+        """It carries the arranged mark unchanged, because every line on it is
+        still an order. What it adds is that *one* of them happened -- which
+        is not the happened mark, and must not be: that mark claims every line
+        on a sheet did, and here it would be false of two lines out of three.
+        """
+        marks = EachSheetSaysWhichKindOfPaperItIs
+        blocks = marks().blocks(records.junction_reconciled)
+        self.assertTrue(blocks[-1].startswith(marks.ARRANGED), blocks[-1])
+        self.assertIn("ONE LINE OF IT HAPPENED.", blocks[-1])
+        self.assertNotIn(marks.HAPPENED, blocks[-1])
+
+    def test_it_does_not_sign_itself_with_the_run(self):
+        """`WITNESS 017` is the station naming who told it something. The
+        `PLAYER 017 NAME` footer is the run's own signature and no station
+        record may carry it."""
+        player = a_player()
+        self.assertNotIn(
+            receipts.signature(player), self.said(self.sheet(player))
+        )
+
+
+class TheReconciledSheetOnRealPaper(PlayedEndToEnd):
+    """B1 played through the front door, against a run that never presses it.
+
+    The second half is the one that matters at a showcase: the new choice is
+    shown to everybody, including the player who has no idea what it is for,
+    and it may not change anything for them.
+    """
+
+    # The junction's menu on a first visit: A tear, B keypad, C back, D this.
+    # Letters are settled on the way into a room, so `A` then `D` is one
+    # visit: tear the sheet, then tell the machine about it.
+    RECONCILE_THEN_GRILLE = ("C", "A", "D", "02:09", "B", "2", "A", "B", "D", "B")
+
+    def test_the_sheet_comes_out_after_the_one_it_answers(self):
+        printed, _ = self.run_with(
+            *self.OPENING, *self.RECONCILE_THEN_GRILLE, *self.DISPUTE
+        )
+        self.assertIn("JUNCTION / RECONCILED", printed)
+        self.assertLess(
+            printed.index("ORDERS, NOT EVENTS."),
+            printed.index("JUNCTION / RECONCILED"),
+            "the answer came off the roll before the question",
+        )
+        self.assertIn("  WITNESS  017", printed)
+
+    def test_a_wrong_order_prints_nothing_and_costs_nothing(self):
+        """Every other question in this chapter is free to get wrong, and this
+        one is the least affordable place to break that: it is the question a
+        player reaches after doing the reading."""
+        printed, said = self.run_with(
+            *self.OPENING,
+            "C", "A", "D", "01:55", "02:09",   # the plan's line, then the real one
+            "B", "2", "A", "B", "D", "B",
+            *self.DISPUTE,
+        )
+        self.assertIn("the station does not have that.", said)
+        self.assertEqual(printed.count("JUNCTION / RECONCILED"), 1)
+        self.assertIn(
+            "TRANSFER MANIFEST", printed, "the run did not reach an ending"
+        )
+
+    def test_a_run_that_never_presses_it_is_unchanged(self):
+        route = (*self.OPENING, *self.TO_THE_GRILLE, *self.DISPUTE)
+        printed, _ = self.run_with(*route)
+        self.assertNotIn("JUNCTION / RECONCILED", printed)
+        self.assertIn("TRANSFER MANIFEST", printed)
+        self.assertIn("PAPERS   06", printed, "the souvenir count moved")
 
 
 if __name__ == "__main__":

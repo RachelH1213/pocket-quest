@@ -97,6 +97,14 @@ PAPERS = {
         "name": "THE JUNCTION",
         "record": "junction_log",
     },
+    # The only sheet in the chapter the player causes to exist, and the only
+    # one with their number in a witness box. See `records.junction_reconciled`
+    # for why the station can print it at all.
+    "reconciled": {
+        "form": "record",
+        "name": "JUNCTION / RECONCILED",
+        "record": "junction_reconciled",
+    },
     "exit_log": {"form": "record", "name": "MAIN EXIT", "record": "exit_log"},
     "schedule": {
         "form": "record",
@@ -871,6 +879,27 @@ SCENES = {
             "A keypad, and one line of",
             "type above it: OPEN WHICH?",
             "",
+            # Grounds the new choice. Without a line in the room saying this
+            # machine takes corrections, TELL THE JUNCTION WHICH ORDER
+            # HAPPENED is a menu entry with nothing behind it, and the one
+            # thing the chapter cannot afford is a button a player cannot see
+            # the reason for. On the keypad itself and not on a second object:
+            # the slot below is already spoken for by the sheet.
+            #
+            # The author's to rewrite. What it has to do is two things -- say
+            # that the junction accepts a correction, and say that a
+            # correction is signed -- because the second is what makes the
+            # sheet that comes out mean anything.
+            #
+            # The cost, stated: it puts two more lines between *you have not
+            # been through any of them* and the sheet that says otherwise.
+            # They were never adjacent -- the keypad has always sat between
+            # them -- and the alternative was putting this after the sheet,
+            # which would take the chapter's load-bearing line off the bottom
+            # of the room.
+            "Smaller, under the keys:",
+            "CORRECTIONS NEED A WITNESS.",
+            "",
             # Last, and after the line above it, because the sheet hanging
             # here is about to claim the player went down BAY 3 and the only
             # thing that catches it is having just read that they have not
@@ -899,6 +928,35 @@ SCENES = {
                 },
             },
             {"label": "GO BACK UP TO THE RED LIGHT", "goto": "desk_01"},
+            # Last on the menu on purpose, which breaks this chapter's habit
+            # of putting the way back last. A scene's menu is settled on the
+            # way in, so this cannot be gated on holding the junction sheet --
+            # it would not appear until the player had left and come back --
+            # and it is therefore shown to everybody. Appending it means no
+            # existing letter moves: a first visit reads A tear, B keypad,
+            # C back, D this; a return reads A keypad, B back, C this. Move it
+            # up after the showcase, when rewriting scripted routes is cheap.
+            #
+            # Guessable in three tries, since the sheet lists three orders,
+            # and that is accepted: the player who needs three tries is not
+            # the guesser -- the guesser uses the keypad and never presses
+            # this -- it is the reader who struggled. Tries are free,
+            # unlimited and unrecorded, like every other question here.
+            {
+                "label": "TELL THE JUNCTION WHICH ORDER HAPPENED",
+                "asks": [
+                    {
+                        "prompt": "WHICH ORDER HAPPENED",
+                        # Both halves of the method in one line: the orders are
+                        # told apart by their times, and the way to know which
+                        # one happened is that a door wrote it down too.
+                        "hint": "the time on it. a door saw it too.",
+                        "answer": "02:09",
+                    },
+                ],
+                "take": "reconciled",
+                "unless": "reconciled",
+            },
         ],
     },
     "bay1_01": {
