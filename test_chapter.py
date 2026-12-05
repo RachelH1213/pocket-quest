@@ -106,6 +106,12 @@ def mock_stdin(*lines):
         sys.stdin = was
 
 
+# Every run gets its own number off a counter now, so the suite pins one:
+# `017` is what the chapter was written against and what these tests assert.
+# `setdefault`, so a run of the suite can still be pointed at another number.
+os.environ.setdefault("POCKETQUEST_NUMBER", "017")
+
+
 def a_player(*held):
     """A player holding the named paper and flags, and nothing else."""
     player = pq.Player()
@@ -553,6 +559,75 @@ class TheReprintDeskPromisesWhatItHas(unittest.TestCase):
         self.assertIn("FILED", said.upper())
 
 
+class EveryRunIsItsOwnTraveller(unittest.TestCase):
+    """`self.number = "017"` with a comment saying *placeholder*.
+
+    The reason to finish it is the table rather than the code: with a queue
+    at the printer everybody's souvenir said `PLAYER 017`, so no receipt was
+    anybody's in particular and two people comparing their paper were
+    comparing the same number.
+    """
+
+    def setUp(self):
+        self.counter = tempfile.NamedTemporaryFile("w+", delete=False)
+        self.counter.close()
+        os.unlink(self.counter.name)  # start with no file at all
+        self.was_file, self.was_pin = pq.NUMBERS_FILE, os.environ.pop(
+            "POCKETQUEST_NUMBER", None
+        )
+        pq.NUMBERS_FILE = self.counter.name
+
+    def tearDown(self):
+        pq.NUMBERS_FILE = self.was_file
+        if self.was_pin is not None:
+            os.environ["POCKETQUEST_NUMBER"] = self.was_pin
+        if os.path.exists(self.counter.name):
+            os.unlink(self.counter.name)
+
+    def test_the_first_traveller_of_all_is_017(self):
+        """Which is the number the chapter was written against: 016 came in
+        ahead of the player, so the player is the next one filed."""
+        self.assertEqual(pq.next_number(), "017")
+
+    def test_the_next_one_is_018(self):
+        self.assertEqual(
+            [pq.next_number() for _ in range(4)], ["017", "018", "019", "020"]
+        )
+
+    def test_it_is_three_digits_so_the_footer_does_not_move(self):
+        with open(self.counter.name, "w") as counter:
+            counter.write("41")
+        number = pq.next_number()
+        self.assertEqual(number, "042")
+        player = a_player()
+        player.number = number
+        self.assertLessEqual(
+            receipts.columns(receipts.signature(player)), receipts.WIDTH
+        )
+
+    def test_a_pin_wins_and_writes_nothing(self):
+        """How the stand goes back to 017 for a photograph, and how this
+        suite avoids depending on a counter in somebody's home directory."""
+        os.environ["POCKETQUEST_NUMBER"] = "017"
+        try:
+            self.assertEqual(pq.next_number(), "017")
+            self.assertEqual(pq.next_number(), "017")
+            self.assertFalse(os.path.exists(self.counter.name))
+        finally:
+            del os.environ["POCKETQUEST_NUMBER"]
+
+    def test_a_counter_it_cannot_read_is_not_a_reason_to_stop(self):
+        """A visitor standing at the printer must not be shown a stack trace
+        because a file in a home directory held the wrong thing."""
+        with open(self.counter.name, "w") as counter:
+            counter.write("not a number")
+        self.assertEqual(pq.next_number(), "017")
+
+    def test_a_counter_it_cannot_write_is_not_either(self):
+        pq.NUMBERS_FILE = os.path.join(self.counter.name, "no", "such", "dir")
+        self.assertEqual(pq.next_number(), "017")
+
+
 class ThePaperCanHoldAChineseName(unittest.TestCase):
     """The printer has its own Chinese font ROM, measured 2026-12-05.
 
@@ -786,9 +861,36 @@ class TypedAnswers(unittest.TestCase):
             if choice.get("answer"):
                 answers.append(choice["answer"])
             for question in choice.get("asks", []):
-                answers.append(question["answer"])
+                # Through `wanted`, the same way the game reads it: one answer
+                # in the chapter is the player's own number and is a template
+                # now that every run has its own.
+                answers.append(pq.wanted(question, a_player()))
             for answer in answers:
                 self.assertIn(answer, PRINTED_ON, f"{scene_id}: {answer!r}")
+
+    def test_the_only_answer_that_is_not_a_constant_is_the_players_own_number(self):
+        """`02:08`, `H-27`, `GK-194` are numbers the station printed and are
+        the same for everybody. The witness number is the player's, and was
+        `017` written out -- which was the only number a player could be
+        until runs started being numbered, and would have told the second
+        visitor at a showcase that the station did not have their own."""
+        templates = [
+            (scene_id, question["answer"])
+            for scene_id, choice in every_choice()
+            for question in choice.get("asks", [])
+            if "{" in question["answer"]
+        ]
+        self.assertEqual(templates, [("signed_01", "{number}")])
+        for number in ("017", "018", "142"):
+            player = a_player()
+            player.number = number
+            question = {"answer": "{number}"}
+            self.assertEqual(pq.wanted(question, player), number)
+        self.assertEqual(
+            pq.wanted({"answer": "02:08"}, a_player()),
+            "02:08",
+            "an answer with no brace is handed back untouched",
+        )
 
 
 class ARunCanAlwaysStillBeFinished(unittest.TestCase):
@@ -2279,7 +2381,10 @@ class PlayedEndToEnd(unittest.TestCase):
     # that slip), take the cancelled plan, go down, and out together. The one
     # route that holds `signed` and `released` at the same time, which is why
     # the last sheet kept getting it wrong.
-    SIGN_THEN_TAKE_IT_BACK = ("C", "A", "A", "B", "017", "02:08",
+    # The witness number is typed off the slip, and the slip says whatever
+    # this run is numbered -- so it comes from the same place the game gets
+    # it, not from a literal `017` that quietly depended on the pin.
+    SIGN_THEN_TAKE_IT_BACK = ("C", "A", "A", "B", a_player().number, "02:08",
                               "A", "B", "A", "A")
 
     def test_the_manifest_of_somebody_who_signed_and_then_did_not(self):
@@ -2363,7 +2468,7 @@ class PlayedEndToEnd(unittest.TestCase):
     # never been below. The route is long enough to be worth naming: step up
     # to the terminal, sign, take it back -- which wants the player's own
     # number and the gate's time, so it is not free -- and then walk down.
-    BYPASS = ("D", "A", "B", "017", "02:08")
+    BYPASS = ("D", "A", "B", a_player().number, "02:08")
     # From the junction, the way everybody else does it: open BAY 2, tell 016
     # to wait, walk up, cancel-release the door, go.
     THE_LONG_WAY = ("B", "2", "B", "D", "C", "C", "A", "A", "A")

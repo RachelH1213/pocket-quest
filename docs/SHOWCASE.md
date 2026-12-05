@@ -125,6 +125,25 @@ The end of a run offers START AGAIN on the screen itself, so a visitor can
 begin a new one by tapping it — no keyboard needed. Mid-run, `!` abandons a
 run, and that one does need a real key.
 
+## Everybody gets their own number
+
+Each run is a new traveller, filed in order: the first is `017`, the next is
+`018`, and the number is on the footer of every sheet that run prints and in
+the station's own records — the junction sheet names it. Two visitors
+comparing their paper are comparing two different numbers, which they were
+not until 2026-12-05: everybody was `017`.
+
+The count lives in `~/.pocketquest-numbers` on the Pi. Nothing needs doing
+with it. Two things worth knowing anyway:
+
+- To put it back for a photograph, start the game with
+  `POCKETQUEST_NUMBER=017`. That pins the number and writes no count at all.
+- Deleting the file starts again at `017`.
+
+A run abandoned with `!` has already taken its number, so the count can be
+ahead of the number of people who played. That is the right way round: the
+station filed them.
+
 ## What is off
 
 The narrator stays off. It is one scene of twenty-one, it needs a model host

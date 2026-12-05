@@ -703,7 +703,12 @@ SCENES = {
                     {
                         "prompt": "WITNESS NUMBER",
                         "hint": "it is on the slip you just signed",
-                        "answer": "017",
+                        # `{number}` is filled in with the player's own, now
+                        # that every run has its own. It was `017`, which was
+                        # the only number a player could be; the second
+                        # visitor at a showcase is 018 and would have been
+                        # told the station did not know their own number.
+                        "answer": "{number}",
                     },
                     {
                         "prompt": "WHEN DID 016 COME IN",
@@ -1305,6 +1310,62 @@ ANNOUNCEMENTS = [
 # ---------------------------------------------------------------- the player
 
 
+# The station files travellers in the order they come in, and 016 came in
+# ahead of the player, so the player is 017 -- which is what this was, hard
+# coded, with a comment saying *placeholder until save codes exist*.
+#
+# It is a counter now, and the reason is the showcase rather than the code. On
+# a table with a queue at it, everybody's receipts said `PLAYER 017`, so no
+# souvenir was anybody's in particular, and two people comparing their paper
+# were comparing the same number. Now the second visitor is 018.
+#
+# It also makes the room the fiction. The chapter is about a station that
+# files people and keeps the witness: the old manifest has 014 going out with
+# 015 witnessing, and 015 never left. A number that climbs says the same thing
+# about the queue -- every player before you is still in there, and the gap
+# between 016 and your own number is all of them. Nothing says so out loud,
+# because the station never explains itself.
+#
+# Three ways it can go, in order:
+#   POCKETQUEST_NUMBER   pins it. The tests set it, so a suite that asserts
+#                        `017` does not depend on a file in somebody's home,
+#                        and it is how to put the stand back to 017 for a
+#                        photograph without finding the counter.
+#   POCKETQUEST_NUMBERS  where the counter lives. Default below.
+#   neither              `~/.pocketquest-numbers`, starting at 017.
+#
+# It never takes a run down. An unreadable or unwritable counter is a souvenir
+# problem and not a game problem, so every failure here falls back to 017 and
+# says nothing: a visitor standing at the printer must not be shown a stack
+# trace because a file in a home directory was not writable.
+FIRST_NUMBER = 17
+
+NUMBERS_FILE = os.path.expanduser(
+    os.environ.get("POCKETQUEST_NUMBERS") or "~/.pocketquest-numbers"
+)
+
+
+def next_number():
+    """The number this run's traveller is filed under, as three digits."""
+    pinned = os.environ.get("POCKETQUEST_NUMBER")
+    if pinned:
+        return pinned
+    try:
+        with open(NUMBERS_FILE) as counter:
+            last = int(counter.read().strip())
+    except Exception:
+        last = FIRST_NUMBER - 1
+    number = max(last + 1, FIRST_NUMBER)
+    try:
+        with open(NUMBERS_FILE, "w") as counter:
+            counter.write(str(number))
+    except Exception:
+        pass  # see above: a souvenir problem, not a game problem
+    # Past 999 the footer gains a column and the station carries on counting,
+    # which is the right failure: 982 visitors is a good evening.
+    return f"{number:03d}"
+
+
 class Player:
     def __init__(self):
         self.coins = 3
@@ -1331,7 +1392,7 @@ class Player:
         # room is printed again only when that has changed; the menu is not on
         # the paper, so a menu that changes prints nothing.
         self.printed = {}
-        self.number = "017"  # placeholder until save codes exist
+        self.number = next_number()
 
     def has(self, thing):
         return thing in self.inventory or thing in self.flags
@@ -1494,6 +1555,18 @@ def scene_text(scene, player):
         if holds_all(player, variant["requires"]):
             return variant["text"]
     return scene["text"]
+
+
+def wanted(question, player):
+    """The answer this question is waiting for, from this player.
+
+    Almost every answer in the chapter is a number the station printed and is
+    the same for everybody: `02:08`, `H-27`, `GK-194`. One is the player's
+    own, and it stopped being a constant when every run got its own number,
+    so `{number}` in an answer is filled in here. Nothing else is
+    interpolated, and a question with no brace is handed back untouched.
+    """
+    return question["answer"].format(number=player.number)
 
 
 def as_printed(answer):
@@ -1834,7 +1907,7 @@ def one_run(printer, ui, note):
                     while True:
                         typed = ui.ask(question["prompt"], hint=question.get("hint"))
                         if typed is None or as_printed(typed) == as_printed(
-                            question["answer"]
+                            wanted(question, player)
                         ):
                             left = typed is None
                             break
