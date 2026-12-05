@@ -163,6 +163,12 @@ def screen_card(address):
 
     The printer is the one part of this machine guaranteed to be in the room
     with whoever needs to know. So it goes on the roll, before the story does.
+
+    Nothing here explains what the screen is for. The welcome card comes out
+    directly behind this one and says that; when both said it, the two sheets
+    opened with near-identical lines and the first reader of them picked up
+    the second one and thought it was this one. This card answers one
+    question -- where -- and stops.
     """
     return card(
         "THE SCREEN",
@@ -170,9 +176,6 @@ def screen_card(address):
             "OPEN THIS ON A PHONE OR A LAPTOP:",
             "",
             address,
-            "",
-            "THE STORY PRINTS HERE.",
-            "THAT PAGE IS THE MAP.",
         ],
     )
 
