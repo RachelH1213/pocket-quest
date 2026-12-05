@@ -3,6 +3,9 @@
 The 12/9 showcase, and any desk it has to sit on. Written down because the
 answers took an afternoon to find and none of them are guessable from the code.
 
+> Rebuilding the Pi from a blank card: **[`PI-SETUP.md`](PI-SETUP.md)**.
+> This file assumes a Pi that already runs.
+
 ## What is plugged into what
 
 Three cables. The laptop is not one of them.
