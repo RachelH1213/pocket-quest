@@ -248,6 +248,21 @@ SCENES = {
                 "requires": "glass_key",
             },
             {"label": "FOLLOW THE FOOTPRINTS", "goto": "gate_01"},
+            # The one thing in this chapter that could be lost for good. The
+            # paper under the cup is 016's note, it is the only writing by a
+            # person in the whole run, and it is what gives act one a goal --
+            # *meet me at the red light*. Searching the bench before reading
+            # it left no way back to it: the room's other two doors are the
+            # key and the way out. A player who looked under the bench first
+            # played the rest of the chapter with no idea why they were going
+            # anywhere, and the screen's goal line quietly fell back to
+            # `FIND 016`, which is a sentence about a stranger.
+            #
+            # Last on the menu even though it is a way back, which is not
+            # this chapter's habit: appending moves no letter, so every
+            # scripted route in the suite still plays. It costs the minute
+            # that every other walk costs.
+            {"label": "BACK TO THE CUP", "goto": "shelter_01"},
         ],
     },
     "gate_01": {
@@ -635,9 +650,8 @@ SCENES = {
             "",
             "   ONE COIN, ONE COPY.",
             "",
-            "It will print anything the",
-            "station has already given",
-            "you.",
+            "It will print any sheet the",
+            "station has filed.",
         ],
         "choices_from": "inventory",
     },
@@ -1225,10 +1239,22 @@ START_MINUTE = 128
 # two receipts later. A station that contradicts itself within a minute is
 # not an atmosphere, it is a bug, and it lands on the one sheet a player is
 # most likely to be rereading.
+#
+# The last field is a place that has to have been stood in first. A run starts
+# at 02:08 and this fires at 02:14, so it is six moves in, and the order it
+# reports is printed at the red light -- which is three rooms away, and
+# further than six moves for anybody who reads the note and finds the key. So
+# the common reading was a *status update* for a departure the reader had
+# never been told about: `ITEM 016 WAS DUE OUT BY THE MAIN EXIT AT 02:14`,
+# about a plan they meet two rooms later. Unlike `stale_if`, a place that has
+# not been seen does not mark the announcement spent -- it waits, and prints
+# when the player walks into the room the plan is in, which is the first
+# moment it can mean anything. Nothing is lost by waiting: the sheet says the
+# record stands until the handover, and it still does.
 ANNOUNCEMENTS = [
     (records.LEAVES_016, "pending", "THE DEPARTURE DESK PRINTS",
-     ("signed", "released")),
-    (records.HANDOVER - 5, "handover_notice", "THE DOORS PRINT", ()),
+     ("signed", "released"), "desk"),
+    (records.HANDOVER - 5, "handover_notice", "THE DOORS PRINT", (), None),
 ]
 
 
@@ -1685,8 +1711,13 @@ def one_run(printer, ui, note):
         # Whatever the clock has gone past since the player last looked up.
         # Printed after the room, because that is the order it happens in: you
         # walk in, the room prints, and then the station interrupts.
-        for minute, builder, label, stale_if in ANNOUNCEMENTS:
+        for minute, builder, label, stale_if, after in ANNOUNCEMENTS:
             if player.minute < minute or builder in player.announced:
+                continue
+            # Not marked: it waits. An announcement about a plan the player
+            # has not been shown is not stale, it is early, and the two want
+            # opposite treatment.
+            if after and after not in player.seen:
                 continue
             # Marked either way. The minute has gone past, and an
             # announcement that was already untrue when it came due does not

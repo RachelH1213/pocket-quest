@@ -480,6 +480,79 @@ class ItemNumbers(unittest.TestCase):
         self.assertIn("1 COIN", copy["label"])
 
 
+class NothingActOneNeedsIsBehindAOneWayDoor(unittest.TestCase):
+    """016's note is the only writing by a person in the chapter.
+
+    It is under the cup in `shelter_01` and nowhere else, it is what gives
+    act one a goal -- *meet me at the red light* -- and `SEARCH THE SHELTER`
+    used to be a one-way door away from it: the bench room offered the key, a
+    copy of the key, and the way out. A player who looked under the bench
+    first played the whole chapter without it, and the screen's goal line
+    fell back to `FIND 016`, which is a sentence about a stranger.
+
+    The rule is about the room and not the sheet, because the sheet is not
+    the only thing that could end up behind that door.
+    """
+
+    def reachable_from(self, start):
+        """Every scene a player starting here can get to, ignoring conditions.
+
+        Conditions can only make this smaller, and a way back that exists for
+        nobody is not a way back, so the loose version is the strict test.
+        """
+        seen, edge = set(), [start]
+        while edge:
+            scene_id = edge.pop()
+            if scene_id in seen:
+                continue
+            seen.add(scene_id)
+            for choice in pq.SCENES[scene_id].get("choices", []):
+                if choice.get("goto"):
+                    edge.append(choice["goto"])
+        return seen
+
+    def test_the_note_is_taken_in_exactly_one_room(self):
+        rooms = [
+            scene_id
+            for scene_id, choice in every_choice()
+            if choice.get("take") == "note_016"
+        ]
+        self.assertEqual(rooms, ["shelter_01"])
+
+    def test_every_room_in_the_shelter_can_get_back_to_the_cup(self):
+        shelter = [
+            scene_id
+            for scene_id, scene in pq.SCENES.items()
+            if scene["place"] == "shelter"
+        ]
+        self.assertIn("shelter_02", shelter, "the bench room is in the shelter")
+        for scene_id in shelter:
+            self.assertIn(
+                "shelter_01",
+                self.reachable_from(scene_id),
+                f"{scene_id} cannot get back to the note",
+            )
+
+
+class TheReprintDeskPromisesWhatItHas(unittest.TestCase):
+    """It said it would print *anything the station has already given you*.
+
+    What it prints is `PAPERS`, which is the station's twelve sheets. The
+    story receipt for each room is not one of them and cannot be reprinted,
+    and a player who threw one away walked to this desk on the strength of
+    that sentence and found it was not there.
+    """
+
+    def test_a_room_is_not_a_sheet_the_desk_can_print(self):
+        for scene_id in pq.SCENES:
+            self.assertNotIn(scene_id, pq.PAPERS, scene_id)
+
+    def test_it_does_not_promise_everything(self):
+        said = " ".join(pq.SCENES["reprint_01"]["text"])
+        self.assertNotIn("ANYTHING", said.upper())
+        self.assertIn("FILED", said.upper())
+
+
 class TheWitnessTerminal(unittest.TestCase):
     def menu(self, *held):
         return [
@@ -2085,6 +2158,32 @@ class PlayedEndToEnd(unittest.TestCase):
         self.assertIn("  DEPARTURE DISPUTED   NO", printed)
         self.assertIn("SIGNED ANOTHER, AND TOOK IT", printed)
         self.assertNotIn("WOULD NOT SIGN", printed)
+
+    # Eight moves spent bouncing between the cup and the bench, so the clock
+    # is past 02:14 before the player has been anywhere near the red light.
+    DAWDLE = ("B", "C") * 4
+
+    def test_the_status_sheet_waits_for_the_plan_it_reports(self):
+        """02:14 fires six moves into a run and the plan it reports is three
+        rooms away, so the common reading was a status update for a departure
+        the player had never been told about. It waits for the room now --
+        not marked spent like a stale announcement, because early and stale
+        want opposite treatment."""
+        printed, _ = self.run_with(
+            *self.OPENING[:3], *self.DAWDLE, *self.OPENING[3:],
+            *self.TO_THE_GRILLE, *self.DISPUTE,
+        )
+        self.assertIn("WAS DUE OUT", printed, "it still prints")
+        self.assertLess(
+            printed.index("UNDER THE BENCH"),
+            printed.index("WAS DUE OUT"),
+            "the clock went past 02:14 while the player was in the shelter",
+        )
+        self.assertLess(
+            printed.index("UNDER THE RED LIGHT"),
+            printed.index("WAS DUE OUT"),
+            "the status came out before the plan it is about",
+        )
 
     def test_a_wrong_order_prints_nothing_and_costs_nothing(self):
         """Every other question in this chapter is free to get wrong, and this
