@@ -2135,5 +2135,117 @@ class TheGameStartsWithNobodyAtTheKeyboard(unittest.TestCase):
                     self.web._free_port()
 
 
+class WhereToLookIsOnPaper(unittest.TestCase):
+    """The address of the screen has to survive having no terminal.
+
+    Started by systemd there is no tty, python buffers stdout, and the two
+    print() lines that announce the address reach nobody -- not even the
+    journal. Reading it back would need ssh, which needs the address. The
+    printer is the way out of that circle, and it is also the only part of
+    the machine certain to be in the room.
+    """
+
+    def test_the_address_is_on_the_card_unbroken(self):
+        address = "http://192.168.1.161:8013"
+        lines = receipts.screen_card(address)
+        self.assertIn(
+            address,
+            lines,
+            "the address has to be one whole line: a player types it into a "
+            "phone, and a URL broken across two lines cannot be typed",
+        )
+
+    def test_a_long_address_still_fits_the_paper(self):
+        # School networks hand out longer addresses than a home router does,
+        # and 58mm paper is 32 characters wide whatever is on it.
+        address = "http://10.243.157.201:8013"
+        for line in receipts.screen_card(address):
+            self.assertLessEqual(
+                len(line),
+                receipts.WIDTH,
+                f"{line!r} is wider than the paper",
+            )
+
+    def test_the_browser_keeps_the_address_it_announced(self):
+        import web
+
+        was = web.BIND, web._lan_address
+        browser = None
+        try:
+            web.BIND = "0.0.0.0"
+            web._lan_address = lambda: "10.0.0.7"
+            with redirect_stdout(io.StringIO()):
+                browser = web.Browser()
+            self.assertEqual(browser.address, f"http://10.0.0.7:{browser.port}")
+        finally:
+            if browser is not None:
+                browser._server.shutdown()
+                browser._server.server_close()
+            web.BIND, web._lan_address = was
+
+    def test_a_browser_on_the_loopback_alone_has_no_address(self):
+        # Without POCKETQUEST_SCREEN_HOST the page is reachable only from the
+        # Pi itself. There is no address for anyone else to type, and putting
+        # 127.0.0.1 on paper would be worse than printing nothing.
+        import web
+
+        was = web.BIND
+        browser = None
+        try:
+            web.BIND = web.HOST
+            with redirect_stdout(io.StringIO()):
+                browser = web.Browser()
+            self.assertIsNone(browser.address)
+        finally:
+            if browser is not None:
+                browser._server.shutdown()
+                browser._server.server_close()
+            web.BIND = was
+
+    def test_play_prints_where_to_look_before_the_story(self):
+        """The order is the point: the address is useless after the fact."""
+        printed = []
+
+        class Stop(Exception):
+            pass
+
+        class FakePrinter:
+            is_paper = True
+
+            def paper_out(self):
+                return False
+
+            def print_lines(self, lines):
+                printed.append(lines)
+                return 0
+
+        class FakeBrowser:
+            address = "http://10.0.0.7:8013"
+
+            def printing(self, label, seconds):
+                pass
+
+            def choose(self, labels, letters=None, say=None):
+                raise Stop  # stop the run once the first card is out
+
+        was = pq.hardware.get_hardware, pq.get_screen
+        try:
+            pq.hardware.get_hardware = lambda: (FakePrinter(), None)
+            pq.get_screen = lambda keys, clear: FakeBrowser()
+            with self.assertRaises(Stop):
+                pq.play()
+        finally:
+            pq.hardware.get_hardware, pq.get_screen = was
+
+        self.assertGreaterEqual(len(printed), 2, "nothing was printed first")
+        self.assertIn(
+            "http://10.0.0.7:8013",
+            printed[0],
+            "the first thing off the roll has to be where to look; the "
+            "welcome card tells a player to read paper they cannot act on "
+            "until they have found the screen",
+        )
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -152,6 +152,31 @@ def card(title, lines):
     return out
 
 
+def screen_card(address):
+    """Where to look, on paper, because paper is the only place it can be.
+
+    Started by hand there is a terminal and the address is printed into it.
+    Started by systemd -- which is how it starts at a showcase -- there is no
+    terminal, and python buffers stdout when it is not a tty, so the address
+    does not even reach the journal. Reading it back would mean sshing in,
+    which means already knowing the address.
+
+    The printer is the one part of this machine guaranteed to be in the room
+    with whoever needs to know. So it goes on the roll, before the story does.
+    """
+    return card(
+        "THE SCREEN",
+        [
+            "OPEN THIS ON A PHONE OR A LAPTOP:",
+            "",
+            address,
+            "",
+            "THE STORY PRINTS HERE.",
+            "THAT PAGE IS THE MAP.",
+        ],
+    )
+
+
 def hand(lines, signature):
     """Paper a person wrote.
 

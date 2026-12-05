@@ -502,14 +502,23 @@ class Browser:
         self._server = http.server.ThreadingHTTPServer((BIND, self.port), Handler)
         threading.Thread(target=self._server.serve_forever, daemon=True).start()
         print(f"  the screen is at http://{HOST}:{self.port}")
+        # The address another device has to type, kept rather than only
+        # printed. Under systemd there is no terminal to print it to, and
+        # python buffers stdout when it is not a tty, so these lines do not
+        # even reach the journal -- which leaves the address knowable only by
+        # sshing in, which needs the address. The game puts it on paper
+        # instead; see play(). None when there is nowhere else to look from.
+        self.address = None
         if BIND != HOST:
             where = _lan_address()
-            print(
-                f"  and from another device at http://{where}:{self.port}"
-                if where
-                else "  it is open to the network, but this machine has no "
-                "address on one."
-            )
+            if where:
+                self.address = f"http://{where}:{self.port}"
+                print(f"  and from another device at {self.address}")
+            else:
+                print(
+                    "  it is open to the network, but this machine has no "
+                    "address on one."
+                )
 
     # -------------------------------------------------- what the game calls
 
