@@ -1329,12 +1329,31 @@ def what_they_want(player):
         return "GET 016 OUT BEFORE 02:40"
     if player.has("signed"):
         return "WALK OUT, OR TAKE IT BACK"
-    if player.has("told_016") or player.has("lock_receipt"):
+    # `lock_receipt` alone, not `told_016` as well. A decision needs two
+    # roads, and the terminal only has two for somebody holding the lock
+    # receipt: without it the menu is `SIGN IT` and `GO BACK`, and `DECIDE`
+    # over one button reads as a second option the player cannot find.
+    #
+    # The player who told 016 they would be back falls through to `GET 016
+    # OUT`, which is true -- it is what they just promised -- and does not
+    # lean on them. `ASK THE DOOR WHAT HAPPENED` was the other candidate and
+    # it is the game saying *do not sign yet*; the three endings are meant to
+    # be equally available, and the screen does not get a preference.
+    #
+    # It falls through to `GET 016 OUT` below, which says `told_016` itself
+    # rather than leaning on `bay2` being in `seen`. The two agree in play --
+    # all three scenes that set the flag are in `bay2` -- but the flag is the
+    # thing that is set, and a goal that depends on a set the flag does not
+    # touch is a goal that can be right by accident.
+    if player.has("lock_receipt"):
         return "DECIDE AT THE TERMINAL"
     # `seen` rather than anything they are holding: the moment they have been
     # in BAY 2 they have found 016, whether they took the door's receipt or
     # just stood there, and the goal stops being a question about which bay.
-    if "bay2" in player.seen:
+    # `told_016` says the same thing in the other vocabulary -- you have
+    # spoken to them -- and is named here so this does not depend on the two
+    # happening to agree.
+    if player.has("told_016") or "bay2" in player.seen:
         return "GET 016 OUT"
     # The inference is done and on file. The method line below is the one
     # thing this player has finished, and the screen went on telling them to

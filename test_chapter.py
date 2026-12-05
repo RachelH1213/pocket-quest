@@ -1812,6 +1812,29 @@ class TheScreenSaysHowAndNotJustWhat(unittest.TestCase):
         said = pq.what_they_want(a_player("gate_slip", "junction_sheet"))
         self.assertIn("BOTH SHEETS", said)
 
+    def test_decide_is_only_said_when_there_are_two_roads(self):
+        """`DECIDE AT THE TERMINAL` over a menu of one button.
+
+        A player who told 016 they would be back, and never asked the door
+        what happened, walks up to `SIGN IT: 016 HAS LEFT` and `GO BACK` --
+        and was told to decide, which reads as a second option they cannot
+        find. The lock receipt is what puts `DISPUTE IT` on that menu, so it
+        is what the goal asks for now. What they get instead is the thing
+        they just promised, which leans on them in neither direction: the
+        three endings are meant to be equally available and the screen does
+        not get a preference.
+        """
+        promised = a_player("told_016")
+        self.assertEqual(pq.what_they_want(promised), "GET 016 OUT")
+        self.assertEqual(
+            len(pq.available_choices(pq.SCENES["desk_02"], promised)), 2
+        )
+        holding = a_player("told_016", "lock_receipt")
+        self.assertEqual(pq.what_they_want(holding), "DECIDE AT THE TERMINAL")
+        self.assertEqual(
+            len(pq.available_choices(pq.SCENES["desk_02"], holding)), 3
+        )
+
     def test_the_method_line_goes_away_once_the_method_is_done(self):
         """`FIND A TIME ON BOTH SHEETS` is the one goal in this chapter that
         can be finished without moving, and telling the junction which order
