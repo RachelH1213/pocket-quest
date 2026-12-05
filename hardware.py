@@ -71,7 +71,19 @@ PRINTER_OUT_EP = 0x03
 # `deploy/tear-ruler.py` and read off whichever number lands at the bar. Set it
 # shorter than that and the bottom of every sheet -- the rule, the player's
 # name -- is still inside the printer when the paper is torn.
-TEAR_FEED = int(os.environ.get("POCKETQUEST_TEAR_FEED") or 9)
+#
+# Measured 2026-12-05 on this unit: **one line**, about 3.7mm. The tear bar on
+# this case sits all but against the head, which is why nine lines looked
+# reasonable and was not -- the last line of every sheet was clearing the bar
+# by eight lines and the player tore off the eight.
+#
+# Three and not one. One is where the bar is; the feed also has to leave paper
+# to tear *by*. The bar is serrated and the tear is made by hand, so a sheet
+# that ends exactly at it tears through its own last line about as often as
+# not, and the last line of every receipt in this game is a rule with the
+# player's name directly above it. Two lines of margin is the cheapest
+# insurance there is: six lines a sheet still come back.
+TEAR_FEED = int(os.environ.get("POCKETQUEST_TEAR_FEED") or 3)
 
 
 class TerminalPrinter:
