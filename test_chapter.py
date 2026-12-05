@@ -576,6 +576,18 @@ class TypedAnswers(unittest.TestCase):
         for typed in ("GK-194", "gk194", "gk-194", " GK 194 ", "Gk.194"):
             self.assertEqual(pq.as_printed(typed), pq.as_printed("GK-194"), typed)
 
+    def test_a_time_is_the_same_time_without_its_leading_zero(self):
+        """`02:09` is how the paper writes it and `2:09` is how a person says
+        it. Both are the answer to the junction's one question, and only the
+        first of them was, which charged a reader for reading."""
+        for typed in ("02:09", "2:09", "0209", "209", " 2:09 "):
+            self.assertEqual(pq.as_printed(typed), pq.as_printed("02:09"), typed)
+        for typed in ("016", "16"):
+            self.assertEqual(pq.as_printed(typed), pq.as_printed("016"), typed)
+        # The word is not forgiven, only the zero. `ITEM 016` is the station's
+        # phrase for a person and not the code it asked for.
+        self.assertNotEqual(pq.as_printed("ITEM 016"), pq.as_printed("016"))
+
     def test_a_different_code_is_still_a_different_code(self):
         self.assertNotEqual(pq.as_printed("GK-195"), pq.as_printed("GK-194"))
         self.assertNotEqual(pq.as_printed("02:09"), pq.as_printed("02:08"))

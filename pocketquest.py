@@ -1405,8 +1405,17 @@ def as_printed(answer):
     A code is copied off a receipt by eye, and the hyphen in GK-194 or the
     colon in 02:08 is the first thing to go. The station is strict about which
     code; it has no business being strict about punctuation.
+
+    The leading zero goes with the punctuation, and for the same reason. The
+    paper prints `02:09` because that is how a station writes a time; a person
+    who has read the sheet, worked out which of three orders happened, and
+    typed `2:09` has answered it, and was being told the station did not know
+    that one. It is stripped from the whole string rather than from each group
+    of digits, so that `0209` -- the same answer with the colon left out,
+    which has always been accepted -- still is.
     """
-    return "".join(ch for ch in (answer or "") if ch.isalnum()).upper()
+    kept = "".join(ch for ch in (answer or "") if ch.isalnum()).upper()
+    return kept.lstrip("0")
 
 
 def available_choices(scene, player):
