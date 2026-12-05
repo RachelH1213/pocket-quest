@@ -3099,6 +3099,28 @@ class TheLastSheetSaysWhatYouDid(unittest.TestCase):
             for build in self.ENDINGS:
                 self.assertIn(row, build(self.a_run()), build.__name__)
 
+    def test_last_shift_says_the_witness_stayed(self):
+        """Q3, on the sheet rather than in a design document.
+
+        The two rows sit directly above the player's own, in the same
+        columns, and the parallel is the whole danger: read as a table alone
+        it says *015 did what you are doing*, and what 015 did was not leave.
+        The sentence is the BAY 1 sheet's, word for word, because a player
+        may be holding both.
+        """
+        bay1 = " ".join(records.old_manifest(self.a_run()))
+        self.assertIn("ONE WENT OUT. THE WITNESS DID NOT.", bay1)
+        for build in self.ENDINGS:
+            said = self.said(build(self.a_run()))
+            self.assertIn(
+                "ONE WENT OUT. THE WITNESS DID NOT.", said, build.__name__
+            )
+            self.assertLess(
+                said.index("ONE WENT OUT."),
+                said.index("THIS SHIFT."),
+                f"{build.__name__}: it belongs to last shift, not this one",
+            )
+
     def test_the_three_boxes_are_on_all_three_endings(self):
         for build in self.ENDINGS:
             said = self.said(build(self.a_run()))

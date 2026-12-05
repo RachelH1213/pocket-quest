@@ -453,12 +453,31 @@ def last_shift():
     `WITNESSED BY` is twelve characters against `ITEM 016`'s eight, and the
     spacing of `  WITNESSED BY  017` is asserted character for character in
     the test suite.
+
+    The sentence comes with it, in the words the BAY 1 sheet uses. Without it
+    these two rows sit directly above the player's own in the same columns,
+    and the only reading left is the parallel one -- *015 did what you are
+    doing* -- which is the reading Q3 settles against: 014 left, and 015, the
+    witness, was still inside at the handover. The table alone cannot say
+    that, and the station is the last thing that would volunteer it.
+
+    It is the whole of what travels. `THEY CAME IN BEFORE YOU DID.` stays on
+    the BAY 1 sheet, where it is the station telling a player about their own
+    position; on the last sheet of a run it would be the station being
+    wistful, which it does not do.
     """
     return [
         "LAST SHIFT.",
         "",
         ("ITEM 014", "LEFT ALONE"),
         ("WITNESSED BY", "ITEM 015"),
+        "",
+        # Two rows and not one sentence of 34 characters: wrapped, it breaks
+        # as `THE WITNESS DID / NOT.`, which drops the whole point of the
+        # line onto a line of its own in the middle of a clause. Broken at
+        # the full stop instead, where it was going to be read anyway.
+        "ONE WENT OUT.",
+        "THE WITNESS DID NOT.",
         "",
     ]
 
