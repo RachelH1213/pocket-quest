@@ -170,6 +170,22 @@ def screen_card(address):
     the second one and thought it was this one. This card answers one
     question -- where -- and stops.
     """
+    if address is None:
+        # No address means no network, and the failure is otherwise silent:
+        # the game comes up, the welcome card prints, and the only sign that
+        # anything is wrong is a page nobody can find. Say so on the one
+        # output that works without a network.
+        return card(
+            "NO NETWORK",
+            [
+                "THIS MACHINE DID NOT JOIN A",
+                "NETWORK, SO THERE IS NO",
+                "ADDRESS TO OPEN.",
+                "",
+                "THE GAME IS RUNNING. NOBODY",
+                "CAN REACH IT.",
+            ],
+        )
     return card(
         "THE SCREEN",
         [

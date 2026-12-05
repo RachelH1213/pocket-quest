@@ -1372,9 +1372,11 @@ def play(note=lambda message: None):
     # Where to look, before anything to look at. Only the browser screen has
     # an address, and only when it was opened to the network; a terminal has
     # nowhere else to be read from and says nothing here.
-    where = getattr(ui, "address", None)
-    if where:
-        printer.print_lines(receipts.screen_card(where))
+    # hasattr, not the value: a browser screen always has an address attribute
+    # and it is None when there is no network, which is the case worth saying
+    # out loud. A terminal screen has no such attribute and says nothing.
+    if hasattr(ui, "address"):
+        printer.print_lines(receipts.screen_card(ui.address))
     while True:
         try:
             one_run(printer, ui, note)

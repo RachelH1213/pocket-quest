@@ -2202,6 +2202,99 @@ class WhereToLookIsOnPaper(unittest.TestCase):
                 browser._server.server_close()
             web.BIND = was
 
+    def test_a_machine_with_no_network_says_so_on_paper(self):
+        lines = receipts.screen_card(None)
+        joined = " ".join(lines)
+        self.assertIn("NO NETWORK", joined)
+        self.assertNotIn(
+            "http",
+            joined.lower(),
+            "there is no address, so nothing may look like one",
+        )
+        for line in lines:
+            self.assertLessEqual(len(line), receipts.WIDTH, repr(line))
+
+    def test_play_prints_the_no_network_card_rather_than_nothing(self):
+        """The silent version of this failure is the expensive one.
+
+        Without a network the game still comes up and still prints the
+        welcome card. The only symptom is a page nobody can find, which at a
+        showcase reads as the whole project not working.
+        """
+        printed = []
+
+        class Stop(Exception):
+            pass
+
+        class FakePrinter:
+            is_paper = True
+
+            def paper_out(self):
+                return False
+
+            def print_lines(self, lines):
+                printed.append(lines)
+                return 0
+
+        class FakeBrowser:
+            address = None  # opened to the network, but on none
+
+            def printing(self, label, seconds):
+                pass
+
+            def choose(self, labels, letters=None, say=None):
+                raise Stop
+
+        was = pq.hardware.get_hardware, pq.get_screen
+        try:
+            pq.hardware.get_hardware = lambda: (FakePrinter(), None)
+            pq.get_screen = lambda keys, clear: FakeBrowser()
+            with self.assertRaises(Stop):
+                pq.play()
+        finally:
+            pq.hardware.get_hardware, pq.get_screen = was
+
+        self.assertIn("NO NETWORK", " ".join(printed[0]))
+
+    def test_a_terminal_screen_prints_no_card_at_all(self):
+        """A terminal has no address attribute, and nothing to say about one."""
+        printed = []
+
+        class Stop(Exception):
+            pass
+
+        class FakePrinter:
+            is_paper = True
+
+            def paper_out(self):
+                return False
+
+            def print_lines(self, lines):
+                printed.append(lines)
+                return 0
+
+        class FakeTerminal:  # deliberately no address attribute
+            def printing(self, label, seconds):
+                pass
+
+            def choose(self, labels, letters=None, say=None):
+                raise Stop
+
+        was = pq.hardware.get_hardware, pq.get_screen
+        try:
+            pq.hardware.get_hardware = lambda: (FakePrinter(), None)
+            pq.get_screen = lambda keys, clear: FakeTerminal()
+            with self.assertRaises(Stop):
+                pq.play()
+        finally:
+            pq.hardware.get_hardware, pq.get_screen = was
+
+        # The welcome card itself contains the words THE SCREEN, so the test
+        # is that the first thing off the roll IS the welcome card -- nothing
+        # was printed in front of it.
+        self.assertIn("POCKET QUEST", " ".join(printed[0]))
+        self.assertNotIn("NO NETWORK", " ".join(printed[0]))
+
     def test_play_prints_where_to_look_before_the_story(self):
         """The order is the point: the address is useless after the fact."""
         printed = []
