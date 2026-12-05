@@ -1,0 +1,12 @@
+[Unit]
+Description=Check once, shortly after boot, that the Pi is on a network
+
+[Timer]
+# Late enough that NetworkManager has had a fair chance, early enough that a
+# person plugging the Pi in is still standing next to it.
+OnBootSec=30s
+AccuracySec=1s
+Unit=pocketquest-net-fallback.service
+
+[Install]
+WantedBy=timers.target

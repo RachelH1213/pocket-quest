@@ -508,8 +508,14 @@ class Browser:
         # even reach the journal -- which leaves the address knowable only by
         # sshing in, which needs the address. The game puts it on paper
         # instead; see play(). None when there is nowhere else to look from.
-        self.address = None
-        if BIND != HOST:
+        # In access-point mode there is no default route, so the route trick
+        # below finds nothing and would report no network while the Pi is
+        # itself the network. Whatever put it in that state knows the answer
+        # and says so here.
+        self.address = os.environ.get("POCKETQUEST_SCREEN_ADDRESS") or None
+        if self.address:
+            print(f"  and from another device at {self.address}")
+        elif BIND != HOST:
             where = _lan_address()
             if where:
                 self.address = f"http://{where}:{self.port}"

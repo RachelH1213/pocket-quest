@@ -152,7 +152,7 @@ def card(title, lines):
     return out
 
 
-def screen_card(address):
+def screen_card(address, network=None):
     """Where to look, on paper, because paper is the only place it can be.
 
     Started by hand there is a terminal and the address is printed into it.
@@ -184,6 +184,22 @@ def screen_card(address):
                 "",
                 "THE GAME IS RUNNING. NOBODY",
                 "CAN REACH IT.",
+            ],
+        )
+    if network:
+        # The Pi gave up on the room's wifi and made its own. A phone cannot
+        # open the address until it has joined that, so the join comes first
+        # on the paper as well as in the order of doing it.
+        return card(
+            "THE SCREEN",
+            [
+                "JOIN THIS WIFI ON A PHONE:",
+                "",
+                network,
+                "",
+                "THEN OPEN:",
+                "",
+                address,
             ],
         )
     return card(

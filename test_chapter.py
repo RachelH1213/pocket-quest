@@ -2202,6 +2202,49 @@ class WhereToLookIsOnPaper(unittest.TestCase):
                 browser._server.server_close()
             web.BIND = was
 
+    def test_the_card_names_the_wifi_to_join_first(self):
+        """When the Pi is the network, joining it comes before opening it.
+
+        A phone that opens the address before joining POCKETQUEST gets
+        nothing, so the order on the paper is the order of the actions.
+        """
+        lines = receipts.screen_card("http://10.42.0.1:8013", "POCKETQUEST")
+        text = [l for l in lines if l.strip()]
+        where_wifi = next(i for i, l in enumerate(text) if "POCKETQUEST" in l)
+        where_addr = next(i for i, l in enumerate(text) if "10.42.0.1" in l)
+        self.assertLess(
+            where_wifi,
+            where_addr,
+            "the network to join has to be above the address to open",
+        )
+        for line in lines:
+            self.assertLessEqual(len(line), receipts.WIDTH, repr(line))
+
+    def test_an_explicit_address_overrides_the_guess(self):
+        """In access-point mode there is no route to guess from."""
+        import web
+
+        was = web.BIND, web._lan_address, os.environ.get(
+            "POCKETQUEST_SCREEN_ADDRESS"
+        )
+        browser = None
+        try:
+            web.BIND = "0.0.0.0"
+            web._lan_address = lambda: None  # the route trick finds nothing
+            os.environ["POCKETQUEST_SCREEN_ADDRESS"] = "http://10.42.0.1:8013"
+            with redirect_stdout(io.StringIO()):
+                browser = web.Browser()
+            self.assertEqual(browser.address, "http://10.42.0.1:8013")
+        finally:
+            if browser is not None:
+                browser._server.shutdown()
+                browser._server.server_close()
+            web.BIND, web._lan_address = was[0], was[1]
+            if was[2] is None:
+                os.environ.pop("POCKETQUEST_SCREEN_ADDRESS", None)
+            else:
+                os.environ["POCKETQUEST_SCREEN_ADDRESS"] = was[2]
+
     def test_a_machine_with_no_network_says_so_on_paper(self):
         lines = receipts.screen_card(None)
         joined = " ".join(lines)

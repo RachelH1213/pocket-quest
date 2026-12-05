@@ -68,7 +68,17 @@ sudo install -m 755 "$REPO/deploy/wait-for-printer.sh" \
     /usr/local/bin/pocketquest-wait-for-printer
 sudo install -m 644 "$REPO/deploy/pocketquest.service" \
     /etc/systemd/system/pocketquest.service
+sudo install -m 755 "$REPO/deploy/net-fallback.sh" \
+    /usr/local/bin/pocketquest-net-fallback
+sudo install -m 644 "$REPO/deploy/pocketquest-net-fallback.service" \
+    /etc/systemd/system/pocketquest-net-fallback.service
+sudo install -m 644 "$REPO/deploy/pocketquest-net-fallback.timer" \
+    /etc/systemd/system/pocketquest-net-fallback.timer
 sudo systemctl daemon-reload
+# This one is enabled here rather than left for the four manual steps: it does
+# nothing at all while there is a network, and the day it matters there will
+# be no way to turn it on.
+sudo systemctl enable --now pocketquest-net-fallback.timer
 
 say "the tests, on this machine for the first time"
 cd "$REPO"

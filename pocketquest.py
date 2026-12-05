@@ -1376,7 +1376,11 @@ def play(note=lambda message: None):
     # and it is None when there is no network, which is the case worth saying
     # out loud. A terminal screen has no such attribute and says nothing.
     if hasattr(ui, "address"):
-        printer.print_lines(receipts.screen_card(ui.address))
+        printer.print_lines(
+            receipts.screen_card(
+                ui.address, os.environ.get("POCKETQUEST_SCREEN_NETWORK")
+            )
+        )
     while True:
         try:
             one_run(printer, ui, note)
