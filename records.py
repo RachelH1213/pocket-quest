@@ -430,6 +430,61 @@ def old_manifest(player):
     )
 
 
+# The two blocks and three boxes every ending manifest now carries.
+#
+# Brief problem 3: a player finished the chapter not knowing what they had
+# just done. The ending said what happened and never what it was instead of.
+# A form is the station's own answer to that -- paperwork tells somebody that
+# other outcomes existed by showing the boxes that were not ticked -- and it
+# costs no new state at all: every answer here is read off a flag or a piece
+# of paper the player is already holding.
+#
+# `LAST SHIFT.` goes above it on all three. It was only ever readable by a
+# player who went to BAY 1 and looked under the schedule, which the reader's
+# route never does, so the one line in the chapter that says *this has
+# happened before* was optional. It is the last sheet of every run now, which
+# is the one place it is certain to be read.
+
+
+def last_shift():
+    """014 and 015, exactly as the sheet in BAY 1 has it.
+
+    Its own block, so its column widths cannot stretch the rows underneath:
+    `WITNESSED BY` is twelve characters against `ITEM 016`'s eight, and the
+    spacing of `  WITNESSED BY  017` is asserted character for character in
+    the test suite.
+    """
+    return [
+        "LAST SHIFT.",
+        "",
+        ("ITEM 014", "LEFT ALONE"),
+        ("WITNESSED BY", "ITEM 015"),
+        "",
+    ]
+
+
+def boxes(player):
+    """The three boxes, answered off the run.
+
+    `WITHDRAWN` is its own answer and not a second `NO`: a player who signed
+    and then came back and took it back did something the station has a word
+    for, and it is not the same thing as never having signed.
+    """
+    if player.has("signed"):
+        witnessed = "WITHDRAWN" if player.has("released") else "YES"
+    else:
+        witnessed = "NO"
+    return [
+        "",
+        ("DEPARTURE WITNESSED", witnessed),
+        ("DEPARTURE DISPUTED", "YES" if player.has("released") else "NO"),
+        # The one box B1 can tick. A guesser reaches every ending and reads
+        # NO here, having lost nothing they had before: this is the reader
+        # being paid, not the guesser being charged.
+        ("RECORD CORRECTED", "YES" if player.has("reconciled") else "NO"),
+    ]
+
+
 # The same document as the one above, one shift later, with the player's own
 # number in it. The shift has to close with nothing in the station, so the
 # manifest closes it — and the manifest is the last and worst use in this
@@ -442,12 +497,19 @@ def filed(player):
     return receipts.record(
         "TRANSFER MANIFEST",
         [
+            *last_shift(),
             "THIS SHIFT.",
             "",
             ("ITEM 016", "LEFT", clock(HANDOVER)),
             (f"ITEM {player.number}", "LEFT", clock(HANDOVER)),
             ("WITNESSED BY", "", "____"),
+            *boxes(player),
             "",
+            # No sentence added here on purpose. `NOTHING INSIDE.` is the
+            # sting of this ending and the boxes above already say what was
+            # and was not done; a line between the two would get read as the
+            # station commenting, and this is the one ending where it has
+            # nothing to say.
             "NOTHING INSIDE.",
         ],
     )
@@ -467,14 +529,29 @@ def out_alone(player):
     The two rows are `ITEM 014 LEFT ALONE / WITNESSED BY 015` happening again
     with the player in the witness column. Nothing is said about it.
     """
+    rows = [
+        *last_shift(),
+        "THIS SHIFT.",
+        "",
+        ("ITEM 016", "LEFT ALONE"),
+        ("WITNESSED BY", player.number),
+        *boxes(player),
+    ]
+    if player.has("reconciled"):
+        # This ending finally meaning something. You knew, it is on file that
+        # you knew, and you signed anyway. A guesser gets the boxes and no
+        # sentence, which is right: there is nothing to say to somebody the
+        # station never heard from.
+        #
+        # The author's to reword. What it has to do is put the two signatures
+        # in one sentence, in that order.
+        rows.extend([
+            "",
+            f"ITEM {player.number} CORRECTED ONE RECORD AND SIGNED ANOTHER.",
+        ])
     return receipts.record(
         "TRANSFER MANIFEST",
-        [
-            "THIS SHIFT.",
-            "",
-            ("ITEM 016", "LEFT ALONE"),
-            ("WITNESSED BY", player.number),
-        ],
+        rows,
         note=f"ITEM {player.number} WENT OUT AT {clock(player.minute)}.",
     )
 
@@ -485,16 +562,28 @@ def out_together(player):
     The same time on both lines, which no record in this chapter has managed
     before: every other one is a time something was arranged for.
     """
+    rows = [
+        *last_shift(),
+        "THIS SHIFT.",
+        "",
+        ("ITEM 016", "OUT", clock(player.minute)),
+        (f"ITEM {player.number}", "OUT", clock(player.minute)),
+        *boxes(player),
+        "",
+        "NO DEPARTURE WAS WITNESSED.",
+    ]
+    if player.has("reconciled"):
+        # The mirror of the sentence on the alone manifest, and the reason
+        # both are worth printing: the same reader, the same reading, and the
+        # chapter's two answers to what it is for. Also the author's to
+        # reword.
+        rows.append(
+            f"ITEM {player.number} CORRECTED ONE RECORD AND WOULD NOT "
+            "SIGN ANOTHER."
+        )
     return receipts.record(
         "TRANSFER MANIFEST",
-        [
-            "THIS SHIFT.",
-            "",
-            ("ITEM 016", "OUT", clock(player.minute)),
-            (f"ITEM {player.number}", "OUT", clock(player.minute)),
-            "",
-            "NO DEPARTURE WAS WITNESSED.",
-        ],
+        rows,
     )
 
 

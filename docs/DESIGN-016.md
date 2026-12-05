@@ -421,6 +421,47 @@ player has already learnt to read, in a room the chapter never made them visit.
 None of this is in prose. Three-digit numbers in prose are the one thing the
 chapter holds the narrator to, and the endings used to break it.
 
+### What 2026-12-05 added to every one of them
+
+Three things, which the rows above do not show. They are the same on all three
+endings, so they are written once here instead of three times in the table.
+
+1. **`LAST SHIFT.` is above `THIS SHIFT.`** on every manifest, word for word
+   as the sheet in `BAY 1` has it. The sentence above says the echo is cheap
+   *because* the player already learnt to read the object — and that was only
+   true of a player who went to `BAY 1` and looked under the schedule, which
+   the reader's route does not do. The one line in the chapter saying this has
+   happened before was optional. Now it is on the last sheet of every run.
+
+2. **Three boxes**, the same three everywhere, answered off the run:
+
+   ```
+     DEPARTURE WITNESSED  YES | NO | WITHDRAWN
+     DEPARTURE DISPUTED   YES | NO
+     RECORD CORRECTED     YES | NO
+   ```
+
+   A form shows the boxes that were not ticked; that is how paperwork tells
+   somebody other outcomes existed. Two playtesters in a row finished the
+   chapter unable to say what they had just done, and this is the station's
+   own answer to it — no prose, no new state, every answer read off a flag or
+   a sheet already in hand.
+
+3. **A sentence, for a player who corrected the junction's record.** On the
+   alone manifest, `ITEM 017 CORRECTED ONE RECORD AND SIGNED ANOTHER.`; on
+   the together one, `... AND WOULD NOT SIGN ANOTHER.` The filed ending gets
+   none: `NOTHING INSIDE.` is its sting and the boxes have already said
+   everything. A player who never pressed the new choice gets no sentence
+   either — there is nothing to say to somebody the station never heard from.
+
+The souvenir count on the story receipt above it reads `PAPERS 06 OF 12`
+rather than `PAPERS 06`. Four characters, and the only thing on the last sheet
+that says the run could have gone differently. Twelve is every kind of paper
+the chapter prints and **not** the most one run can collect: signing and
+disputing are exclusive, so nobody reaches it. That is on purpose — a
+reachable total reads as a score to complete, and these are twelve documents
+about one night, not a set.
+
 ## [graft] The station clock
 
 The author's design has the handover as a deadline but does not price it, so

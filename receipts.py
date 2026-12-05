@@ -288,13 +288,29 @@ def record(title, rows, note=None):
     return lines
 
 
-def ending(scene, player):
-    """The last receipt of a run."""
+def ending(scene, player, of=None):
+    """The last receipt of a run.
+
+    `of` is how many kinds of paper the chapter prints, and it turns the
+    souvenir count from a score into a sentence: `PAPERS 06` says a player
+    took six, `PAPERS 06 OF 12` says there were six they did not. Four
+    characters, and the only thing on the last sheet that says the run could
+    have gone differently.
+
+    It is deliberately the whole count and not the most a single run can
+    collect. The two are different -- signing and disputing are exclusive, so
+    nobody reaches 12 -- and the honest-looking version is the wrong one: a
+    reachable total reads as a score to complete, and these are twelve
+    documents about one night, not a set.
+    """
     lines = [rule(), centre("POCKET QUEST"), rule(), ""]
     lines.extend(scene["title"].split("\n"))
     lines.append("")
     lines.extend(wrap(scene["text"]))
     lines.extend(["", rule(LIGHT), signature(player)])
-    lines.append(f"PAPERS   {len(player.inventory):02d}")
+    footer = f"PAPERS   {len(player.inventory):02d}"
+    if of:
+        footer += f" OF {of:02d}"
+    lines.append(footer)
     lines.extend([rule()])
     return lines

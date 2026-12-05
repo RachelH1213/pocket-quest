@@ -1951,9 +1951,78 @@ class PlayedEndToEnd(unittest.TestCase):
         self.assertIn("THIS SHIFT.", printed)
         self.assertIn("  ITEM 016      LEFT ALONE", printed)
         self.assertIn("  WITNESSED BY  017", printed)
-        # The old one, from BAY 1, is the same document one shift earlier.
-        # This run never went to BAY 1, so only one of them is on the desk.
-        self.assertNotIn("LAST SHIFT.", printed)
+        # It used to assert `LAST SHIFT.` was *not* here, because the only
+        # copy of it was the sheet under the schedule in BAY 1 and this run
+        # never goes there. That was the fault: the one line in the chapter
+        # saying this has happened before was readable only on an optional
+        # detour the reader's route does not take. Every ending carries both
+        # shifts now, so the echo is on the last sheet of every run.
+        self.assertIn("LAST SHIFT.", printed)
+        self.assertLess(
+            printed.index("LAST SHIFT."),
+            printed.rindex("THIS SHIFT."),
+            "last shift has to be above this shift to read as an echo",
+        )
+
+
+    # ---- B1, through the front door ------------------------------------
+    #
+    # The junction's menu on a first visit: A tear, B keypad, C back, D this.
+    # Letters are settled on the way into a room, so `A` then `D` is one
+    # visit: tear the sheet, then tell the machine about it.
+    RECONCILE_THEN_GRILLE = ("C", "A", "D", "02:09", "B", "2", "A", "B", "D", "B")
+
+    def test_the_reconciled_sheet_comes_out_after_the_one_it_answers(self):
+        printed, _ = self.run_with(
+            *self.OPENING, *self.RECONCILE_THEN_GRILLE, *self.DISPUTE
+        )
+        self.assertIn("JUNCTION / RECONCILED", printed)
+        self.assertLess(
+            printed.index("ORDERS, NOT EVENTS."),
+            printed.index("JUNCTION / RECONCILED"),
+            "the answer came off the roll before the question",
+        )
+        self.assertIn("  WITNESS  017", printed)
+        self.assertIn("  RECORD CORRECTED     YES", printed)
+
+    def test_a_wrong_order_prints_nothing_and_costs_nothing(self):
+        """Every other question in this chapter is free to get wrong, and this
+        is the least affordable place to break that: it is the question a
+        player reaches after doing the reading."""
+        printed, said = self.run_with(
+            *self.OPENING,
+            "C", "A", "D", "01:55", "02:09",   # the plan's line, then the real one
+            "B", "2", "A", "B", "D", "B",
+            *self.DISPUTE,
+        )
+        self.assertIn("the station does not have that.", said)
+        self.assertEqual(printed.count("JUNCTION / RECONCILED"), 1)
+        self.assertIn("TRANSFER MANIFEST", printed, "the run did not end")
+
+    def test_a_run_that_never_reconciles_is_unchanged(self):
+        """The new choice is shown to everybody, including the player who has
+        no idea what it is for. It may not cost them anything."""
+        printed, _ = self.run_with(
+            *self.OPENING, *self.TO_THE_GRILLE, *self.DISPUTE
+        )
+        self.assertNotIn("JUNCTION / RECONCILED", printed)
+        self.assertIn("TRANSFER MANIFEST", printed)
+        self.assertIn("  RECORD CORRECTED     NO", printed)
+
+    # ---- B2 -------------------------------------------------------------
+
+    def test_the_last_sheet_says_how_many_there_were(self):
+        printed, _ = self.run_with(*self.OPENING, "D", "A", "A", "C")
+        self.assertRegex(printed, r"PAPERS   \d\d OF 12")
+
+    def test_the_boxes_say_what_the_player_did_not_do(self):
+        """A form shows the boxes that were not ticked. That is how a piece of
+        paperwork tells somebody other outcomes existed, and it is the whole
+        answer to a playtester finishing the chapter and asking what they had
+        just done."""
+        printed, _ = self.run_with(*self.OPENING, "D", "A", "A", "C")
+        self.assertIn("  DEPARTURE WITNESSED  YES", printed)
+        self.assertIn("  DEPARTURE DISPUTED   NO", printed)
 
     def test_walking_out_together_hands_over_one_too(self):
         printed, _ = self.run_with(*self.OPENING, *self.TO_THE_GRILLE, *self.DISPUTE)
@@ -2798,53 +2867,148 @@ class TellingTheJunctionWhichOrderHappened(unittest.TestCase):
         )
 
 
-class TheReconciledSheetOnRealPaper(PlayedEndToEnd):
-    """B1 played through the front door, against a run that never presses it.
+class TheLastSheetSaysWhatYouDid(unittest.TestCase):
+    """B2. The ending is a document, and a document has boxes.
 
-    The second half is the one that matters at a showcase: the new choice is
-    shown to everybody, including the player who has no idea what it is for,
-    and it may not change anything for them.
+    The fault it fixes is the one two playtesters in a row walked away with:
+    they finished the chapter and could not say what they had just done. The
+    last receipt said what happened and never what it was instead of.
+
+    No new state. Every box is read off a flag or a piece of paper already in
+    the player's hands, which is also why it cannot drift out of step with the
+    run: there is nothing to keep in step.
     """
 
-    # The junction's menu on a first visit: A tear, B keypad, C back, D this.
-    # Letters are settled on the way into a room, so `A` then `D` is one
-    # visit: tear the sheet, then tell the machine about it.
-    RECONCILE_THEN_GRILLE = ("C", "A", "D", "02:09", "B", "2", "A", "B", "D", "B")
+    ENDINGS = (records.out_alone, records.out_together, records.filed)
 
-    def test_the_sheet_comes_out_after_the_one_it_answers(self):
-        printed, _ = self.run_with(
-            *self.OPENING, *self.RECONCILE_THEN_GRILLE, *self.DISPUTE
-        )
-        self.assertIn("JUNCTION / RECONCILED", printed)
-        self.assertLess(
-            printed.index("ORDERS, NOT EVENTS."),
-            printed.index("JUNCTION / RECONCILED"),
-            "the answer came off the roll before the question",
-        )
-        self.assertIn("  WITNESS  017", printed)
+    def a_run(self, *flags, papers=()):
+        player = a_player(*papers)
+        player.flags.update(flags)
+        player.minute = pq.START_MINUTE + 13
+        return player
 
-    def test_a_wrong_order_prints_nothing_and_costs_nothing(self):
-        """Every other question in this chapter is free to get wrong, and this
-        one is the least affordable place to break that: it is the question a
-        player reaches after doing the reading."""
-        printed, said = self.run_with(
-            *self.OPENING,
-            "C", "A", "D", "01:55", "02:09",   # the plan's line, then the real one
-            "B", "2", "A", "B", "D", "B",
-            *self.DISPUTE,
+    def said(self, lines):
+        return " ".join(line.strip() for line in lines if line.strip())
+
+    def test_every_ending_carries_both_shifts(self):
+        """`LAST SHIFT.` was readable only under the schedule in BAY 1, which
+        the reader's route never visits, so the one line in the chapter saying
+        this has happened before was optional."""
+        for build in self.ENDINGS:
+            lines = build(self.a_run())
+            self.assertIn("LAST SHIFT.", lines, build.__name__)
+            self.assertIn("THIS SHIFT.", lines, build.__name__)
+            self.assertLess(
+                lines.index("LAST SHIFT."),
+                lines.index("THIS SHIFT."),
+                f"{build.__name__}: the echo reads the wrong way round",
+            )
+
+    def test_last_shift_is_word_for_word_the_sheet_in_bay_one(self):
+        """It is the same document, so it may not be a retelling of it. A
+        player who took the old manifest should be able to hold the two side
+        by side and see one row changed."""
+        old = records.old_manifest(self.a_run())
+        for row in ("  ITEM 014      LEFT ALONE", "  WITNESSED BY  ITEM 015"):
+            self.assertIn(row, old)
+            for build in self.ENDINGS:
+                self.assertIn(row, build(self.a_run()), build.__name__)
+
+    def test_the_three_boxes_are_on_all_three_endings(self):
+        for build in self.ENDINGS:
+            said = self.said(build(self.a_run()))
+            for box in ("DEPARTURE WITNESSED", "DEPARTURE DISPUTED",
+                        "RECORD CORRECTED"):
+                self.assertIn(box, said, build.__name__)
+
+    def test_the_boxes_answer_off_the_run(self):
+        cases = [
+            # flags,                      papers,          witnessed, disputed
+            ((),                          (),              "NO",      "NO"),
+            (("signed",),                 (),              "YES",     "NO"),
+            (("released",),               (),              "NO",      "YES"),
+            # Signed, then came back and took it back. The station has a word
+            # for that and it is not a second NO.
+            (("signed", "released"),      (),              "WITHDRAWN", "YES"),
+        ]
+        for flags, papers, witnessed, disputed in cases:
+            said = self.said(records.out_alone(self.a_run(*flags, papers=papers)))
+            self.assertIn(f"DEPARTURE WITNESSED  {witnessed}", said, flags)
+            self.assertIn(f"DEPARTURE DISPUTED   {disputed}", said, flags)
+
+    def test_record_corrected_is_yes_only_for_somebody_holding_the_sheet(self):
+        """The one box B1 can tick, and the only place in the chapter where
+        having done the reading is written down."""
+        for build in self.ENDINGS:
+            without = self.said(build(self.a_run()))
+            self.assertIn("RECORD CORRECTED     NO", without, build.__name__)
+            with_it = self.said(build(self.a_run(papers=["reconciled"])))
+            self.assertIn("RECORD CORRECTED     YES", with_it, build.__name__)
+
+    def test_the_sentence_is_only_for_a_player_who_corrected_something(self):
+        """A guesser gets the boxes and no sentence, which is right: there is
+        nothing to say to somebody the station never heard from."""
+        signed = ("signed",)
+        self.assertNotIn(
+            "CORRECTED ONE RECORD",
+            self.said(records.out_alone(self.a_run(*signed))),
         )
-        self.assertIn("the station does not have that.", said)
-        self.assertEqual(printed.count("JUNCTION / RECONCILED"), 1)
         self.assertIn(
-            "TRANSFER MANIFEST", printed, "the run did not reach an ending"
+            "CORRECTED ONE RECORD AND SIGNED ANOTHER.",
+            self.said(records.out_alone(self.a_run(*signed, papers=["reconciled"]))),
+        )
+        self.assertIn(
+            "CORRECTED ONE RECORD AND WOULD NOT SIGN ANOTHER.",
+            self.said(records.out_together(
+                self.a_run("released", papers=["reconciled"])
+            )),
         )
 
-    def test_a_run_that_never_presses_it_is_unchanged(self):
-        route = (*self.OPENING, *self.TO_THE_GRILLE, *self.DISPUTE)
-        printed, _ = self.run_with(*route)
-        self.assertNotIn("JUNCTION / RECONCILED", printed)
-        self.assertIn("TRANSFER MANIFEST", printed)
-        self.assertIn("PAPERS   06", printed, "the souvenir count moved")
+    def test_the_filed_ending_adds_no_sentence_of_its_own(self):
+        """`NOTHING INSIDE.` is the sting of that ending and the boxes above
+        already say what was and was not done. A line between the two reads as
+        the station commenting, and this is the one ending it has nothing to
+        say about."""
+        said = self.said(records.filed(self.a_run(papers=["reconciled"])))
+        self.assertIn("RECORD CORRECTED     YES", said)
+        self.assertNotIn("CORRECTED ONE RECORD", said)
+        self.assertTrue(said.rstrip("= ").endswith("NOTHING INSIDE."), said)
+
+    def test_the_boxes_did_not_disturb_the_columns_above_them(self):
+        """`DEPARTURE WITNESSED` is seven characters wider than anything that
+        was in that block before, and `receipts.record` lines columns up
+        within a block. A blank line between them is the whole mechanism, and
+        the exact spacing of these rows is asserted character for character by
+        the end-to-end tests, so it gets its own test here rather than failing
+        a hundred lines away as a mystery."""
+        player = self.a_run()
+        player.minute = records.HANDOVER
+        self.assertIn("  WITNESSED BY  017", records.out_alone(player))
+        self.assertIn("  ITEM 016  OUT  02:40", records.out_together(player))
+        self.assertIn("  WITNESSED BY        ____", records.filed(player))
+
+    def test_every_line_of_every_ending_still_fits_the_paper(self):
+        """`WITHDRAWN` is the longest answer and lands on the longest row:
+        `  DEPARTURE WITNESSED  WITHDRAWN` is exactly 32 characters."""
+        for build in self.ENDINGS:
+            for flags in ((), ("signed",), ("released",), ("signed", "released")):
+                for papers in ((), ("reconciled",)):
+                    player = self.a_run(*flags, papers=papers)
+                    for line in build(player):
+                        self.assertLessEqual(
+                            len(line), receipts.WIDTH,
+                            f"{build.__name__} {flags} {papers}: {line!r}",
+                        )
+
+    def test_the_souvenir_count_says_how_many_there_were(self):
+        player = self.a_run(papers=["reconciled"])
+        footer = [
+            line for line in receipts.ending(
+                pq.SCENES["ending_alone"], player, of=len(pq.PAPERS)
+            )
+            if line.startswith("PAPERS")
+        ]
+        self.assertEqual(footer, [f"PAPERS   01 OF {len(pq.PAPERS):02d}"])
 
 
 if __name__ == "__main__":

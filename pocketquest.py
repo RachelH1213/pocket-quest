@@ -1500,7 +1500,11 @@ def one_run(printer, ui, note):
             hand_over(
                 printer,
                 ui,
-                receipts.ending(dict(scene, text=scene_text(scene, player)), player),
+                receipts.ending(
+                    dict(scene, text=scene_text(scene, player)),
+                    player,
+                    of=len(PAPERS),
+                ),
                 "THE END",
             )
             # An ending may also be a document. The station does its paperwork
