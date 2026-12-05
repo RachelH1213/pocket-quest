@@ -37,6 +37,39 @@ it once, at startup, and falls back to printing into the terminal if it is not
 there yet — silently, which is the expensive part. A printer that is plugged in
 but switched off looks exactly like a bug in the game.
 
+## When the paper stutters and the lines land on top of each other
+
+Swap the roll. It is the roll, even though nothing about it looks like paper.
+
+What it sounds and looks like, found on 2026-12-05:
+
+- a loud stop-start grinding while paper comes out
+- lines printed over one another, so the receipt is unreadable
+- **progressively worse down a single receipt** -- the first lines clean, the
+  last ones solid black mush
+
+Everything about that says electrical. It is not. The feed motor is losing
+steps against a roll that will not turn freely, and the further into a print
+it gets the more paper it is trying to drag. The head keeps firing on time;
+the paper just is not moving under it.
+
+Three hypotheses were tested and all three were wrong, which is the reason
+this is written down:
+
+- **Not peak current from the head.** Reducing the heating dots per pass with
+  `ESC 7` changed nothing; the same test printed the same mush.
+- **Not the USB write pattern.** Line-by-line and one-shot writes both return
+  in 0.00s: the printer buffers, so the host is never the bottleneck.
+- **Not the supply.** Feeding *blank lines*, with zero heating, stuttered
+  exactly the same. Nothing was being heated at all.
+
+The test that would have settled it in one minute: feed blank paper. If that
+stutters, the head and the supply are both irrelevant and it is mechanical.
+Pulling the tail of a receipt by hand instead of tearing it forward is a good
+way to cause this, and so is a roll that has telescoped in the compartment.
+
+Carry a spare roll. It is the cheapest insurance in the whole setup.
+
 ## The network
 
 The screen is a different machine from the game, so they have to be on one
