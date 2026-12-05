@@ -20,6 +20,7 @@ import json
 import os
 import queue
 import socket
+import sys
 import threading
 import urllib.error
 import urllib.request
@@ -403,7 +404,17 @@ def _free_port():
 
     if _answers(PORT):
         print(f"  a game is already running on {PORT}.")
-        if input("  take it over? [Y/n] > ").strip().lower() in ("", "y", "yes"):
+        if sys.stdin is None or not sys.stdin.isatty():
+            # Started by systemd on the Pi there is nobody at a keyboard, and
+            # the question would raise EOFError before the screen ever came up.
+            # Take it over without asking. The port is not ours to move: the
+            # address is on the wall beside the printer, and a game in progress
+            # has nothing worth saving.
+            print("  nobody is at a keyboard; taking it over.")
+            answer = "y"
+        else:
+            answer = input("  take it over? [Y/n] > ").strip().lower()
+        if answer in ("", "y", "yes"):
             try:
                 urllib.request.urlopen(
                     urllib.request.Request(

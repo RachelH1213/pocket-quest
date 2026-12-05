@@ -31,6 +31,7 @@ import re
 import sys
 import tempfile
 import unittest
+import urllib.request
 from contextlib import redirect_stdout
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -2069,6 +2070,69 @@ class ThePaperDoesNotContradictWhatJustHappened(unittest.TestCase):
         printed = " ".join(str(line) for line in records.witness(player))
         self.assertIn(records.clock(records.LEAVES_016), printed)
         self.assertNotIn(records.clock(player.minute), printed)
+
+
+class TheGameStartsWithNobodyAtTheKeyboard(unittest.TestCase):
+    """On the Pi the game is started by the machine, not by a person.
+
+    Nothing in a browser-driven run reads the keyboard: the choices come back
+    through the screen's own queue. One line did. Finding the port already
+    held, the program stopped to ask whether to take it over, and asked it of
+    a keyboard that, under systemd, is not there - so it raised EOFError and
+    died before the screen was ever served. The failure only appears on the
+    machine nobody is sitting at, which is the machine the piece runs on.
+    """
+
+    def setUp(self):
+        import web
+        self.web = web
+
+    @contextlib.contextmanager
+    def _a_held_port(self, stdin):
+        """The port is held by another run of this same game."""
+        web = self.web
+        was = web._taken, web._answers, sys.stdin, urllib.request.urlopen
+        freed = []                                # taking it over frees it
+        web._taken = lambda port: not freed
+        web._answers = lambda port: True
+        web.sys.stdin = stdin
+        urllib.request.urlopen = lambda *a, **k: freed.append(True) or io.BytesIO(b"")
+        try:
+            yield
+        finally:
+            web._taken, web._answers, web.sys.stdin = was[0], was[1], was[2]
+            urllib.request.urlopen = was[3]
+
+    def test_a_held_port_is_taken_over_when_no_one_can_be_asked(self):
+        """Started by the machine: take it, and keep the usual port.
+
+        Stepping aside to the next port up would be worse than it sounds.
+        The address is printed on the wall beside the printer and encoded in
+        the code visitors scan; a run that quietly moves to 8014 leaves every
+        copy of that address wrong, with nothing on the screen to say so.
+        """
+        with self._a_held_port(stdin=None):
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(self.web._free_port(), self.web.PORT)
+
+    def test_a_closed_pipe_counts_as_nobody_too(self):
+        """systemd gives the service a stdin that is real but not a terminal."""
+        with self._a_held_port(stdin=io.StringIO("")):
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(self.web._free_port(), self.web.PORT)
+
+    def test_a_person_at_a_terminal_is_still_asked(self):
+        """The question was worth asking when there is someone to ask.
+
+        Answering no still leaves the running game alone, which is the whole
+        point of having asked.
+        """
+        said_no = io.StringIO("n\n")
+        said_no.isatty = lambda: True
+        with self._a_held_port(stdin=said_no):
+            with redirect_stdout(io.StringIO()):
+                with self.assertRaises(SystemExit):
+                    self.web._free_port()
 
 
 if __name__ == "__main__":
