@@ -152,6 +152,34 @@ def flags_read_in_code():
     return found
 
 
+def everything_printed():
+    """Every line of the chapter a player can end up reading, with where.
+
+    Scene titles and prose, the conditional variants, the menu labels, the
+    welcome card, and all twelve of the station's own sheets.
+
+    Written for Q2 -- *does the paper ever say `CHAPTER`* -- which is a
+    question about the whole chapter and could not be asked before, because
+    nothing enumerated it. It is the same enumeration the 2026-12-02 word
+    counts were done by hand.
+    """
+    for scene_id, scene in pq.SCENES.items():
+        yield scene_id, scene["title"]
+        for line in scene["text"]:
+            yield scene_id, line
+        for variant in variants(scene):
+            for line in variant["text"]:
+                yield scene_id, line
+        for choice in scene.get("choices", []):
+            yield scene_id, choice["label"]
+    for line in receipts.card(*pq.WELCOME):
+        yield "the welcome card", line
+    player = a_player()
+    for _, build in records.ALL:
+        for line in build(player):
+            yield build.__name__, line
+
+
 def every_choice():
     """Every choice in the chapter, with the scene it is in."""
     for scene_id, scene in pq.SCENES.items():
@@ -1779,12 +1807,12 @@ class PlayedEndToEnd(unittest.TestCase):
     def test_the_together_ending(self):
         printed, _ = self.run_with(*self.OPENING, *self.TO_THE_GRILLE, *self.DISPUTE)
         self.assertIn("OUTSIDE", printed)
-        self.assertIn("END OF CHAPTER 01", printed)
+        self.assertIn("END OF THE SHIFT", printed)
 
     def test_the_alone_ending(self):
         printed, _ = self.run_with(*self.OPENING, "D", "A", "A", "C")
         self.assertIn("YOU WALK OUT", printed)
-        self.assertIn("END OF CHAPTER 01", printed)
+        self.assertIn("END OF THE SHIFT", printed)
 
     def test_the_handover_files_a_player_who_runs_out_of_time(self):
         printed, _ = self.run_with(
@@ -3009,6 +3037,85 @@ class TheLastSheetSaysWhatYouDid(unittest.TestCase):
             if line.startswith("PAPERS")
         ]
         self.assertEqual(footer, [f"PAPERS   01 OF {len(pq.PAPERS):02d}"])
+
+
+class TheRunIsAShiftAndNotAChapterNumber(unittest.TestCase):
+    """Q2. The number is gone from the paper; the title stays.
+
+    `CHAPTER 01` was doing two wrong things at once. It promised a chapter 02
+    that does not exist and is not planned. And it sat on the first sheet of
+    the run, above a manifest headed `THIS SHIFT.` with `LAST SHIFT.` printed
+    directly above *that* -- so the paper called this the first and then said
+    it was not. A player checks that once, finds it wrong, and stops trusting
+    the paper, which in this game is the whole interface.
+
+    Said aloud: it is one shift, the station has had others, and the next one
+    is not built. `END OF THE SHIFT` is the station's own unit, and the one
+    the last sheet of every run already counts in.
+
+    "Chapter one is shift one" was the other proposal. The shift framing is
+    right and the arithmetic is not: there was a last shift, so this is not
+    the first.
+    """
+
+    def test_nothing_a_player_reads_says_chapter(self):
+        said = [
+            (where, line)
+            for where, line in everything_printed()
+            if "CHAPTER" in line.upper()
+        ]
+        self.assertEqual(said, [])
+
+    def test_the_first_sheet_is_the_title_and_nothing_above_it(self):
+        self.assertEqual(pq.SCENES[pq.START]["title"], "THE LOST SIGNAL")
+
+    def test_every_ending_closes_the_shift_in_the_stations_own_word(self):
+        """Three endings and one conditional variant, and the line has to be
+        on all of them: it is the only thing in the game that says the run is
+        over, and a run that just stops is a run a player thinks crashed."""
+        for scene_id, scene in pq.SCENES.items():
+            if not scene.get("ending"):
+                continue
+            for text in [scene["text"]] + [v["text"] for v in variants(scene)]:
+                self.assertEqual(
+                    text[-1].strip(), "END OF THE SHIFT", scene_id
+                )
+
+    def test_the_readme_and_the_last_sheet_agree_on_how_many_there_are(self):
+        """The README said sixteen and the paper said twelve, and neither
+        could be checked. `PAPERS 06 OF 12` on the last sheet of every run is
+        `len(PAPERS)`, so the README now says the same number for the same
+        reason, and this is what stops them drifting apart again.
+
+        Written as words because the README is prose: a reader counting
+        documents wants a sentence, not a figure, and the figure is on the
+        paper already.
+        """
+        words = {
+            11: "eleven", 12: "twelve", 13: "thirteen", 14: "fourteen",
+            15: "fifteen", 16: "sixteen", 17: "seventeen", 18: "eighteen",
+        }
+        said = words.get(len(pq.PAPERS))
+        self.assertIsNotNone(
+            said, f"{len(pq.PAPERS)} kinds of paper and no word for it here"
+        )
+        here = os.path.dirname(os.path.abspath(__file__))
+        for name in ("README.md", os.path.join("docs", "RELEASE-v1.0.0.md")):
+            with open(os.path.join(here, name)) as doc:
+                # Line breaks are the markdown's business, not the claim's:
+                # both files wrap this sentence, and in different places.
+                prose = " ".join(doc.read().split())
+            self.assertIn(
+                f"{said} kinds of paper the player keeps", prose, name
+            )
+
+    def test_the_last_sheet_counts_in_shifts_too(self):
+        """Which is the reason this wording and not another: the unit was
+        already on the paper, at the bottom of every run, before the first
+        sheet started using it."""
+        said = " ".join(records.out_alone(a_player()))
+        self.assertIn("LAST SHIFT.", said)
+        self.assertIn("THIS SHIFT.", said)
 
 
 if __name__ == "__main__":

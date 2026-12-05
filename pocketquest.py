@@ -179,7 +179,18 @@ PLACES = {
 SCENES = {
     "shelter_01": {
         "place": "shelter",
-        "title": "CHAPTER 01\nTHE LOST SIGNAL",
+        # No number. It was `CHAPTER 01` over two lines until 2026-12-05, and
+        # the number was doing two wrong things at once. It promised a
+        # chapter 02 that does not exist and is not planned. And it sat, on
+        # paper, above a manifest headed `THIS SHIFT.` with `LAST SHIFT.`
+        # printed directly above that -- so the first sheet of the run called
+        # this the first and the last sheet said it was not. A player checks
+        # that kind of thing once, finds it wrong, and stops trusting the
+        # paper, which in this game is the whole interface.
+        #
+        # What replaces it is the station's own unit. It is one shift. The
+        # station has had others. The next one is not built.
+        "title": "THE LOST SIGNAL",
         "text": [
             "Rain all night, and now it",
             "has stopped.",
@@ -748,7 +759,7 @@ SCENES = {
             "far inside, and the station",
             "goes quiet.",
             "",
-            "   END OF CHAPTER 01",
+            "   END OF THE SHIFT",
         ],
         "ending": True,
     },
@@ -766,7 +777,7 @@ SCENES = {
             "Behind you the station",
             "finishes its paperwork.",
             "",
-            "   END OF CHAPTER 01",
+            "   END OF THE SHIFT",
         ],
         "ending": True,
     },
@@ -793,7 +804,7 @@ SCENES = {
             "printer starts, and it is a",
             "long one.",
             "",
-            "   END OF CHAPTER 01",
+            "   END OF THE SHIFT",
         ],
         # Said differently when there are two of you, because the whole price
         # of disputing the record is that it leaves somebody else in here too.
@@ -812,7 +823,7 @@ SCENES = {
                 "somewhere behind you both,",
                 "and it is a long one.",
                 "",
-                "   END OF CHAPTER 01",
+                "   END OF THE SHIFT",
             ],
         },
         "ending": True,

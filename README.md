@@ -97,7 +97,7 @@ record, the endings. It comes out, it is yours, it does not update.
 **Screen** carries everything that has to stay right: the map, the station
 clock, what is in your pockets, **what you can do and which key does it**, and
 one line saying what you are trying to do and how — `FIND 016`, then
-`GET THE JUNCTION'S OWN SHEET`, then `FIND A TIME ON BOTH SHEETS` — `YOU WANT TO FIND 016`, and later `WORK OUT WHICH BAY 016 IS IN`. Not one
+`GET THE JUNCTION'S OWN SHEET`, then `FIND A TIME ON BOTH SHEETS`. Not one
 word of the story. A goal is state, like the clock; it happens nowhere.
 
 The clock is the number on it that costs something. Reading is free — typos,
@@ -302,8 +302,9 @@ and 1 December 2026.
 
 ## Status
 
-Chapter 01 plays end to end: three acts, three endings, sixteen kinds of
-paper. `python3 test_chapter.py` runs a hundred and thirty-five tests over it.
+**The Lost Signal** plays end to end: three acts, three endings, and twelve
+kinds of paper the player keeps. `python3 test_chapter.py` runs two hundred and
+four tests over it.
 
 - [x] 1. Pi → printer → `POCKET QUEST / HELLO PLAYER`
 - [x] 2. Input → different printed output
