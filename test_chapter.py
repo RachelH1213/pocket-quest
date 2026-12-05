@@ -2136,6 +2136,59 @@ class TheGameStartsWithNobodyAtTheKeyboard(unittest.TestCase):
                     self.web._free_port()
 
 
+class PaperInAFileMeansNotTheRealPrinter(unittest.TestCase):
+    """Beside an attached printer, the tests must still not drive it.
+
+    ThermalPrinter does not fail where get_hardware can catch it. Building one
+    succeeds, and the USB interface is claimed at the first write -- inside a
+    run, outside the try. With the service holding the printer that surfaced
+    on the Pi as twenty-three end-to-end tests erroring on Resource busy,
+    having passed on a laptop with nothing plugged in.
+    """
+
+    def test_the_real_printer_is_not_even_tried(self):
+        tried = []
+
+        class WouldWork:
+            is_paper = True
+
+            def __init__(self):
+                tried.append(True)
+
+        was = hardware.ThermalPrinter, os.environ.get("POCKETQUEST_PAPER")
+        try:
+            hardware.ThermalPrinter = WouldWork
+            os.environ["POCKETQUEST_PAPER"] = "/dev/null"
+            printer, _ = hardware.get_hardware()
+        finally:
+            hardware.ThermalPrinter = was[0]
+            if was[1] is None:
+                os.environ.pop("POCKETQUEST_PAPER", None)
+            else:
+                os.environ["POCKETQUEST_PAPER"] = was[1]
+
+        self.assertEqual(tried, [], "the real printer was constructed anyway")
+        self.assertIsInstance(printer, hardware.TerminalPrinter)
+
+    def test_without_it_the_real_printer_is_still_preferred(self):
+        class WouldWork:
+            is_paper = True
+
+        was = hardware.ThermalPrinter, os.environ.get("POCKETQUEST_PAPER")
+        try:
+            hardware.ThermalPrinter = WouldWork
+            os.environ.pop("POCKETQUEST_PAPER", None)
+            printer, _ = hardware.get_hardware()
+        finally:
+            hardware.ThermalPrinter = was[0]
+            if was[1] is not None:
+                os.environ["POCKETQUEST_PAPER"] = was[1]
+
+        self.assertIsInstance(
+            printer, WouldWork, "a printer on the desk is still the point"
+        )
+
+
 def _a_port_nobody_is_on():
     """A free port, found by letting the OS pick one and giving it back.
 

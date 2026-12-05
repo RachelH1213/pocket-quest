@@ -211,6 +211,19 @@ def get_hardware():
     should use it either way. If it is not there, the terminal stands in and
     the game still runs.
     """
+    # POCKETQUEST_PAPER says where the paper goes, and saying that at all
+    # means the real printer is not wanted: the tests set it, and so does
+    # anyone working beside an attached printer they do not want driven.
+    #
+    # Honouring it here rather than only in TerminalPrinter matters because
+    # ThermalPrinter does not fail where it can be caught. Constructing one
+    # succeeds -- the device is found -- and the USB interface is not claimed
+    # until the first write, which happens deep inside a run and outside this
+    # try. On the Pi, with the service holding the printer, that surfaced as
+    # 23 end-to-end tests erroring with "Resource busy" rather than falling
+    # back to paper in a file.
+    if os.environ.get("POCKETQUEST_PAPER"):
+        return TerminalPrinter(), Keyboard()
     try:
         printer = ThermalPrinter()
     except Exception:
