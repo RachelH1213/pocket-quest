@@ -41,11 +41,15 @@ Times:
     01:55  the plan sends 016 to BAY 1 — before 016 is even inside
     02:08  016 actually comes in
     02:09  016 actually crosses the junction, into BAY 2, off the plan
-    02:10  the plan sends 017 to BAY 3 — before 017 is inside either
+    01:58  the plan sends 017 to BAY 3 — before anybody is inside at all
     02:11  the player actually comes in
     02:12  the player passes the lens; the gate slip prints
-    02:14  the plan has 016 leaving by the main exit, and the service doors shut
-    02:40  the handover. Every service door locks for good
+    02:14  the plan has 016 leaving by the main exit, and the service doors
+           shut — and, since nothing has been witnessed, the desk prints by
+           itself to say so and nothing moves
+    02:35  five minutes out, the doors print what the handover is for
+    02:40  the handover. Every service door locks for good, and whoever is
+           still inside is filed with the station
 """
 
 import hardware
@@ -60,6 +64,13 @@ def clock(minute):
 # History. These happened before the player arrived and they never move: the
 # whole chapter turns on 01:55 having been written before 016 was inside.
 PLAN_016 = 115        # 01:55  the plan sends 016 down BAY 1
+# 01:58, and it used to be a minute before the player came in — 02:10 against a
+# stamp of 02:11. That minute was the chapter's load-bearing proof and it was
+# invisible: four of the five times on these sheets sat inside 02:08 to 02:11
+# and looked like each other. Moved out to its own hour so the sheet reads the
+# way it is meant to: **two of its three lines were written before anybody was
+# inside the building, and the third is the only one that could have happened.**
+PLAN_017 = 118        # 01:58  the plan sends 017 down BAY 3 — before anyone is in
 IN_016 = 128          # 02:08  016 actually comes in
 CROSSED_016 = 129     # 02:09  016 actually crosses the junction, into BAY 2
 LEAVES_016 = 134      # 02:14  the plan has 016 leaving by the main exit
@@ -71,8 +82,20 @@ WRITTEN = 110         # 01:50  the night's doors are written down
 # opens, so that the last line on it is them, a moment ago. That is what makes
 # it worth reading: the player checks it against the one thing they cannot be
 # lied to about, which is what just happened to them — and against the clock on
-# their own screen, which is why these two times are taken from the run and not
+# their own screen, which is why their own time is taken from the run and not
 # written here.
+#
+# The lens gets **one** reading, and it is 016's. A second reading — the
+# player's own crossing, a minute behind their stamp — reads as a rhythm rather
+# than as evidence, and a 02:09 sitting in a pair is no longer a thing that
+# happened once. The whole weight of act two is that 02:09 appears on the
+# junction sheet as an order and here as an event, and that two documents of
+# different kinds agree about one minute.
+#
+# `THE SPLIT BELOW` is the junction, named the way the player saw it rather
+# than the way the station numbers it — `gate_02`'s prose has to show the
+# corridor splitting before this word is allowed on paper, which is the rule at
+# the top of this file and there is a test holding it.
 #
 # It establishes what kind of document this is, and no more than that. The lens
 # timed a crossing at 02:09; it did not say who crossed. Act two ends with a
@@ -88,17 +111,30 @@ def gate_log(player):
             (f"ITEM {player.number}", "CAME IN", clock(player.came_in)),
             "",
             "THE LENS PAST THIS DOOR SAW",
-            "SOMETHING GO BY.",
+            "SOMETHING CROSS THE SPLIT",
+            "BELOW, AND NOTHING ELSE",
+            "TONIGHT.",
             "",
             (clock(CROSSED_016),),
-            (clock(player.came_in + 1),),
         ],
+        # Which kind of paper this is, said outright. It used to be carried by
+        # the lede alone — *this door prints what goes through it* against the
+        # junction's *where this door sends things* — and a first reader went
+        # straight past the difference, because it is a difference of grammar
+        # between two sentences five receipts apart.
+        note="EVERY LINE ON THIS SHEET HAPPENED.",
     )
 
 
 # Future tense, and it says so. "BEFORE IT CAN HAPPEN" is the thesis of the
 # chapter printed in five words: the paper is not describing the world, it is
 # waiting for permission to change it.
+# `TRAVELER`, once, here, and `ITEM 016` on the other nine. It is not a slip.
+# This is the only piece of paper in the station about somebody leaving, and it
+# is the only piece of paper in the station that calls them a person. Every
+# other document files them the way it files a till roll — the same way the
+# player's own footer numbers them `PLAYER 017`. Keep both halves; a test holds
+# them.
 def departure_desk(player):
     return receipts.record(
         "DEPARTURE DESK",
@@ -111,6 +147,30 @@ def departure_desk(player):
             "",
             ("WITNESS", "____"),
         ],
+    )
+
+
+# Printed by itself, when the clock goes past the time on the departure slip.
+#
+# The first mystery of the chapter is a departure dated later than now. This is
+# that mystery closing, and it closes by saying nothing happened: the time
+# arrives, the station prints, and all it has to report is that it is still
+# waiting. A time on paper is not a thing that happens.
+#
+# The note is also the only fair warning the player gets, so it names the
+# handover and says what the handover is for.
+def pending(player):
+    return receipts.record(
+        "DEPARTURE DESK",
+        [
+            "ITEM 016 WAS DUE OUT BY THE",
+            f"MAIN EXIT AT {clock(LEAVES_016)}.",
+            "",
+            ("STATUS", "AWAITING WITNESS"),
+            "",
+            "NO DOOR HAS MOVED.",
+        ],
+        note=f"THIS RECORD STANDS UNTIL THE HANDOVER, {clock(HANDOVER)}.",
     )
 
 
@@ -132,12 +192,41 @@ def junction_log(player):
     return receipts.record(
         "THE JUNCTION",
         [
-            "WHERE THIS DOOR SENDS THINGS.",
+            "ORDERS, NOT EVENTS.",
             "",
-            (clock(PLAN_016), "ITEM 016", "BAY 1"),
-            (clock(CROSSED_016), "ITEM 016", "BAY 2"),
-            (clock(player.came_in - 1), f"ITEM {player.number}", "BAY 3"),
+            # Sentences rather than a table. It was three columns under a
+            # heading, and a reader's first reading of *016 to BAY 1, 016 to
+            # BAY 2* is that 016 went to one and then the other — which is a
+            # perfectly good reading, and it makes the whole puzzle invisible,
+            # because there is nothing left to work out.
+            # In time order, so the two lines written before anybody was in
+            # the building sit together and the late one stands out.
+            ("ITEM 016", "TO BAY 1,", f"AT {clock(PLAN_016)}"),
+            (f"ITEM {player.number}", "TO BAY 3,", f"AT {clock(PLAN_017)}"),
+            ("ITEM 016", "TO BAY 2,", f"AT {clock(CROSSED_016)}"),
+            "",
+            # The sentence that turns a list into a question. It says there is
+            # something wrong on this sheet and does not say what.
+            "ITEM 016 CANNOT HAVE GONE TO",
+            "BOTH.",
         ],
+        # The other half of the pair, and the sentence the whole chapter rests
+        # on. It says the kind and not the answer: which of these three lines
+        # did not happen is still the player's to work out, off their own line
+        # first and then the lens.
+        # The sheet that has to carry the vocabulary, because it is the
+        # first place every one of these words is true at once: the player is
+        # holding a second sheet that contradicts this one, this one is the
+        # first station document with their own number on it, and both of the
+        # numbers on it are people. All of this used to be on the welcome
+        # card, read before any of it could mean anything.
+        note=(
+            "THE STATION ALSO PRINTS SHEETS OF WHAT DID HAPPEN, AND IT "
+            "CANNOT TELL THE TWO APART. IT FILES PEOPLE AS ITEMS: 016 IS A "
+            f"PERSON, AND SO ARE YOU. YOU ARE {player.number}. "
+            "THE BOTTOM OF A SHEET SAYS WHICH KIND IT IS.",
+            "THIS IS WHAT WAS ARRANGED. NOT ALL OF IT HAPPENED.",
+        ),
     )
 
 
@@ -154,6 +243,11 @@ def exit_log(player):
             "",
             "NOTHING SINCE.",
         ],
+        # The same mark as the gate slip, because it is the same kind of
+        # machine: a door that writes down what went through it. Two sheets
+        # saying it the same way is how the player learns to tell the kinds
+        # apart by eye.
+        note="EVERY LINE ON THIS SHEET HAPPENED.",
     )
 
 
@@ -168,7 +262,7 @@ def witness(player):
             f"{clock(LEAVES_016)}.",
             "",
             ("WITNESS", player.number),
-            ("SIGNED", clock(player.minute)),
+            ("SIGNED", clock(player.when.get("signed", player.minute))),
         ],
         note="ONE WITHDRAWAL IS ALLOWED.",
     )
@@ -176,19 +270,22 @@ def witness(player):
 
 # What the station prints when it gives up a plan. The last line is the one
 # that costs: cancelling one departure cancels the document it was written on.
+#
+# A player who signed and then came back gets the same sheet with two more
+# rows on it, because the station has to carry both: a departure it recorded as
+# confirmed, and the witness for it gone. One piece of paper holding a thing
+# and its own retraction is the chapter's argument in four words.
 def cancelled(player):
-    return receipts.record(
-        "PLAN CANCELLED",
-        [
-            f"ITEM 016 DID NOT LEAVE AT",
-            f"{clock(LEAVES_016)}.",
-            "",
-            ("BAY 2", "RELEASED"),
-            ("MAIN EXIT", "SHUT"),
-            "",
-            f"HANDOVER AT {clock(HANDOVER)} STANDS.",
-        ],
-    )
+    rows = ["ITEM 016 DID NOT LEAVE AT", f"{clock(LEAVES_016)}.", ""]
+    if player.has("signed"):
+        rows += [("DEPARTURE", "CONFIRMED"), ("WITNESS", "WITHDRAWN"), ""]
+    rows += [
+        ("BAY 2", "RELEASED"),
+        ("MAIN EXIT", "SHUT"),
+        "",
+        f"HANDOVER AT {clock(HANDOVER)} STANDS.",
+    ]
+    return receipts.record("PLAN CANCELLED", rows)
 
 
 def service_lock(player):
@@ -213,12 +310,38 @@ def door_schedule(player):
         [
             f"WRITTEN AT {clock(WRITTEN)}.",
             "",
+            ("TIME", "DOOR", "DOES"),
             (clock(PLAN_016), "BAY 1", "OPEN"),
             (clock(LEAVES_016), "MAIN EXIT", "OPEN"),
             (clock(LEAVES_016), "SERVICE", "SHUT"),
             (clock(HANDOVER), "EVERYTHING", "SHUT"),
         ],
-        note="NOTHING CHANGES WITHOUT A WITNESS.",
+        # Both sentences. The first says which kind of paper this is — the
+        # master plan, written before the night it plans — and the second is
+        # what act three turns on.
+        note=(
+            "THIS IS WHAT WAS ARRANGED. "
+            "NOTHING CHANGES WITHOUT A WITNESS."
+        ),
+    )
+
+
+# Five minutes out, from the same machine that wrote the schedule, in the same
+# words. The player has read 02:40 on four documents by now; this is the one
+# that says what it means for somebody standing inside. A deadline nobody is
+# told about is not a deadline, it is a trap.
+def handover_notice(player):
+    return receipts.record(
+        "NIGHT SHIFT / DOORS",
+        [
+            "FIVE MINUTES TO THE",
+            "HANDOVER.",
+            "",
+            (clock(HANDOVER), "EVERYTHING", "SHUT"),
+            "",
+            "WHATEVER IS INSIDE IS FILED",
+            "WITH THE STATION.",
+        ],
     )
 
 
@@ -232,7 +355,88 @@ def old_manifest(player):
             "LAST SHIFT.",
             "",
             ("ITEM 014", "LEFT ALONE"),
-            ("WITNESSED BY", "015"),
+            ("WITNESSED BY", "ITEM 015"),
+        ],
+        # Two numbers out of nowhere, in an optional room, and the inference
+        # they support — *you are 015* — needed this sheet, the main exit's
+        # log in another optional room, and the player noticing that
+        # `NOTHING SINCE` means 015 never left. Three pieces and a leap, for
+        # the only place in the chapter that says this has happened before.
+        #
+        # So the sheet says it. `ITEM 015` rather than `015`, too: everybody
+        # else on the station's paper is an `ITEM`, and the witness column was
+        # the one place a person appeared as a bare number.
+        note=(
+            "THEY CAME IN BEFORE YOU DID. "
+            "ONE WENT OUT. THE WITNESS DID NOT."
+        ),
+    )
+
+
+# The same document as the one above, one shift later, with the player's own
+# number in it. The shift has to close with nothing in the station, so the
+# manifest closes it — and the manifest is the last and worst use in this
+# chapter of a record that describes something that did not happen. Both of
+# them left at the handover. Neither of them left.
+#
+# The witness line is blank on purpose. Everything in the chapter needs a
+# witness before it can happen, except this.
+def filed(player):
+    return receipts.record(
+        "TRANSFER MANIFEST",
+        [
+            "THIS SHIFT.",
+            "",
+            ("ITEM 016", "LEFT", clock(HANDOVER)),
+            (f"ITEM {player.number}", "LEFT", clock(HANDOVER)),
+            ("WITNESSED BY", "", "____"),
+            "",
+            "NOTHING INSIDE.",
+        ],
+    )
+
+
+# The other two ways a shift can close. All three are the same document as the
+# one in BAY 1, one shift later, which is the point: the player ends the chapter
+# holding the object they found under a schedule in an optional room, with their
+# own number in it.
+#
+# These used to be prose inside the last story receipt, which put three-digit
+# numbers in prose — the one rule the chapter holds the narrator to — and left
+# the together ending with no paperwork at all, though the design specifies it.
+def out_alone(player):
+    """Signed, and walked out of the door the signature opened.
+
+    The two rows are `ITEM 014 LEFT ALONE / WITNESSED BY 015` happening again
+    with the player in the witness column. Nothing is said about it.
+    """
+    return receipts.record(
+        "TRANSFER MANIFEST",
+        [
+            "THIS SHIFT.",
+            "",
+            ("ITEM 016", "LEFT ALONE"),
+            ("WITNESSED BY", player.number),
+        ],
+        note=f"ITEM {player.number} WENT OUT AT {clock(player.minute)}.",
+    )
+
+
+def out_together(player):
+    """The plan cancelled, and both of them out by a door nobody planned.
+
+    The same time on both lines, which no record in this chapter has managed
+    before: every other one is a time something was arranged for.
+    """
+    return receipts.record(
+        "TRANSFER MANIFEST",
+        [
+            "THIS SHIFT.",
+            "",
+            ("ITEM 016", "OUT", clock(player.minute)),
+            (f"ITEM {player.number}", "OUT", clock(player.minute)),
+            "",
+            "NO DEPARTURE WAS WITNESSED.",
         ],
     )
 
@@ -245,13 +449,36 @@ ALL = [
     ("the service door in BAY 2", service_lock),
     ("the schedule on the wall in BAY 1", door_schedule),
     ("an old manifest, under it", old_manifest),
+    ("the desk, when the departure's own time goes by", pending),
+    ("the doors, five minutes out", handover_notice),
+    ("the manifest the handover files", filed),
+    ("the manifest after walking out alone", out_alone),
+    ("the manifest after walking out together", out_together),
 ]
 
 
+class Nobody:
+    """A stand-in run, so the sheets can be printed and read on their own.
+
+    Everything on this page that a record asks a player for. It is a class
+    rather than four keyword arguments because the records are written against
+    the game's `Player`, and this is the list of what that means — which is
+    short, and is the point: a record may ask the run for a number or a time,
+    and nothing else.
+    """
+
+    number = "017"
+    came_in = 131      # 02:11, the minute a player who wastes none is stamped in
+    minute = 149       # 02:29, somewhere in act three
+    coins = 3
+    inventory = ()
+
+    def has(self, thing):
+        return False
+
+
 if __name__ == "__main__":
-    # A stand-in run, so the sheets can be printed and read on their own.
-    sample = type("Sample", (), {"number": "017", "came_in": 131})()
     printer, _ = hardware.get_hardware()
     for name, build in ALL:
         print(f"  [{name}]")
-        printer.print_lines(build(sample))
+        printer.print_lines(build(Nobody()))

@@ -103,10 +103,16 @@ I'll check the red light.
 Meet me there when you wake.
 
 I'm still wearing your strap.
-It squeaks.
 
 016
 ```
+
+`It squeaks.` was the last line of the note until 2026-12-02. Nothing in the
+station ever squeaked. Its payoff was two rooms away — the glass gate's own
+sound was *somebody drags a foot across the floor and stops* — and `f5a9b86`
+made that sound the machine, for reasons that hold, and left the note
+promising a sound that never arrives. The first player to read it spent the
+chapter listening for it.
 
 - **SEARCH THE SHELTER** → under the bench, the glass key 016 left. Its own
   ITEM receipt, carrying this run's key code. Then the footprints, to the light.
@@ -135,10 +141,26 @@ THROUGH IT.
   ITEM 016  CAME IN  02:08
   ITEM 017  CAME IN  02:11
 
-THE SENSOR PAST THIS DOOR SAW
-SOMETHING CROSS THE JUNCTION
-AT 02:09.
+THE LENS PAST THIS DOOR SAW
+SOMETHING CROSS THE SPLIT
+BELOW, AND NOTHING ELSE
+TONIGHT.
+
+  02:09
 ```
+
+`THE SPLIT BELOW` rather than `THE JUNCTION`: a record may not name anything
+the player has not seen, and the junction is two rooms away and not yet called
+anything. `gate_02`'s prose shows them the corridor splitting on the way past
+the lens, and the paper is then allowed the noun. `AND NOTHING ELSE TONIGHT`
+does the second job — 016 went down once and has not come back up.
+
+**One reading, and it is 016's.** The build carried a second one for a while,
+the player's own crossing a minute after their stamp, and the first outside
+reader took the pair for a rhythm: 016 in at 02:08 and past at 02:09, me in at
+02:11 and past at 02:12. Nothing in it pointed at a bay, so they chose `BAY 2`
+because it was 016's surviving line — the elimination habit this scene exists
+to prevent. 02:09 has to be a thing that happened **once**.
 
 And the terminal under the red light prints:
 
@@ -185,11 +207,11 @@ exit first teaches the deadline; taking the lookup first gets closer to 016.
 ```
 THE JUNCTION
 
-WHERE THIS DOOR SENDS THINGS.
+ORDERS, NOT EVENTS.
 
-  01:55  ITEM 016  BAY 1
-  02:09  ITEM 016  BAY 2
-  02:10  ITEM 017  BAY 3
+  ITEM 016  TO BAY 1,  AT 01:55
+  ITEM 016  TO BAY 2,  AT 02:09
+  ITEM 017  TO BAY 3,  AT 01:58
 ```
 
 Two of those lines are 016. The machine has printed both the corridor it had
@@ -280,14 +302,27 @@ instruction to go to the exit. Once they were in the service corridor the door
 behind them came down. The inside handle turns; the lock is held by the
 departure desk.
 
-- **ASK WHAT HAPPENED** → the service door printed a receipt when 016 came
-  through, and it is still on this side of the grille, within reach. It carries
-  the bay number and the lock record `H-27`.
-- **TRY THE DOOR** → it lifts an inch and drops. The small printer beside the
-  lock prints the same `H-27` and `RELEASE AT DEPARTURE DESK`.
+- **ASK THE DOOR WHAT HAPPENED** → the service door printed a receipt when 016
+  came through, and it is still on this side of the grille, within reach. It
+  carries the bay number and the lock record `H-27`. Named `ASK WHAT HAPPENED`
+  until 2026-12-02, when it stopped being the only question in the room and
+  had to say who was answering it.
+- **ASK WHY THEY CAME DOWN HERE** → 016's own account, in `bay2_02`. Added
+  2026-12-02 out of REVIEW-01, which found that the one scene where they
+  explain themselves was in the together ending, so the player who walks out
+  alone — the one who most needs to have heard it — never did.
+- **TELL THEM YOU WILL BE BACK** → nothing is printed and nothing moves. It
+  costs one line of dialogue and it decides act three.
+- ~~**TRY THE DOOR** → it lifts an inch and drops. The small printer beside the
+  lock prints the same `H-27` and `RELEASE AT DEPARTURE DESK`.~~ Never built,
+  and struck 2026-12-02. It was a second way to the same number for a player
+  who would rather not talk to anybody, and renaming the first question
+  `ASK THE DOOR WHAT HAPPENED` does that job already: it says on the menu
+  that the answer comes off the machine, which is all this road was for.
 
-Both roads hand over the number the last act needs. Asking also buys the reason
-016 walked in there — and the chance to tell them what you are about to do.
+**One** road hands over the number the last act needs, and it is the door's.
+Asking 016 buys the reason they walked in there, and nothing else — the
+specification and the explanation are deliberately not the same button.
 
 **That exchange is load-bearing, not flavour.** The desk can only hold the lock
 open for a moment, so somebody has to be on the other side of the door when it
@@ -374,10 +409,17 @@ The chapter ends after the player has walked out, not when a door opens.
 
 | Ending | What happens | The last receipt |
 | --- | --- | --- |
-| **Out together** | The record is cancelled, 016 holds the door, the two of them make the service exit before the handover. On the steps out 016 unties the strap and hands it back. Outside the trees it is already light | `017 / OUT` and `016 / OUT`, the same time on both |
-| **Signed, then came back** | The player confirms, hears the service door lock from the exit, and withdraws their own signature. 016 asks where they went. The player can say they signed, or only that they found the exit | One receipt holding both `DEPARTURE CONFIRMED` and `WITNESS WITHDRAWN` |
-| **Out alone** | The player takes the single exit the machine opened. They can push 016's note under the duty window or keep it. The handover bell goes off behind them | `017 / OUT`, and under it `016 / DEPARTED ALONE` — the machine prints the conclusion it had printed once already |
-| **Filed together** | *(not built)* The handover arrives while the two of them are still in the corridor. The doors go where the plan said. The bleakest, and the first thing on the cut list | `017 / OUT` and `016 / OUT` at the planned time, printed while both of them are still inside |
+| **Out together** | The record is cancelled, 016 holds the door, the two of them make the service exit before the handover. On the steps out 016 unties the strap and hands it back. Outside the trees it is already light | A `TRANSFER MANIFEST`: `ITEM 016 OUT` and `ITEM 017 OUT`, the same time on both — which no other record in the chapter manages, because every other time on paper is a time something was arranged for — and `NO DEPARTURE WAS WITNESSED.` |
+| **Signed, then came back** | The player confirms, hears the service door lock from the exit, and withdraws their own signature. Not an ending of its own: it is a route into the cancelled plan, and what makes it a different run is the paper it leaves behind. 016 asking where they went is unwritten | The cancelled plan, with two more rows on it: `DEPARTURE CONFIRMED` over `WITNESS WITHDRAWN`. One sheet holding a thing and its own retraction |
+| **Out alone** | The player takes the single exit the machine opened. They can push 016's note under the duty window or keep it. The handover bell goes off behind them | A `TRANSFER MANIFEST` in the shape of the one in `BAY 1`: `ITEM 016 LEFT ALONE` over `WITNESSED BY 017`, and under it the time the player went out. The machine prints the conclusion it had printed once already, with the player in the witness column |
+| **Filed together** | The handover arrives with the player still inside — in the corridor with 016, or anywhere else in the station. Every door goes where the schedule said it would at 02:40. The bleakest, and the only ending nobody chooses | A `TRANSFER MANIFEST` in the same shape as the one in `BAY 1`: `ITEM 016` and `ITEM 017`, both `LEFT 02:40`, `WITNESSED BY ____`, `NOTHING INSIDE.` Printed while both of them are still inside |
+
+**All four last receipts are the same document**, the `TRANSFER MANIFEST` the
+player found under a schedule in `BAY 1`, one shift later, with their own
+number in it. That is deliberate and it is cheap: the ending is an object the
+player has already learnt to read, in a room the chapter never made them visit.
+None of this is in prose. Three-digit numbers in prose are the one thing the
+chapter holds the narrator to, and the endings used to break it.
 
 ## [graft] The station clock
 
@@ -394,9 +436,17 @@ to every bay.
 - Walking to a wrong bay and back costs two minutes. **This is the reason the
   clock exists** — guessing `BAY 1`, `BAY 2`, `BAY 3` in turn now costs more than
   reading the two receipts.
-- Running out before the last act is not a game over. At 02:40 the service door
-  locks and the player is in **Out alone**, an ending that is already written.
-  Being slow closes the best ending; it does not take the chapter away.
+- Running out ends the run in **Filed together**, not in **Out alone**. Being
+  slow must not hand the player the other ending's receipt — that would make
+  the chapter's second-best outcome into its failure state, and the receipt the
+  player is holding would say they chose something they did not. The handover
+  has its own ending and its own document.
+- The player is told, on paper, twice. At 02:14 the departure desk prints by
+  itself to say the departure is still `AWAITING WITNESS` and that the record
+  stands until the handover — which teaches that the clock crosses times on
+  paper and the paper answers. At 02:35 the doors print `FIVE MINUTES TO THE
+  HANDOVER` and `WHATEVER IS INSIDE IS FILED WITH THE STATION`. A deadline
+  nobody is told about is not a deadline, it is a trap.
 - In the last scene the clock stops being an accountant and becomes the
   antagonist: two people, one of them limping, in a corridor nobody has used,
   with the handover coming. Nothing new has to be built for that. It is the same
@@ -518,19 +568,30 @@ glass gate. They stop being atmosphere and start having jobs.
    coin a copy, so a lost piece of paper costs a coin and a walk instead of the
    run.
 5. ~~**Act three.**~~ Built: the terminal, signing, the withdrawal, the
-   release, the walk out and two endings. **Filed together** is not built,
-   and it was always first on the cut list.
+   release, the walk out and three endings. **Filed together** is built, and
+   it had to be: the handover is the price on the clock, and without an ending
+   of its own the only thing the deadline could do was hand out the ending
+   beside it.
 6. ~~**The narrator**~~, back on and cut down to one job. The protocol has one
    field, `SCENE`: the model writes prose and the choices stay the author's,
    because a protocol with no field for a thing is the cheapest way of making
    that thing impossible. The harness throws away any reply carrying a time, a
    code, a three-digit number or a bay.
 
-   Two scenes are open to it — `BAY 3` and the service corridor — and the test
-   for which is not how atmospheric a room is but **whether anything later
-   points back at it.** The lens at the gate, the footprints at the shelter and
-   the three numbered doors are all referred to again by something printed, so
-   none of them may be reworded.
+   One scene is open to it — `BAY 3` — and the test for which is not how
+   atmospheric a room is but **whether anything later points back at it.** The
+   lens at the gate, the footprints at the shelter and the three numbered doors
+   are all referred to again by something printed, so none of them may be
+   reworded.
+
+   It was two. The service corridor was taken back on 2026-12-01: the strap in
+   the door, the split sole and 016's account of why they went where the
+   station told them to are all pointed at from elsewhere, and on top of that
+   `harness.NUMBERS` rejects any three-digit number, which is how everybody
+   here is named — so a reply that passed was a reply with 016 removed from
+   their own explanation. A second narrated scene is worth having back, and the
+   cheapest way to it is the review's: move what 016 says to the grille, where
+   the player asked, and leave the corridor as a corridor.
 
 Steps 1 and 2 are a week. Step 3 is the week after and is mostly writing. That
 leaves the last fortnight for 4, 5, 6 and for playtesting, which is the only
@@ -671,11 +732,24 @@ off the gate printer is a choice. Each one prints exactly one piece of paper and
 does not reprint the scene. The machine prints; **tearing it off is the
 player's own move**, which is also what a printer actually behaves like.
 
-The letters do not move while the player is standing in one place. Taking the
-key does not promote the two remaining options to `A` and `B`, because the
-receipt in the player's hand lists them as `B` and `C` and **that receipt is the
-only menu there is**. Pressing a letter for something already taken says so and
-costs nothing.
+The letters do not move while the player is standing in one place: taking the
+key does not promote the two remaining options, and pressing a letter for
+something already taken says so and costs nothing.
+
+They do close up on the way back in. Until 2026-12-02 they never did, and the
+reason given here was that **the receipt in the player's hand is the only menu
+there is** — which was never true. `screen.frame` has printed the same letters
+in the panel since the first screen existed, live, and the panel is the one
+that is always right; the receipt carried a second copy that went out of date
+the moment anything changed. The receipts stopped carrying letters, which took
+the reason with it and left seventeen menus with holes in them, nearly one per
+room, and four lines on the welcome card explaining a quirk that need not
+exist. A menu is `A`, `B`, `C` now, with nothing missing.
+
+What follows is that a letter depends on what the player is holding — the red
+light's terminal is `E` on a first visit and `D` on a second, once the
+departure slip is off the machine. That is only tolerable because the one
+place a letter is ever written is the screen.
 
 ### An action first, then the paper to check it against
 
@@ -686,6 +760,15 @@ A record never prints on its own, and never before the thing it is about.
 2. They reach the junction. The STORY receipt says what is in front of them:
    three doors, and **that they have not gone through any of them.**
 3. *Then* the junction sheet prints.
+
+Built the other way round until 2026-12-02: the sheet was handed over at the
+red light, two rooms earlier, in exchange for the minute off the gate slip. The
+first player to read it cold read her own line on it standing at a desk,
+with nothing in front of her to check it against, and never saw it; by the time
+she was at the three doors the sheet was five pieces of paper down the pile. She
+played the chapter well — ten documents, the grille, the together ending at
+02:32 — and finished it not knowing what it had been about. The junction prints
+its own sheet now.
 
 That order is what gives a first-time player the chance to catch the
 contradiction themselves. The story receipt has to state the player's own
@@ -703,8 +786,8 @@ So each document is first checked against the player themselves:
 
 | Document | The player's own line | What it teaches |
 | --- | --- | --- |
-| The gate slip | `ITEM 017  CAME IN  02:11`, and the lens at `02:12`, a moment ago | This machine is **the kind that records what actually passed**. Worth reading the rest of |
-| The junction sheet | `02:10  ITEM 017  BAY 3` — written a minute before they came in at 02:11, for a bay they have never been down | This machine prints things that did not happen. **The player catches it being wrong about themselves** |
+| The gate slip | `ITEM 017  CAME IN  02:11`, printed a moment ago, while they stood there | This machine is **the kind that records what actually passed**. Worth reading the rest of |
+| The junction sheet | `ITEM 017 TO BAY 3, AT 01:58` — written ten minutes before they came in at 02:11, for a bay they have never been down. It was one minute until 2026-12-02, which nobody could see | This machine prints things that did not happen. **The player catches it being wrong about themselves** |
 
 That second row is the most important line in the chapter and it used to be
 decoration.
@@ -752,7 +835,7 @@ GLASS GATE
 THIS DOOR PRINTS WHAT GOES THROUGH IT.
 
 THE JUNCTION
-WHERE THIS DOOR SENDS THINGS.
+ORDERS, NOT EVENTS.
 ```
 
 One is a record. One is an order. **The player can read which is which**, in
@@ -795,7 +878,11 @@ in the chapter. Why it is true can land late, or never.
 The optional tier is delivered by vocabulary and costs nothing. **Every machine
 in the station says `ITEM` except the departure desk, which says `TRAVELER`** —
 the desk is the only terminal that faces people and the only one anyone
-relabelled. A player who notices that two receipts disagree about what they are
+relabelled. The first outside reader took the two words for an oversight, which
+is worth knowing: it is the only clue in the chapter that can be read as a
+typo. Both halves are load-bearing and `OneDocumentCallsThemAPerson` in
+`test_chapter.py` holds them, so neither can drift — nine `ITEM 016`, one
+`TRAVELER 016`, on the one document about leaving. A player who notices that two receipts disagree about what they are
 has found the bottom of the story without being told. And in the store room in
 `BAY 1`, under the schedule, one old slip:
 
@@ -862,20 +949,30 @@ think it is.
 
 ## Open questions
 
-- The plan sheet on the wall of `BAY 1` is the clearest statement of the whole
+- ~~The plan sheet on the wall of `BAY 1` is the clearest statement of the whole
   fiction — a night's worth of doors, printed before the night happened. What it
-  says is unwritten, and it may be the most important paragraph in the chapter.
-- `BAY 3` is named and not written.
+  says is unwritten, and it may be the most important paragraph in the chapter.~~
+  Written 2026-11-11 as `records.door_schedule`, and left on this list by
+  mistake until 2026-12-02. Four doors, and `WRITTEN AT 01:50` over them.
+- ~~`BAY 3` is named and not written.~~ Written 2026-11-11 in `bay3_01`, and
+  left on this list by mistake until 2026-12-02: the gear that works the main
+  exit, still turning, with nothing to move, and the dust saying nobody has
+  walked down there tonight. It is also the one scene open to the narrator,
+  because nothing later points back at it.
 - Is `BAY 1` a real route to the main exit, or a store room the schedule opens
   anyway? The second is truer to the theme — the plan does not care whether a
   route goes anywhere — but it reads more easily as an author who did not think
   it through. Undecided.
-- Does **Filed together** exist? It is the only ending where the machine wins
-  outright, and it is the first thing to cut if time runs out.
+- ~~Does **Filed together** exist?~~ Built, 2026-12-01, together with the
+  deadline it is the consequence of. It is the only ending where the machine
+  wins outright and the only one the player does not pick.
 - 016 has to be a person in act three too, not a pair of hands holding a door.
   What they say while the two of them are walking out is unwritten, and it is the
   last chance the chapter has to make the player glad they came back.
-- 02:40 and twenty-nine moves are a guess until somebody plays it.
+- 02:40 is thirty-two moves from 02:08, against thirteen for the shortest
+  route to **Out together** and nineteen for a run that visits every room and
+  takes every document. That is thirteen moves of slack for a thorough player,
+  and it is a guess until somebody who did not write it plays it.
 - Does the map steer, or only show. Still only shows, and walking back is still
   a scene offering it.
 - Whether `194` in `GK-194` means anything.

@@ -33,6 +33,22 @@ NARRATOR_ATTEMPTS = 3
 #   item    a boxed receipt with a code on it, the station handing you an object
 #   hand    mixed case, indented, signed — paper a person wrote
 #   record  one of the station's own documents, from records.py
+#
+# **A sheet's `name` is the words printed across the top of it**, and nothing
+# else. It is what the screen announces while the thing is coming out and what
+# the reprint desk lists, so a player who has lost a page looks down a menu and
+# finds the words they were reading an hour ago.
+#
+# All eleven disagreed until 2026-12-02. The sheet headed `NIGHT SHIFT / DOORS`
+# was called `THE NIGHT'S DOOR SCHEDULE` in the menu, `GLASS GATE` was `THE
+# GATE SLIP`, `PLAN CANCELLED` was `THE CANCELLED PLAN` — eleven out of eleven,
+# so somebody at the reprint desk had to translate every line of it. The
+# headings could not move: `GLASS GATE` and `DEPARTURE DESK` are the machine
+# saying which door or desk spoke, which is most of what a record is for. So
+# the names moved.
+#
+# `docs/DESIGN-016.md` still calls them the gate slip and the door schedule,
+# which is what they are in English. This is what they are on paper.
 PAPERS = {
     "note_016": {
         "form": "hand",
@@ -44,8 +60,21 @@ PAPERS = {
             "I'll check the red light.",
             "Meet me there when you wake.",
             "",
-            "I'm still wearing your strap.",
-            "It squeaks.",
+            # `It squeaks.` was here, and it was a sound the station never
+            # made. Its payoff used to be two rooms away — the glass gate's
+            # own sound was *somebody drags a foot across the floor and
+            # stops* — and `f5a9b86` made that the machine, for good reasons,
+            # and left the setup standing with nothing to arrive. A planted
+            # sound that never comes is worse than no sound: a first player
+            # spends the chapter listening for it. Struck 2026-12-02.
+            # What the strap is *for* was in the design and in no sentence a
+            # player could read. Everything it does later leans on this: the
+            # thin line dragged across the shelter floor, the strap flat under
+            # the service door, the strap going in sideways and taking the
+            # weight, and `release_01` saying the sole is still split — which
+            # was a sentence about a fact the player had never been told.
+            "Your strap is still holding",
+            "my shoe together.",
         ],
         "signature": "016",
     },
@@ -57,37 +86,37 @@ PAPERS = {
         # Triangular, like the opening in the door it opens.
         "art": ["/\\", "/ o \\", "/_____\\"],
     },
-    "gate_slip": {"form": "record", "name": "THE GATE SLIP", "record": "gate_log"},
+    "gate_slip": {"form": "record", "name": "GLASS GATE", "record": "gate_log"},
     "desk_slip": {
         "form": "record",
-        "name": "THE DEPARTURE SLIP",
+        "name": "DEPARTURE DESK",
         "record": "departure_desk",
     },
     "junction_sheet": {
         "form": "record",
-        "name": "THE JUNCTION SHEET",
+        "name": "THE JUNCTION",
         "record": "junction_log",
     },
-    "exit_log": {"form": "record", "name": "THE EXIT LOG", "record": "exit_log"},
+    "exit_log": {"form": "record", "name": "MAIN EXIT", "record": "exit_log"},
     "schedule": {
         "form": "record",
-        "name": "THE NIGHT'S DOOR SCHEDULE",
+        "name": "NIGHT SHIFT / DOORS",
         "record": "door_schedule",
     },
     "manifest": {
         "form": "record",
-        "name": "AN OLD MANIFEST",
+        "name": "TRANSFER MANIFEST",
         "record": "old_manifest",
     },
-    "witness_slip": {"form": "record", "name": "THE WITNESS SLIP", "record": "witness"},
+    "witness_slip": {"form": "record", "name": "WITNESS", "record": "witness"},
     "cancelled": {
         "form": "record",
-        "name": "THE CANCELLED PLAN",
+        "name": "PLAN CANCELLED",
         "record": "cancelled",
     },
     "lock_receipt": {
         "form": "record",
-        "name": "THE SERVICE DOOR RECEIPT",
+        "name": "SERVICE DOOR / BAY 2",
         "record": "service_lock",
     },
 }
@@ -97,6 +126,22 @@ PAPERS = {
 # lesson is that the paper is where you look.
 WELCOME = (
     "POCKET QUEST",
+    # Four things, and only four, because a player cannot hold ten. This card
+    # grew to forty lines over one afternoon: every time somebody did not
+    # understand something, the explanation was added here, where it is read
+    # before any of it means anything. Forty lines of rules in front of a
+    # ten-line first scene is a manual, and a game that needs a manual has
+    # moved its own work onto the player.
+    #
+    # Everything else now arrives where it is first true, and each of those
+    # places is a test:
+    #   coins, and keeping paper  -> the first object you pocket
+    #   two kinds of paper, which
+    #   kind a sheet is, ITEM,
+    #   and that 017 is you       -> the junction's sheet, which is the first
+    #                                time two sheets in hand disagree and the
+    #                                first time the station files the player
+    #   why somebody has to sign  -> the desk, which is where it is asked
     [
         "THE STORY PRINTS HERE.",
         "",
@@ -104,12 +149,11 @@ WELCOME = (
         "AND WHAT YOU CAN DO. NOTHING",
         "ELSE HAPPENS ON IT.",
         "",
+        "YOU CAME IN LOOKING FOR 016.",
+        "FIND THEM.",
+        "",
         "TAKE EVERY PIECE OF PAPER.",
         "READ IT BEFORE YOU CHOOSE.",
-        "",
-        "KEEP ALL OF IT. SOME OF IT IS",
-        "EVIDENCE AND YOU WILL BE",
-        "ASKED FOR IT LATER.",
     ],
 )
 
@@ -174,8 +218,14 @@ SCENES = {
                 # is one. A player who threw the first receipt away would
                 # otherwise be standing at a door they cannot open and cannot
                 # walk away from.
-                "label": "TAKE ANOTHER COPY",
-                "take": "glass_key",
+                #
+                # A coin, like every other copy in the station. It was free
+                # and unlimited, which printed a full item receipt every time
+                # somebody walked back through the shelter — the first
+                # playtest took eight — while the reprint desk charged for the
+                # identical service on paper that says DO NOT LOSE THIS.
+                "label": "TAKE ANOTHER COPY (1 COIN)",
+                "reprint": "glass_key",
                 "requires": "glass_key",
             },
             {"label": "FOLLOW THE FOOTPRINTS", "goto": "gate_01"},
@@ -193,9 +243,20 @@ SCENES = {
             "A tag hangs beside it:",
             "SPARE KEY: SHELTER BENCH.",
             "",
-            "On the other side, somebody",
-            "drags a foot across the",
-            "floor and stops.",
+            # Not a person. 016 is two rooms past this door by now and
+            # nobody else is in the station, and the gate slip the player is
+            # about to tear off says nothing else crossed the split tonight.
+            # Letting it be somebody meant a third person standing in the one
+            # stretch of corridor the player walks down thirty seconds later,
+            # which turns a vague contradiction into one they can check.
+            #
+            # So it is the machine, and it is the same machine they find in
+            # BAY 3 in act three: the gear that works the main exit, still
+            # turning, with nothing to move. Heard in act one, seen in act
+            # three, and it is the chapter's own sentence said as a sound.
+            "On the other side something",
+            "heavy turns over, and keeps",
+            "turning.",
         ],
         "choices": [
             {
@@ -205,6 +266,21 @@ SCENES = {
                 # Typing the code is how the player learns that paper works
                 # doors here. The answer is on the item receipt in their hand.
                 "ask": "glass_key",
+            },
+            # Above the way back, because it is the thing to do and the way
+            # back is the way back. Only for somebody who has not got the key
+            # — the player who walked the footprints before searching the
+            # bench, and who used to arrive at the third page of the chapter
+            # in a full-page room with one option on it: go back. A page is a
+            # lot of paper for a room nothing can be done in, and it read as a
+            # dead end thirty seconds into a first run.
+            #
+            # It costs nothing and it teaches the one thing this room is for:
+            # the hole is a shape, and something in the shelter is that shape.
+            {
+                "label": "TRY THE OPENING",
+                "says": "nothing you have is that shape.",
+                "unless": "glass_key",
             },
             {"label": "GO BACK TO THE SHELTER", "goto": "shelter_02"},
         ],
@@ -216,11 +292,30 @@ SCENES = {
             "The door swings and stays",
             "open behind you.",
             "",
+            # `It blinks once as you pass it.` and no more, until 2026-12-02.
+            # The slip two rooms later calls this thing as a witness — *the
+            # lens past this door saw something cross the split below* — and
+            # a blink is not a sentence about watching. The reader had to
+            # supply that it is a sensor and that it is aimed down the
+            # corridor, which is the one place it has to be aimed for the
+            # slip to corroborate the junction sheet.
+            #
+            # It may not look as though it recorded the player: it blinked at
+            # them, and what it reports is crossings of the split, which they
+            # have not reached. One reading on that slip, 016's, is REVIEW-01
+            # item 1.
             "A lens the size of a coin is",
             "set into the wall. It blinks",
-            "once as you pass it, and",
-            "something further down the",
-            "corridor starts printing.",
+            "once as you pass it, and goes",
+            "on watching the way down.",
+            "",
+            # The slip the next choice tears off says THE SPLIT BELOW. A
+            # record may not name anything the player has not seen, so the
+            # room has to show them the corridor splitting first, in their own
+            # words, before the paper is allowed the noun.
+            "Below, where the corridor",
+            "splits, something starts",
+            "printing.",
         ],
         # The action first, then the paper: the slip's last entry is the player,
         # a moment ago, and that is the only reason to believe any of it. The
@@ -238,37 +333,64 @@ SCENES = {
     "desk_01": {
         "place": "desk",
         "title": "UNDER THE RED LIGHT",
+        # The last two lines are new. This room offers `GO TO THE MAIN EXIT`
+        # and `GO DOWN TO THE JUNCTION`, and said nothing about either of
+        # them being there: seven letters under four lines of prose, five of
+        # the letters going somewhere the room had not mentioned. The rule
+        # `records.py` holds the station's paper to — nothing may name what
+        # the player has not seen — applies to a menu as well.
         "text": [
             "A terminal, and the red light",
-            "on top of it going round.",
+            "on top of it turning.",
             "",
             "It prints without being",
             "asked.",
+            "",
+            "Stairs go down from here.",
+            "The main exit is along the",
+            "wall to your right.",
         ],
         "choices": [
+            # Not `TEAR OFF THE SLIP`: that is the gate's label, two rooms
+            # back, and both receipts stay on the player's desk for the rest
+            # of the run saying `[A] TEAR OFF THE SLIP` about different pieces
+            # of paper. This one is grounded in the line above it — the
+            # terminal prints without being asked — and it does not name the
+            # departure before the player has read it.
             {
-                "label": "TEAR OFF THE SLIP",
+                "label": "TEAR OFF WHAT IT PRINTED",
                 "take": "desk_slip",
                 "unless": "desk_slip",
             },
-            # The lookup wants the one fact the gate slip carries. Typing it is
-            # the player saying what they have read, and the answer is the
-            # same fact act three will ask them for.
-            {
-                "label": "ASK THE DESK WHERE 016 WENT",
-                "prompt": "WHEN DID 016 COME IN",
-                "hint": "the gate printed it",
-                "answer": "02:08",
-                "take": "junction_sheet",
-                "unless": "junction_sheet",
-            },
             {"label": "GO TO THE MAIN EXIT", "goto": "exit_01"},
             {"label": "GO DOWN TO THE JUNCTION", "goto": "junction_01"},
-            {"label": "THE TERMINAL IS WAITING", "goto": "desk_02"},
+            # Every other label in the chapter is something to do. This one
+            # read as weather, and it is the door to act three: a player who
+            # takes it for scene-setting never finds the only two endings they
+            # can choose.
+            {"label": "STEP UP TO THE TERMINAL", "goto": "desk_02"},
+            # Not behind a condition. The whole job of this desk is to stop
+            # a lost piece of paper ending a run, so it may not be the thing
+            # that was missed: it used to want the departure slip, which a
+            # player who had walked past both slips did not have.
+            {"label": "REPRINT SOMETHING (1 COIN)", "goto": "reprint_01"},
+            # Three later questions are answered off the gate slip, the slip
+            # is optional, and until this existed everything upstream of the
+            # red light was one way: a player who walked past it could not go
+            # back for it, and the reprint desk only copies what you already
+            # hold. Walking back costs a minute, like all walking.
+            #
+            # Only for a player who has not got the slip, which is the only
+            # player it was ever for. There is nothing else up there. The
+            # trade is that somebody holding the slip has no way back to a
+            # room the map still draws, against one fewer thing to read at
+            # the busiest menu in the chapter — and this was the busiest by a
+            # long way: seven options, which is where the first player to
+            # read it cold said it stopped being a room and became a form.
             {
-                "label": "REPRINT SOMETHING (1 COIN)",
-                "goto": "reprint_01",
-                "requires": "desk_slip",
+                "label": "BACK UP TO THE GLASS GATE",
+                "goto": "gate_02",
+                "unless": "gate_slip",
             },
         ],
     },
@@ -279,27 +401,109 @@ SCENES = {
         # not have taken: a condition that can change while they are standing
         # here cannot gate a choice, because the letters were printed on the
         # receipt in their hand before any of it changed.
+        # The receipt may not describe a button that is not on the menu: the
+        # player keeps the paper, and the paper is the menu. DISPUTE needs the
+        # lock number, so it is only on the sheet of someone holding it.
+        # Rewritten in plain words 2026-12-02. This is the page the whole
+        # chapter is decided on, and it used to say `opens your exit, and
+        # shuts every service door` and leave the player to work out that one
+        # of those doors is the one 016 is behind. The first player to read
+        # the chapter cold signed, then took it back, which is what somebody
+        # with no idea what either button does would do.
+        #
+        # What is said outright now: that the departure has not happened,
+        # that the station will not write it down until somebody says it did,
+        # that the player is the only candidate, and what each button costs.
+        # What is still not said is which line on the junction sheet is the
+        # false one. The prose carries no time, because the one rule this
+        # chapter holds the narrator to it holds the author to as well.
         "text": [
             "The cursor has not moved",
             "since you got here.",
             "",
+            "The station's plan says 016",
+            "leaves by the main exit",
+            "tonight. No door has moved.",
+            "It does not count as having",
+            "happened until somebody",
+            "signs for it, and you are",
+            "the only other person in",
+            "here.",
+            "",
             "CONFIRM 016 HAS LEFT:",
-            "opens your exit, and shuts",
-            "every service door.",
+            "your way out opens, and",
+            "every service door shuts",
+            "for good. The door 016 is",
+            "behind is one of them.",
             "",
-            "DISPUTE THE RECORD:",
-            "cancels the plan. Your exit",
-            "is written on the same plan",
-            "and goes with it.",
-            "",
-            "Nothing changes without a",
-            "witness, and you are the",
-            "only number in the station.",
+            "Nothing in this station",
+            "changes without a witness.",
+        ],
+        # Most specific first. Once the plan is cancelled there is nothing
+        # on this screen left to witness, and what the terminal is for is the
+        # door — which is the only way back for a player whose release was
+        # spent on an empty corridor.
+        "text_if": [
+            {
+                "requires": "released",
+                "text": [
+                    "The cursor has not moved",
+                    "since you got here.",
+                    "",
+                    "PLAN CANCELLED. There is",
+                    "nothing on this screen",
+                    "waiting for a witness now.",
+                    "",
+                    "RELEASE THE SERVICE DOOR:",
+                    "it holds up for a moment",
+                    "and no longer. Somebody has",
+                    "to be under it on the other",
+                    "side, or it comes down on an",
+                    "empty corridor.",
+                ],
+            },
+            {
+                "requires": "lock_receipt",
+                "text": [
+                    "The cursor has not moved",
+                    "since you got here.",
+                    "",
+                    "The station's plan says 016",
+                    "leaves by the main exit",
+                    "tonight. No door has moved.",
+                    "It does not count as having",
+                    "happened until somebody",
+                    "signs for it, and you are",
+                    "the only other person in",
+                    "here.",
+                    "",
+                    "CONFIRM 016 HAS LEFT:",
+                    "your way out opens, and",
+                    "every service door shuts",
+                    "for good. The door 016 is",
+                    "behind is one of them.",
+                    "",
+                    "DISPUTE THE RECORD:",
+                    "the departure is cancelled.",
+                    "Your own way out was",
+                    "written on the same sheet,",
+                    "so it goes with it, and the",
+                    "only way left is the one",
+                    "nobody has been down.",
+                    "",
+                    "Nothing in this station",
+                    "changes without a witness.",
+                ],
+            },
         ],
         "choices": [
             {
                 "label": "SIGN IT: 016 HAS LEFT",
                 "goto": "signed_01",
+                # There is nothing left to sign once the plan is gone, and
+                # the witness slip says one withdrawal is allowed. This is
+                # what makes that true.
+                "unless": "released",
             },
             {
                 # Two answers, off two separate pieces of paper, which is the
@@ -310,7 +514,7 @@ SCENES = {
                 "asks": [
                     {
                         "prompt": "WHEN DID 016 COME IN",
-                        "hint": "the gate printed it",
+                        "hint": "the gate slip printed it",
                         "answer": "02:08",
                     },
                     {
@@ -320,6 +524,31 @@ SCENES = {
                     },
                 ],
                 "goto": "disputed_01",
+                # A cancelled plan cannot be cancelled again. Without this the
+                # terminal would reprint PLAN CANCELLED for a plan that went
+                # five minutes ago — which was the only way back from a
+                # wasted release, by accident.
+                "unless": "released",
+            },
+            # Above `GO BACK`, because once the plan is cancelled this is the
+            # only thing this terminal is still for, and a menu reading
+            # `[A] GO BACK / [B] RELEASE THE SERVICE DOOR` puts the way out of
+            # the room above the way out of the station. It used to be last so
+            # that no letter above it moved, which stopped being a reason when
+            # letters closed up.
+            #
+            # The release holds the door for a moment and no longer; if nobody
+            # was under it, the walk back to say so is the whole price.
+            {
+                "label": "RELEASE THE SERVICE DOOR",
+                "goto": "release_01",
+                "requires": ["released", "told_016"],
+            },
+            {
+                "label": "RELEASE THE SERVICE DOOR",
+                "goto": "release_empty",
+                "requires": "released",
+                "unless": "told_016",
             },
             {"label": "GO BACK", "goto": "desk_01"},
         ],
@@ -344,8 +573,8 @@ SCENES = {
         "title": "YOU SIGN",
         "text": [
             "Somewhere below, a door",
-            "comes down, and the sound",
-            "of it arrives late.",
+            "comes down. You hear it a",
+            "moment later.",
             "",
             "The main exit is open. It is",
             "the only thing in this",
@@ -443,22 +672,40 @@ SCENES = {
             "",
             "They are slower than you.",
             "The sole of that shoe is",
-            "still open.",
+            "still split.",
         ],
+        # From the moment the strap takes the weight there are two people
+        # walking, and the handover has to know that if it arrives.
+        "flag": "together",
         "choices": [
             {"label": "GO, BOTH OF YOU", "goto": "walk_01"},
         ],
     },
     "walk_01": {
         "place": "bay2",
-        "narrate": True,
+        # Not narrated, though it was. Two reasons, and either is enough.
+        #
+        # The design's test is whether anything later points back at a scene,
+        # and three things point back at this one: the strap in the door, the
+        # split sole, and 016's own account of why they went where the station
+        # told them to.
+        #
+        # And `harness.NUMBERS` rejects any three-digit number, which is how
+        # everybody in this station is named. So the one scene where 016
+        # explains themselves was the one scene the model could rewrite, and
+        # the harness forbade it from naming 016 while it did — any reply that
+        # passed was a reply with 016 taken out of their own explanation.
         "title": "THE SERVICE CORRIDOR",
         "text": [
+            # `as if something is keeping up` was here, and it asked the
+            # reader to work out what was keeping up with what. The picture is
+            # the point and the picture is plain: a pool of light that moves
+            # with them and leaves nothing behind it.
             "Nobody has been down here",
             "tonight. The lights come on",
-            "a section at a time, ahead",
-            "of you, as if something is",
-            "keeping up.",
+            "a section at a time, just",
+            "ahead of you, and go out",
+            "again behind.",
             "",
             "016 says the station printed",
             "a number and they went where",
@@ -474,6 +721,7 @@ SCENES = {
     "ending_together": {
         "place": "exit",
         "title": "OUTSIDE",
+        "record": "out_together",
         "text": [
             "The door gives onto wet",
             "grass and the back of the",
@@ -483,9 +731,14 @@ SCENES = {
             "and unties your strap and",
             "hands it back.",
             "",
-            "Behind you the handover bell",
-            "goes, for a station with",
-            "nobody in it.",
+            # Not the handover bell. The handover is 02:40 and a player
+            # still inside at 02:40 is filed with the station, so this ending
+            # can only ever happen before the bell — the shortest route
+            # reaches it at 02:21, and that number is on the screen and on the
+            # manifest this ending hands over.
+            "Behind you something closes,",
+            "far inside, and the station",
+            "goes quiet.",
             "",
             "   END OF CHAPTER 01",
         ],
@@ -494,30 +747,87 @@ SCENES = {
     "ending_alone": {
         "place": "exit",
         "title": "YOU WALK OUT",
+        "record": "out_alone",
         "text": [
             "The main exit is wide and",
-            "open and takes nine steps.",
+            "open, and nine steps long.",
             "",
             "The forest is where you left",
             "it.",
             "",
             "Behind you the station",
-            "finishes its paperwork:",
-            "",
-            "   017 / OUT",
-            "   016 / DEPARTED ALONE",
+            "finishes its paperwork.",
             "",
             "   END OF CHAPTER 01",
         ],
         "ending": True,
     },
+    # The one ending nobody picks. The clock reaches the handover, every door
+    # in the station goes where the schedule said it would at 02:40, and
+    # whoever is standing between them is filed. It is reached from any scene
+    # in the chapter, so it borrows the place it happens in rather than
+    # declaring one — the marker on the map must not teleport at the bell.
+    "ending_filed": {
+        "place": "desk",
+        "title": "THE HANDOVER",
+        "record": "filed",
+        "text": [
+            "The bell goes somewhere above",
+            "you, once.",
+            "",
+            "Every door in the station",
+            "moves at the same time, and",
+            "all of them move the same",
+            "way. Then nothing moves at",
+            "all.",
+            "",
+            "Somewhere behind you the",
+            "printer starts, and it is a",
+            "long one.",
+            "",
+            "   END OF CHAPTER 01",
+        ],
+        # Said differently when there are two of you, because the whole price
+        # of disputing the record is that it leaves somebody else in here too.
+        "text_if": {
+            "requires": "together",
+            "text": [
+                "The bell goes above you,",
+                "once.",
+                "",
+                "016 has your arm. Every door",
+                "in the station moves at the",
+                "same time, and all of them",
+                "move the same way.",
+                "",
+                "Then the printer starts,",
+                "somewhere behind you both,",
+                "and it is a long one.",
+                "",
+                "   END OF CHAPTER 01",
+            ],
+        },
+        "ending": True,
+    },
     "exit_01": {
         "place": "exit",
         "title": "THE MAIN EXIT",
+        # Shut, and it has to be. Four documents say so — the terminal offers
+        # to open it, the witness slip is what opens it, `disputed_01` has it
+        # roll shut again, and the night's schedule has it opening at 02:14,
+        # which is the minute the departure desk prints NO DOOR HAS MOVED.
+        # It stood open here for one room and that made the signature, which
+        # is the whole of act three, open a door that was already open.
+        #
+        # No handle, like the glass gate: in this station a door is opened by
+        # paperwork or not at all, which is the chapter's own argument said as
+        # a piece of ironmongery. Written by the assistant, 2026-12-02, and
+        # the author's to say again in her own words.
         "text": [
-            "A wide door, standing open,",
-            "and the forest black behind",
-            "it.",
+            "A wide door, shut, with the",
+            "forest on the other side of",
+            "it and no handle on this",
+            "one.",
             "",
             "A printed notice is screwed",
             "to the frame:",
@@ -540,9 +850,18 @@ SCENES = {
         # just been told, in those words, that they have not been down any of
         # them. The author should rewrite everything here except that.
         "text": [
-            "The corridor opens out and",
-            "three doors face you, each",
-            "with a number painted on it.",
+            # `where it split` ties the two names for this place together, and
+            # nothing did. The gate slip's lens reading says something crossed
+            # `THE SPLIT BELOW` at 02:09 and this sheet says 016 was sent to
+            # BAY 2 at 02:09 — an event and an order agreeing, which is the
+            # whole of act two's corroboration. It only works if the player
+            # knows the split and the junction are one place, and this room is
+            # where they can be told: they have walked down from the split to
+            # here, so both words are now theirs.
+            "The corridor opens out where",
+            "it split, and three doors",
+            "face you, each with a number",
+            "painted on it.",
             "",
             "BAY 1. BAY 2. BAY 3.",
             "",
@@ -551,8 +870,24 @@ SCENES = {
             "",
             "A keypad, and one line of",
             "type above it: OPEN WHICH?",
+            "",
+            # Last, and after the line above it, because the sheet hanging
+            # here is about to claim the player went down BAY 3 and the only
+            # thing that catches it is having just read that they have not
+            # been through any of these doors.
+            "Paper hangs out of the slot",
+            "below it, already printed.",
         ],
         "choices": [
+            # First, so it is the thing a player reaches for before they guess
+            # a bay. This is step three of the chapter's own order: the room
+            # says where they are standing, and *then* the sheet says
+            # otherwise, in the same words, while they are standing there.
+            {
+                "label": "TEAR OFF THE SHEET",
+                "take": "junction_sheet",
+                "unless": "junction_sheet",
+            },
             {
                 "label": "TYPE A BAY NUMBER",
                 "prompt": "OPEN WHICH BAY",
@@ -570,16 +905,24 @@ SCENES = {
         "place": "bay1",
         "title": "BAY 1",
         "text": [
-            "A store room. Boxes of till",
-            "rolls, most of them empty.",
+            # `till rolls` is what the trade calls them and not what a
+            # player reading English as a second language calls them, in the
+            # room that holds the most important document in the chapter.
+            "A store room. Boxes of",
+            "receipt paper, most of them",
+            "empty.",
             "",
             "Taped to the wall, a sheet",
             "listing every door in the",
             "station and when it opens.",
             "",
-            "It was printed at ten to two,",
-            "before any of tonight",
-            "happened.",
+            # The time was spelled out — `ten to two` — to keep digits out of
+            # prose, and that left the player converting it to 01:50 to match
+            # the sheet they are about to take. The sheet says `WRITTEN AT
+            # 01:50` across the top of itself. The prose only has to say that
+            # it came first.
+            "It was printed before any of",
+            "tonight happened.",
             "",
             "Something older is pinned",
             "under it.",
@@ -629,12 +972,20 @@ SCENES = {
             "\"Did you get my note?\"",
             "",
             "Your yellow strap is under",
-            "the door, flattened, holding",
-            "nothing shut.",
+            "the door, flattened. It did",
+            "not stop it coming down.",
         ],
         "choices": [
+            # `ASK WHAT HAPPENED` for as long as it was the only question
+            # here, and REVIEW-01 read it exactly as it was written: *I asked
+            # a person a question and the machine answered with a lock
+            # specification.* The answer comes off the door — it printed a
+            # receipt when 016 came through and it is still on this side of
+            # the grille — so the label names the door, and the one below
+            # that names nobody is 016 talking. Two questions, two sources,
+            # and the difference between them is the chapter.
             {
-                "label": "ASK WHAT HAPPENED",
+                "label": "ASK THE DOOR WHAT HAPPENED",
                 "take": "lock_receipt",
                 "unless": "lock_receipt",
             },
@@ -646,22 +997,82 @@ SCENES = {
                 "flag": "told_016",
                 "unless": "told_016",
             },
+            # The door answers the first question and 016 answers this one,
+            # and that difference is the chapter. Below the door's question
+            # because the door is what the room shows them first; ungated,
+            # because the answer reads on its own and a player who presses it
+            # first has still asked a person.
+            #
+            # It is here rather than in `walk_01` because `walk_01` only
+            # happens in the together ending: 016's account of what the
+            # station did to them was in the one scene a player who walks out
+            # alone never sees, which made the chapter's load-bearing exchange
+            # a reward for having already understood it.
+            {"label": "ASK WHY THEY CAME DOWN HERE", "goto": "bay2_02"},
+            {"label": "GO BACK UP", "goto": "junction_01"},
+        ],
+    },
+    "bay2_02": {
+        "place": "bay2",
+        "title": "THROUGH THE GRILLE",
+        # REVIEW-01's draft, kept as it was written. No number in it, and the
+        # sentence the whole chapter rests on is said by the person it happened
+        # to, in the room where the player asked for it.
+        "text": [
+            "\"It read out a number and a",
+            "door and a time. I thought",
+            "it was telling me the way",
+            "out.\"",
+            "",
+            "They are not looking at the",
+            "grille. They are looking at",
+            "the strap under it.",
+        ],
+        "choices": [
+            # Here as well as at the grille, so that hearing them out does not
+            # cost the walk back to say the one thing act three needs.
+            {
+                "label": "TELL THEM YOU WILL BE BACK",
+                "flag": "told_016",
+                "unless": "told_016",
+            },
             {"label": "GO BACK UP", "goto": "junction_01"},
         ],
     },
 }
 
 START = "shelter_01"
-STARTING_HP = 3  # vestigial: no scene in this chapter touches it
 
 # 02:08, in minutes since midnight, which is also the minute 016 came in
 # through the gate on the other side of the forest. Walking costs a minute, and
 # the shortest way through act one is three of them — bench, footprints, door —
-# so a player who wastes none is stamped in at 02:11 and the lens reads 02:12,
-# the times the chapter was designed around. Anyone slower shifts all of their
+# so a player who wastes none is stamped in at 02:11, the time the chapter was
+# designed around. Anyone slower shifts all of their
 # own times with them, which is the whole reason these are printed from the
 # clock instead of written down.
 START_MINUTE = 128
+
+# The two times the station announces by itself. The clock has been in the
+# corner of the screen since the first move; these are the proof that it is
+# live, because a printed time goes by and paper comes out of the machine
+# without the player having touched anything.
+#
+# They are also what makes the handover a deadline instead of a trap. 02:14
+# teaches that the clock crosses times on paper and the paper answers, and
+# 02:35 says in plain words what being inside at 02:40 costs.
+#
+# The last item is what makes an announcement false. These are written in
+# advance and fire on the clock, so one can arrive after the thing it reports
+# has already been settled: signing at 02:13 brought a door down and opened
+# the main exit, and then 02:14 printed AWAITING WITNESS, NO DOOR HAS MOVED,
+# two receipts later. A station that contradicts itself within a minute is
+# not an atmosphere, it is a bug, and it lands on the one sheet a player is
+# most likely to be rereading.
+ANNOUNCEMENTS = [
+    (records.LEAVES_016, "pending", "THE DEPARTURE DESK PRINTS",
+     ("signed", "released")),
+    (records.HANDOVER - 5, "handover_notice", "THE DOORS PRINT", ()),
+]
 
 
 # ---------------------------------------------------------------- the player
@@ -669,9 +1080,14 @@ START_MINUTE = 128
 
 class Player:
     def __init__(self):
-        self.hp = STARTING_HP
         self.coins = 3
         self.inventory = []
+        # Flag -> the minute it was first set. Paper that reports an act is
+        # typeset when it is asked for, which for a reprint is much later
+        # than the act: the witness slip read the live clock, so a slip
+        # signed at 02:14 and bought again at 02:20 came back saying 02:20.
+        # A player pays a coin for the page they lost, not a different one.
+        self.when = {}
         self.name = ""  # asked for at the start of a run
         self.minute = START_MINUTE
         self.came_in = None  # stamped by the gate when they go through it
@@ -681,13 +1097,74 @@ class Player:
         # `has` reads them the same way it reads paper, so `requires` and
         # `unless` work on both without knowing the difference.
         self.flags = set()
+        # Announcements are not flags: a flag is something the player did, and
+        # these are things the clock did while they were reading.
+        self.announced = set()
+        # The prose each room's receipt carried when it was last printed. A
+        # room is printed again only when that has changed; the menu is not on
+        # the paper, so a menu that changes prints nothing.
+        self.printed = {}
         self.number = "017"  # placeholder until save codes exist
 
     def has(self, thing):
         return thing in self.inventory or thing in self.flags
 
+    @property
+    def goal(self):
+        """What this player is trying to do, in one line, right now.
+
+        Read fresh every time the screen is drawn, so it is never stale.
+        """
+        return what_they_want(self)
+
 
 # ---------------------------------------------------------------- the game
+
+
+def what_they_want(player):
+    """The one sentence about the story that is allowed on the screen.
+
+    It is not prose and it is not narration: a goal is **state**, in exactly
+    the way the clock and the pockets are, and it goes in the panel beside
+    `YOU ARE IN THE JUNCTION` because it answers the same kind of question.
+    The rule the screen is held to is that it carries nothing that happens —
+    no scene, no dialogue, no event. This happens nowhere. It is a standing
+    fact about the run, and it is redrawn from the run every time.
+
+    It is here because the chapter did not have it, and the first player to
+    read the chapter cold said, in these words, that she did not know what she
+    was supposed to be doing — for the whole twenty minutes. 016's note gives
+    act one a goal, *meet me at the red light*, and the moment the player
+    reaches the red light the chapter stops saying what they want and never
+    says it again.
+
+    Most specific first, like every other condition in this file.
+    """
+    if player.has("together"):
+        return "GET BOTH OF YOU OUT BY 02:40"
+    if player.has("released"):
+        return "GET 016 OUT BEFORE 02:40"
+    if player.has("signed"):
+        return "WALK OUT, OR TAKE IT BACK"
+    if player.has("told_016") or player.has("lock_receipt"):
+        return "DECIDE AT THE TERMINAL"
+    # `seen` rather than anything they are holding: the moment they have been
+    # in BAY 2 they have found 016, whether they took the door's receipt or
+    # just stood there, and the goal stops being a question about which bay.
+    if "bay2" in player.seen:
+        return "GET 016 OUT"
+    # The method, not the task. `WORK OUT WHICH BAY 016 IS IN` names the
+    # question and leaves the player holding ten pieces of paper with no idea
+    # which two of them are the ones that answer it — and the answer is one
+    # time printed on two different kinds of sheet, which is a thing that can
+    # be said in five words.
+    if player.has("junction_sheet") and player.has("gate_slip"):
+        return "FIND A TIME ON BOTH SHEETS"
+    if player.has("junction_sheet"):
+        return "GO BACK FOR THE GATE SLIP"
+    if player.has("gate_slip"):
+        return "GET THE JUNCTION'S OWN SHEET"
+    return "FIND 016"
 
 
 def tell(scene, player, note):
@@ -710,7 +1187,6 @@ def tell(scene, player, note):
         # only the title left it describing a door it had already walked
         # through and inventing a keypad that exists nowhere.
         "here": " ".join(line for line in scene["text"] if line),
-        "inventory": [PAPERS[held]["name"] for held in player.inventory],
     }
     try:
         reply = harness.validated(
@@ -722,6 +1198,58 @@ def tell(scene, player, note):
         return scene["text"]
 
     return reply["SCENE"]
+
+
+def holds_all(player, condition):
+    """Whether the player has everything this condition names.
+
+    A condition is one thing, or a list of things. Both `requires` and
+    `unless` read it, so "you are carrying the gate slip" and "you have
+    cancelled the plan and told 016 you were coming" are the same kind of
+    sentence and are written the same way.
+    """
+    if condition is None:
+        return True
+    if isinstance(condition, str):
+        condition = [condition]
+    return all(player.has(thing) for thing in condition)
+
+
+def holds_any(player, condition):
+    """Whether the player has any of what this condition names."""
+    if condition is None:
+        return False
+    if isinstance(condition, str):
+        condition = [condition]
+    return any(player.has(thing) for thing in condition)
+
+
+def scene_text(scene, player):
+    """What this scene says to this player.
+
+    A scene is printed, and the printing is the only menu there is, so it must
+    not describe a button the player has not got. `text_if` lets a scene carry
+    the fuller version for whoever can act on it. The condition is settled on
+    the way in, like the choices, and for the same reason.
+    """
+    swap = scene.get("text_if") or []
+    if isinstance(swap, dict):
+        swap = [swap]
+    # First match wins, so a scene lists its variants most specific first.
+    for variant in swap:
+        if holds_all(player, variant["requires"]):
+            return variant["text"]
+    return scene["text"]
+
+
+def as_printed(answer):
+    """What a typed answer and a printed one have in common.
+
+    A code is copied off a receipt by eye, and the hyphen in GK-194 or the
+    colon in 02:08 is the first thing to go. The station is strict about which
+    code; it has no business being strict about punctuation.
+    """
+    return "".join(ch for ch in (answer or "") if ch.isalnum()).upper()
 
 
 def available_choices(scene, player):
@@ -742,26 +1270,63 @@ def available_choices(scene, player):
     is not knowable when the scene is written.
     """
     if scene.get("choices_from") == "inventory":
-        return [
+        # The way out is reserved a letter before any copy gets one. There are
+        # more letters than there are things to hold, but if that ever stops
+        # being true, what falls off the end has to be a copy the player can
+        # come back for and not the door: at eight letters and eight pieces of
+        # paper this was a room a well-read player could not leave.
+        room = len(screen.LETTERS) - 1
+        built = [
             {"label": PAPERS[held]["name"], "reprint": held}
-            for held in player.inventory
+            for held in player.inventory[:room]
         ] + [{"label": "NOTHING", "goto": "desk_01"}]
-    return [
+        return [dict(c, letter=L) for c, L in zip(built, screen.LETTERS)]
+
+    # Letters are handed out to what is showing, in order, so a menu is always
+    # A, B, C with nothing missing.
+    #
+    # They used to come from the choice's place in the scene's whole list, so
+    # a hidden choice took its letter away and left a hole, and the reason was
+    # good for as long as it was true: a letter that slid up would leave the
+    # player holding two receipts for one room, both headed the same way,
+    # disagreeing about what `[A]` meant, and paper does not update. The
+    # receipts stopped carrying letters on 2026-12-02 — the screen had always
+    # had the live menu — and that took the reason with it. What was left was
+    # seventeen menus with holes in them, nearly one per room, and four lines
+    # on the welcome card explaining a quirk that need not exist.
+    showing = [
         choice
         for choice in scene["choices"]
-        if ("requires" not in choice or player.has(choice["requires"]))
-        and ("unless" not in choice or not player.has(choice["unless"]))
+        if holds_all(player, choice.get("requires"))
+        and not holds_any(player, choice.get("unless"))
+    ]
+    return [
+        dict(choice, letter=letter)
+        for choice, letter in zip(showing, screen.LETTERS)
     ]
 
 
-def paper(paper_id, number, player):
+# The number across the top of an ITEM receipt belongs to the object, not to
+# the order it was picked up in. It used to be `len(player.inventory)`, so the
+# same glass key printed as ITEM 01 or ITEM 02 depending on whether the player
+# read 016's note first — and two copies of one object that disagree about what
+# it is are two objects to somebody reading them side by side.
+ITEM_NUMBERS = {
+    paper_id: position
+    for position, paper_id in enumerate(
+        (pid for pid, sheet in PAPERS.items() if sheet["form"] == "item"), start=1
+    )
+}
+
+
+def paper(paper_id, player):
     """One piece of paper, typeset the way its kind of paper is typeset."""
     sheet = PAPERS[paper_id]
     if sheet["form"] == "hand":
         return receipts.hand(sheet["lines"], sheet["signature"])
     if sheet["form"] == "record":
         return getattr(records, sheet["record"])(player)
-    return receipts.item(sheet, number)
+    return receipts.item(sheet, ITEM_NUMBERS[paper_id], player.coins)
 
 
 def get_screen(keys, clear):
@@ -794,9 +1359,31 @@ def hand_over(printer, ui, lines, label):
 
 
 def play(note=lambda message: None):
+    """Play, and keep playing for as long as the player asks for another run.
+
+    The printer and the screen are made once and handed to each run, which is
+    the whole reason this is a loop rather than a program somebody restarts:
+    with the browser screen a new process means a new port, and the page the
+    player is looking at goes dead. `!` on the keyboard, or `START AGAIN` at
+    an ending, and the same page starts the chapter over.
+    """
     printer, keys = hardware.get_hardware()
     ui = get_screen(keys, clear=printer.is_paper)
+    # Where to look, before anything to look at. Only the browser screen has
+    # an address, and only when it was opened to the network; a terminal has
+    # nowhere else to be read from and says nothing here.
+    where = getattr(ui, "address", None)
+    if where:
+        printer.print_lines(receipts.screen_card(where))
+    while True:
+        try:
+            one_run(printer, ui, note)
+        except hardware.Restart:
+            continue
+        return
 
+
+def one_run(printer, ui, note):
     # The first thing that happens is paper coming out, and the first thing the
     # player does is go and pick it up. That is the whole game in one move, and
     # it is worth spending the first move teaching it.
@@ -806,7 +1393,10 @@ def play(note=lambda message: None):
     # It goes on the bottom of every receipt for the rest of the run, so it is
     # worth one question before it is printed forty times.
     while True:
-        player.name = ui.ask("YOUR NAME") or "SOMEBODY"
+        # Cut to what the footer holds before it is shown back, so that the
+        # name the player confirms is the name that gets printed.
+        typed = ui.ask("YOUR NAME") or "SOMEBODY"
+        player.name = typed.strip()[: receipts.NAME_WIDTH] or "SOMEBODY"
         if ui.choose([f"{player.name} is right", "type it again"]) == 0:
             break
     scene_id = START
@@ -816,33 +1406,106 @@ def play(note=lambda message: None):
         player.seen.add(scene["place"])
         if "flag" in scene:
             player.flags.add(scene["flag"])
+            # When, and not only whether. A document that records an act has
+            # to say the minute the act happened, and the only place that
+            # minute exists is here. `setdefault`, because walking back into
+            # a room does not sign anything twice.
+            player.when.setdefault(scene["flag"], player.minute)
         if scene.get("gate") and player.came_in is None:
             player.came_in = player.minute
 
-        if scene.get("ending") or player.hp <= 0:
+        # The clock is the only thing in this chapter that moves on its own,
+        # and this is the one line where it moves something. The player arrives
+        # in the room and the room becomes true first — including who is
+        # standing in it — and then the bell goes: at the handover every door
+        # goes where it was written down going, whoever is between them.
+        #
+        # This is the one ending that is not chosen, so it happens where the
+        # player is and takes that room's place with it, rather than teleporting
+        # the marker on the map at the bell.
+        if player.minute >= records.HANDOVER and not scene.get("ending"):
+            scene = dict(SCENES["ending_filed"], place=scene["place"])
+
+        if scene.get("ending"):
             ui.show(player, PLACES, scene["place"])
-            hand_over(printer, ui, receipts.ending(scene, player), "THE END")
+            hand_over(
+                printer,
+                ui,
+                receipts.ending(dict(scene, text=scene_text(scene, player)), player),
+                "THE END",
+            )
+            # An ending may also be a document. The station does its paperwork
+            # after the player has stopped being able to argue with it.
+            if "record" in scene:
+                hand_over(
+                    printer,
+                    ui,
+                    getattr(records, scene["record"])(player),
+                    "THE STATION FILES THE SHIFT",
+                )
+            # Nothing is printed for this. It is not part of the chapter and
+            # it must not come out on paper beside the manifest that closes
+            # the shift — it is a thing to press, and the screen is where
+            # things to press live.
+            #
+            # A scripted run — the tests, or a chapter piped in on stdin — has
+            # nothing left to say here, and that is an answer: stop.
+            try:
+                again = ui.choose(["START AGAIN", "STOP"])
+            except EOFError:
+                again = 1
+            if again == 0:
+                raise hardware.Restart()
             return
 
         choices = available_choices(scene, player)
         labels = [choice["label"] for choice in choices]
-        text = tell(scene, player, note)
+        letters = [choice["letter"] for choice in choices]
+        said = scene_text(scene, player)
 
         # Every scene is paper. The screen holds the things that stay put — the
         # map, the clock, what is in your pockets, what you can do — and not one
         # word of the story, because a screen that narrates turns this into a
         # screen game with a printer attached to it.
-        ui.show(player, PLACES, scene["place"], labels)
-        hand_over(
-            printer,
-            ui,
-            receipts.story(
-                dict(scene, text=text),
-                player,
-                [dict(c, label=l) for c, l in zip(choices, labels)],
-            ),
-            scene["title"].split("\n")[-1],
-        )
+        ui.show(player, PLACES, scene["place"], labels, letters)
+
+        # A room is printed the first time the player is in it, and again only
+        # if what it *says* has changed — the terminal, once the player can
+        # act on both of its roads. Walking back into an unchanged room prints
+        # nothing: the receipt is already on their desk, paper does not
+        # update, and a second copy of a room nobody has changed is several
+        # seconds of standing and watching for a page they already have.
+        #
+        # What the player can *do* is not on the paper at all, so a menu that
+        # changes while they stand here costs nothing and prints nothing. It
+        # used to hand over a slip with the new letters on it, which existed
+        # only because the paper carried a copy of the menu — see
+        # `receipts.story`, and the panel, which has always had the live one.
+        was = player.printed.get(scene_id)
+        now = tuple(said)
+        if was != now:
+            text = tell(dict(scene, text=said), player, note)
+            hand_over(
+                printer,
+                ui,
+                receipts.story(dict(scene, text=text), player),
+                scene["title"].split("\n")[-1],
+            )
+        player.printed[scene_id] = now
+
+        # Whatever the clock has gone past since the player last looked up.
+        # Printed after the room, because that is the order it happens in: you
+        # walk in, the room prints, and then the station interrupts.
+        for minute, builder, label, stale_if in ANNOUNCEMENTS:
+            if player.minute < minute or builder in player.announced:
+                continue
+            # Marked either way. The minute has gone past, and an
+            # announcement that was already untrue when it came due does not
+            # become true again later.
+            player.announced.add(builder)
+            if any(player.has(flag) for flag in stale_if):
+                continue
+            hand_over(printer, ui, getattr(records, builder)(player), label)
 
         # Everything the player then does here prints one piece of paper, and
         # the scene is not printed again for it. The letters do not move while
@@ -850,14 +1513,8 @@ def play(note=lambda message: None):
         # and that receipt is the only menu there is.
         taken = set()
         while True:
-            picked = ui.choose(labels)
+            picked = ui.choose(labels, letters)
             choice = choices[picked]
-
-            if choice.get("end_of_built"):
-                print()
-                ui.said("[act three is not built yet]")
-                ui.close()
-                return
 
             if "take" in choice and choice["take"] in taken:
                 ui.said("you already took that one.")
@@ -875,7 +1532,7 @@ def play(note=lambda message: None):
                         f"{sheet['name']} CODE",
                         hint="it is printed on the receipt",
                     )
-                    if typed is None or typed == sheet["code"]:
+                    if typed is None or as_printed(typed) == as_printed(sheet["code"]):
                         left = typed is None
                         break
                     ui.said("not that code.")
@@ -886,23 +1543,35 @@ def play(note=lambda message: None):
                 for question in choice["asks"]:
                     while True:
                         typed = ui.ask(question["prompt"], hint=question.get("hint"))
-                        if typed is None or typed == question["answer"]:
+                        if typed is None or as_printed(typed) == as_printed(
+                            question["answer"]
+                        ):
                             left = typed is None
                             break
                         ui.said("the station does not have that.")
                     if left:
                         break
             elif "prompt" in choice:
-                # Something the player worked out: a time off a log, a bay
-                # off two sheets held side by side. `answer` wants one right
-                # reply; `routes` takes several and each goes somewhere.
-                allowed = choice.get("routes") or {choice.get("answer"): None}
+                # Something the player worked out, and where each answer
+                # goes. The only one in the chapter is the keypad at the
+                # junction, which wants a bay read off two sheets held side by
+                # side.
+                #
+                # There was a one-right-answer form as well, `answer`, for the
+                # red light's lookup — *when did 016 come in* — which went on
+                # 2026-12-02 along with the lookup. One line to bring back:
+                # `choice.get("routes") or {choice.get("answer"): None}`.
+                allowed = choice["routes"]
+                # Typed punctuation is forgiven, but the game still routes on
+                # the station's own spelling of the answer.
+                canonical = {as_printed(key): key for key in allowed if key}
                 while True:
                     typed = ui.ask(choice["prompt"], hint=choice.get("hint"))
                     if typed is None:
                         left = True
                         break
-                    if typed in allowed:
+                    if as_printed(typed) in canonical:
+                        typed = canonical[as_printed(typed)]
                         break
                     ui.said("the station does not know that one.")
 
@@ -919,13 +1588,22 @@ def play(note=lambda message: None):
                     ui.said("no coins left.")
                     continue
                 player.coins -= 1
-                ui.show(player, PLACES, scene["place"], labels)
+                ui.show(player, PLACES, scene["place"], labels, letters)
                 hand_over(
                     printer,
                     ui,
-                    paper(choice["reprint"], player.inventory.index(choice["reprint"]) + 1, player),
+                    paper(choice["reprint"], player),
                     PAPERS[choice["reprint"]]["name"] + " (AGAIN)",
                 )
+                continue
+
+            # Some choices only answer. The station says one line back and
+            # nothing is printed, nothing moves, and no minute is spent: the
+            # player asked a question and got told where to look.
+            if "says" in choice and "goto" not in choice:
+                if "flag" in choice:
+                    player.flags.add(choice["flag"])
+                ui.said(choice["says"])
                 continue
 
             if "flag" in choice:
@@ -945,11 +1623,11 @@ def play(note=lambda message: None):
                 taken.add(choice["take"])
                 if choice["take"] not in player.inventory:
                     player.inventory.append(choice["take"])
-                ui.show(player, PLACES, scene["place"], labels)
+                ui.show(player, PLACES, scene["place"], labels, letters)
                 hand_over(
                     printer,
                     ui,
-                    paper(choice["take"], len(player.inventory), player),
+                    paper(choice["take"], player),
                     PAPERS[choice["take"]]["name"],
                 )
                 continue

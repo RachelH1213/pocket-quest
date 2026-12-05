@@ -13,6 +13,9 @@ left no room for walking back the way you came.
 
 import os
 
+import receipts
+import screen
+
 # The Symcode MJ-5890K, as macOS and the Pi both see it. The endpoints are not
 # the ones python-escpos assumes: this printer takes data on 0x03, not 0x01,
 # and the only way to learn that was to read the device descriptor. Measured
@@ -24,6 +27,21 @@ import os
 # timed on the unit**: print a long receipt, time it with a phone, and divide.
 SECONDS_PER_LINE = 0.07
 SECONDS_OF_FEED = 0.8  # the blank lines and the cut at the end of every receipt
+
+
+class Restart(Exception):
+    """The player asked for a fresh run without leaving the program.
+
+    Raised by whatever is reading the keyboard, from anywhere in a run —
+    a menu or a typed answer — and caught by `pocketquest.play`, which starts
+    over with the same printer and the same screen. That last part is the
+    whole point: with the browser screen a new run in a new process gets a new
+    port, and the page the player is looking at goes dead. This way the page
+    does not even reload.
+
+    `!` on a keyboard, because it is on no menu and is not a letter, so it
+    cannot be the answer to anything.
+    """
 
 
 def seconds_for(lines):
@@ -135,19 +153,41 @@ class ThermalPrinter:
 class Keyboard:
     """The player's input.
 
-    Choices are letters, the same letters the receipt prints next to them, so
-    what is on the paper is what you type. Anything longer than a letter — a
+    Choices are letters, the same letters the panel draws next to them, so
+    what is on the screen is what you type. Anything longer than a letter — a
     name, an item code — comes through `prompt`.
     """
 
-    LETTERS = "ABCDEFGH"
+    LETTERS = screen.LETTERS
 
-    def wait_for_choice(self, labels):
-        letters = self.LETTERS[: len(labels)]
+    RESTART_KEY = "!"
+
+    def wait_for_choice(self, labels, letters=None, say=None):
+        """The index of the choice they picked, once they pick one.
+
+        `letters` are the letters those choices own, which are not always
+        A, B, C in a row: a choice that is not showing keeps its letter out of
+        circulation so that the receipts in the player's hands never disagree
+        about what a letter means.
+
+        A key that is not on the menu used to be swallowed in silence, which
+        is indistinguishable from the game having frozen. Every refusal says
+        something now.
+        """
+        letters = list(letters or self.LETTERS[: len(labels)])
         while True:
             answer = input(f"  {' / '.join(letters)} > ").strip().upper()
+            if answer == self.RESTART_KEY:
+                raise Restart()
             if answer in letters:
                 return letters.index(answer)
+            if say:
+                if not answer:
+                    say(f"a letter: {' or '.join(letters)}.")
+                elif len(answer) > 1:
+                    say("a letter here, not a word.")
+                else:
+                    say(f"no {answer} here. {' or '.join(letters)}.")
 
     def prompt(self, written, limit=20):
         """Read one line of text, after whatever has already been written.
@@ -157,7 +197,10 @@ class Keyboard:
         How the question looks on the screen is the screen's business, not
         this file's; it is handed in already written.
         """
-        return input(written).strip().upper()[:limit]
+        typed = input(written).strip().upper()
+        if typed == self.RESTART_KEY:
+            raise Restart()
+        return typed[:limit]
 
 
 def get_hardware():

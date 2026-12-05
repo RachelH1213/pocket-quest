@@ -10,9 +10,23 @@ screen is a scene that did not need the printer.
 Unlike the paper, this is not 32 characters wide. A screen is a screen.
 """
 
+import receipts
+
 CELL = 18  # characters per map column; the widest place name has to fit
-LETTERS = "ABCDEFGH"  # agreeing with receipts.LETTERS and hardware.Keyboard
 UNSEEN = "? ? ?"
+
+# The letters beside the choices. One alphabet, defined here, because this is
+# the only place in the game a letter is written: the receipts stopped carrying
+# them on 2026-12-02 and it had always been the panel that was live and right.
+# `hardware.Keyboard` reads them from here, being the thing they are typed on.
+#
+# There have to be more of them than the longest menu in the game, and the
+# longest one is not written in the chapter at all: the reprint desk builds its
+# menu out of whatever the player is holding, plus a way out, so it is as long
+# as the number of things there are to hold. Eight letters ran out at eight
+# pieces of paper and the way out was the entry that fell off the end, which
+# left the reprint desk a room a well-read player could not leave.
+LETTERS = "ABCDEFGHIJKLMN"
 
 
 def _neighbours(places):
@@ -188,10 +202,15 @@ def status(player, places, current):
     return [
         f"{who}{held.rjust(WIDTH - len(who))}",
         f"YOU ARE IN {places[current]['name']}",
+        # Where they are, and what they are trying to do. Both are state, both
+        # are answered by the run rather than by anything that just happened,
+        # and the second one was missing — which is most of why the first
+        # player to read the chapter cold never knew what she was doing.
+        f"YOU WANT TO {player.goal}",
     ]
 
 
-def frame(player, places, current, clear, labels=()):
+def frame(player, places, current, clear, labels=(), letters=None):
     """Everything the screen shows, and it is the same every turn.
 
     Header, map, status, choices. No prose: **the story is on the paper**, all
@@ -214,7 +233,7 @@ def frame(player, places, current, clear, labels=()):
     lines.append("-" * WIDTH)
     if labels:
         lines.append("")
-        for letter, label in zip(LETTERS, labels):
+        for letter, label in zip(letters or LETTERS, labels):
             lines.append(f"[{letter}] {label}")
     return lines
 
@@ -259,9 +278,9 @@ class Terminal:
         self._clear = clear
         self._on_screen = ()
 
-    def show(self, player, places, current, labels=()):
-        print("\n".join(frame(player, places, current, self._clear, labels)))
-        self._on_screen = tuple(labels)
+    def show(self, player, places, current, labels=(), letters=None):
+        print("\n".join(frame(player, places, current, self._clear, labels, letters)))
+        self._on_screen = tuple(zip(letters or LETTERS, labels))
 
     def said(self, message):
         said(message)
@@ -272,14 +291,15 @@ class Terminal:
         said(f">> PRINTING: {what}")
         time.sleep(seconds)
 
-    def choose(self, labels):
+    def choose(self, labels, letters=None):
         # The panel lists whatever it was last drawn with. Anything else — the
         # question about the name, before there is a panel at all — has to say
         # what the letters mean.
-        if tuple(labels) != self._on_screen:
-            for letter, label in zip(LETTERS, labels):
+        letters = list(letters or LETTERS[: len(labels)])
+        if tuple(zip(letters, labels)) != self._on_screen:
+            for letter, label in zip(letters, labels):
                 print(f"  [{letter}] {label}")
-        return self._keys.wait_for_choice(labels)
+        return self._keys.wait_for_choice(labels, letters, say=said)
 
     def ask(self, label, hint=None, limit=20):
         return ask(label, self._keys.prompt, hint)

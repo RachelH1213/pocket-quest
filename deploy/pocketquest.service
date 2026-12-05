@@ -1,0 +1,43 @@
+[Unit]
+Description=Pocket Quest - the story prints, the screen is the map
+Documentation=https://github.com/RachelH1213/pocket-quest
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=rachel
+Group=rachel
+WorkingDirectory=/home/rachel/pocket-quest
+
+# The screen is a different machine from the game -- a phone, a tablet, the
+# laptop across the room -- so it has to be served to the network the Pi is
+# on rather than to the Pi itself. This is the one setting that has to come
+# from outside the program.
+Environment=POCKETQUEST_SCREEN=web
+Environment=POCKETQUEST_SCREEN_HOST=0.0.0.0
+
+# A printer that is plugged in but switched off looks exactly like a bug in
+# the game: get_hardware() looks once, at startup, and falls back to printing
+# into the terminal silently. docs/SHOWCASE.md says "power the printer on
+# before starting the game" -- this makes the machine enforce it instead of
+# asking a person to remember it at a showcase. With Restart=on-failure the
+# unit simply waits until the printer is there.
+# systemd expands $ in Exec= lines itself, so the loop lives in its own file
+# rather than inline here, where a shell loop would be read by the wrong
+# reader and quietly do nothing.
+ExecStartPre=/usr/local/bin/pocketquest-wait-for-printer
+
+ExecStart=/home/rachel/pocketquest-venv/bin/python pocketquest.py
+
+# Nothing in a browser-driven run reads the keyboard; the choices come back
+# through the screen's own queue. Handing it a closed stdin is honest, and
+# since 6d3f81a the one line that did ask the keyboard a question no longer
+# raises when there is nobody to answer.
+StandardInput=null
+
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

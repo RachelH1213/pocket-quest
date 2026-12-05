@@ -14,10 +14,15 @@ import textwrap
 
 WIDTH = 32  # characters per line on 58mm paper
 
-# The letters printed beside the choices. They are what the player types, so
-# they have to agree with hardware.Keyboard.LETTERS. Kept here as well, so that
-# this file still has no idea a keyboard exists.
-LETTERS = "ABCDEFGH"
+# The footer is "PLAYER 017 " and then whatever the player typed, and it is on
+# the bottom of every receipt in the run. What is left over after the number is
+# all the name there is room for.
+NAME_WIDTH = WIDTH - len("PLAYER 000 ")
+
+# The letters lived here, next to a comment saying they were *the letters
+# printed beside the choices*. Nothing is printed beside a choice any more —
+# see `story` — so they moved to `screen.py`, which is now the only place in
+# the game a letter is ever written.
 
 HEAVY = "="
 LIGHT = "-"
@@ -49,22 +54,35 @@ def rule(char=HEAVY):
 
 
 def signature(player):
-    """Who this run belongs to. The number is the machine's, the name is theirs."""
-    return f"PLAYER {player.number} {player.name}".rstrip()
+    """Who this run belongs to. The number is the machine's, the name is theirs.
+
+    Cut to the paper. Somebody will type a sentence into the name field, and a
+    footer that overflows wraps onto a second line under a rule, on every
+    receipt, for the whole run.
+    """
+    return f"PLAYER {player.number} {player.name[:NAME_WIDTH]}".rstrip()
 
 
-def story(scene, player, choices):
-    """A STORY receipt: a scene, the player's state, and what they can do."""
+def story(scene, player):
+    """A STORY receipt: a scene, and whose run it belongs to.
+
+    **No menu.** It carried one — `WHAT DO YOU DO?` and the letters under it —
+    until 2026-12-02, and the design's reason for that was that *the receipt
+    is the only menu there is*. It never was: `screen.frame` has printed the
+    same letters in the panel since the first screen existed, live, and the
+    panel is the one that is always right. So the paper was printing a second
+    copy of the menu, out of date the moment anything changed, and the whole
+    `WHAT YOU CAN DO NOW` slip existed only to patch up the copy.
+
+    What the paper is for is the thing that happens once and is worth keeping.
+    A menu is not that. It is the author's own test of this typography —
+    *would the player still want to be holding this ten minutes from now* —
+    and a list of letters fails it.
+    """
     lines = [rule(), centre("POCKET QUEST"), rule(), ""]
     lines.extend(scene["title"].split("\n"))
     lines.append("")
     lines.extend(wrap(scene["text"]))
-
-    if choices:
-        lines.extend(["", "WHAT DO YOU DO?", ""])
-        for letter, choice in zip(LETTERS, choices):
-            lines.append(f"[{letter}] {choice['label']}")
-
     lines.extend(["", rule(LIGHT), signature(player), rule()])
     return lines
 
@@ -72,11 +90,21 @@ def story(scene, player, choices):
 DEFAULT_ART = ["/\\", "/  \\", "/____\\"]
 
 
-def item(item_data, number):
-    """An ITEM receipt. This piece of paper is the object."""
+def item(item_data, number, coins=None):
+    """A receipt for something you are carrying. This paper *is* the object.
+
+    Headed FOUND and not ITEM. `ITEM` is the station's word for the things it
+    files, and the things it files include people: `ITEM 016` is a person.
+    Heading the glass key `ITEM 01` taught every player the wrong meaning
+    first, two scenes before the right one, and the card then had to spend
+    three lines taking it back.
+
+    This is also where a run first says what the coins are for, because it is
+    the first moment a player is holding something they could lose.
+    """
     lines = [
         rule(),
-        centre(f"ITEM {number:02d}"),
+        centre(f"FOUND {number:02d}"),
         rule(),
         "",
     ]
@@ -86,7 +114,17 @@ def item(item_data, number):
         centre(item_data["name"]),
         centre(item_data["rarity"]),
         "",
-        centre("DO NOT LOSE THIS."),
+        centre("KEEP IT. YOU WILL BE"),
+        centre("ASKED FOR IT."),
+    ])
+    if coins is not None:
+        lines.extend([
+            "",
+            centre("IF IT GOES MISSING THE"),
+            centre("STATION SELLS ANOTHER"),
+            centre(f"FOR ONE COIN. YOU HAVE {coins}."),
+        ])
+    lines.extend([
         "",
         "CODE",
         centre(item_data["code"]),
@@ -112,6 +150,34 @@ def card(title, lines):
         out.extend(wrap([line]) if line else [""])
     out.extend(["", rule()])
     return out
+
+
+def screen_card(address):
+    """Where to look, on paper, because paper is the only place it can be.
+
+    Started by hand there is a terminal and the address is printed into it.
+    Started by systemd -- which is how it starts at a showcase -- there is no
+    terminal, and python buffers stdout when it is not a tty, so the address
+    does not even reach the journal. Reading it back would mean sshing in,
+    which means already knowing the address.
+
+    The printer is the one part of this machine guaranteed to be in the room
+    with whoever needs to know. So it goes on the roll, before the story does.
+
+    Nothing here explains what the screen is for. The welcome card comes out
+    directly behind this one and says that; when both said it, the two sheets
+    opened with near-identical lines and the first reader of them picked up
+    the second one and thought it was this one. This card answers one
+    question -- where -- and stops.
+    """
+    return card(
+        "THE SCREEN",
+        [
+            "OPEN THIS ON A PHONE OR A LAPTOP:",
+            "",
+            address,
+        ],
+    )
 
 
 def hand(lines, signature):
@@ -179,8 +245,13 @@ def record(title, rows, note=None):
             lines.append(
                 ("  " + (" " * COLUMN_GAP).join(cells)).rstrip()[:WIDTH]
             )
+    # A note may be several paragraphs. The mark that says which kind of
+    # paper this is has to be the last of them and standing on its own: the
+    # junction's sheet tells the reader to look at the bottom for it, and a
+    # mark wrapped into the middle of a paragraph is not at the bottom.
     if note:
-        lines.extend([""] + wrap([note]))
+        for paragraph in [note] if isinstance(note, str) else note:
+            lines.extend([""] + wrap([paragraph]))
     lines.extend(["", rule()])
     return lines
 
