@@ -2348,6 +2348,7 @@ class WhereToLookIsOnPaper(unittest.TestCase):
         showcase reads as the whole project not working.
         """
         printed = []
+        codes = []
 
         class Stop(Exception):
             pass
@@ -2358,8 +2359,9 @@ class WhereToLookIsOnPaper(unittest.TestCase):
             def paper_out(self):
                 return False
 
-            def print_lines(self, lines):
+            def print_lines(self, lines, code=None):
                 printed.append(lines)
+                codes.append(code)
                 return 0
 
         class FakeBrowser:
@@ -2381,10 +2383,65 @@ class WhereToLookIsOnPaper(unittest.TestCase):
             pq.hardware.get_hardware, pq.get_screen = was
 
         self.assertIn("NO NETWORK", " ".join(printed[0]))
+        self.assertIsNone(
+            codes[0],
+            "there is no address, so there is nothing to put in a square",
+        )
+
+    def test_paper_in_a_file_writes_the_code_out_in_words(self):
+        """A laptop run has to show what the square would have held."""
+        roll = tempfile.NamedTemporaryFile("r+", suffix=".txt", delete=False)
+        roll.close()
+        was = os.environ.get("POCKETQUEST_PAPER")
+        try:
+            os.environ["POCKETQUEST_PAPER"] = roll.name
+            printer = hardware.TerminalPrinter()
+            printer.print_lines(["SOME CARD"], code="http://10.0.0.7:8013")
+            with open(roll.name) as paper:
+                written = paper.read()
+        finally:
+            if was is None:
+                os.environ.pop("POCKETQUEST_PAPER", None)
+            else:
+                os.environ["POCKETQUEST_PAPER"] = was
+            os.unlink(roll.name)
+        self.assertIn("http://10.0.0.7:8013", written)
+
+    def test_a_printer_that_cannot_draw_one_still_finishes_the_receipt(self):
+        """The square is a convenience; the address above it is the point."""
+
+        class NoQr:
+            def __init__(self):
+                self.written = []
+
+            def hw(self, _):
+                pass
+
+            def set(self, **kw):
+                pass
+
+            def text(self, t):
+                self.written.append(t)
+
+            def qr(self, *a, **kw):
+                raise RuntimeError("this unit has no idea what that is")
+
+            def cut(self):
+                pass
+
+        printer = hardware.ThermalPrinter.__new__(hardware.ThermalPrinter)
+        printer._device = NoQr()
+        printer.print_lines(["WHERE TO LOOK"], code="http://10.0.0.7:8013")
+        self.assertIn(
+            "WHERE TO LOOK\n",
+            printer._device.written,
+            "a printer with no QR support must not take the receipt with it",
+        )
 
     def test_a_terminal_screen_prints_no_card_at_all(self):
         """A terminal has no address attribute, and nothing to say about one."""
         printed = []
+        codes = []
 
         class Stop(Exception):
             pass
@@ -2395,8 +2452,9 @@ class WhereToLookIsOnPaper(unittest.TestCase):
             def paper_out(self):
                 return False
 
-            def print_lines(self, lines):
+            def print_lines(self, lines, code=None):
                 printed.append(lines)
+                codes.append(code)
                 return 0
 
         class FakeTerminal:  # deliberately no address attribute
@@ -2424,6 +2482,7 @@ class WhereToLookIsOnPaper(unittest.TestCase):
     def test_play_prints_where_to_look_before_the_story(self):
         """The order is the point: the address is useless after the fact."""
         printed = []
+        codes = []
 
         class Stop(Exception):
             pass
@@ -2434,8 +2493,9 @@ class WhereToLookIsOnPaper(unittest.TestCase):
             def paper_out(self):
                 return False
 
-            def print_lines(self, lines):
+            def print_lines(self, lines, code=None):
                 printed.append(lines)
+                codes.append(code)
                 return 0
 
         class FakeBrowser:
@@ -2463,6 +2523,12 @@ class WhereToLookIsOnPaper(unittest.TestCase):
             "the first thing off the roll has to be where to look; the "
             "welcome card tells a player to read paper they cannot act on "
             "until they have found the screen",
+        )
+        self.assertEqual(
+            codes[0],
+            "http://10.0.0.7:8013",
+            "the address is the one thing that changes with the room, so it "
+            "is the one worth not making a visitor type",
         )
 
 

@@ -1379,7 +1379,12 @@ def play(note=lambda message: None):
         printer.print_lines(
             receipts.screen_card(
                 ui.address, os.environ.get("POCKETQUEST_SCREEN_NETWORK")
-            )
+            ),
+            # The address is the one thing on this machine that changes with
+            # the room, so it is also the one thing worth not making anybody
+            # type. Only when there is an address: there is nothing to encode
+            # about not being on a network.
+            code=ui.address,
         )
     while True:
         try:

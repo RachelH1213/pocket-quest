@@ -84,9 +84,11 @@ class TerminalPrinter:
     def paper_out(self):
         return False  # a file never runs out
 
-    def print_lines(self, lines):
+    def print_lines(self, lines, code=None):
         # No border here. The receipt brings its own; this just plays the part
         # of paper coming out, one blank line standing in for the tear.
+        if code:
+            lines = list(lines) + ["", f"[QR CODE: {code}]"]
         out = "\n" + "\n".join(lines) + "\n"
         if not self._file:
             print(out)
@@ -133,7 +135,7 @@ class ThermalPrinter:
         except Exception:
             return False
 
-    def print_lines(self, lines):
+    def print_lines(self, lines, code=None):
         # ESC/POS settings are sticky: they live in the printer, not in this
         # process, and survive until something resets them. One run that turned
         # on double-width left every later receipt wrapping at 16 characters
@@ -142,6 +144,17 @@ class ThermalPrinter:
         self._device.set(align="left", bold=False, width=1, height=1)
         for line in lines:
             self._device.text(line + "\n")
+        if code:
+            # Rendered as an image rather than with the printer's own QR
+            # command: the native one is optional in ESC/POS and this unit
+            # does not have to admit which way it went. A receipt without the
+            # square is still a receipt with the address written on it, so a
+            # printer that cannot do this must not take the run down with it.
+            try:
+                self._device.text("\n")
+                self._device.qr(code, size=6, center=True)
+            except Exception:
+                pass
         self._device.text("\n\n\n")  # clear the tear bar before cutting
         try:
             self._device.cut()
