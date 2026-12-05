@@ -1,0 +1,12 @@
+[Unit]
+Description=Become a network if none was joined
+Documentation=https://github.com/RachelH1213/pocket-quest
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=oneshot
+# The script does its own waiting, so this can start early and spend the time
+# watching rather than sleeping blind.
+ExecStart=/usr/local/bin/pocketquest-net-fallback
+RemainAfterExit=no

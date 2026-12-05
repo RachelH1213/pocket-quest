@@ -31,15 +31,18 @@ not been through any of them.
 A keypad, and one line of
 type above it: OPEN WHICH?
 
-WHAT DO YOU DO?
-
-[A] TYPE A BAY NUMBER
-[B] GO BACK UP TO THE RED LIGHT
+Paper hangs out of the slot
+below it, already printed.
 
 --------------------------------
 PLAYER 017 RACHEL
 ================================
 ```
+
+No menu on it. The letters are on the screen, live, where they are always
+right; a receipt carrying a second copy of them was out of date the moment
+anything changed, and a list of letters is not a thing anybody wants to be
+holding ten minutes later. **The paper gets what happens once.**
 
 ## The puzzle is two receipts
 
@@ -50,24 +53,38 @@ the same.
 ```
 GLASS GATE                        THE JUNCTION
 
-THIS DOOR PRINTS WHAT GOES        WHERE THIS DOOR SENDS THINGS.
+THIS DOOR PRINTS WHAT GOES        ORDERS, NOT EVENTS.
 THROUGH IT.
-                                    01:55  ITEM 016  BAY 1
-  ITEM 016  CAME IN  02:08          02:09  ITEM 016  BAY 2
-  ITEM 017  CAME IN  02:11          02:10  ITEM 017  BAY 3
+                                    ITEM 016  TO BAY 1,  AT 01:55
+  ITEM 016  CAME IN  02:08          ITEM 017  TO BAY 3,  AT 01:58
+  ITEM 017  CAME IN  02:11          ITEM 016  TO BAY 2,  AT 02:09
 
-THE LENS PAST THIS DOOR SAW
-SOMETHING GO BY.
-
+THE LENS PAST THIS DOOR SAW       ITEM 016 CANNOT HAVE GONE TO
+SOMETHING CROSS THE SPLIT         BOTH.
+BELOW, AND NOTHING ELSE
+TONIGHT.                          THIS IS WHAT WAS ARRANGED.
+                                  NOT ALL OF IT HAPPENED.
   02:09
-  02:12
+
+EVERY LINE ON THIS SHEET
+HAPPENED.
 ```
 
-Which bay is 016 in? The last line of the junction sheet says the station sent
-**you** down BAY 3, a minute before you came in, and you have not been down any
-bay — you are standing at the doors reading it. So that sheet prints things that
-did not happen. 01:55 is the same impossibility: 016 was not inside yet. 02:09
-is the one the lens also saw.
+Each sheet says which kind it is, in those words. It did not until
+2026-12-02, and the difference lived entirely in the two ledes — *prints what
+goes through it* against *where this door sends things* — which is a
+difference of grammar, and the first player to read the chapter cold went
+straight past it and finished not knowing what the chapter was about. What the
+sheets say is the **kind** of document. Which line did not happen is still the
+player's.
+
+Which bay is 016 in? **Two of those three orders were written before anybody
+was inside the building.** One of them is about you: the station sent you down
+BAY 3 at 01:58, ten minutes before the gate stamped you in at 02:11, and you
+have not been down any bay — you are standing at the doors reading it. So that
+sheet prints things that did not happen, and 01:55 is the same impossibility:
+016 was not inside yet either. That leaves 02:09, which is the one the lens
+also saw.
 
 That is how the whole chapter works. Nothing has to be taken on trust, and
 none of it depends on knowing what the station is.
@@ -77,8 +94,17 @@ none of it depends on knowing what the station is.
 **Paper** carries everything that happens once: scenes, 016's note, every
 record, the endings. It comes out, it is yours, it does not update.
 
-**Screen** carries only what has to be watched: the map, the station clock, what
-is in your pockets, and what you can do. Not one word of the story.
+**Screen** carries everything that has to stay right: the map, the station
+clock, what is in your pockets, **what you can do and which key does it**, and
+one line saying what you are trying to do and how — `FIND 016`, then
+`GET THE JUNCTION'S OWN SHEET`, then `FIND A TIME ON BOTH SHEETS`. Not one
+word of the story. A goal is state, like the clock; it happens nowhere.
+
+The clock is the number on it that costs something. Reading is free — typos,
+re-reading, turning a receipt over — and walking is a minute. The handover is at
+02:40 — printed on the service door receipt and on the night's door schedule,
+and announced from the printer twice as it comes — and a player still inside
+when it arrives is filed with everything else that was still inside.
 
 <!-- PHOTO: the screen and a hand holding a receipt, in the same shot. -->
 
@@ -87,29 +113,74 @@ item receipt and type it. Lose a receipt and the reprint desk will sell you
 another for one coin, because **nothing in the chapter may be made unwinnable by
 losing a piece of paper.**
 
-## The AI is a narrator and nothing else
+## What the AI does, and what stops it
 
-The rules belong to the program. The model is given one field, `SCENE`, and
-writes two or three sentences of description. It does not write the player's
-choices, decide where a choice leads, or produce any of the station's
-numbers.
+The harness is the interesting half of this, not the narrator.
 
-A harness checks every reply before a character reaches the printer, and throws
-away whole any reply that carries a time, a code, a three-digit number or a bay
-number:
+The model is handed one field, `SCENE`, and the room's own lines, and asked to
+say the same thing in its own words. It does not write the player's choices,
+decide where a choice leads, grant an item, or produce any of the station's
+numbers. Everything it sends goes through [`harness.py`](harness.py) first,
+which throws away whole any reply carrying a time, a code, a three-digit number
+or a bay number — those numbers are the evidence the puzzle is made of, and one
+invented minute breaks it:
 
 ```
 [narrator] attempt 1: rejected — the scene writes '02:11'; numbers are the station's
-[narrator] attempt 2: rejected — the scene writes 'BAY 2'; numbers are the station's
-[narrator] attempt 3: accepted
+[narrator] attempt 2: accepted
 ```
 
-After three rejected replies the game prints the author's own text instead, so
-the model cannot stop a run. Two scenes are open to it: the two that no later
-scene depends on.
+A rejected reply is not re-rolled. The harness hands its complaints back, in
+its own words, and the next prompt carries them under `THE LAST TRY WAS THROWN
+AWAY` — because three tries against an identical prompt is three throws of the
+same die.
+
+**One scene is open to it**, `BAY 3`, and the test for which scenes qualify is
+not how atmospheric a room is but whether anything later points back at it.
+Which is also the admission, and it is worth making plainly: **BAY 3 was
+chosen because nothing in the chapter depends on it.** It used to be two. The
+service corridor was taken back because three things point at it — the strap in
+the door, the split sole, and 016's own account of why they went where the
+station told them to — and because the rule against three-digit numbers is also
+the rule against naming anybody here, so the one scene where 016 explains
+themselves was the one scene the model could rewrite while being forbidden to
+name them in it.
+
+### The experiment, and what it measured
+
+Three states of the same prompt, asking for `BAY 3` on an M3 Pro against
+`qwen3.5:9b`:
+
+| | accepted first try | wrote the player's purpose | named a thing not in the room |
+| --- | --- | --- | --- |
+| as built | **0 of 3** | — | — |
+| + the real length budget, + complaints handed back | 7 of 8 | 2 of 8 | 2 of 8 |
+| + the sentence of story taken out of the prompt | 6 of 8 | **0 of 8** | 1 of 8 |
+
+**As built, the narrator was switched off and nothing said so.** The prompt
+asked for "about 120 characters", the harness allowed 160, the model wrote
+190, and three identical retries later the game printed the author's scene —
+every time.
+
+The second fix is the one worth keeping. A rule had been added first,
+forbidding the model in words to say why the player is here, and it changed
+nothing measurable. What worked was deleting one sentence of the prompt —
+*Somebody came in looking for the person who came in ahead of them* — because
+**a fact in a prompt with no rule referring to it does not sit there. The
+model finds a use for it**, and the use it finds for a sentence of story is to
+tell the story. One run had put a printer in a room that contains a gear and
+some dust.
+
+What is still true: about half of the accepted replies are near-paraphrases of
+the author's own two sentences, the last hit in that table is a figure of
+speech my own word list counted as an object, and eight runs is eight runs.
+A 9B model does not fit on the 4 GB Pi, so this is a laptop-or-node feature
+and not a device feature.
 
 **The game is fully playable with the AI switched off**, which is how it was
-built: milestones 1–5 contain no model calls at all.
+built: milestones 1–5 contain no model calls at all. The model's real place in
+this project is the commit history — a hundred and one commits, every one of
+them carrying a `Co-Authored-By:` trailer, from 30 September to now.
 
 ## Running it
 
@@ -134,20 +205,50 @@ POCKETQUEST_SCREEN=web POCKETQUEST_PAPER=/tmp/paper.txt python3 pocketquest.py
 tail -F /tmp/paper.txt
 ```
 
-With the narrator, against any Ollama:
+With the narrator, against any Ollama. Which machine the model is on is the
+whole of `POCKETQUEST_OLLAMA` and nothing else in the program changes.
+
+**On this laptop** — fast, and no network between the game and the model:
+
+```bash
+ollama pull qwen3.5:9b
+```
 
 ```bash
 POCKETQUEST_NARRATOR=on POCKETQUEST_OLLAMA=http://127.0.0.1:11434 \
 POCKETQUEST_SCREEN=web python3 pocketquest.py
 ```
 
+**On the cloud node**, through a tunnel from here, because Ollama on the node
+listens on `127.0.0.1` only and should. Port 11435 because this laptop is
+already running an Ollama on 11434:
+
+```bash
+ssh -N -L 11435:127.0.0.1:11434 mynode
+```
+
+```bash
+POCKETQUEST_NARRATOR=on POCKETQUEST_OLLAMA=http://127.0.0.1:11435 \
+POCKETQUEST_SCREEN=web python3 pocketquest.py
+```
+
+Measured on the same `qwen3.5:9b`: **24 tokens/sec** on an M3 Pro against
+**5.6** on the node's Ampere cores, which is two or three seconds a scene
+against twenty-two to thirty-six. Neither of them is required — with no model
+anywhere, the game finds out in three seconds and prints the written scene.
+
 | Variable | What it does |
 | --- | --- |
 | `POCKETQUEST_SCREEN=web` | Serve the screen as a page instead of the terminal |
 | `POCKETQUEST_PAPER=<file>` | Send receipts to a file when there is no printer |
-| `POCKETQUEST_NARRATOR=on` | Let the model write the prose of two scenes |
+| `POCKETQUEST_NARRATOR=on` | Let the model write the prose of the one scene that is open to it |
 | `POCKETQUEST_OLLAMA=<url>` | Where Ollama is. Default `http://127.0.0.1:11434` |
 | `POCKETQUEST_MODEL=<name>` | Which model. Default `qwen3.5:9b` |
+
+`!` starts the chapter over at any point, and an ending offers `START AGAIN`.
+Both keep the same printer and the same page open — a new process would take a
+new port and leave the browser looking at a dead screen. The roll is not
+rewound: a second run prints under the first, the way a real one would.
 
 ## On the Pi
 
@@ -156,6 +257,24 @@ ssh rachel@pocketquest.local
 cd ~/pocket-quest && git pull
 POCKETQUEST_SCREEN=web ~/pocketquest-venv/bin/python pocketquest.py
 ```
+
+The Pi has no model of its own — this one is the 4 GB board and a 9B model does
+not fit on it — so the narrator has to be somewhere the Pi can reach. On a local
+network that is this laptop, which has to be told to answer anything but itself:
+
+```bash
+OLLAMA_HOST=0.0.0.0 ollama serve
+```
+
+```bash
+POCKETQUEST_NARRATOR=on POCKETQUEST_OLLAMA=http://<this laptop>:11434 \
+POCKETQUEST_SCREEN=web ~/pocketquest-venv/bin/python pocketquest.py
+```
+
+Reaching the cloud node from the Pi is still open: the tunnel above is opened
+from the laptop, and the Pi is not in it. A public network that keeps its
+clients from seeing each other breaks the local path too, so whichever is used
+on the night is worth trying in the room first.
 
 The printer is a Symcode MJ-5890K on USB. Two details are worth knowing, each
 having cost an afternoon: **its bulk OUT endpoint is `0x03`, not the `0x01`
@@ -173,15 +292,20 @@ wrapping at 16 characters until something sent `INIT`. Both are handled in
 | [`records.py`](records.py) | The station's own documents, printed from the run's clock |
 | [`screen.py`](screen.py) | The map and the panel, and the fog rules both screens share |
 | [`web.py`](web.py) | The screen as a page, served by the game itself |
+| [`language.py`](language.py) | Every line the game speaks in its own voice, in English and Chinese |
 | [`hardware.py`](hardware.py) | The only file that touches a printer or a GPIO pin |
 | [`narrator.py`](narrator.py) | One HTTP request to Ollama, standard library only |
 | [`harness.py`](harness.py) | What the model is not allowed to have written |
+| [`test_chapter.py`](test_chapter.py) | The chapter as data, every receipt measured, and whole runs played |
 
-About 2,600 lines of Python, written between 30 September and 1 December 2026.
+About 4,000 lines of Python, a fifth of it tests, written between 30 September
+and 1 December 2026.
 
 ## Status
 
-Chapter 01 plays end to end: three acts, two endings, eleven kinds of paper.
+**The Lost Signal** plays end to end: three acts, three endings, and twelve
+kinds of paper the player keeps. `python3 test_chapter.py` runs two hundred
+and sixty-eight tests over it.
 
 - [x] 1. Pi → printer → `POCKET QUEST / HELLO PLAYER`
 - [x] 2. Input → different printed output
@@ -192,9 +316,16 @@ Chapter 01 plays end to end: three acts, two endings, eleven kinds of paper.
 - [x] 7. Harness validating the narrator
 - [ ] 8. The Pi reaching the model host on its own
 
-Known rough: the prose is a first draft, the chapter has had no playtesting by
-anyone who did not write it, and the arcade buttons were dropped in favour of a
-keyboard because two buttons cannot take a typed name.
+Known rough: the prose is a first draft, and the arcade buttons were dropped in
+favour of a keyboard because two buttons cannot take a typed name.
+
+It has now been played once, on 2026-12-02, by somebody who had not read a line
+of it. She played it well — ten documents, the grille, told 016 to wait, signed
+and withdrew, out together at 02:32 — and said afterwards that she had not known
+what she was supposed to be doing at any point, and did not know what the story
+had been about. Everything above about the goal line on the screen, the two
+sheets naming their own kind, and the terminal's wording is what came out of
+that. It has not been played again by anyone since.
 
 ## Licence, and why this one
 
@@ -227,8 +358,10 @@ Contributions are welcome under the [Contributor Covenant
 
 [`docs/PROJECT.md`](docs/PROJECT.md) — definition, hardware notes, decisions, open
 questions · [`docs/DESIGN-016.md`](docs/DESIGN-016.md) — the chapter's design, and
-why each rule in it exists · [`AGENTS.md`](AGENTS.md) — how AI assistants work on
-this repo
+why each rule in it exists · [`docs/REVIEW-01.md`](docs/REVIEW-01.md) — the first
+reading from outside the project, and
+[what was done about it](docs/REVIEW-01-RESPONSE.md) ·
+[`AGENTS.md`](AGENTS.md) — how AI assistants work on this repo
 
 ---
 

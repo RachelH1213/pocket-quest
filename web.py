@@ -20,13 +20,22 @@ import json
 import os
 import queue
 import socket
+import sys
 import threading
 import urllib.error
 import urllib.request
 
+import hardware
 import screen
 
 HOST, PORT = "127.0.0.1", 8013
+# The screen is served to this machine and nothing else, because a game on a
+# laptop has no business on the network. On the Pi the screen is a *different*
+# device — a tablet, a touchscreen, the author's laptop across the room — so
+# the address the server listens on is the one thing that has to be settable
+# from outside. `POCKETQUEST_SCREEN_HOST=0.0.0.0` opens it to the network the
+# Pi is on, and nothing else about the program changes.
+BIND = os.environ.get("POCKETQUEST_SCREEN_HOST", HOST)
 MARK = "pocket-quest"  # how one run recognises another on the same port
 
 PAGE = """<!doctype html>
@@ -81,6 +90,22 @@ PAGE = """<!doctype html>
     opacity: .75; animation: walk var(--walk) linear forwards;
   }
   @keyframes walk { from { stroke-dashoffset: var(--far); } to { stroke-dashoffset: 0; } }
+
+  /* The title screen. It stands in the map's space because at that point in
+     the run there is no map: nothing has been seen yet. */
+  .titled {
+    position: absolute; inset: 0; display: none; padding: 28px;
+    flex-direction: column; align-items: center; justify-content: center;
+    gap: 13px; text-align: center;
+  }
+  .titled.on { display: flex; }
+  .titled h1 {
+    margin: 0; font-size: 15px; font-weight: 600; letter-spacing: .42em;
+  }
+  .titled .rule { width: 190px; border-top: 1px solid var(--hot); }
+  .titled p {
+    margin: 0; color: var(--dim); font-size: 13px; letter-spacing: .1em;
+  }
 
   .stats {
     display: flex; gap: 34px; flex-wrap: wrap;
@@ -150,7 +175,8 @@ PAGE = """<!doctype html>
   <div class="clock" id="clock">--:--</div>
 </header>
 
-<div id="map"><svg id="wires"></svg><div id="grid"></div><svg id="marks"></svg></div>
+<div id="map"><svg id="wires"></svg><div id="grid"></div><svg id="marks"></svg>
+  <div class="titled" id="titled"></div></div>
 
 <div class="stats" id="stats"></div>
 
@@ -238,12 +264,51 @@ function drawMap(map) {
   });
 }
 
-function drawStats(p, here) {
-  document.getElementById("stats").innerHTML =
-      `<div class="who">PLAYER <span>${p.number}</span> <span>${p.name}</span></div>`
-    + `<div>COINS <span>${p.coins}</span></div>`
-    + `<div>PAPERS <span>${p.papers}</span></div>`
-    + `<div>YOU ARE IN <span>${here}</span></div>`;
+// The words the panel draws, cached from the last state that carried them:
+// `said` and `printing` updates do not, and the labels must not blink back
+// to English between a question and its answer. English until the first
+// state arrives, which is the language the game comes up in.
+let WORDS = {
+  player: "PLAYER", coins: "COINS", papers: "PAPERS",
+  youAreIn: "YOU ARE IN", youWantTo: "YOU WANT TO",
+  printing: "PRINTING", paper: "PAPER", leaveIt: "LEAVE IT",
+  notRunning: "the game is not running.",
+  pocketQuest: "POCKET QUEST",
+};
+
+// The title block. Plain lines come over the wire and the stylesheet centres
+// them, which is why the terminal's own centring is not sent to the page.
+function drawTitled(lines) {
+  const box = document.getElementById("titled");
+  box.innerHTML = "";
+  if (!lines || !lines.length) { box.className = "titled"; return; }
+  box.className = "titled on";
+  const name = document.createElement("h1");
+  name.textContent = WORDS.pocketQuest;
+  const rule = document.createElement("div");
+  rule.className = "rule";
+  box.append(name, rule);
+  for (const line of lines) {
+    const p = document.createElement("p");
+    // A blank line is a paragraph break and has to keep its height.
+    p.textContent = line || "\u00a0";
+    box.append(p);
+  }
+}
+
+function drawStats(p, here, goal) {
+  let html =
+      `<div class="who">${WORDS.player} <span>${p.number}</span> <span>${p.name}</span></div>`
+    + `<div>${WORDS.coins} <span>${p.coins}</span></div>`
+    + `<div>${WORDS.papers} <span>${p.papers}</span></div>`
+    + `<div>${WORDS.youAreIn} <span>${here}</span></div>`;
+  // No goal line at an ending. The run is over and there is nothing left to
+  // want; it used to show the last goal it had, beside the receipt saying
+  // that goal had been met.
+  if (goal) {
+    html += `<div>${WORDS.youWantTo} <span>${goal}</span></div>`;
+  }
+  document.getElementById("stats").innerHTML = html;
 }
 
 async function tick() {
@@ -251,32 +316,42 @@ async function tick() {
   try { s = await (await fetch("/state")).json(); }
   catch (e) {
     document.getElementById("below").innerHTML =
-      '<p class="gone">the game is not running.</p>';
+      `<p class="gone">${WORDS.notRunning}</p>`;
     return;
   }
+  // The words first, before anything draws with them: they are state like
+  // the clock, and a panel drawn with last state's language is wrong for a
+  // whole turn.
+  if (s.words) { WORDS = s.words; }
+  document.querySelector("header b").textContent = WORDS.pocketQuest;
   // Before the first scene there is no player yet — the game is still asking
   // for a name — so each part draws only once it has something to draw. An
   // earlier version waited for all of it and left the page blank at the one
   // moment it had a question on it.
   if (s.player) {
     document.getElementById("clock").textContent = s.clock;
-    drawStats(s.player, s.here);
+    drawStats(s.player, s.here, s.goal);
   }
+  // Kept where the key handler can read it: a keypress has to know which
+  // letters are on the menu right now, and the menu is not always A, B, C.
+  document.body.dataset.state = JSON.stringify(
+    { mode: s.mode, labels: s.labels || [], letters: s.letters || [] });
   if (s.stamp === shown) return;
   shown = s.stamp;
   if (s.map) drawMap(s.map);
 
   const below = document.getElementById("below");
   below.innerHTML = "";
+  drawTitled(s.titled);
   if (s.printed) {
     const p = document.createElement("p");
     p.className = "printed";
     const feeding = s.mode === "printing";
     p.innerHTML = feeding
       ? '<span class="slot"><span class="sheet"></span></span>'
-        + '<span>PRINTING<span class="dots"></span></span> <em></em>'
+        + `<span>${WORDS.printing}<span class="dots"></span></span> <em></em>`
       : '<span class="slot"><span class="sheet" style="transform:none;'
-        + 'animation:none"></span></span>PAPER <em></em>';
+        + `animation:none"></span></span>${WORDS.paper} <em></em>`;
     p.querySelector("em").textContent = s.printed;
     if (feeding) {
       p.querySelector(".sheet").style.animationDuration = s.seconds + "s";
@@ -292,7 +367,7 @@ async function tick() {
     box.className = "field";
     box.innerHTML = '<div class="label"></div><div class="hint"></div>'
                   + '<input autocomplete="off" spellcheck="false">'
-                  + '<button class="out">LEAVE IT</button>';
+                  + `<button class="out">${WORDS.leaveIt}</button>`;
     box.querySelector(".label").textContent = s.field.label;
     box.querySelector(".hint").textContent = s.field.hint || "";
     const input = box.querySelector("input");
@@ -310,7 +385,7 @@ async function tick() {
     keys.className = "keys";
     s.labels.forEach((label, i) => {
       const b = document.createElement("button");
-      b.innerHTML = "<i>" + "ABCDEFGH"[i] + "</i>";
+      b.innerHTML = "<i>" + letterAt(s, i) + "</i>";
       b.append(document.createTextNode(label));
       b.onclick = () => send({ pick: i });
       keys.append(b);
@@ -319,13 +394,42 @@ async function tick() {
   }
 }
 
+const LETTERS = "__LETTERS__";
 function send(body) {
   fetch("/key", { method: "POST", body: JSON.stringify(body) });
 }
+// A choice owns its letter for the whole run, so the letters showing are not
+// always A, B, C in a row and the page must be told which ones they are.
+function letterAt(s, i) {
+  return (s.letters && s.letters[i]) || LETTERS[i];
+}
 addEventListener("keydown", e => {
   if (document.activeElement.tagName === "INPUT") return;
-  const i = "ABCDEFGH".indexOf(e.key.toUpperCase());
-  if (i >= 0) send({ pick: i });
+  const last = JSON.parse(document.body.dataset.state || "{}");
+  if (last.mode !== "choose") return;
+  // Not a letter and on no menu, so it cannot be the answer to anything:
+  // start the run again, in this same page, without reloading it.
+  if (e.key === "!") { send({ restart: true }); return; }
+  const key = e.key.toUpperCase();
+  if (key.length !== 1 || key < "A" || key > "Z") return;
+  const letters = (last.labels || []).map((_, i) => letterAt(last, i));
+  const i = letters.indexOf(key);
+  if (i >= 0) { send({ pick: i }); return; }
+  // Swallowing a key that is not on the menu looks exactly like a freeze. The
+  // line this writes into is only in the page once the game has said
+  // something, so if there is not one yet, there is one now: before the first
+  // scene — on the card the printer hands over — there never was, which is
+  // the first menu anybody ever presses a wrong key at.
+  let said = document.querySelector(".said");
+  if (!said) {
+    said = document.createElement("p");
+    said.className = "said";
+    const keys = document.querySelector(".keys");
+    if (keys) keys.before(said); else document.getElementById("below").append(said);
+  }
+  said.textContent = letters.length
+    ? "no " + key + " here. " + letters.join(" or ") + "."
+    : "not that one.";
 });
 addEventListener("resize", () => { shown = -1; });
 tick(); setInterval(tick, 200);
@@ -361,7 +465,17 @@ def _free_port():
 
     if _answers(PORT):
         print(f"  a game is already running on {PORT}.")
-        if input("  take it over? [Y/n] > ").strip().lower() in ("", "y", "yes"):
+        if sys.stdin is None or not sys.stdin.isatty():
+            # Started by systemd on the Pi there is nobody at a keyboard, and
+            # the question would raise EOFError before the screen ever came up.
+            # Take it over without asking. The port is not ours to move: the
+            # address is on the wall beside the printer, and a game in progress
+            # has nothing worth saving.
+            print("  nobody is at a keyboard; taking it over.")
+            answer = "y"
+        else:
+            answer = input("  take it over? [Y/n] > ").strip().lower()
+        if answer in ("", "y", "yes"):
             try:
                 urllib.request.urlopen(
                     urllib.request.Request(
@@ -385,16 +499,35 @@ def _free_port():
     raise SystemExit(f"  no free port anywhere near {PORT}.")
 
 
+def _lan_address():
+    """This machine's address on the network it is on, or None.
+
+    Nothing is sent and nothing is contacted: connecting a UDP socket only
+    chooses a route, and the local address that route picks is the one another
+    device on that network would have to type.
+    """
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+        try:
+            probe.connect(("192.0.2.1", 1))  # reserved for documentation
+            return probe.getsockname()[0]
+        except OSError:
+            return None
+
+
 class Browser:
     """The screen and the keyboard, both of them in a page."""
 
     def __init__(self):
         self._state = {
-            "player": None, "mode": None, "said": "", "printed": "", "stamp": 0
+            "player": None, "mode": None, "said": "", "printed": "",
+            "titled": [], "stamp": 0
         }
         self._typed = queue.Queue()
         self._lock = threading.Lock()
-        page, state, typed, lock = PAGE, self._state, self._typed, self._lock
+        # The page carries the same alphabet as the paper and the terminal,
+        # written in at serve time rather than typed out again in JavaScript.
+        page = PAGE.replace("__LETTERS__", screen.LETTERS)
+        state, typed, lock = self._state, self._typed, self._lock
 
         class Handler(http.server.BaseHTTPRequestHandler):
             def log_message(self, *args):
@@ -428,9 +561,32 @@ class Browser:
                 self._send(b"{}", "application/json")
 
         self.port = _free_port()
-        self._server = http.server.ThreadingHTTPServer((HOST, self.port), Handler)
+        self._server = http.server.ThreadingHTTPServer((BIND, self.port), Handler)
         threading.Thread(target=self._server.serve_forever, daemon=True).start()
         print(f"  the screen is at http://{HOST}:{self.port}")
+        # The address another device has to type, kept rather than only
+        # printed. Under systemd there is no terminal to print it to, and
+        # python buffers stdout when it is not a tty, so these lines do not
+        # even reach the journal -- which leaves the address knowable only by
+        # sshing in, which needs the address. The game puts it on paper
+        # instead; see play(). None when there is nowhere else to look from.
+        # In access-point mode there is no default route, so the route trick
+        # below finds nothing and would report no network while the Pi is
+        # itself the network. Whatever put it in that state knows the answer
+        # and says so here.
+        self.address = os.environ.get("POCKETQUEST_SCREEN_ADDRESS") or None
+        if self.address:
+            print(f"  and from another device at {self.address}")
+        elif BIND != HOST:
+            where = _lan_address()
+            if where:
+                self.address = f"http://{where}:{self.port}"
+                print(f"  and from another device at {self.address}")
+            else:
+                print(
+                    "  it is open to the network, but this machine has no "
+                    "address on one."
+                )
 
     # -------------------------------------------------- what the game calls
 
@@ -439,16 +595,30 @@ class Browser:
             self._state.update(changes)
             self._state["stamp"] += 1
 
-    def show(self, player, places, current, labels=()):
+    def titled(self, lines):
+        import language
+
+        # The words travel with it: the title screen is where the language is
+        # picked, so it is the one frame drawn before any `show` has sent them.
+        self._put(titled=list(lines), words=language.for_the_page())
+
+    def show(self, player, places, current, labels=(), letters=None, over=False):
         # State, not a picture. The terminal gets dashes and pipes out of
         # screen.py because dashes are what a terminal has; the page gets the
         # facts and draws them with boxes and lines. The fog rules are decided
         # once, in screen.map_data, so the two are drawings of one map.
         import records
 
+        import language
+
         self._put(
             clock=records.clock(player.minute),
             here=places[current]["name"],
+            # `over` is the end of a run, where there is no goal: a goal is
+            # state and a finished run has none. The page leaves the line out
+            # when this is empty rather than drawing an empty one.
+            goal="" if over else player.goal,
+            words=language.for_the_page(),
             player={
                 "number": player.number,
                 "name": player.name,
@@ -457,8 +627,11 @@ class Browser:
             },
             map=screen.map_data(places, player.seen, current),
             labels=list(labels),
+            letters=list(letters or screen.LETTERS[: len(labels)]),
             said="",
             printed="",
+            # The title screen is over as soon as there is a room to draw.
+            titled=[],
         )
 
     def said(self, message):
@@ -475,10 +648,16 @@ class Browser:
         self._put(printed=what, seconds=round(seconds, 2), mode="printing")
         threading.Event().wait(seconds)
 
-    def choose(self, labels):
-        self._put(mode="choose", labels=list(labels))
+    def choose(self, labels, letters=None):
+        self._put(
+            mode="choose",
+            labels=list(labels),
+            letters=list(letters or screen.LETTERS[: len(labels)]),
+        )
         while True:
             sent = self._typed.get()
+            if sent.get("restart"):
+                raise hardware.Restart()
             if "pick" in sent and 0 <= sent["pick"] < len(labels):
                 self._put(mode=None)
                 return sent["pick"]
@@ -487,6 +666,8 @@ class Browser:
         self._put(mode="ask", field={"label": label, "hint": hint})
         while True:
             sent = self._typed.get()
+            if sent.get("restart"):
+                raise hardware.Restart()
             if "text" not in sent:
                 continue
             self._put(mode=None)

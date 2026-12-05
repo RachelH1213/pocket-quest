@@ -1,0 +1,22 @@
+# The thermal printer, reachable without sudo.
+#
+# python-escpos talks to the printer through libusb, which needs write access
+# to the raw USB device. Without this the game has to run as root, and a game
+# that needs root is a game nobody will run twice.
+#
+# RECONSTRUCTED 2026-12-04. The original lived only on the SD card, which is
+# being re-imaged -- docs/PROJECT.md recorded the path and what it was for but
+# not its contents, and that gap is why this file is in the repository now.
+#
+# Two grants, because they cover different callers:
+#   GROUP/MODE  - any member of plugdev, which is what a systemd service runs
+#                 as. This is the one that matters for autostart.
+#   uaccess     - whoever is logged in at the seat. Convenient over ssh with a
+#                 login session, and useless to a background service, which is
+#                 the trap: a rule with only uaccess works by hand and fails at
+#                 boot.
+#
+# Installed at /etc/udev/rules.d/99-pocketquest-printer.rules, then:
+#   sudo udevadm control --reload-rules && sudo udevadm trigger
+
+SUBSYSTEM=="usb", ATTRS{idVendor}=="0416", ATTRS{idProduct}=="5011", MODE="0660", GROUP="plugdev", TAG+="uaccess"

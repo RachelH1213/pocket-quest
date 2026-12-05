@@ -5,9 +5,13 @@ full project definition; this file is about *how to work here*.
 
 ## What this project is
 
-A physical adventure game. A Raspberry Pi 5 holds the game state, physical
-buttons are the player's input, and a thermal receipt printer is the output. An
-AI model will later write narrative prose, tightly constrained.
+A physical adventure game. A Raspberry Pi 5 holds the game state, a thermal
+receipt printer is the output, and the player types on a keyboard with a screen
+beside the printer holding the map, the clock, what they are carrying and what
+they can do — and not one word of the story. The arcade buttons in the original
+plan were dropped on 2026-11-11: two buttons cannot take a typed name, and they
+capped every scene at two choices. An AI model writes the prose of one scene,
+tightly constrained.
 
 ## Non-negotiable design rules
 
@@ -38,6 +42,15 @@ AI model will later write narrative prose, tightly constrained.
   not in a conversation that will be closed.
 - **Keep documentation current.** When an important decision changes, update
   `docs/PROJECT.md` in the same change.
+- **Run the tests before committing.** `python3 test_chapter.py` — standard
+  library, about half a second, no printer and no model needed. If a change
+  makes a test fail, the test is usually right: each one is there because
+  something went wrong once. If it is genuinely the test that is wrong, change
+  the test in the same commit and say so in the message.
+- **A new rule about the chapter goes in the tests, not only in prose.** The
+  letters not moving, the paper never describing a button that is not on the
+  menu, no number that is evidence in prose: these are design rules that a
+  later edit would otherwise quietly break.
 
 ## Attribution
 

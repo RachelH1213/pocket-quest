@@ -10,9 +10,24 @@ screen is a scene that did not need the printer.
 Unlike the paper, this is not 32 characters wide. A screen is a screen.
 """
 
+import language
+import receipts
+
 CELL = 18  # characters per map column; the widest place name has to fit
-LETTERS = "ABCDEFGH"  # agreeing with receipts.LETTERS and hardware.Keyboard
 UNSEEN = "? ? ?"
+
+# The letters beside the choices. One alphabet, defined here, because this is
+# the only place in the game a letter is written: the receipts stopped carrying
+# them on 2026-12-02 and it had always been the panel that was live and right.
+# `hardware.Keyboard` reads them from here, being the thing they are typed on.
+#
+# There have to be more of them than the longest menu in the game, and the
+# longest one is not written in the chapter at all: the reprint desk builds its
+# menu out of whatever the player is holding, plus a way out, so it is as long
+# as the number of things there are to hold. Eight letters ran out at eight
+# pieces of paper and the way out was the entry that fell off the end, which
+# left the reprint desk a room a well-read player could not leave.
+LETTERS = "ABCDEFGHIJKLMN"
 
 
 def _neighbours(places):
@@ -182,16 +197,72 @@ def map_lines(places, seen, current):
 WIDTH = 44  # the screen is not paper; it is as wide as it likes
 
 
-def status(player, places, current):
-    who = f"PLAYER {player.number} {player.name}".rstrip()
-    held = f"COINS {player.coins:02d}   PAPERS {len(player.inventory):02d}"
-    return [
-        f"{who}{held.rjust(WIDTH - len(who))}",
-        f"YOU ARE IN {places[current]['name']}",
+def pad(left, right):
+    """`left`, then `right` pushed to the right edge of the panel.
+
+    `rjust` counts characters, and a Chinese character is two columns wide in
+    every monospaced font this will be read in -- so `len` is right for
+    `PLAYER` and wrong for `玩家`, and the panel's one right-aligned line is
+    the status line, which carries a name somebody may have typed in either.
+    `receipts.columns` is the counting that knows the difference; it lives
+    there because the paper needed it first.
+    """
+    gap = max(WIDTH - receipts.columns(left) - receipts.columns(right), 1)
+    return left + " " * gap + right
+
+
+def middle(line):
+    """`line` centred in the panel, counting columns rather than characters."""
+    return " " * max((WIDTH - receipts.columns(line)) // 2, 0) + line
+
+
+def title(lines, clear):
+    """The title block: the game's name, and whatever is said under it.
+
+    This is the one thing drawn before there is a player, so it cannot go
+    through `frame` -- there is no clock, no map and no pockets yet. Same
+    width and same rules, so the title and the panel read as one screen.
+
+    `lines` are plain sentences, not a picture: this centres them for a
+    terminal, and the browser screen centres the same lines with a stylesheet.
+    Nothing is laid out twice.
+    """
+    out = ["\033[2J\033[H"] if clear else [""]
+    out.append("=" * WIDTH)
+    out.append(middle(language.say("pocket quest")))
+    out.append("=" * WIDTH)
+    out.append("")
+    out.extend(middle(line) if line else "" for line in lines)
+    out.append("")
+    out.append("-" * WIDTH)
+    return out
+
+
+def status(player, places, current, over=False):
+    who = f"{language.say('player')} {player.number} {player.name}".rstrip()
+    held = (
+        f"{language.say('coins')} {player.coins:02d}   "
+        f"{language.say('papers')} {len(player.inventory):02d}"
+    )
+    lines = [
+        pad(who, held),
+        f"{language.say('you are in')} {places[current]['name']}",
     ]
+    # Where they are, and what they are trying to do. Both are state, both
+    # are answered by the run rather than by anything that just happened,
+    # and the second one was missing — which is most of why the first
+    # player to read the chapter cold never knew what she was doing.
+    #
+    # `over` is the end of the run, where there is no third line. A goal is
+    # state like the clock and the pockets, and a finished run has none; the
+    # panel went on showing the last one it had, next to a receipt saying
+    # that it had been met.
+    if not over:
+        lines.append(f"{language.say('you want to')} {player.goal}")
+    return lines
 
 
-def frame(player, places, current, clear, labels=()):
+def frame(player, places, current, clear, labels=(), letters=None, over=False):
     """Everything the screen shows, and it is the same every turn.
 
     Header, map, status, choices. No prose: **the story is on the paper**, all
@@ -205,16 +276,15 @@ def frame(player, places, current, clear, labels=()):
     import records  # the station's own way of writing a time
 
     lines = ["\033[2J\033[H"] if clear else [""]
-    title, time = "POCKET QUEST", records.clock(player.minute)
-    lines.append(f"{title}{time.rjust(WIDTH - len(title))}")
+    lines.append(pad(language.say("pocket quest"), records.clock(player.minute)))
     lines.append("=" * WIDTH)
     lines.extend(map_lines(places, seen=player.seen, current=current))
     lines.append("")
-    lines.extend(status(player, places, current))
+    lines.extend(status(player, places, current, over))
     lines.append("-" * WIDTH)
     if labels:
         lines.append("")
-        for letter, label in zip(LETTERS, labels):
+        for letter, label in zip(letters or LETTERS, labels):
             lines.append(f"[{letter}] {label}")
     return lines
 
@@ -235,7 +305,7 @@ def ask(label, read, hint=None):
     print(f"  | {label}")
     if hint:
         print(f"  | {hint}")
-    print("  | enter on its own to leave it")
+    print(f"  | {language.say('leave it')}")
     answer = read("  | > ")
     print("  +" + "-" * (WIDTH - 4) + "+")
     return answer or None
@@ -259,9 +329,16 @@ class Terminal:
         self._clear = clear
         self._on_screen = ()
 
-    def show(self, player, places, current, labels=()):
-        print("\n".join(frame(player, places, current, self._clear, labels)))
-        self._on_screen = tuple(labels)
+    def show(self, player, places, current, labels=(), letters=None, over=False):
+        print("\n".join(
+            frame(player, places, current, self._clear, labels, letters, over)
+        ))
+        self._on_screen = tuple(zip(letters or LETTERS, labels))
+
+    def titled(self, lines):
+        print("\n".join(title(lines, self._clear)))
+        # Nothing is on the menu yet, so `choose` has to list what it offers.
+        self._on_screen = ()
 
     def said(self, message):
         said(message)
@@ -269,17 +346,18 @@ class Terminal:
     def printing(self, what, seconds):
         import time
 
-        said(f">> PRINTING: {what}")
+        said(language.say("printing", what=what))
         time.sleep(seconds)
 
-    def choose(self, labels):
+    def choose(self, labels, letters=None):
         # The panel lists whatever it was last drawn with. Anything else — the
         # question about the name, before there is a panel at all — has to say
         # what the letters mean.
-        if tuple(labels) != self._on_screen:
-            for letter, label in zip(LETTERS, labels):
+        letters = list(letters or LETTERS[: len(labels)])
+        if tuple(zip(letters, labels)) != self._on_screen:
+            for letter, label in zip(letters, labels):
                 print(f"  [{letter}] {label}")
-        return self._keys.wait_for_choice(labels)
+        return self._keys.wait_for_choice(labels, letters, say=said)
 
     def ask(self, label, hint=None, limit=20):
         return ask(label, self._keys.prompt, hint)

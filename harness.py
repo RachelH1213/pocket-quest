@@ -83,16 +83,23 @@ def validated(state, known_states, known_items, narrate, attempts=3, log=None):
     Rejected replies are thrown away whole. Nothing partially correct is kept,
     and nothing is quietly repaired: a reply either earns its way in or the
     game falls back on what the author wrote.
+
+    **What is wrong is handed back.** `narrate` is asked again with the
+    complaints about the last attempt, in these same words, because three
+    tries against an identical prompt is three rolls of a die: the first live
+    run after the length rule was tightened came back 189, 167 and 194
+    characters against a limit of 160, and was never told so.
     """
-    complaints = []
+    complaints, last = [], []
     for attempt in range(1, attempts + 1):
-        reply = narrate(state)
+        reply = narrate(state, last)
         problems = check(reply, state, known_states, known_items)
         if not problems:
             if log:
                 log(f"attempt {attempt}: accepted")
             return reply
         complaints.append((attempt, problems))
+        last = problems
         if log:
             for problem in problems:
                 log(f"attempt {attempt}: rejected — {problem}")
