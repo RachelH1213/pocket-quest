@@ -38,7 +38,21 @@ say "the virtual environment"
 # at all rather than a plain pip install.
 [ -d "$VENV" ] || python3 -m venv --system-site-packages "$VENV"
 "$VENV/bin/pip" install --upgrade pip
-"$VENV/bin/pip" install python-escpos
+# The [usb] extra is not optional for us. python-escpos 3.x made pyusb an
+# optional dependency, so a plain "pip install python-escpos" installs a
+# build that raises at the first USB write:
+#   RuntimeError: Printing with USB connection requires a usb library
+# The apt libusb-1.0-0 above is the C library; this is the Python binding
+# to it, and both are needed.
+"$VENV/bin/pip" install "python-escpos[usb]"
+# Fail here rather than at the first receipt. Without this the missing
+# binding only surfaces when someone presses a key in front of an
+# audience, because get_hardware() catches the error and falls back to
+# printing into the terminal.
+"$VENV/bin/python" -c "import usb.core" || {
+    echo "pyusb did not install -- the printer will silently fall back" >&2
+    exit 1
+}
 
 say "the printer, without sudo"
 sudo install -m 644 "$REPO/deploy/99-pocketquest-printer.rules" \
