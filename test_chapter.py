@@ -1727,12 +1727,12 @@ class PlayedEndToEnd(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._pacing = (hardware.SECONDS_PER_LINE, hardware.SECONDS_OF_FEED)
-        hardware.SECONDS_PER_LINE = hardware.SECONDS_OF_FEED = 0.0
+        cls._pacing = (hardware.SECONDS_PER_LINE, hardware.SECONDS_OF_LATENCY)
+        hardware.SECONDS_PER_LINE = hardware.SECONDS_OF_LATENCY = 0.0
 
     @classmethod
     def tearDownClass(cls):
-        hardware.SECONDS_PER_LINE, hardware.SECONDS_OF_FEED = cls._pacing
+        hardware.SECONDS_PER_LINE, hardware.SECONDS_OF_LATENCY = cls._pacing
 
     def run_with(self, *answers):
         """Play one run. Returns (what the printer printed, what the screen said)."""
@@ -2146,12 +2146,12 @@ class ThePaperDoesNotContradictWhatJustHappened(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls._pacing = hardware.SECONDS_PER_LINE, hardware.SECONDS_OF_FEED
-        hardware.SECONDS_PER_LINE = hardware.SECONDS_OF_FEED = 0
+        cls._pacing = hardware.SECONDS_PER_LINE, hardware.SECONDS_OF_LATENCY
+        hardware.SECONDS_PER_LINE = hardware.SECONDS_OF_LATENCY = 0
 
     @classmethod
     def tearDownClass(cls):
-        hardware.SECONDS_PER_LINE, hardware.SECONDS_OF_FEED = cls._pacing
+        hardware.SECONDS_PER_LINE, hardware.SECONDS_OF_LATENCY = cls._pacing
 
     run_with = PlayedEndToEnd.run_with
 
@@ -2700,6 +2700,39 @@ class ThePaperSpentOnEachSheetIsMeasured(unittest.TestCase):
         printer = hardware.ThermalPrinter.__new__(hardware.ThermalPrinter)
         printer._device = self.Device()
         return printer
+
+    def test_the_wait_counts_the_feed_from_the_constant_that_prints_it(self):
+        """`SECONDS_OF_FEED = 0.8` stood for the end of a receipt, and the end
+        of a receipt is now `TEAR_FEED` lines. Two numbers for one quantity is
+        how 0.8 came to be waiting for 0.14 seconds of paper: nothing made
+        them move together. This is what makes them move together."""
+        was = hardware.TEAR_FEED
+        try:
+            hardware.TEAR_FEED = 3
+            short = hardware.seconds_for(["ONE"] * 10)
+            hardware.TEAR_FEED = 13
+            longer = hardware.seconds_for(["ONE"] * 10)
+        finally:
+            hardware.TEAR_FEED = was
+        self.assertAlmostEqual(
+            longer - short, 10 * hardware.SECONDS_PER_LINE, places=6,
+            msg="ten more lines of feed have to cost ten lines of waiting",
+        )
+
+    def test_the_wait_is_the_lines_plus_the_feed_plus_the_latency(self):
+        self.assertAlmostEqual(
+            hardware.seconds_for(["ONE"] * 20),
+            hardware.SECONDS_OF_LATENCY
+            + hardware.SECONDS_PER_LINE * (20 + hardware.TEAR_FEED),
+            places=6,
+        )
+
+    def test_a_receipts_wait_is_under_a_second_and_a_half(self):
+        """The showcase test, and the reason the measurement was worth doing.
+        A typical receipt is about twenty lines; a player standing there is
+        being asked to wait this long before the menu comes back, and the
+        guessed numbers made it 2.2 seconds."""
+        self.assertLess(hardware.seconds_for(["ONE"] * 20), 1.5)
 
     def test_the_feed_after_a_receipt_is_exactly_the_tear_distance(self):
         # The last write, not the end of the joined string: a receipt's own

@@ -20,13 +20,49 @@ import screen
 # the ones python-escpos assumes: this printer takes data on 0x03, not 0x01,
 # and the only way to learn that was to read the device descriptor. Measured
 # 2026-10-06 on the actual unit.
-# How long paper takes to come out. ESC/POS is one-way — the bytes go into the
-# USB endpoint and nothing comes back to say the job finished — so the only way
+# How long paper takes to come out. ESC/POS is one-way -- the bytes go into the
+# USB endpoint and nothing comes back to say the job finished -- so the only way
 # to know when a receipt is in somebody's hand is to know how fast the printer
-# runs and count the lines. **These two numbers are a guess until they are
-# timed on the unit**: print a long receipt, time it with a phone, and divide.
-SECONDS_PER_LINE = 0.07
-SECONDS_OF_FEED = 0.8  # the blank lines fed at the end of every receipt
+# runs and count the lines. The wait is what stops the menu appearing while
+# paper is still moving, which reads as the game having got ahead of itself.
+#
+# **Measured on the unit 2026-12-05.** They were a guess from October until
+# then, and the comment here said to time a long receipt with a phone. Two
+# things in the way of that: this unit's real-time status (`DLE EOT`) answers,
+# but not one of its four status bytes changes while it prints, so it cannot be
+# asked when it has finished; and its buffer is 6.4 KB, which swallows 150
+# lines of text whole, so a receipt-sized job is over as far as the write is
+# concerned before the paper has moved at all.
+#
+# What worked, and cost 19 cm of paper rather than metres: overflow the buffer
+# with a `GS v 0` raster. Text costs about 11 bytes per millimetre of paper; a
+# raster costs 384, so the same number of bytes buys 1/35th of the paper. Once
+# the buffer is full the write loop blocks at exactly the speed the mechanism
+# clears it. Three jobs -- 14408, 43208 and 72008 bytes -- blocked for 0.222,
+# 1.288 and 2.130 seconds, a straight line with residuals under 0.04s, whose
+# slope is **78.7 mm/s** and whose intercept gives the buffer size.
+#
+# 78.7 mm/s is mid-range for a 58 mm unit (50-90), which is the sanity check.
+# The one thing not measurable from this end is the firmware's line spacing, so
+# the strip was measured with a ruler: 143 lines came to a bit under 50 cm,
+# which is 3.1-3.5 mm a line, or 0.040-0.044 seconds. Rounded **up**, because
+# the error is not symmetric: too long only feels slow, while too short puts a
+# menu in front of somebody whose receipt is still coming out.
+SECONDS_PER_LINE = 0.045
+
+# What the printer spends before paper moves at all, measured as the gap
+# between the write returning and the first line appearing. Small, and not the
+# same kind of quantity as the per-line figure, which is why it is its own
+# number rather than padding.
+#
+# It replaces `SECONDS_OF_FEED = 0.8`, which was a second guess on top of the
+# first: it stood for "the blank lines and the cut at the end of every
+# receipt", and that end is now one measured feed of TEAR_FEED lines. 0.8
+# against the 0.14 those lines actually take is two thirds of a second of
+# waiting for nothing, on every receipt in the game. The feed is counted in
+# `seconds_for` now, from the same constant that prints it, so changing one
+# cannot leave the other behind.
+SECONDS_OF_LATENCY = 0.15
 
 
 class Restart(Exception):
@@ -45,7 +81,13 @@ class Restart(Exception):
 
 
 def seconds_for(lines):
-    return SECONDS_OF_FEED + SECONDS_PER_LINE * len(lines)
+    """How long this receipt will be coming out of the printer.
+
+    The feed at the end is part of the receipt as far as somebody waiting for
+    it is concerned: the paper is still moving. So it is counted here, from
+    `TEAR_FEED` itself rather than from a number standing in for it.
+    """
+    return SECONDS_OF_LATENCY + SECONDS_PER_LINE * (len(lines) + TEAR_FEED)
 
 
 PRINTER_VENDOR = 0x0416
