@@ -28,6 +28,7 @@ import contextlib
 import io
 import os
 import re
+import socket
 import sys
 import tempfile
 import unittest
@@ -2135,6 +2136,19 @@ class TheGameStartsWithNobodyAtTheKeyboard(unittest.TestCase):
                     self.web._free_port()
 
 
+def _a_port_nobody_is_on():
+    """A free port, found by letting the OS pick one and giving it back.
+
+    Tests must never go near 8013. web._free_port() treats an answer there as
+    a game to take over, and with no tty it does so without asking -- so a
+    test suite run on the Pi stops the Pi. That happened once, from
+    setup-pi.sh, which runs the tests at the end of every install.
+    """
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
 class WhereToLookIsOnPaper(unittest.TestCase):
     """The address of the screen has to survive having no terminal.
 
@@ -2174,6 +2188,7 @@ class WhereToLookIsOnPaper(unittest.TestCase):
         try:
             web.BIND = "0.0.0.0"
             web._lan_address = lambda: "10.0.0.7"
+            web._free_port = lambda: _a_port_nobody_is_on()
             with redirect_stdout(io.StringIO()):
                 browser = web.Browser()
             self.assertEqual(browser.address, f"http://10.0.0.7:{browser.port}")
@@ -2193,6 +2208,7 @@ class WhereToLookIsOnPaper(unittest.TestCase):
         browser = None
         try:
             web.BIND = web.HOST
+            web._free_port = lambda: _a_port_nobody_is_on()
             with redirect_stdout(io.StringIO()):
                 browser = web.Browser()
             self.assertIsNone(browser.address)
@@ -2201,6 +2217,19 @@ class WhereToLookIsOnPaper(unittest.TestCase):
                 browser._server.shutdown()
                 browser._server.server_close()
             web.BIND = was
+
+    def setUp(self):
+        # Patched here rather than in each test so that no route out of a
+        # test -- including an assertion failing early -- can leave the real
+        # _free_port in place for the next one.
+        import web
+
+        self.web = web
+        self._saved = (web.BIND, web._lan_address, web._free_port)
+        web._free_port = _a_port_nobody_is_on
+
+    def tearDown(self):
+        self.web.BIND, self.web._lan_address, self.web._free_port = self._saved
 
     def test_the_card_names_the_wifi_to_join_first(self):
         """When the Pi is the network, joining it comes before opening it.
@@ -2231,6 +2260,7 @@ class WhereToLookIsOnPaper(unittest.TestCase):
         try:
             web.BIND = "0.0.0.0"
             web._lan_address = lambda: None  # the route trick finds nothing
+            web._free_port = lambda: _a_port_nobody_is_on()
             os.environ["POCKETQUEST_SCREEN_ADDRESS"] = "http://10.42.0.1:8013"
             with redirect_stdout(io.StringIO()):
                 browser = web.Browser()
