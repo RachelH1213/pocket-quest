@@ -2052,6 +2052,57 @@ class PlayedEndToEnd(unittest.TestCase):
         self.assertIn("  DEPARTURE WITNESSED  YES", printed)
         self.assertIn("  DEPARTURE DISPUTED   NO", printed)
 
+    # ---- B3b: the zero-guess bypass ------------------------------------
+    #
+    # Signing and then withdrawing was a way down to 016 for somebody who had
+    # never been below. The route is long enough to be worth naming: step up
+    # to the terminal, sign, take it back -- which wants the player's own
+    # number and the gate's time, so it is not free -- and then walk down.
+    BYPASS = ("D", "A", "B", "017", "02:08")
+    # From the junction, the way everybody else does it: open BAY 2, tell 016
+    # to wait, walk up, cancel-release the door, go.
+    THE_LONG_WAY = ("B", "2", "B", "D", "C", "C", "A", "A", "A")
+
+    def test_the_bypass_now_goes_through_the_junction(self):
+        """The fault, in one route. Before this the same keys reached 016 with
+        the junction's sheet never torn off, the gate's slip never held against
+        it, and no door opened -- and the chapter ended all the same.
+
+        It does not shut anything. The junction always leads to BAY 2, and
+        this run reaches the same ending it always did; it just has to open
+        the door itself.
+        """
+        printed, said = self.run_with(
+            *self.OPENING, *self.BYPASS, "B", *self.THE_LONG_WAY
+        )
+        self.assertIn("GO DOWN AND FIND 016", said)
+        self.assertNotIn("GO DOWN FOR 016", said)
+        self.assertIn(
+            "not been through any of them.", printed,
+            "the junction's own room is what the bypass used to skip",
+        )
+        # And not the sheet. This route never presses TEAR OFF THE SHEET, and
+        # `ORDERS, NOT EVENTS.` is correctly absent: B3b puts the player in
+        # the room and makes them open a door, which is as far as it should
+        # go. Reading is not compulsory anywhere in this chapter and must not
+        # become compulsory here -- what was wrong was not that they could
+        # skip the reading, it was that they could skip the *room*.
+        self.assertNotIn("ORDERS, NOT EVENTS.", printed)
+        self.assertNotIn(
+            "Nobody is", printed,
+            "release_empty is the teleport; this player opened the door",
+        )
+        self.assertIn("TRANSFER MANIFEST", printed, "the run has to still end")
+
+    def test_a_player_who_has_been_below_still_goes_straight_down(self):
+        """The fix may not cost anybody a walk they have earned."""
+        printed, said = self.run_with(
+            *self.OPENING, *self.TO_THE_GRILLE, *self.DISPUTE
+        )
+        self.assertIn("GO DOWN FOR 016", said)
+        self.assertNotIn("GO DOWN AND FIND 016", said)
+        self.assertIn("TRANSFER MANIFEST", printed)
+
     def test_walking_out_together_hands_over_one_too(self):
         printed, _ = self.run_with(*self.OPENING, *self.TO_THE_GRILLE, *self.DISPUTE)
         self.assertIn("NO DEPARTURE WAS WITNESSED.", printed)
@@ -3149,6 +3200,66 @@ class TheRunIsAShiftAndNotAChapterNumber(unittest.TestCase):
         said = " ".join(records.out_alone(a_player()))
         self.assertIn("LAST SHIFT.", said)
         self.assertIn("THIS SHIFT.", said)
+
+
+class TheWayDownIsOfferedToWhoeverHasBeenDown(unittest.TestCase):
+    """B3b, at the level of the one menu it is about.
+
+    `GO DOWN FOR 016` presupposes knowing which of three doors 016 is behind.
+    `SIGN IT` and `TAKE IT BACK` carry no condition between them, so the
+    terminal offered it to people who had never been below -- and the whole of
+    act two, which is the whole of the chapter, was skippable that way.
+
+    `found_016` is set by walking into `bay2_01`, which is the only way to
+    learn where they are. `told_016` is not the condition to use: it is also
+    set in the room behind the grille and by `release_empty`, and it means
+    *they are expecting you*, not *you know where they are*.
+    """
+
+    def menu(self, *flags):
+        player = a_player()
+        player.flags.update(flags)
+        return [
+            (choice["letter"], choice["label"], choice.get("goto"))
+            for choice in pq.available_choices(pq.SCENES["disputed_01"], player)
+        ]
+
+    def test_somebody_who_has_never_been_below_is_sent_to_the_junction(self):
+        self.assertEqual(
+            self.menu("released")[-1],
+            ("B", "GO DOWN AND FIND 016", "junction_01"),
+        )
+
+    def test_somebody_who_told_016_to_wait_goes_to_the_held_door(self):
+        self.assertEqual(
+            self.menu("released", "found_016", "told_016")[-1],
+            ("B", "GO DOWN FOR 016", "release_01"),
+        )
+
+    def test_somebody_who_found_them_but_said_nothing_goes_to_the_empty_one(self):
+        """The door comes down again because nobody was told to hold it, which
+        is the cost of not having said the one thing act three needs."""
+        self.assertEqual(
+            self.menu("released", "found_016")[-1],
+            ("B", "GO DOWN FOR 016", "release_empty"),
+        )
+
+    def test_the_three_menus_are_the_same_length_so_no_letter_moves(self):
+        """Appending the new choice is what keeps every scripted route in this
+        file playing: a player sees either the two old entries or the new one,
+        never both, so `B` means *go down* to all three of them."""
+        lengths = {
+            len(self.menu(*flags))
+            for flags in (
+                ("released",),
+                ("released", "found_016"),
+                ("released", "found_016", "told_016"),
+            )
+        }
+        self.assertEqual(lengths, {2})
+
+    def test_standing_at_the_grille_is_what_sets_it(self):
+        self.assertEqual(pq.SCENES["bay2_01"].get("flag"), "found_016")
 
 
 if __name__ == "__main__":

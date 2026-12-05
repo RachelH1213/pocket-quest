@@ -647,15 +647,35 @@ SCENES = {
                 "take": "cancelled",
                 "unless": "cancelled",
             },
+            # Both of these presuppose knowing which door to go down to, so
+            # both now want `found_016`. `told_016` implies it -- the only
+            # places it is set are the grille and the room behind it -- but
+            # saying so is what makes the menu readable without tracing
+            # flags backwards through three scenes.
             {
                 "label": "GO DOWN FOR 016",
                 "goto": "release_01",
-                "requires": "told_016",
+                "requires": ["found_016", "told_016"],
             },
             {
                 "label": "GO DOWN FOR 016",
                 "goto": "release_empty",
+                "requires": "found_016",
                 "unless": "told_016",
+            },
+            # And this is the one for a player who cancelled the plan without
+            # ever having been below. It does not shut anything: the junction
+            # always leads to BAY 2. It only makes them open the door
+            # themselves, like everybody who got here the other way.
+            #
+            # Last, so no letter above it moves and every scripted route in
+            # the test suite still plays. A player who has been below never
+            # sees this one, and a player who has not never sees the two
+            # above, so the menu is the same length either way.
+            {
+                "label": "GO DOWN AND FIND 016",
+                "goto": "junction_01",
+                "unless": "found_016",
             },
         ],
     },
@@ -1033,6 +1053,20 @@ SCENES = {
     },
     "bay2_01": {
         "place": "bay2",
+        # Set by walking in, which is the only way to know which door 016 is
+        # behind. `GO DOWN FOR 016` at the terminal presupposes exactly that,
+        # and until 2026-12-05 it was offered to people who had never been
+        # below: `SIGN IT` and `TAKE IT BACK` carry no condition between them,
+        # so a player could sign, withdraw, press GO DOWN, and be standing in
+        # front of 016 having never seen the junction, never torn off its
+        # sheet, never held it against the gate's, and never opened a door.
+        # The whole of act two -- which is the whole of the chapter -- was
+        # skippable, and the ending printed all the same.
+        #
+        # `told_016` is the wrong condition for this. It is also set by
+        # `release_empty`, and it means *they are expecting you*, not *you
+        # know where they are*.
+        "flag": "found_016",
         "title": "BAY 2",
         "text": [
             "A grille across the corridor,",
