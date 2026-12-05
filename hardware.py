@@ -90,6 +90,33 @@ def seconds_for(lines):
     return SECONDS_OF_LATENCY + SECONDS_PER_LINE * (len(lines) + TEAR_FEED)
 
 
+# Chinese on this printer, measured 2026-12-05: **it has its own font ROM.**
+#
+# Chinese is not a codepage in ESC/POS. The 69 single-byte codepages
+# python-escpos 3.1 knows are all it knows, and none of them is Chinese --
+# `text()` hands a string to `MagicEncode`, which looks for a codepage holding
+# every character and cannot find one for 口. The characters live behind a
+# separate two-byte mode instead: `FS &` turns it on, the bytes after it are
+# GBK, and the glyphs for them are in the printer or they are nowhere.
+#
+# They are in the printer. One line was sent under the library with `_raw` and
+# the characters came out, which is the difference between a translation job
+# and a Pillow job: no rendering each line to a `GS v 0` raster, no CJK font
+# on the Pi -- there is not one installed -- and no 100 MB of `fonts-noto-cjk`
+# on an SD card that has to be re-imaged in a hurry.
+#
+# What it cost to find out: one line of paper, and three `GS I` identity
+# queries that all timed out, which is this unit being what it has always
+# been -- it takes bytes and tells you nothing.
+#
+# A character is 24 dots wide against ASCII's 12, so a full line is **16
+# characters, not 32**. Everything in `receipts.py` that lines up a column
+# counts characters, so Chinese tables are a second typographic system and not
+# a translation; `receipts.columns` is where that starts.
+CHINESE_ON = b"\x1c\x26"      # FS &
+CHINESE_OFF = b"\x1c\x2e"     # FS .
+CHINESE_GBK = b"\x1c\x43\x01"  # FS C 1, in case the unit asks which system
+
 PRINTER_VENDOR = 0x0416
 PRINTER_PRODUCT = 0x5011
 PRINTER_IN_EP = 0x81
@@ -209,6 +236,37 @@ class ThermalPrinter:
         except Exception:
             return False
 
+    def _write(self, line):
+        """One line, by whichever of the printer's two alphabets it needs.
+
+        An ASCII line goes through the library, which is what handles its
+        codepages. A line with anything else in it is encoded whole as GBK --
+        ASCII characters are themselves in GBK, so a mixed line needs no
+        splitting -- and sent between `FS &` and `FS .`, because `text()`
+        would hand it to `MagicEncode` and `MagicEncode` has no Chinese
+        codepage to find.
+
+        Chinese mode is turned off again on the same line it was turned on.
+        ESC/POS settings live in the printer, not in this process, and a run
+        that left it on would print every later receipt in a mode the next
+        one did not ask for -- which is the same trap as the double-width
+        that wrapped a whole evening's receipts at 16 characters.
+
+        `replace` on the encode: a character GBK does not have becomes a
+        question mark. Somebody typing an emoji into the name field should
+        get a receipt with a question mark on it, not no receipt.
+        """
+        if line.isascii():
+            self._device.text(line + "\n")
+            return
+        self._device._raw(
+            CHINESE_GBK
+            + CHINESE_ON
+            + line.encode("gbk", "replace")
+            + CHINESE_OFF
+            + b"\n"
+        )
+
     def print_lines(self, lines, code=None):
         # ESC/POS settings are sticky: they live in the printer, not in this
         # process, and survive until something resets them. One run that turned
@@ -217,7 +275,7 @@ class ThermalPrinter:
         self._device.hw("INIT")
         self._device.set(align="left", bold=False, width=1, height=1)
         for line in lines:
-            self._device.text(line + "\n")
+            self._write(line)
         if code:
             # Rendered as an image rather than with the printer's own QR
             # command: the native one is optional in ESC/POS and this unit

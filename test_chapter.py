@@ -553,6 +553,116 @@ class TheReprintDeskPromisesWhatItHas(unittest.TestCase):
         self.assertIn("FILED", said.upper())
 
 
+class ThePaperCanHoldAChineseName(unittest.TestCase):
+    """The printer has its own Chinese font ROM, measured 2026-12-05.
+
+    Which makes the name field the first place Chinese lands on paper, and
+    the footer of every receipt in the run the first place the counting has
+    to be right: a Chinese character is 24 dots wide where an ASCII one is
+    12, so it is two of the paper's 32 columns, and `len` says one.
+    """
+
+    NAMES = (
+        "TESTER",
+        "\u9ec4\u6b46\u7396",
+        "\u9ec4\u6b46\u7396" * 10,
+        "A VERY LONG SENTENCE TYPED INTO THE NAME FIELD",
+        "RACHEL \u9ec4",
+    )
+
+    def test_a_wide_character_is_two_columns(self):
+        self.assertEqual(receipts.columns("PLAYER 017"), 10)
+        self.assertEqual(receipts.columns("\u9ec4\u6b46\u7396"), 6)
+        self.assertEqual(receipts.columns(""), 0)
+
+    def test_cutting_to_fit_counts_columns_and_keeps_characters_whole(self):
+        for name in self.NAMES:
+            cut = receipts.cut_to(name, receipts.NAME_WIDTH)
+            self.assertLessEqual(receipts.columns(cut), receipts.NAME_WIDTH, name)
+            self.assertTrue(name.startswith(cut), name)
+
+    def test_no_name_can_push_the_footer_onto_a_second_line(self):
+        """`name[:21]` was right for ASCII and wrong for anything wide, and
+        the footer is on the bottom of every receipt in the run -- so a
+        wrapped one is a rule and a signature in the wrong order, 24 times."""
+        for name in self.NAMES:
+            player = a_player()
+            player.name = name
+            self.assertLessEqual(
+                receipts.columns(receipts.signature(player)),
+                receipts.WIDTH,
+                name,
+            )
+
+
+class ThePrinterHasTwoAlphabets(unittest.TestCase):
+    """Chinese is not a codepage, so it does not go through the library.
+
+    `text()` hands a string to `MagicEncode`, which looks for one of its 69
+    single-byte codepages holding every character and has no Chinese one.
+    The glyphs are behind `FS &` instead, in GBK, out of the printer's own
+    ROM.
+    """
+
+    class Device:
+        def __init__(self):
+            self.written = []
+
+        def hw(self, *a):
+            pass
+
+        def set(self, **kw):
+            pass
+
+        def text(self, t):
+            self.written.append(("text", t))
+
+        def _raw(self, b):
+            self.written.append(("raw", b))
+
+        def qr(self, *a, **kw):
+            pass
+
+    def printed(self, *lines):
+        printer = hardware.ThermalPrinter.__new__(hardware.ThermalPrinter)
+        printer._device = self.Device()
+        printer.print_lines(list(lines))
+        return printer._device.written
+
+    def test_an_ascii_line_still_goes_through_the_library(self):
+        written = self.printed("PLAYER 017 TESTER")
+        self.assertIn(("text", "PLAYER 017 TESTER\n"), written)
+
+    def test_a_chinese_line_goes_under_it_in_gbk(self):
+        name = "\u9ec4\u6b46\u7396"
+        raw = [b for kind, b in self.printed(f"PLAYER 017 {name}") if kind == "raw"]
+        self.assertEqual(len(raw), 1)
+        self.assertIn(name.encode("gbk"), raw[0])
+        self.assertIn(b"PLAYER 017 ", raw[0], "a mixed line needs no splitting")
+
+    def test_chinese_mode_is_turned_off_on_the_line_that_turned_it_on(self):
+        """ESC/POS settings live in the printer and not in this process. One
+        run that left double-width on wrapped every later receipt at 16
+        characters; this is the same trap with the other alphabet."""
+        for line in ("\u9ec4\u6b46\u7396", f"MIXED \u540d\u5b57"):
+            raw = [b for kind, b in self.printed(line) if kind == "raw"][0]
+            self.assertIn(hardware.CHINESE_ON, raw)
+            self.assertTrue(
+                raw.endswith(hardware.CHINESE_OFF + b"\n"),
+                f"{line}: mode left on",
+            )
+
+    def test_a_character_gbk_does_not_have_becomes_a_question_mark(self):
+        """Somebody pasting an emoji into the name field gets a receipt with
+        a question mark on it, not no receipt."""
+        raw = [b for kind, b in self.printed("NAME \U0001f600") if kind == "raw"][0]
+        self.assertIn(b"?", raw)
+
+    def test_the_feed_is_still_one_and_still_ascii(self):
+        written = self.printed("\u9ec4\u6b46\u7396")
+        self.assertEqual(written[-1], ("text", "\n" * hardware.TEAR_FEED))
+
+
 class TheWitnessTerminal(unittest.TestCase):
     def menu(self, *held):
         return [

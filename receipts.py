@@ -11,8 +11,9 @@ actually render, change them there and nothing else moves.
 """
 
 import textwrap
+import unicodedata
 
-WIDTH = 32  # characters per line on 58mm paper
+WIDTH = 32  # columns per line on 58mm paper: 384 dots at 12 to an ASCII glyph
 
 # The footer is "PLAYER 017 " and then whatever the player typed, and it is on
 # the bottom of every receipt in the run. What is left over after the number is
@@ -27,6 +28,41 @@ NAME_WIDTH = WIDTH - len("PLAYER 000 ")
 HEAVY = "="
 LIGHT = "-"
 HEART = "*"
+
+
+def columns(text):
+    """How many of the paper's 32 columns this string takes up.
+
+    Not `len`. A Chinese character is 24 dots wide where an ASCII one is 12,
+    so it is two columns, and the printer has its own font for them -- see
+    `hardware.CHINESE_ON`. Everything on this paper that lines up is lined up
+    by counting, so counting is the thing that has to learn Chinese first.
+
+    `unicodedata` and not a range of code points, because the rule is not
+    about Chinese: it is about every character the Unicode tables call wide or
+    fullwidth, which is also Japanese, Korean, and the fullwidth Latin letters
+    somebody will paste into the name field by accident.
+    """
+    return sum(
+        2 if unicodedata.east_asian_width(ch) in "WF" else 1 for ch in text
+    )
+
+
+def cut_to(text, available):
+    """As much of `text` as fits in `available` columns, whole characters.
+
+    `text[:21]` is right for ASCII and wrong for anything wide: twenty-one
+    Chinese characters are forty-two columns, which wraps the footer of every
+    receipt in the run onto a second line under the rule.
+    """
+    out, used = [], 0
+    for ch in text:
+        width = 2 if unicodedata.east_asian_width(ch) in "WF" else 1
+        if used + width > available:
+            break
+        out.append(ch)
+        used += width
+    return "".join(out)
 
 
 def wrap(lines):
@@ -60,7 +96,7 @@ def signature(player):
     footer that overflows wraps onto a second line under a rule, on every
     receipt, for the whole run.
     """
-    return f"PLAYER {player.number} {player.name[:NAME_WIDTH]}".rstrip()
+    return f"PLAYER {player.number} {cut_to(player.name, NAME_WIDTH)}".rstrip()
 
 
 def story(scene, player):
