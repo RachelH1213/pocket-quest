@@ -462,6 +462,47 @@ disputing are exclusive, so nobody reaches it. That is on purpose — a
 reachable total reads as a score to complete, and these are twelve documents
 about one night, not a set.
 
+### What review 01 corrected in the three things above, the same day
+
+A reader who had never seen the project played a run and then read it. Three
+of the five faults they turned up were in the list above, and all three were
+the same mistake: a box or a sentence asking the nearest flag rather than the
+thing it names.
+
+1. **`LAST SHIFT.` travelled as a table and left its sentence behind.** Two
+   rows — `ITEM 014 LEFT ALONE / WITNESSED BY ITEM 015` — sitting directly
+   above the player's own rows in the same columns say one thing and only one:
+   *015 did what you are doing*. Q3 settles against exactly that reading. 014
+   left; 015, the witness, was still inside at the handover, which is why the
+   filed ending is 015's. So `ONE WENT OUT. THE WITNESS DID NOT.` comes with
+   the rows, in the `BAY 1` sheet's own words, because a player may be holding
+   both sheets. `THEY CAME IN BEFORE YOU DID.` stays on the `BAY 1` sheet,
+   where the station is telling a player their position; on the last sheet of
+   a run it would be the station being wistful, which it does not do.
+
+2. **`DEPARTURE DISPUTED` was asking `released`,** and `released` is the flag
+   on the cancelled screen, which both `DISPUTE IT` and `TAKE IT BACK` arrive
+   at. So a player who signed and then withdrew was told they had disputed the
+   record — a button they never pressed. The station has two words here and
+   they are not synonyms: a **withdrawal** is reported in the box above, which
+   has said `WITHDRAWN` since this section was written, and a **dispute** is
+   the thing done off the gate slip and the lock receipt. `DISPUTE IT` carries
+   its own flag now and the box asks that.
+
+3. **The sentence in item 3 called a signature a refusal.** One route holds
+   `signed` and `released` at the same time — sign, walk back, take it back —
+   and the together manifest read `CORRECTED ONE RECORD AND WOULD NOT SIGN
+   ANOTHER` to a player whose own witness slip says `CONFIRMED` and
+   `WITHDRAWN`. There are three readings of that route, not two, and the
+   third gets its own line: `CORRECTED ONE RECORD, SIGNED ANOTHER, AND TOOK
+   IT BACK.`
+
+What is worth keeping from this is not the three fixes. It is that each of
+them was a rule stated in a commit message and held nowhere, and that two had
+a passing test asserting the broken behaviour, because the test and the bug
+were written in the same hour by the same hand. The six tests added with the
+fixes hold the rules.
+
 ## [graft] The station clock
 
 The author's design has the handover as a deadline but does not price it, so
