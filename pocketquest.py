@@ -464,7 +464,14 @@ SCENES = {
         # spent on an empty corridor.
         "text_if": [
             {
-                "requires": "released",
+                # `found_016` and not just `released`: this is the card that
+                # describes the release button, and the release button is only
+                # on the menu of somebody who has stood at that door. A player
+                # who disputed the record without ever going below got this
+                # page, read a button it had, pressed it, and was carried to
+                # 016's door from the terminal -- which is the one thing B3b
+                # exists to stop. The variant below is theirs.
+                "requires": ["released", "found_016"],
                 "text": [
                     "The cursor has not moved",
                     "since you got here.",
@@ -479,6 +486,29 @@ SCENES = {
                     "to be under it on the other",
                     "side, or it comes down on an",
                     "empty corridor.",
+                ],
+            },
+            {
+                # Cancelled, and has never been below. Nothing on this page
+                # names the release, because that player cannot press it: the
+                # receipt is the menu, and a menu may not list a button that
+                # is not there. What it does instead is say where the station
+                # is still open, which is the only thing they need.
+                "requires": "released",
+                "text": [
+                    "The cursor has not moved",
+                    "since you got here.",
+                    "",
+                    "PLAN CANCELLED. There is",
+                    "nothing on this screen",
+                    "waiting for a witness now.",
+                    "",
+                    "Whatever is still open in",
+                    "this station is below this",
+                    "floor. The junction down",
+                    "there lists the doors. You",
+                    "have not been down to read",
+                    "it.",
                 ],
             },
             {
@@ -558,16 +588,34 @@ SCENES = {
             #
             # The release holds the door for a moment and no longer; if nobody
             # was under it, the walk back to say so is the whole price.
+            # Both want `found_016`, like the same pair in `disputed_01`:
+            # the release is a door held up for whoever is under it, and
+            # standing at that door is how a player learns there is anybody
+            # to hold it up for. Without it, `release_empty` was a lift from
+            # the terminal straight down to 016, and the junction -- the whole
+            # middle of the chapter -- could be walked past.
             {
                 "label": "RELEASE THE SERVICE DOOR",
                 "goto": "release_01",
-                "requires": ["released", "told_016"],
+                "requires": ["released", "found_016", "told_016"],
             },
             {
                 "label": "RELEASE THE SERVICE DOOR",
                 "goto": "release_empty",
-                "requires": "released",
+                "requires": ["released", "found_016"],
                 "unless": "told_016",
+            },
+            # And what is left for a player who cancelled the departure
+            # without ever going down. `desk_01` has the stairs too, so this
+            # saves a step rather than opening a way; it is here because the
+            # page above now tells them the station is open below, and a page
+            # that says go down over a menu that does not is the same fault
+            # in the other direction.
+            {
+                "label": "GO DOWN AND FIND 016",
+                "goto": "junction_01",
+                "requires": "released",
+                "unless": "found_016",
             },
             {"label": "GO BACK", "goto": "desk_01"},
         ],

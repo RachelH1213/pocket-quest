@@ -494,13 +494,42 @@ class TheWitnessTerminal(unittest.TestCase):
         self.assertNotIn("SIGN IT: 016 HAS LEFT", self.menu("released"))
 
     def test_the_door_can_be_released_again_after_a_wasted_release(self):
-        self.assertIn("RELEASE THE SERVICE DOOR", self.menu("released"))
-        self.assertIn("RELEASE THE SERVICE DOOR", self.menu("released", "told_016"))
+        self.assertIn(
+            "RELEASE THE SERVICE DOOR", self.menu("released", "found_016")
+        )
+        self.assertIn(
+            "RELEASE THE SERVICE DOOR",
+            self.menu("released", "found_016", "told_016"),
+        )
+
+    def test_the_terminal_does_not_release_a_door_for_somebody_who_has_never_been_below(self):
+        """B3b, at the second of the two places it had to hold.
+
+        `release_empty` goes on to `bay2_01`, so a release pressed by a player
+        who has never been down is a lift from the terminal to 016's door, and
+        the junction -- where the chapter is actually solved -- is walked past.
+        One player did exactly that: signed, took it back, came back up here,
+        and arrived at the door without ever having read a bay number.
+        """
+        stranger = self.menu("released")
+        self.assertNotIn("RELEASE THE SERVICE DOOR", stranger)
+        self.assertIn("GO DOWN AND FIND 016", stranger)
+        self.assertEqual(
+            [
+                choice["goto"]
+                for choice in pq.available_choices(
+                    pq.SCENES["desk_02"], a_player("released")
+                )
+                if choice["label"] == "GO DOWN AND FIND 016"
+            ],
+            ["junction_01"],
+            "and it goes where the bay numbers are",
+        )
 
     def test_releasing_again_goes_to_whoever_is_or_is_not_waiting(self):
         for held, expected in (
-            (("released", "told_016"), "release_01"),
-            (("released",), "release_empty"),
+            (("released", "found_016", "told_016"), "release_01"),
+            (("released", "found_016"), "release_empty"),
         ):
             where = [
                 choice["goto"]
@@ -523,7 +552,9 @@ class TheWitnessTerminal(unittest.TestCase):
             "RELEASE THE SERVICE DOOR": "RELEASE THE SERVICE DOOR",
         }
         everything = sorted(settable())
-        for held in ([], ["lock_receipt"], ["released"], ["released", "told_016"],
+        for held in ([], ["lock_receipt"], ["released"],
+                     ["released", "found_016"],
+                     ["released", "found_016", "told_016"],
                      everything):
             player = a_player(*held)
             printed = " ".join(pq.scene_text(pq.SCENES["desk_02"], player))
