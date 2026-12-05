@@ -509,8 +509,19 @@ The author's design has the handover as a deadline but does not price it, so
 nothing in the chapter costs anything and `BAY 2` can be brute-forced by walking
 to every bay.
 
-**One action, one minute.** The clock starts at 02:11 and the handover is at
-02:40, which is twenty-nine moves against a shortest path of about ten.
+**One action, one minute.** The clock starts at 02:08 and the handover is at
+02:40, which is thirty-two moves against a shortest path of about ten.
+
+(It said 02:11 and twenty-nine until 2026-12-05, which was this section
+confusing the start of the run with the player's own arrival. 02:11 is right
+everywhere else it appears here: it is when the gate stamps somebody who has
+wasted nothing — three moves past 02:08 — which is why the gate slip can print
+`ITEM 017 CAME IN 02:11` and a dawdler's slip says later. `START_MINUTE` is
+128 and `HANDOVER` is 160. *About ten* is measured rather than estimated, and
+means the shortest path that **solves** the chapter: ten moves to find 016 and
+sign, eleven to go out together. There is a shorter one — six moves to the
+terminal and a signature, having read nothing and found nobody — and it is not
+what the budget is about.)
 
 - Reading, turning paper over, re-reading a receipt and fixing a typo cost
   nothing. This is the author's rule and it stands: nobody loses for reading

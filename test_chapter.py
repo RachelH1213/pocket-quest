@@ -3525,6 +3525,83 @@ class TheRunIsAShiftAndNotAChapterNumber(unittest.TestCase):
         self.assertIn("THIS SHIFT.", said)
 
 
+class TheDesignDocumentAgreesWithTheClock(unittest.TestCase):
+    """`DESIGN-016.md` priced the handover, and then the price moved.
+
+    It said the clock starts at 02:11 and the handover is twenty-nine moves
+    away, which was the section confusing the start of the run with the
+    player's own arrival: 02:11 is when the gate stamps somebody who has
+    wasted nothing, three moves past the real start. Both numbers were wrong
+    from whenever `START_MINUTE` became 02:08, and nothing noticed, because
+    the only place either figure was written down was prose.
+
+    Unlike the README's test count these two constants almost never move, so
+    a test over them is a guard and not a tax on every commit.
+    """
+
+    def prose(self):
+        here = os.path.dirname(os.path.abspath(__file__))
+        with open(os.path.join(here, "docs", "DESIGN-016.md")) as doc:
+            return " ".join(doc.read().split())
+
+    def test_it_says_the_minute_a_run_starts_at(self):
+        self.assertIn(
+            f"The clock starts at {records.clock(pq.START_MINUTE)}",
+            self.prose(),
+        )
+
+    def test_it_says_how_many_moves_that_buys(self):
+        words = {
+            29: "twenty-nine", 30: "thirty", 31: "thirty-one",
+            32: "thirty-two", 33: "thirty-three", 34: "thirty-four",
+        }
+        moves = records.HANDOVER - pq.START_MINUTE
+        said = words.get(moves)
+        self.assertIsNotNone(said, f"{moves} moves and no word for it here")
+        self.assertIn(f"{said} moves", self.prose())
+
+    def test_the_shortest_path_that_solves_the_chapter_is_about_ten(self):
+        """The other figure in that sentence, which is the one the budget is
+        about. There is a shorter route -- to the terminal and a signature,
+        having read nothing and found nobody -- and the clock is not priced
+        against it."""
+        adjacent = {}
+        for scene_id, scene in pq.SCENES.items():
+            out = set()
+            for choice in scene.get("choices", []):
+                if choice.get("goto"):
+                    out.add(choice["goto"])
+                out.update((choice.get("routes") or {}).values())
+            adjacent[scene_id] = out
+
+        def moves_from(start):
+            edge, distance = [start], {start: 0}
+            while edge:
+                scene_id = edge.pop(0)
+                for other in adjacent.get(scene_id, ()):
+                    if other not in distance:
+                        distance[other] = distance[scene_id] + 1
+                        edge.append(other)
+            return distance
+
+        from_shelter, from_016 = moves_from("shelter_01"), moves_from("bay2_01")
+        endings = [
+            scene_id
+            for scene_id, scene in pq.SCENES.items()
+            if scene.get("ending") and scene_id in from_016
+        ]
+        shortest = min(
+            from_shelter["bay2_01"] + from_016[scene_id] for scene_id in endings
+        )
+        self.assertIn("shortest path of about ten", self.prose())
+        self.assertLessEqual(abs(shortest - 10), 1, f"it is {shortest} moves")
+        self.assertLess(
+            pq.START_MINUTE + shortest,
+            records.HANDOVER,
+            "and it has to fit inside the shift",
+        )
+
+
 class TheWayDownIsOfferedToWhoeverHasBeenDown(unittest.TestCase):
     """B3b, at the level of the one menu it is about.
 
