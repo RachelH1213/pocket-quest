@@ -304,7 +304,7 @@ and 1 December 2026.
 
 **The Lost Signal** plays end to end: three acts, three endings, and twelve
 kinds of paper the player keeps. `python3 test_chapter.py` runs two hundred
-and twenty-one tests over it.
+and thirty-three tests over it.
 
 - [x] 1. Pi → printer → `POCKET QUEST / HELLO PLAYER`
 - [x] 2. Input → different printed output

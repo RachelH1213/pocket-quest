@@ -2348,6 +2348,30 @@ class TheScreenAndThePaperAgreeAboutWhereYouAre(unittest.TestCase):
         said = " ".join(scene["text"]).lower()
         self.assertIn("back of the", said, "the paper says which door")
 
+    def test_the_sign_ending_pays_off_the_first_sheet_of_the_run(self):
+        """A player who signs without ever going below has no idea 016 is
+        still inside: the paper carried the sting and they never read it.
+
+        What the ending observes is the opening receipt and not 016's note --
+        `shelter_01` tells everybody about the footprints and the one that
+        drags a thin line, and the note only explains it. So the phrase has
+        to be in prose every player gets, which is what this holds.
+        """
+        payoff = "drags a thin"
+        self.assertIn(payoff, " ".join(pq.SCENES["ending_alone"]["text"]))
+        opening = pq.SCENES["shelter_01"]
+        self.assertIn(
+            payoff,
+            " ".join(opening["text"]),
+            "the words it pays off are in the first receipt of the run",
+        )
+        self.assertFalse(
+            opening.get("text_if"),
+            "and in its only version, so every player has them",
+        )
+        note = "\n".join(pq.paper("note_016", a_player("note_016")))
+        self.assertNotIn(payoff, note, "the note explains it, it does not say it")
+
     def test_the_alone_ending_is_in_the_main_exit_because_its_paper_says_so(self):
         scene = self.ending("ending_alone")
         self.assertEqual(scene["place"], "exit")

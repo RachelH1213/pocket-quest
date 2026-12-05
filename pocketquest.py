@@ -885,6 +885,27 @@ SCENES = {
             "The forest is where you left",
             "it.",
             "",
+            # The one thing this ending did not say. A player who read the
+            # chapter got the sting from the paper -- a service door came
+            # down, 016 was behind it -- and a player who signed without ever
+            # going below got `the station finishes its paperwork` and walked
+            # out of a story they had not noticed they were in.
+            #
+            # What it observes is the first receipt of the run, not the note:
+            # `shelter_01` tells everybody about the footprints and the one
+            # that drags a thin line, and the note only explains it. So the
+            # words come back here, and the reader who is holding sheet one
+            # can hold them side by side. The narrator sees it; the station
+            # claims nothing, which is the rule this chapter holds it to.
+            #
+            # The author's to reword. What it has to do is repeat that phrase
+            # and say nothing about what it means.
+            "One set of prints goes out",
+            "across the wet ground. Yours.",
+            "",
+            "Nothing out here drags a thin",
+            "line behind it.",
+            "",
             "Behind you the station",
             "finishes its paperwork.",
             "",
