@@ -2330,6 +2330,66 @@ class PlayedEndToEnd(unittest.TestCase):
         )
 
 
+class TheScreenAndThePaperAgreeAboutWhereYouAre(unittest.TestCase):
+    """The paper is the authority, so a disagreement is the screen's fault.
+
+    The together ending happened in `exit`, so the panel read `YOU ARE IN THE
+    MAIN EXIT` beside a receipt about wet grass and the back of the station --
+    the one place in the chapter where the two interfaces contradicted each
+    other outright.
+    """
+
+    def ending(self, scene_id):
+        return pq.SCENES[scene_id]
+
+    def test_the_together_ending_is_not_in_the_main_exit(self):
+        scene = self.ending("ending_together")
+        self.assertNotEqual(scene["place"], "exit")
+        said = " ".join(scene["text"]).lower()
+        self.assertIn("back of the", said, "the paper says which door")
+
+    def test_the_alone_ending_is_in_the_main_exit_because_its_paper_says_so(self):
+        scene = self.ending("ending_alone")
+        self.assertEqual(scene["place"], "exit")
+        self.assertIn("main exit", " ".join(scene["text"]).lower())
+
+    def test_the_way_out_of_bay_2_is_on_the_map(self):
+        """Linked on purpose: a `? ? ?` under `BAY 2` says that door leads
+        somewhere, while the player is still standing where they can act on
+        it. It does not say the door opens, or who has to be under it."""
+        self.assertIn("outside", pq.PLACES["bay2"]["links"])
+        player = a_player()
+        player.seen = {"shelter", "gate", "desk", "junction", "bay2"}
+        drawn = "\n".join(screen.frame(player, pq.PLACES, "bay2", clear=False))
+        self.assertIn("? ? ?", drawn)
+        self.assertNotIn(
+            pq.PLACES["outside"]["name"], drawn, "and it is not named early"
+        )
+
+    def test_a_finished_run_stops_claiming_a_goal(self):
+        """A goal is state, like the clock and the pockets, and a run that is
+        over has none. The panel went on showing the last one it had --
+        `GET BOTH OF YOU OUT BY 02:40`, beside the receipt saying they got
+        out."""
+        player = a_player()
+        running = screen.status(player, pq.PLACES, "outside")
+        over = screen.status(player, pq.PLACES, "outside", over=True)
+        self.assertTrue(any(line.startswith("YOU WANT TO") for line in running))
+        self.assertFalse(any(line.startswith("YOU WANT TO") for line in over))
+        self.assertTrue(any(line.startswith("YOU ARE IN") for line in over))
+
+    def test_every_ending_scene_is_marked_as_one(self):
+        """`over` is passed off `scene["ending"]`, so a fourth ending that
+        forgot the key would quietly get a goal line back."""
+        endings = {
+            scene_id
+            for scene_id, scene in pq.SCENES.items()
+            if not scene.get("choices") and not scene.get("choices_from")
+        }
+        for scene_id in endings:
+            self.assertTrue(pq.SCENES[scene_id].get("ending"), scene_id)
+
+
 class TheScreen(unittest.TestCase):
     def test_the_map_draws_only_places_the_player_has_been(self):
         player = a_player()

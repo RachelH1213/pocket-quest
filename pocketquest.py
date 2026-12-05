@@ -172,8 +172,31 @@ PLACES = {
     "exit": {"name": "THE MAIN EXIT", "at": (2, 1), "links": []},
     "junction": {"name": "THE JUNCTION", "at": (1, 2), "links": ["bay1", "bay2", "bay3"]},
     "bay1": {"name": "BAY 1", "at": (0, 3), "links": []},
-    "bay2": {"name": "BAY 2", "at": (1, 3), "links": []},
+    "bay2": {"name": "BAY 2", "at": (1, 3), "links": ["outside"]},
     "bay3": {"name": "BAY 3", "at": (2, 3), "links": []},
+    # The far side of the service door. The together ending stood in `exit`
+    # until 2026-12-05, so the screen said `YOU ARE IN THE MAIN EXIT` over a
+    # receipt about wet grass and the back of the station -- and in this game
+    # the paper is the authority, so it was the screen that was wrong.
+    #
+    # Linked rather than left loose, which is a design choice and not a
+    # drawing one. The link makes a `? ? ?` hang under `BAY 2` from the
+    # moment the player stands at the grille, so the map says *that door
+    # leads somewhere* while they can still act on it. That is the method and
+    # not the answer: it does not say the door opens, or who would have to be
+    # under it, or how. Review 01's complaint was that a cold player did not
+    # know what the chapter was for, and this is the cheapest honest answer
+    # to it -- the station's own map, admitting there is an outside.
+    # Named in the station's vocabulary and not the story's. `THE MAIN EXIT`
+    # is the other way out, `RELEASE THE SERVICE DOOR` is the button, and the
+    # sheet on the door is headed `SERVICE DOOR / BAY 2`, so this is what the
+    # station would have called it -- and the two ways out now sit on the map
+    # as a pair, the one that was planned and the one that was not. The scene
+    # that happens here is still titled `OUTSIDE`: the panel is the station
+    # talking and the paper is the story, and they do not have to agree about
+    # what to call a place. `OUTSIDE` as the node's own name also made the
+    # panel read `YOU ARE IN OUTSIDE`.
+    "outside": {"name": "THE SERVICE EXIT", "at": (1, 4), "links": []},
 }
 
 SCENES = {
@@ -826,7 +849,7 @@ SCENES = {
         ],
     },
     "ending_together": {
-        "place": "exit",
+        "place": "outside",
         "title": "OUTSIDE",
         "record": "out_together",
         "text": [
@@ -1657,7 +1680,14 @@ def one_run(printer, ui, note):
             scene = dict(SCENES["ending_filed"], place=scene["place"])
 
         if scene.get("ending"):
-            ui.show(player, PLACES, scene["place"])
+            # `over`: the panel stops claiming a goal. It was still showing
+            # the last one the run had -- `GET BOTH OF YOU OUT BY 02:40` on
+            # the screen beside the receipt saying they got out -- and a goal
+            # is state, so when there is nothing left to want the line has
+            # nothing to say. Writing the outcome there instead was the other
+            # option and it is the screen starting to narrate, which is the
+            # one thing this screen does not do.
+            ui.show(player, PLACES, scene["place"], over=True)
             hand_over(
                 printer,
                 ui,

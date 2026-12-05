@@ -196,21 +196,28 @@ def map_lines(places, seen, current):
 WIDTH = 44  # the screen is not paper; it is as wide as it likes
 
 
-def status(player, places, current):
+def status(player, places, current, over=False):
     who = f"PLAYER {player.number} {player.name}".rstrip()
     held = f"COINS {player.coins:02d}   PAPERS {len(player.inventory):02d}"
-    return [
+    lines = [
         f"{who}{held.rjust(WIDTH - len(who))}",
         f"YOU ARE IN {places[current]['name']}",
-        # Where they are, and what they are trying to do. Both are state, both
-        # are answered by the run rather than by anything that just happened,
-        # and the second one was missing — which is most of why the first
-        # player to read the chapter cold never knew what she was doing.
-        f"YOU WANT TO {player.goal}",
     ]
+    # Where they are, and what they are trying to do. Both are state, both
+    # are answered by the run rather than by anything that just happened,
+    # and the second one was missing — which is most of why the first
+    # player to read the chapter cold never knew what she was doing.
+    #
+    # `over` is the end of the run, where there is no third line. A goal is
+    # state like the clock and the pockets, and a finished run has none; the
+    # panel went on showing the last one it had, next to a receipt saying
+    # that it had been met.
+    if not over:
+        lines.append(f"YOU WANT TO {player.goal}")
+    return lines
 
 
-def frame(player, places, current, clear, labels=(), letters=None):
+def frame(player, places, current, clear, labels=(), letters=None, over=False):
     """Everything the screen shows, and it is the same every turn.
 
     Header, map, status, choices. No prose: **the story is on the paper**, all
@@ -229,7 +236,7 @@ def frame(player, places, current, clear, labels=(), letters=None):
     lines.append("=" * WIDTH)
     lines.extend(map_lines(places, seen=player.seen, current=current))
     lines.append("")
-    lines.extend(status(player, places, current))
+    lines.extend(status(player, places, current, over))
     lines.append("-" * WIDTH)
     if labels:
         lines.append("")
@@ -278,8 +285,10 @@ class Terminal:
         self._clear = clear
         self._on_screen = ()
 
-    def show(self, player, places, current, labels=(), letters=None):
-        print("\n".join(frame(player, places, current, self._clear, labels, letters)))
+    def show(self, player, places, current, labels=(), letters=None, over=False):
+        print("\n".join(
+            frame(player, places, current, self._clear, labels, letters, over)
+        ))
         self._on_screen = tuple(zip(letters or LETTERS, labels))
 
     def said(self, message):
