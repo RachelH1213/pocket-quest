@@ -2532,5 +2532,99 @@ class WhereToLookIsOnPaper(unittest.TestCase):
         )
 
 
+class ThePaperSpentOnEachSheetIsMeasured(unittest.TestCase):
+    """What comes out after the last line, and why it is one number.
+
+    The rule here, in prose, is: *the printer is fed once per sheet, by the
+    distance to the tear bar, and nothing else.* That was true of the old code
+    only by accident -- it fed three lines and then called `cut()`, which feeds
+    six more of its own before sending a cut command this unit cannot obey. The
+    waste was invisible because it was inside somebody else's function, so it
+    gets a test rather than a comment.
+    """
+
+    class Device:
+        """A printer that records what it was told and has no cutter."""
+
+        def __init__(self):
+            self.written = []
+
+        def hw(self, _):
+            pass
+
+        def set(self, **kw):
+            pass
+
+        def text(self, t):
+            self.written.append(t)
+
+        def qr(self, *a, **kw):
+            pass
+
+        def cut(self, *a, **kw):
+            raise AssertionError(
+                "cut() feeds six lines before a cut this unit cannot make; "
+                "the paper it spends is a fifth of the roll"
+            )
+
+    def a_printer(self):
+        printer = hardware.ThermalPrinter.__new__(hardware.ThermalPrinter)
+        printer._device = self.Device()
+        return printer
+
+    def test_the_feed_after_a_receipt_is_exactly_the_tear_distance(self):
+        # The last write, not the end of the joined string: a receipt's own
+        # last line ends in a newline too, and counting that as feed is how
+        # the first draft of this test talked itself into an off-by-one.
+        printer = self.a_printer()
+        printer.print_lines(["ONE LINE"])
+        self.assertEqual(
+            printer._device.written[-1],
+            "\n" * hardware.TEAR_FEED,
+            "a sheet should feed by the measured head-to-tear-bar distance "
+            "and not a line more; every extra line is paid once per sheet",
+        )
+
+    def test_the_feed_is_the_same_when_there_is_a_code(self):
+        """The QR is an image, and an image does not change where the bar is."""
+        printer = self.a_printer()
+        printer.print_lines(["ONE LINE"], code="http://10.0.0.7:8013")
+        self.assertEqual(
+            printer._device.written[-1], "\n" * hardware.TEAR_FEED
+        )
+
+    def test_a_receipt_feeds_once_and_once_only(self):
+        """Two feeds in a row is how 3 + 6 hid: each looked reasonable alone."""
+        printer = self.a_printer()
+        printer.print_lines(["ONE LINE"])
+        blank_only = [w for w in printer._device.written if not w.strip()]
+        self.assertEqual(
+            len(blank_only),
+            1,
+            f"fed more than once: {blank_only!r}",
+        )
+
+    def test_the_tear_distance_can_be_set_without_editing_the_code(self):
+        """It is a property of the housing, so it belongs in the environment.
+
+        A second printer, or this one in a different case, needs a different
+        number, and the person holding it is not always the person who can
+        edit a file.
+        """
+        import importlib
+
+        was = os.environ.get("POCKETQUEST_TEAR_FEED")
+        try:
+            os.environ["POCKETQUEST_TEAR_FEED"] = "4"
+            importlib.reload(hardware)
+            self.assertEqual(hardware.TEAR_FEED, 4)
+        finally:
+            if was is None:
+                os.environ.pop("POCKETQUEST_TEAR_FEED", None)
+            else:
+                os.environ["POCKETQUEST_TEAR_FEED"] = was
+            importlib.reload(hardware)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

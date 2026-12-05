@@ -26,7 +26,7 @@ import screen
 # runs and count the lines. **These two numbers are a guess until they are
 # timed on the unit**: print a long receipt, time it with a phone, and divide.
 SECONDS_PER_LINE = 0.07
-SECONDS_OF_FEED = 0.8  # the blank lines and the cut at the end of every receipt
+SECONDS_OF_FEED = 0.8  # the blank lines fed at the end of every receipt
 
 
 class Restart(Exception):
@@ -52,6 +52,26 @@ PRINTER_VENDOR = 0x0416
 PRINTER_PRODUCT = 0x5011
 PRINTER_IN_EP = 0x81
 PRINTER_OUT_EP = 0x03
+
+# How far to feed after a receipt, so its last line clears the tear bar and the
+# whole sheet comes off in one piece.
+#
+# This was three blank lines and then `cut()`, and `cut()` is where the paper
+# was going: python-escpos calls `print_and_feed(6)` before sending the cut
+# command, so every sheet fed 3 + 6 = 9 lines. Those 6 exist to carry paper
+# past a *cutter blade*. This unit has none -- the roll comes off the printer
+# continuous, which is why the call was already wrapped in a try/except that
+# said "some units have no cutter". So 6 lines a sheet, a fifth of the roll,
+# were being spent on an action the hardware cannot perform, and nobody noticed
+# because the symptom of a cutter that does nothing looks exactly like a
+# cutter that is not there.
+#
+# Now it is one number, and the number is a measurement and not a taste: the
+# distance from the print head to the tear bar on this housing, in lines. Print
+# `deploy/tear-ruler.py` and read off whichever number lands at the bar. Set it
+# shorter than that and the bottom of every sheet -- the rule, the player's
+# name -- is still inside the printer when the paper is torn.
+TEAR_FEED = int(os.environ.get("POCKETQUEST_TEAR_FEED") or 9)
 
 
 class TerminalPrinter:
@@ -155,11 +175,8 @@ class ThermalPrinter:
                 self._device.qr(code, size=6, center=True)
             except Exception:
                 pass
-        self._device.text("\n\n\n")  # clear the tear bar before cutting
-        try:
-            self._device.cut()
-        except Exception:
-            pass  # some units have no cutter; the feed above is enough
+        # One feed, sized to the tear bar. No cut: see TEAR_FEED.
+        self._device.text("\n" * TEAR_FEED)
         return seconds_for(lines)
 
 
