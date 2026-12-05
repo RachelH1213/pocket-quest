@@ -16,7 +16,7 @@ handover. The last act of the chapter asks you whether to confirm it.
 
 ## What is in this release
 
-**The chapter, complete.** Eight places, twenty-one scenes, three endings, and
+**The chapter, complete.** Nine places, twenty-one scenes, three endings, and
 twelve kinds of paper the player keeps.
 
 **The paper puzzle.** The station prints records of what happened and records of
@@ -32,6 +32,28 @@ case, indented and signed, so the two can be told apart at a glance.
 standard library. Places that have not been visited are not drawn, and the
 marker moves between places as the player travels.
 
+**A title screen, and a panel in two languages.** The game opens on its own
+name, asks for English or Chinese, and says what this is before any paper is
+spent — which is also the only moment a language can be picked, since the
+next thing that happens is the welcome card printing. Everything the game says
+in its own voice goes through one lookup: the panel's labels, the box a
+question is typed into, and what comes back when a key is not on the menu. The
+printer turned out to have its own Chinese font ROM, so a player can type a
+Chinese name and have it printed on the bottom of every receipt in the run;
+the paper's width arithmetic counts East Asian characters as the two columns
+they occupy. The chapter's prose is English in this release. See the known
+limitations below.
+
+**Everybody gets their own number.** The first player of the day is 017, the
+next 018, and the counter is on disk, so a stand that runs all afternoon files
+each visitor in order behind 016 — which is also the fiction: everyone before
+you is still inside.
+
+**Print timing measured against the unit**, not estimated. The mechanism runs
+at 78.7 mm/s, measured by overflowing the printer's 6.4 KB buffer with a
+raster and timing three jobs of known size; the wait before a menu appears is
+derived from that and from the feed it is waiting for.
+
 **A harness, and one scene for a model to write.** The interesting half is the
 harness. The model is handed a single field and the room's own lines, and
 asked to say the same thing in its own words; it does not choose the player's
@@ -46,16 +68,16 @@ up on in seconds, so nothing about the narrator can stop a run.
 **One scene is open to it, `BAY 3`, and it was chosen because nothing in the
 chapter depends on it.** That is the honest description. What the model
 actually contributes to this release is in the commit history rather than in
-the game: a hundred and one commits, every one carrying a `Co-Authored-By:`
-trailer, from 30 September to 2 December.
+the game: a hundred and fifty-two commits, every one carrying a
+`Co-Authored-By:` trailer, from 30 September to 5 December.
 
 **No dependencies for the game itself**, and it runs with the printer absent
 and the AI switched off.
 
 **Tests.** `python3 test_chapter.py` checks the chapter as data, measures every
-receipt the game can print against the 32 characters a 58mm roll holds, and
+receipt the game can print against the 32 characters a 58 mm roll holds, and
 plays whole runs through the game's own front door with a script on stdin.
-Standard library, about a third of a second.
+Two hundred and sixty-eight of them, standard library, about two seconds.
 
 ## Known limitations
 
@@ -68,11 +90,16 @@ Standard library, about a third of a second.
   saying in plain words whether it records what happened or what was arranged,
   the junction's sheet moved to the junction where it can be checked against
   the room, the witness terminal rewritten to say what each button costs, the
-  red light cut from seven choices to five. It has not been played again by
-  anyone since, so none of that is tested.
-- It was also read once by a language model from outside the project. Its
-  report is `docs/REVIEW-01.md`, the answer to all eleven of its findings is
-  `docs/REVIEW-01-RESPONSE.md`, and four of its questions are still open.
+  red light cut from seven choices to five. No other person has played it
+  since, so none of that is tested.
+- It was also read once by a language model from outside the project, which
+  played a run cold before reading a word of the design. Its report is
+  `docs/REVIEW-01.md` and the answer is `docs/REVIEW-01-RESPONSE.md`. Every
+  finding has been answered since: five were faults and are fixed, six were
+  design calls and were taken, and three are deliberately left as they are.
+  Four of the five faults were a rule stated in a commit message and held
+  nowhere, and three of those had a passing test asserting the broken
+  behaviour, because the test and the bug were written in the same hour.
 - **The narrator is a demonstration, not a feature.** Measured on the laptop
   against `qwen3.5:9b`: as built it never once produced a usable reply, the
   prompt having asked for about 120 characters while the harness allowed 160
@@ -84,13 +111,21 @@ Standard library, about a third of a second.
 - The prose is a first draft, and the plain-language pass over the sentences a
   first reader stumbled on was written by the assistant rather than the
   author.
-- Print timing is estimated rather than measured. The game waits a calculated
-  number of seconds for a receipt to finish, and those constants have not been
-  calibrated against the printer.
-- The Pi cannot reach the model host by itself. The narrator needs an SSH
-  tunnel from the laptop for now, which is milestone 8.
+- The Pi cannot reach the model host by itself, and as of 2 December there is
+  no host: the cloud node was reclaimed for idleness and the capacity has to
+  be won back. Development uses an SSH tunnel to a laptop. Nothing in the game
+  depends on it — a narrator that cannot be reached is given up on in seconds —
+  but milestone 8 is not finished.
 - The arcade buttons in the original plan were removed. Two buttons cannot
   accept a typed name, and they limited every scene to two choices.
+- **The panel is translated and the paper is not.** A player who picks 中文
+  gets the title screen, the map panel, every prompt and every refusal in
+  Chinese, and the story still prints in English. The title screen says so
+  outright, in Chinese, rather than letting them find it out at the printer.
+  Whether that is a half-measure or the right end state — the station being a
+  machine that prints English, and the panel the only thing in the room
+  talking *to* the player — is an open question in `docs/PROJECT.md`, to be
+  decided after somebody who reads Chinese first has played it.
 - There are no photographs in the README yet.
 
 ## Running it
