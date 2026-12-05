@@ -573,6 +573,12 @@ SCENES = {
                     },
                 ],
                 "goto": "disputed_01",
+                # Its own flag, because `released` cannot tell these two
+                # apart: `disputed_01` is also where `TAKE IT BACK` goes, and
+                # the last sheet was printing DEPARTURE DISPUTED YES for a
+                # player who never pressed this -- they signed and withdrew,
+                # which the station has a different word for.
+                "flag": "disputed",
                 # A cancelled plan cannot be cancelled again. Without this the
                 # terminal would reprint PLAN CANCELLED for a plan that went
                 # five minutes ago — which was the only way back from a

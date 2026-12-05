@@ -2044,6 +2044,23 @@ class PlayedEndToEnd(unittest.TestCase):
         self.assertIn("  WITNESS  017", printed)
         self.assertIn("  RECORD CORRECTED     YES", printed)
 
+    # Sign, take the witness slip, take the signature back (two answers off
+    # that slip), take the cancelled plan, go down, and out together. The one
+    # route that holds `signed` and `released` at the same time, which is why
+    # the last sheet kept getting it wrong.
+    SIGN_THEN_TAKE_IT_BACK = ("C", "A", "A", "B", "017", "02:08",
+                              "A", "B", "A", "A")
+
+    def test_the_manifest_of_somebody_who_signed_and_then_did_not(self):
+        printed, _ = self.run_with(
+            *self.OPENING, *self.RECONCILE_THEN_GRILLE,
+            *self.SIGN_THEN_TAKE_IT_BACK,
+        )
+        self.assertIn("  DEPARTURE WITNESSED  WITHDRAWN", printed)
+        self.assertIn("  DEPARTURE DISPUTED   NO", printed)
+        self.assertIn("SIGNED ANOTHER, AND TOOK IT", printed)
+        self.assertNotIn("WOULD NOT SIGN", printed)
+
     def test_a_wrong_order_prints_nothing_and_costs_nothing(self):
         """Every other question in this chapter is free to get wrong, and this
         is the least affordable place to break that: it is the question a
@@ -3066,18 +3083,40 @@ class TheLastSheetSaysWhatYouDid(unittest.TestCase):
 
     def test_the_boxes_answer_off_the_run(self):
         cases = [
-            # flags,                      papers,          witnessed, disputed
-            ((),                          (),              "NO",      "NO"),
-            (("signed",),                 (),              "YES",     "NO"),
-            (("released",),               (),              "NO",      "YES"),
+            # flags,                           papers,  witnessed,   disputed
+            ((),                               (),      "NO",        "NO"),
+            (("signed",),                      (),      "YES",       "NO"),
+            # Pressed DISPUTE IT, off the gate slip and the lock receipt.
+            (("released", "disputed"),         (),      "NO",        "YES"),
             # Signed, then came back and took it back. The station has a word
-            # for that and it is not a second NO.
-            (("signed", "released"),      (),              "WITHDRAWN", "YES"),
+            # for that and it is not a second NO -- and it is not disputing
+            # the record either: that box was YES here until 2026-12-05, for
+            # a player who had never pressed the button it names.
+            (("signed", "released"),           (),      "WITHDRAWN",  "NO"),
         ]
         for flags, papers, witnessed, disputed in cases:
             said = self.said(records.out_alone(self.a_run(*flags, papers=papers)))
             self.assertIn(f"DEPARTURE WITNESSED  {witnessed}", said, flags)
             self.assertIn(f"DEPARTURE DISPUTED   {disputed}", said, flags)
+
+    def test_the_together_sheet_does_not_say_you_refused_to_sign_if_you_signed(self):
+        """The take-back route, which the sentence was written without.
+
+        `WOULD NOT SIGN ANOTHER` was printed for every reader who came out
+        together, and one of them signed first: the witness slip in their
+        hand says CONFIRMED and WITHDRAWN, and this sheet called them
+        somebody who would not sign.
+        """
+        refused = self.said(records.out_together(self.a_run(papers=["reconciled"])))
+        self.assertIn("WOULD NOT SIGN ANOTHER", refused)
+
+        withdrew = self.said(
+            records.out_together(
+                self.a_run("signed", "released", papers=["reconciled"])
+            )
+        )
+        self.assertNotIn("WOULD NOT SIGN", withdrew)
+        self.assertIn("SIGNED ANOTHER, AND TOOK IT BACK", withdrew)
 
     def test_record_corrected_is_yes_only_for_somebody_holding_the_sheet(self):
         """The one box B1 can tick, and the only place in the chapter where

@@ -477,7 +477,10 @@ def boxes(player):
     return [
         "",
         ("DEPARTURE WITNESSED", witnessed),
-        ("DEPARTURE DISPUTED", "YES" if player.has("released") else "NO"),
+        # `disputed` and not `released`: the flag on the scene is set by
+        # both ways into it, and taking a signature back is not disputing
+        # the record. The box above is where a withdrawal is reported.
+        ("DEPARTURE DISPUTED", "YES" if player.has("disputed") else "NO"),
         # The one box B1 can tick. A guesser reaches every ending and reads
         # NO here, having lost nothing they had before: this is the reader
         # being paid, not the guesser being charged.
@@ -578,7 +581,14 @@ def out_together(player):
         # chapter's two answers to what it is for. Also the author's to
         # reword.
         rows.append(
-            f"ITEM {player.number} CORRECTED ONE RECORD AND WOULD NOT "
+            # Two readings of the same route, and the sheet has to pick the
+            # one that happened. `WOULD NOT SIGN` was printed for everybody,
+            # including the player who signed, walked back, and took it back
+            # -- who did sign, and whose own witness slip says so.
+            f"ITEM {player.number} CORRECTED ONE RECORD, SIGNED ANOTHER, "
+            "AND TOOK IT BACK."
+            if player.has("signed")
+            else f"ITEM {player.number} CORRECTED ONE RECORD AND WOULD NOT "
             "SIGN ANOTHER."
         )
     return receipts.record(
