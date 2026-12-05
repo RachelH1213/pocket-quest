@@ -1310,6 +1310,14 @@ def what_they_want(player):
     # just stood there, and the goal stops being a question about which bay.
     if "bay2" in player.seen:
         return "GET 016 OUT"
+    # The inference is done and on file. The method line below is the one
+    # thing this player has finished, and the screen went on telling them to
+    # do it -- the only goal in the chapter that can be satisfied without
+    # moving, which is exactly why it was the one left behind. No bay number
+    # here: the sheet in their hand says which, and the screen does not do
+    # the last step for somebody who has earned it.
+    if player.has("reconciled"):
+        return "TYPE THE BAY AT THE JUNCTION"
     # The method, not the task. `WORK OUT WHICH BAY 016 IS IN` names the
     # question and leaves the player holding ten pieces of paper with no idea
     # which two of them are the ones that answer it — and the answer is one

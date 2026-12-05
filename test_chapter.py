@@ -1739,6 +1739,19 @@ class TheScreenSaysHowAndNotJustWhat(unittest.TestCase):
         said = pq.what_they_want(a_player("gate_slip", "junction_sheet"))
         self.assertIn("BOTH SHEETS", said)
 
+    def test_the_method_line_goes_away_once_the_method_is_done(self):
+        """`FIND A TIME ON BOTH SHEETS` is the one goal in this chapter that
+        can be finished without moving, and telling the junction which order
+        happened finishes it. The screen went on asking for it anyway, which
+        reads as the correction not having counted."""
+        done = pq.what_they_want(
+            a_player("gate_slip", "junction_sheet", "reconciled")
+        )
+        self.assertNotIn("BOTH SHEETS", done)
+        self.assertIn("BAY", done)
+        for number in ("1", "2", "3"):
+            self.assertNotIn(number, done, "the screen does not name the bay")
+
     def test_and_the_method_is_true(self):
         """One time, on two kinds of sheet: an order on the junction's, and an
         event on the gate's. There is exactly one, and it is the answer."""
