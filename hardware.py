@@ -13,6 +13,7 @@ left no room for walking back the way you came.
 
 import os
 
+import language
 import receipts
 import screen
 
@@ -325,11 +326,15 @@ class Keyboard:
                 return letters.index(answer)
             if say:
                 if not answer:
-                    say(f"a letter: {' or '.join(letters)}.")
+                    say(language.say("a letter", letters=" or ".join(letters)))
                 elif len(answer) > 1:
-                    say("a letter here, not a word.")
+                    say(language.say("not a word"))
                 else:
-                    say(f"no {answer} here. {' or '.join(letters)}.")
+                    say(language.say(
+                        "no such letter",
+                        typed=answer,
+                        letters=" or ".join(letters),
+                    ))
 
     def prompt(self, written, limit=20):
         """Read one line of text, after whatever has already been written.

@@ -14,6 +14,7 @@ door — and it is the author's to rewrite.
 import os
 
 import hardware
+import language
 import receipts
 import records
 import screen
@@ -1689,8 +1690,8 @@ def hand_over(printer, ui, lines, label):
     it — once, before committing anything to paper.
     """
     while printer.paper_out():
-        ui.said("THE PRINTER IS OUT OF PAPER")
-        ui.choose(["THERE IS PAPER IN IT NOW"])
+        ui.said(language.say("out of paper"))
+        ui.choose([language.say("there is paper now")])
     ui.printing(label, printer.print_lines(lines))
 
 
@@ -1730,21 +1731,55 @@ def play(note=lambda message: None):
         return
 
 
+def opening(ui):
+    """The title screen: the game's name, what it is, and a language.
+
+    A stand runs all afternoon and the screen is what people walk up to. With
+    nothing here the page sat between players on a dead panel -- the last
+    traveller's map, the last traveller's receipt, and no way to tell that it
+    was waiting. Now it says what this is and waits to be started.
+
+    It is also where the language is picked, which is why it comes before the
+    welcome card rather than after: the card is the first thing printed, and
+    nothing should be said in a language nobody has chosen yet.
+    """
+    ui.titled([language.say("pick a language")])
+    language.choose(language.LANGUAGES[
+        ui.choose([language.NAMES[code] for code in language.LANGUAGES])
+    ])
+    told = [language.say("the lost signal"), ""]
+    told.extend(language.say("what this is"))
+    # Said in Chinese only, and said here rather than left to be found out at
+    # the printer: the panel is translated and the paper is not, yet.
+    aside = language.say("paper is english for now")
+    if aside:
+        told.extend(["", aside])
+    ui.titled(told)
+    ui.choose([language.say("begin")])
+
+
 def one_run(printer, ui, note):
+    opening(ui)
     # The first thing that happens is paper coming out, and the first thing the
     # player does is go and pick it up. That is the whole game in one move, and
     # it is worth spending the first move teaching it.
     hand_over(printer, ui, receipts.card(*WELCOME), "A CARD, FROM THE PRINTER")
-    ui.choose(["I HAVE IT"])
+    ui.choose([language.say("i have it")])
     player = Player()
     # It goes on the bottom of every receipt for the rest of the run, so it is
     # worth one question before it is printed forty times.
     while True:
         # Cut to what the footer holds before it is shown back, so that the
         # name the player confirms is the name that gets printed.
-        typed = ui.ask("YOUR NAME") or "SOMEBODY"
-        player.name = typed.strip()[: receipts.NAME_WIDTH] or "SOMEBODY"
-        if ui.choose([f"{player.name} is right", "type it again"]) == 0:
+        typed = ui.ask(language.say("your name")) or language.say("somebody")
+        player.name = (
+            receipts.cut_to(typed.strip(), receipts.NAME_WIDTH)
+            or language.say("somebody")
+        )
+        if ui.choose([
+            language.say("that is right", name=player.name),
+            language.say("type it again"),
+        ]) == 0:
             break
     scene_id = START
 
@@ -1809,7 +1844,9 @@ def one_run(printer, ui, note):
             # A scripted run — the tests, or a chapter piped in on stdin — has
             # nothing left to say here, and that is an answer: stop.
             try:
-                again = ui.choose(["START AGAIN", "STOP"])
+                again = ui.choose(
+                    [language.say("start again"), language.say("stop")]
+                )
             except EOFError:
                 again = 1
             if again == 0:
@@ -1880,7 +1917,7 @@ def one_run(printer, ui, note):
             choice = choices[picked]
 
             if "take" in choice and choice["take"] in taken:
-                ui.said("you already took that one.")
+                ui.said(language.say("already took that"))
                 continue
 
             # A choice may want something typed. Getting it wrong costs
@@ -1898,7 +1935,7 @@ def one_run(printer, ui, note):
                     if typed is None or as_printed(typed) == as_printed(sheet["code"]):
                         left = typed is None
                         break
-                    ui.said("not that code.")
+                    ui.said(language.say("not that code"))
             elif "asks" in choice:
                 # Several answers in a row, each off its own piece of paper.
                 # This is how act three ends: not with a serial number copied
@@ -1911,7 +1948,7 @@ def one_run(printer, ui, note):
                         ):
                             left = typed is None
                             break
-                        ui.said("the station does not have that.")
+                        ui.said(language.say("does not have that"))
                     if left:
                         break
             elif "prompt" in choice:
@@ -1936,19 +1973,19 @@ def one_run(printer, ui, note):
                     if as_printed(typed) in canonical:
                         typed = canonical[as_printed(typed)]
                         break
-                    ui.said("the station does not know that one.")
+                    ui.said(language.say("does not know that"))
 
             # Walking away from a question puts the player back where they
             # were standing, having spent nothing. No question in this game is
             # a room with one door: the answer is on a piece of paper, and the
             # paper might be in the other room, or in the bin.
             if left:
-                ui.said("left it.")
+                ui.said(language.say("left it"))
                 continue
 
             if "reprint" in choice:
                 if not player.coins:
-                    ui.said("no coins left.")
+                    ui.said(language.say("no coins left"))
                     continue
                 player.coins -= 1
                 ui.show(player, PLACES, scene["place"], labels, letters)
@@ -1975,11 +2012,11 @@ def one_run(printer, ui, note):
                 # are — the receipt in their hand still lists this one, so
                 # pressing it again has to mean something polite.
                 if choice["flag"] in player.flags and "goto" not in choice:
-                    ui.said("you already did.")
+                    ui.said(language.say("already did that"))
                     continue
                 player.flags.add(choice["flag"])
                 if "goto" not in choice:
-                    ui.said("said. they know to wait.")
+                    ui.said(language.say("they know to wait"))
                     continue
 
             if "take" in choice:

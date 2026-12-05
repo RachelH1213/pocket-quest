@@ -31,6 +31,7 @@ import re
 import socket
 import sys
 import tempfile
+import threading
 import unittest
 import urllib.request
 from contextlib import redirect_stdout
@@ -40,6 +41,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hardware
 import harness
 import pocketquest as pq
+import language
 import receipts
 import records
 import screen
@@ -557,6 +559,279 @@ class TheReprintDeskPromisesWhatItHas(unittest.TestCase):
         said = " ".join(pq.SCENES["reprint_01"]["text"])
         self.assertNotIn("ANYTHING", said.upper())
         self.assertIn("FILED", said.upper())
+
+
+class TheTwoScreensAreInterchangeable(unittest.TestCase):
+    """The game is written against one screen and runs on two.
+
+    `screen.Terminal` is what the tests and the laptop use and `web.Browser`
+    is what the showcase uses, and nothing in the suite plays through the
+    second one -- so a keyword added to one and not the other is invisible
+    until a person is standing at the printer. That happened the same day
+    this was written: `over=True` went onto the terminal's `show` and the
+    browser's would have raised `TypeError` at the end of every run.
+    """
+
+    SPOKEN = ("show", "titled", "said", "printing", "choose", "ask", "close")
+
+    def test_both_take_the_same_calls(self):
+        import inspect
+        import web
+
+        for name in self.SPOKEN:
+            terminal = inspect.signature(getattr(screen.Terminal, name))
+            browser = inspect.signature(getattr(web.Browser, name))
+            self.assertEqual(
+                list(terminal.parameters), list(browser.parameters), name
+            )
+            for parameter, other in zip(
+                terminal.parameters.values(), browser.parameters.values()
+            ):
+                self.assertEqual(parameter.default, other.default, f"{name}.{parameter.name}")
+
+    def test_the_game_asks_for_nothing_else(self):
+        """Every method the game calls on a screen, against the two that have
+        to answer. A new one has to be added to both, and this is what says
+        so before a showcase does."""
+        import web
+
+        asked = set()
+        source = open(
+            os.path.join(os.path.dirname(os.path.abspath(__file__)), "pocketquest.py")
+        ).read()
+        for name in re.findall(r"ui\.([a-z_]+)\(", source):
+            asked.add(name)
+        for name in sorted(asked):
+            self.assertTrue(hasattr(screen.Terminal, name), f"Terminal.{name}")
+            self.assertTrue(hasattr(web.Browser, name), f"Browser.{name}")
+
+
+class TheGameHasAFrontDoor(unittest.TestCase):
+    """The title screen, which is the first thing anybody at the stand sees.
+
+    Without it the page between two players sat on the last traveller's map
+    with the last traveller's receipt beside it, and nothing on it said the
+    thing was waiting to be started. It is also the only place a language can
+    be picked: once the welcome card is out, paper has been spent.
+    """
+
+    def setUp(self):
+        was = language.chosen
+        self.addCleanup(language.choose, was)
+
+    def opening(self, *picks):
+        """Drive the title screen. Returns the blocks it drew."""
+        drawn, answers = [], list(picks)
+
+        class Fake:
+            def titled(self, lines):
+                drawn.append(list(lines))
+
+            def choose(self, labels, letters=None):
+                drawn.append(list(labels))
+                return answers.pop(0)
+
+        pq.opening(Fake())
+        self.assertEqual(answers, [], "the title screen asked fewer times")
+        return drawn
+
+    def test_it_offers_every_language_there_is_in_order(self):
+        """So a third language is a row in `language.NAMES`, not an edit here."""
+        drawn = self.opening(0, 0)
+        self.assertEqual(
+            drawn[1], [language.NAMES[code] for code in language.LANGUAGES]
+        )
+
+    def test_the_language_is_picked_before_anything_is_said_in_one(self):
+        self.opening(1, 0)
+        self.assertEqual(language.chosen, "zh")
+        language.choose("en")
+        self.opening(0, 0)
+        self.assertEqual(language.chosen, "en")
+
+    def test_the_second_frame_is_in_the_language_just_picked(self):
+        chinese = " ".join(line for line in self.opening(1, 0)[2])
+        self.assertIn("故事从打印机里出来。", chinese)
+        language.choose("en")
+        english = " ".join(line for line in self.opening(0, 0)[2])
+        self.assertIn("THE STORY COMES OUT OF THE", english)
+
+    def test_a_chinese_player_is_told_the_paper_is_still_english(self):
+        """Told here, not found out at the printer."""
+        note = language.SAYS["paper is english for now"]["zh"]
+        self.assertIn(note, self.opening(1, 0)[2])
+        language.choose("en")
+        english = self.opening(0, 0)[2]
+        self.assertNotIn(note, english)
+        self.assertTrue(
+            english[-1].strip(),
+            "an English run gets no blank line where the note would have been",
+        )
+
+    def test_nothing_is_printed_before_the_language_is_picked(self):
+        """Paper is the one thing in this game that cannot be taken back."""
+        log = []
+
+        class Stop(Exception):
+            pass
+
+        class FakePrinter:
+            is_paper = True
+
+            def paper_out(self):
+                return False
+
+            def print_lines(self, lines, code=None):
+                log.append("printed")
+                return 0
+
+        class FakeTerminal:  # no address, so `play` prints no card of its own
+            def titled(self, lines):
+                log.append("titled")
+
+            def printing(self, label, seconds):
+                pass
+
+            def choose(self, labels, letters=None, say=None):
+                log.append("chose")
+                if log.count("chose") <= 2:
+                    return 0
+                raise Stop
+
+        was = pq.hardware.get_hardware, pq.get_screen
+        try:
+            pq.hardware.get_hardware = lambda: (FakePrinter(), None)
+            pq.get_screen = lambda keys, clear: FakeTerminal()
+            with self.assertRaises(Stop):
+                pq.play()
+        finally:
+            pq.hardware.get_hardware, pq.get_screen = was
+
+        self.assertEqual(
+            log[:4], ["titled", "chose", "titled", "chose"],
+            "the title screen is not the first thing that happens",
+        )
+        self.assertEqual(log[4], "printed", "the welcome card comes next")
+
+    def test_the_title_block_fits_the_panel(self):
+        """Centred by column count, so a Chinese line is not pushed off the
+        right edge by being counted as half as wide as it prints."""
+        for code in language.LANGUAGES:
+            language.choose(code)
+            for block in self.opening(language.LANGUAGES.index(code), 0):
+                for line in screen.title(block, clear=False)[1:]:
+                    self.assertLessEqual(
+                        receipts.columns(line), screen.WIDTH, (code, line)
+                    )
+
+    def test_the_page_is_handed_sentences_and_not_a_picture(self):
+        """The terminal centres; the stylesheet centres. Neither does it twice."""
+        import web
+
+        page = web.Browser.__new__(web.Browser)
+        page._lock = threading.Lock()
+        page._state = {"stamp": 0}
+        page.titled(["THE LOST SIGNAL"])
+        self.assertEqual(page._state["titled"], ["THE LOST SIGNAL"])
+        self.assertEqual(
+            page._state["words"]["pocketQuest"], language.say("pocket quest"),
+            "the words travel with it, or the title is drawn in English",
+        )
+
+    def test_the_panel_replaces_the_title_the_moment_there_is_a_room(self):
+        import web
+
+        page = web.Browser.__new__(web.Browser)
+        page._lock = threading.Lock()
+        page._state = {"stamp": 0}
+        page.titled(["THE LOST SIGNAL"])
+        page.show(a_player(), pq.PLACES, "shelter")
+        self.assertEqual(page._state["titled"], [])
+
+
+class EveryLineTheGameSpeaksHasBothLanguages(unittest.TestCase):
+    """The furniture is in `language.py`; the chapter is not, yet.
+
+    The plumbing is the short half and the translation is the long one, and
+    this is what makes the long half data entry: a key with one language is a
+    panel that falls back to English mid-sentence.
+    """
+
+    # The one line that is Chinese only, and deliberately: it tells a Chinese
+    # player that the paper is still English, which an English player does not
+    # need to be told.
+    CHINESE_ONLY = {"paper is english for now"}
+
+    def test_every_key_has_every_language(self):
+        for key, said in language.SAYS.items():
+            self.assertEqual(set(said), set(language.LANGUAGES), key)
+
+    def test_nothing_is_blank_except_the_line_about_the_paper(self):
+        for key, said in language.SAYS.items():
+            for code, words in said.items():
+                if key in self.CHINESE_ONLY and code == "en":
+                    self.assertEqual(words, "", key)
+                    continue
+                self.assertTrue(words, f"{key} is blank in {code}")
+
+    def test_the_same_fields_are_filled_in_in_both(self):
+        """`{name}` in one language and `{player}` in the other is a crash in
+        whichever one nobody ran."""
+        for key, said in language.SAYS.items():
+            fields = {
+                code: set(re.findall(r"\{(\w+)\}", str(words)))
+                for code, words in said.items()
+                if words
+            }
+            self.assertEqual(len(set(map(frozenset, fields.values()))), 1, key)
+
+    def test_choosing_a_language_changes_the_panel(self):
+        was = language.chosen
+        try:
+            player = a_player()
+            player.seen = {"desk"}
+            language.choose("en")
+            english = "\n".join(screen.frame(player, pq.PLACES, "desk", clear=False))
+            language.choose("zh")
+            chinese = "\n".join(screen.frame(player, pq.PLACES, "desk", clear=False))
+            self.assertIn("YOU ARE IN", english)
+            self.assertNotIn("YOU ARE IN", chinese)
+            self.assertIn(language.SAYS["you are in"]["zh"], chinese)
+        finally:
+            language.choose(was)
+
+    def test_an_unknown_language_changes_nothing(self):
+        was = language.chosen
+        try:
+            language.choose("en")
+            self.assertEqual(language.choose("klingon"), "en")
+        finally:
+            language.choose(was)
+
+    def test_chinese_does_not_push_the_panel_past_its_width(self):
+        """The status line is right-aligned, so it is the one that `len` gets
+        wrong: a Chinese character is two columns in every monospaced font
+        this is read in."""
+        was = language.chosen
+        try:
+            language.choose("zh")
+            player = a_player()
+            player.seen = {"desk"}
+            for line in screen.status(player, pq.PLACES, "desk"):
+                self.assertLessEqual(receipts.columns(line), screen.WIDTH, line)
+        finally:
+            language.choose(was)
+
+    def test_the_page_is_handed_every_word_it_draws(self):
+        for code in language.LANGUAGES:
+            was = language.chosen
+            try:
+                language.choose(code)
+                words = language.for_the_page()
+            finally:
+                language.choose(was)
+            for field, said in words.items():
+                self.assertTrue(said, f"{code}: {field} is blank")
 
 
 class EveryRunIsItsOwnTraveller(unittest.TestCase):
@@ -2098,13 +2373,22 @@ class PlayedEndToEnd(unittest.TestCase):
     def tearDownClass(cls):
         hardware.SECONDS_PER_LINE, hardware.SECONDS_OF_LATENCY = cls._pacing
 
-    def run_with(self, *answers):
+    # The title screen comes first and takes two keys: a language, then BEGIN.
+    # No route in this file is about either, so they go on the front of every
+    # script here -- which keeps the routes below the letters a player types
+    # once the chapter has started, and keeps the slices taken out of them
+    # pointing at the same moves they always did.
+    TITLE = ("A", "A")
+
+    def run_with(self, *answers, title=None):
         """Play one run. Returns (what the printer printed, what the screen said)."""
         roll = tempfile.NamedTemporaryFile("r+", suffix=".txt", delete=False)
         roll.close()
         stdin, env = sys.stdin, os.environ.get("POCKETQUEST_PAPER")
         os.environ["POCKETQUEST_PAPER"] = roll.name
-        sys.stdin = io.StringIO("\n".join(answers) + "\n")
+        sys.stdin = io.StringIO(
+            "\n".join((*(self.TITLE if title is None else title), *answers)) + "\n"
+        )
         shown = io.StringIO()
         try:
             with redirect_stdout(shown):
@@ -2699,6 +2983,7 @@ class ThePaperDoesNotContradictWhatJustHappened(unittest.TestCase):
         hardware.SECONDS_PER_LINE, hardware.SECONDS_OF_LATENCY = cls._pacing
 
     run_with = PlayedEndToEnd.run_with
+    TITLE = PlayedEndToEnd.TITLE
 
     def test_the_desk_stops_asking_for_a_witness_once_one_has_signed(self):
         """Sign at the terminal and walk out, which crosses 02:14 signed."""
@@ -3027,6 +3312,10 @@ class WhereToLookIsOnPaper(unittest.TestCase):
         class Stop(Exception):
             pass
 
+        # The title screen asks twice -- a language, then BEGIN -- before the
+        # chapter starts, so the fake answers those two and stops on the next.
+        asked = []
+
         class FakePrinter:
             is_paper = True
 
@@ -3044,7 +3333,13 @@ class WhereToLookIsOnPaper(unittest.TestCase):
             def printing(self, label, seconds):
                 pass
 
+            def titled(self, lines):
+                pass
+
             def choose(self, labels, letters=None, say=None):
+                asked.append(labels)
+                if len(asked) <= 2:
+                    return 0
                 raise Stop
 
         was = pq.hardware.get_hardware, pq.get_screen
@@ -3120,6 +3415,10 @@ class WhereToLookIsOnPaper(unittest.TestCase):
         class Stop(Exception):
             pass
 
+        # The title screen asks twice -- a language, then BEGIN -- before the
+        # chapter starts, so the fake answers those two and stops on the next.
+        asked = []
+
         class FakePrinter:
             is_paper = True
 
@@ -3135,7 +3434,13 @@ class WhereToLookIsOnPaper(unittest.TestCase):
             def printing(self, label, seconds):
                 pass
 
+            def titled(self, lines):
+                pass
+
             def choose(self, labels, letters=None, say=None):
+                asked.append(labels)
+                if len(asked) <= 2:
+                    return 0
                 raise Stop
 
         was = pq.hardware.get_hardware, pq.get_screen
@@ -3161,6 +3466,10 @@ class WhereToLookIsOnPaper(unittest.TestCase):
         class Stop(Exception):
             pass
 
+        # The title screen asks twice -- a language, then BEGIN -- before the
+        # chapter starts, so the fake answers those two and stops on the next.
+        asked = []
+
         class FakePrinter:
             is_paper = True
 
@@ -3178,7 +3487,13 @@ class WhereToLookIsOnPaper(unittest.TestCase):
             def printing(self, label, seconds):
                 pass
 
+            def titled(self, lines):
+                pass
+
             def choose(self, labels, letters=None, say=None):
+                asked.append(labels)
+                if len(asked) <= 2:
+                    return 0
                 raise Stop  # stop the run once the first card is out
 
         was = pq.hardware.get_hardware, pq.get_screen
