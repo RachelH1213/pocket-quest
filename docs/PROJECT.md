@@ -502,6 +502,32 @@ rate is not yet a feature. See the open question below.
       rather than letting them find out at the printer, which is what an
       unfinished setting has to do either way. Decide after the showcase, with
       somebody who reads Chinese first having played it.
+
+      **2026-12-06: that person played it, and it was the author.** Picking
+      中文 on the title screen and reaching the first receipt, her first
+      question was *why is the paper still English* -- within a few minutes
+      of a first run, and in spite of the title screen having said so in
+      Chinese one frame earlier. So the warning works as a statement and not
+      as an expectation: a reader who has chosen a language does not carry
+      that caveat to the printer. **The question is no longer whether to do
+      it but how**, and it is not a translation job. Measured the same day:
+      21 scenes, 300 lines, about 5,400 characters of prose, 50 choice
+      labels, 12 kinds of paper and the 660 lines of `records.py` that build
+      the station's documents -- and, the part that is not typing, **a
+      Chinese line on this printer is 16 characters, not 32**, because a
+      glyph is 24 dots against ASCII's 12. The station's documents are
+      three-column tables packed into 32 columns, `ITEM 016 / TO BAY 1, / AT
+      02:04`, and the chapter's central act is laying two of those sheets
+      side by side and seeing which single line differs. At 16 columns that
+      layout does not hold, so translating the paper means **redesigning the
+      paper**. Nothing is to be done before the showcase: three days out,
+      with no cold playtest done, trading the thing that works for a thing
+      that is not tested is the wrong way round. The candidate for after it,
+      recorded here rather than decided: **translate the prose and leave the
+      station's own documents in English** -- 016's note, the scenes, the
+      voices that are a person; forms stay the machine's. That is a position
+      rather than a half-measure, and it leaves the tables alone, which is
+      where the 16-column problem lives.
 - [ ] Does the map steer, or only show? It only shows, for now. See above.
 - [x] Chapter 01: the forest draft is replaced by the design in
       `DESIGN-016.md`, which keeps every noun in it and gives each one a job.
