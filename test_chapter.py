@@ -181,7 +181,10 @@ def everything_printed():
                 yield scene_id, line
         for choice in scene.get("choices", []):
             yield scene_id, choice["label"]
-    for line in receipts.card(*pq.WELCOME):
+    for line in receipts.card(
+        language.SAYS["pocket quest card"]["en"],
+        language.SAYS["what the card says"]["en"],
+    ):
         yield "the welcome card", line
     player = a_player()
     for _, build in records.ALL:
@@ -1261,7 +1264,14 @@ class EveryReceiptFitsThePaper(unittest.TestCase):
             )
 
     def test_the_welcome_card(self):
-        self.assertFits(receipts.card(*pq.WELCOME), "the welcome card")
+        for code in language.LANGUAGES:
+            self.assertFits(
+                receipts.card(
+                    language.SAYS["pocket quest card"][code],
+                    language.SAYS["what the card says"][code],
+                ),
+                f"the welcome card in {code}",
+            )
 
     def test_every_piece_of_paper_the_player_can_hold(self):
         player = a_player(*pq.PAPERS)
@@ -1991,7 +2001,10 @@ class EachSheetSaysWhichKindOfPaperItIs(unittest.TestCase):
         self.assertIn("only other person", said)
 
     def test_the_card_says_what_the_player_came_in_to_do(self):
-        self.assertIn("LOOKING FOR 016", "\n".join(pq.WELCOME[1]))
+        for code in language.LANGUAGES:
+            self.assertIn(
+                "016", "\n".join(language.SAYS["what the card says"][code]), code
+            )
 
 
 class ThePaperInYourHandSaysWhereTheCoinsCameFrom(unittest.TestCase):
@@ -2037,7 +2050,9 @@ class TheCardDoesNotGrowBackIntoAManual(unittest.TestCase):
     """
 
     def test_the_card_is_shorter_than_the_first_scene_is_long(self):
-        card = [line for line in pq.WELCOME[1] if line]
+        card = [
+            line for line in language.SAYS["what the card says"]["en"] if line
+        ]
         first = [line for line in pq.SCENES["shelter_01"]["text"] if line]
         self.assertLessEqual(
             len(card), len(first) + 2,
@@ -2046,7 +2061,7 @@ class TheCardDoesNotGrowBackIntoAManual(unittest.TestCase):
         )
 
     def test_the_card_still_says_the_four_things(self):
-        card = "\n".join(pq.WELCOME[1])
+        card = "\n".join(language.SAYS["what the card says"]["en"])
         self.assertIn("PRINTS HERE", card)        # where the story comes out
         self.assertIn("THE SCREEN IS", card)      # what the screen is for
         self.assertIn("LOOKING FOR 016", card)    # what you came in to do

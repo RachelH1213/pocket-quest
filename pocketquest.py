@@ -130,41 +130,33 @@ PAPERS = {
     },
 }
 
-# Printed before anything else. The screen says a card is coming; the card
-# says the rest. Nobody is told how this works on the screen, because the
-# lesson is that the paper is where you look.
-WELCOME = (
-    "POCKET QUEST",
-    # Four things, and only four, because a player cannot hold ten. This card
-    # grew to forty lines over one afternoon: every time somebody did not
-    # understand something, the explanation was added here, where it is read
-    # before any of it means anything. Forty lines of rules in front of a
-    # ten-line first scene is a manual, and a game that needs a manual has
-    # moved its own work onto the player.
-    #
-    # Everything else now arrives where it is first true, and each of those
-    # places is a test:
-    #   coins, and keeping paper  -> the first object you pocket
-    #   two kinds of paper, which
-    #   kind a sheet is, ITEM,
-    #   and that 017 is you       -> the junction's sheet, which is the first
-    #                                time two sheets in hand disagree and the
-    #                                first time the station files the player
-    #   why somebody has to sign  -> the desk, which is where it is asked
-    [
-        "THE STORY PRINTS HERE.",
-        "",
-        "THE SCREEN IS A MAP, A CLOCK,",
-        "AND WHAT YOU CAN DO. NOTHING",
-        "ELSE HAPPENS ON IT.",
-        "",
-        "YOU CAME IN LOOKING FOR 016.",
-        "FIND THEM.",
-        "",
-        "TAKE EVERY PIECE OF PAPER.",
-        "READ IT BEFORE YOU CHOOSE.",
-    ],
-)
+# The welcome card, printed before anything else. The screen says a card is
+# coming; the card says the rest. Nobody is told how this works on the screen,
+# because the lesson is that the paper is where you look.
+#
+# The card's own words moved to `language.py` on 2026-12-06, under `what the
+# card says`. It is the game speaking in its own voice rather than the
+# chapter speaking, which is that file's remit, and it has to exist in both
+# languages -- it is the first paper of every run and a Chinese player was
+# reading it in English. What stays here is the reasoning, which is about
+# this chapter and would be read by nobody over there:
+#
+# Four things, and only four, because a player cannot hold ten. This card
+# grew to forty lines over one afternoon: every time somebody did not
+# understand something, the explanation was added here, where it is read
+# before any of it means anything. Forty lines of rules in front of a
+# ten-line first scene is a manual, and a game that needs a manual has moved
+# its own work onto the player.
+#
+# Everything else now arrives where it is first true, and each of those
+# places is a test:
+#   coins, and keeping paper  -> the first object you pocket
+#   two kinds of paper, which
+#   kind a sheet is, ITEM,
+#   and that 017 is you       -> the junction's sheet, which is the first
+#                                time two sheets in hand disagree and the
+#                                first time the station files the player
+#   why somebody has to sign  -> the desk, which is where it is asked
 
 PLACES = {
     "shelter": {"name": "THE SHELTER", "at": (0, 0), "links": ["gate"]},
@@ -1802,7 +1794,15 @@ def one_run(printer, ui, note):
     # The first thing that happens is paper coming out, and the first thing the
     # player does is go and pick it up. That is the whole game in one move, and
     # it is worth spending the first move teaching it.
-    hand_over(printer, ui, receipts.card(*WELCOME), "A CARD, FROM THE PRINTER")
+    hand_over(
+        printer,
+        ui,
+        receipts.card(
+            language.say("pocket quest card"),
+            language.say("what the card says"),
+        ),
+        language.say("a card from the printer"),
+    )
     ui.choose([language.say("i have it")])
     player = Player()
     # It goes on the bottom of every receipt for the rest of the run, so it is

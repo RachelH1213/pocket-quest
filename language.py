@@ -168,6 +168,45 @@ SAYS = {
     },
     "begin": {"en": "BEGIN", "zh": "开始"},
 
+    # The first paper of every run, and the one the chapter does not write:
+    # it is the game telling the player how to read the rest, which is this
+    # file's business rather than `chapter_zh.py`'s. It can be translated at
+    # all only because it is printed after the language has been picked --
+    # the card before it, `receipts.screen_card`, goes out of `play` before
+    # anybody has chosen, and stays English for that reason and not another.
+    "a card from the printer": {
+        "en": "A CARD, FROM THE PRINTER",
+        "zh": "打印机给你的一张卡",
+    },
+    "pocket quest card": {"en": "POCKET QUEST", "zh": "口袋任务"},
+    "what the card says": {
+        "en": [
+            "THE STORY PRINTS HERE.",
+            "",
+            "THE SCREEN IS A MAP, A CLOCK,",
+            "AND WHAT YOU CAN DO. NOTHING",
+            "ELSE HAPPENS ON IT.",
+            "",
+            "YOU CAME IN LOOKING FOR 016.",
+            "FIND THEM.",
+            "",
+            "TAKE EVERY PIECE OF PAPER.",
+            "READ IT BEFORE YOU CHOOSE.",
+        ],
+        "zh": [
+            "故事从这里印出来。",
+            "",
+            "屏幕是地图、时钟，和你能做",
+            "什么。别的事都不在上面发生。",
+            "",
+            "你是进来找 016 的。",
+            "把他们找到。",
+            "",
+            "每一张纸都收好。",
+            "做选择之前先读它。",
+        ],
+    },
+
     # ----------------------------------------------------------- the questions
     "i have it": {"en": "I HAVE IT", "zh": "拿到了"},
     "your name": {"en": "YOUR NAME", "zh": "你的名字"},
