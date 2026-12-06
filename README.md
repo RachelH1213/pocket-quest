@@ -293,6 +293,7 @@ wrapping at 16 characters until something sent `INIT`. Both are handled in
 | [`screen.py`](screen.py) | The map and the panel, and the fog rules both screens share |
 | [`web.py`](web.py) | The screen as a page, served by the game itself |
 | [`language.py`](language.py) | Every line the game speaks in its own voice, in English and Chinese |
+| [`chapter_zh.py`](chapter_zh.py) | The chapter in Chinese: the prose, the titles, the choices, 016's note. Not the station's forms — see the top of the file |
 | [`hardware.py`](hardware.py) | The only file that touches a printer or a GPIO pin |
 | [`narrator.py`](narrator.py) | One HTTP request to Ollama, standard library only |
 | [`harness.py`](harness.py) | What the model is not allowed to have written |
@@ -305,7 +306,7 @@ and 1 December 2026.
 
 **The Lost Signal** plays end to end: three acts, three endings, and twelve
 kinds of paper the player keeps. `python3 test_chapter.py` runs two hundred
-and eighty-two tests over it.
+and ninety-eight tests over it.
 
 - [x] 1. Pi → printer → `POCKET QUEST / HELLO PLAYER`
 - [x] 2. Input → different printed output

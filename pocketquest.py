@@ -1550,8 +1550,19 @@ def holds_any(player, condition):
     return any(player.has(thing) for thing in condition)
 
 
-def scene_text(scene, player):
-    """What this scene says to this player.
+def titled(scene_id, scene):
+    """The heading on this scene's receipt.
+
+    A title that names a door the station painted a number on -- `BAY 2`,
+    `THE JUNCTION` -- keeps the station's own spelling in every language. It
+    is how a player finds that sheet again in the pile on the table, and the
+    pile has the station's sheets in it.
+    """
+    return language.of_the_chapter("TITLES", scene_id, scene["title"])
+
+
+def scene_text(scene_id, scene, player):
+    """What this scene says to this player, in the language they picked.
 
     A scene is printed, and the printing is the only menu there is, so it must
     not describe a button the player has not got. `text_if` lets a scene carry
@@ -1562,10 +1573,12 @@ def scene_text(scene, player):
     if isinstance(swap, dict):
         swap = [swap]
     # First match wins, so a scene lists its variants most specific first.
-    for variant in swap:
+    for position, variant in enumerate(swap):
         if holds_all(player, variant["requires"]):
-            return variant["text"]
-    return scene["text"]
+            return language.of_the_chapter(
+                "TEXT_IF", (scene_id, position), variant["text"]
+            )
+    return language.of_the_chapter("TEXT", scene_id, scene["text"])
 
 
 def wanted(question, player):
@@ -1670,6 +1683,7 @@ def paper(paper_id, player):
     """One piece of paper, typeset the way its kind of paper is typeset."""
     sheet = PAPERS[paper_id]
     if sheet["form"] == "hand":
+        sheet = language.of_the_chapter("PAPERS", paper_id, sheet)
         return receipts.hand(sheet["lines"], sheet["signature"])
     if sheet["form"] == "record":
         return getattr(records, sheet["record"])(player)
@@ -1846,7 +1860,11 @@ def one_run(printer, ui, note):
                 printer,
                 ui,
                 receipts.ending(
-                    dict(scene, text=scene_text(scene, player)),
+                    dict(
+                        scene,
+                        text=scene_text(scene_id, scene, player),
+                        title=titled(scene_id, scene),
+                    ),
                     player,
                     of=len(PAPERS),
                 ),
@@ -1879,9 +1897,12 @@ def one_run(printer, ui, note):
             return
 
         choices = available_choices(scene, player)
-        labels = [choice["label"] for choice in choices]
+        labels = [
+            language.of_the_chapter("LABELS", choice["label"], choice["label"])
+            for choice in choices
+        ]
         letters = [choice["letter"] for choice in choices]
-        said = scene_text(scene, player)
+        said = scene_text(scene_id, scene, player)
 
         # Every scene is paper. The screen holds the things that stay put — the
         # map, the clock, what is in your pockets, what you can do — and not one
@@ -1905,11 +1926,12 @@ def one_run(printer, ui, note):
         now = tuple(said)
         if was != now:
             text = tell(dict(scene, text=said), player, note, ui)
+            title = titled(scene_id, scene)
             hand_over(
                 printer,
                 ui,
-                receipts.story(dict(scene, text=text), player),
-                scene["title"].split("\n")[-1],
+                receipts.story(dict(scene, text=text, title=title), player),
+                title.split("\n")[-1],
             )
         player.printed[scene_id] = now
 

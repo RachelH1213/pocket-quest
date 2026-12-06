@@ -41,8 +41,11 @@ question is typed into, and what comes back when a key is not on the menu. The
 printer turned out to have its own Chinese font ROM, so a player can type a
 Chinese name and have it printed on the bottom of every receipt in the run;
 the paper's width arithmetic counts East Asian characters as the two columns
-they occupy. The chapter's prose is English in this release. See the known
-limitations below.
+they occupy, and since 2026-12-06 so does the folding: a Chinese line breaks
+between characters, never before a closing mark, and never after an opening
+one. **The chapter is translated too** — the prose, the titles, the choices
+and 016's handwritten note, in `chapter_zh.py`. The station's own forms are
+not, on purpose. See the known limitations below.
 
 **Everybody gets their own number.** The first player of the day is 017, the
 next 018, and the counter is on disk, so a stand that runs all afternoon files
@@ -77,7 +80,7 @@ and the AI switched off.
 **Tests.** `python3 test_chapter.py` checks the chapter as data, measures every
 receipt the game can print against the 32 characters a 58 mm roll holds, and
 plays whole runs through the game's own front door with a script on stdin.
-Two hundred and eighty-two of them, standard library, about two seconds.
+Two hundred and ninety-eight of them, standard library, about two seconds.
 
 ## Known limitations
 
@@ -122,14 +125,24 @@ Two hundred and eighty-two of them, standard library, about two seconds.
   laptop being awake on the right network is not a demonstration of anything.
 - The arcade buttons in the original plan were removed. Two buttons cannot
   accept a typed name, and they limited every scene to two choices.
-- **The panel is translated and the paper is not.** A player who picks 中文
-  gets the title screen, the map panel, every prompt and every refusal in
-  Chinese, and the story still prints in English. The title screen says so
-  outright, in Chinese, rather than letting them find it out at the printer.
-  Whether that is a half-measure or the right end state — the station being a
-  machine that prints English, and the panel the only thing in the room
-  talking *to* the player — is an open question in `docs/PROJECT.md`, to be
-  decided after somebody who reads Chinese first has played it.
+- **The story is translated and the station's forms are not.** A player who
+  picks 中文 gets the panel, the title screen, every prompt, the chapter's
+  prose and 016's note in Chinese; the ten documents the station prints —
+  the gate slip, the junction sheet, the manifest, the witness slip — stay in
+  English, and so do `BAY 2`, `ITEM 016` and every time on the clock wherever
+  they appear, including inside a Chinese sentence. That line is drawn on
+  purpose and in two places at once. **The fiction:** the station is a machine
+  that prints English forms, and the only Chinese in the room is the voice of
+  somebody who is a person. **The arithmetic:** those documents are three
+  columns packed into the paper's 32, the chapter's middle act is laying two
+  of them side by side and seeing which single line differs, and a Chinese
+  line on this printer is 16 characters rather than 32 — so translating them
+  means redesigning them, and a bay number that reads one way in the prose
+  and another on the sheet is a puzzle with its answer taken out. The title
+  screen says which half is which, in Chinese, rather than letting a player
+  find out at the printer. Whether the split reads as a position or as an
+  unfinished job is still the open question in `docs/PROJECT.md`, and it now
+  wants a Chinese reader who has played *this* version.
 - There are no photographs in the README yet.
 
 ## Running it
