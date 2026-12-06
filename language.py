@@ -72,6 +72,32 @@ def say(key, **fill):
     return said.format(**fill)
 
 
+# ------------------------------------------------------- the chapter's words
+#
+# The table above is the furniture: the panel's labels, the box a question is
+# typed into, the refusals. The chapter's own prose is the long half and lives
+# beside the chapter, one file per language, because 5,400 characters of it in
+# here would bury the twelve lines of furniture it sits next to.
+CHAPTERS = {"zh": "chapter_zh"}
+
+
+def of_the_chapter(table, key, written):
+    """The chapter's own words, in the language that was picked.
+
+    `written` is what the author wrote, in English, and is what comes back
+    when there is no translation. A missing line is then an English line on a
+    Chinese receipt, which is wrong and is not a crash in front of anybody; a
+    test holds every id in both files, so the gap is found here rather than
+    there.
+    """
+    where = CHAPTERS.get(chosen)
+    if where is None:
+        return written
+    import importlib
+
+    return getattr(importlib.import_module(where), table).get(key, written)
+
+
 def for_the_page():
     """The words the browser screen draws, as a dict it can be handed.
 
@@ -131,10 +157,14 @@ SAYS = {
     # before anybody has picked, so it has to be legible to a reader of either.
     "pick a language": {"en": "LANGUAGE / 语言", "zh": "LANGUAGE / 语言"},
     # Said in Chinese only, and said on the title screen rather than left to
-    # be found out at the printer.
+    # be found out at the printer. It used to say the paper was still English,
+    # which was true until 2026-12-06 and is now true of half the paper: the
+    # story is translated and the station's own forms are not, on purpose --
+    # see the top of `chapter_zh.py`. Saying which half is the whole point of
+    # saying anything here at all.
     "paper is english for now": {
         "en": "",
-        "zh": "（界面是中文；纸上的故事目前还是英文。）",
+        "zh": "（故事是中文的；车站印出来的单据是英文的。）",
     },
     "begin": {"en": "BEGIN", "zh": "开始"},
 

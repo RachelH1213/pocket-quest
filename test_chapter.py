@@ -1094,7 +1094,9 @@ class TheWitnessTerminal(unittest.TestCase):
                      ["released", "found_016", "told_016"],
                      everything):
             player = a_player(*held)
-            printed = " ".join(pq.scene_text(pq.SCENES["desk_02"], player))
+            printed = " ".join(
+                pq.scene_text("desk_02", pq.SCENES["desk_02"], player)
+            )
             offered = self.menu(*held)
             for described, label in buttons.items():
                 if described in printed:
@@ -1288,7 +1290,7 @@ class EveryReceiptFitsThePaper(unittest.TestCase):
         for scene_id, scene in pq.SCENES.items():
             for held in ([], everything):
                 player = a_player(*held)
-                text = pq.scene_text(scene, player)
+                text = pq.scene_text(scene_id, scene, player)
                 if scene.get("ending"):
                     self.assertFits(
                         receipts.ending(dict(scene, text=text), player), scene_id
@@ -4418,6 +4420,183 @@ class TheStandSurvivesABreak(unittest.TestCase):
         page = self.page()
         page._typed.put({"text": ""})
         self.assertIsNone(page.ask(language.say("your name")))
+
+class ThePaperCanBeFoldedInChinese(unittest.TestCase):
+    """Before a word of the chapter is translated, the typography.
+
+    `wrap` counted characters, so a Chinese line would have been folded at 32
+    of them -- sixty-four columns, twice the width of the roll -- and
+    `textwrap` would not have folded it at all, because Chinese has no spaces
+    to fold at. `centre` had the same fault and put a centred Chinese line
+    half a line right of the middle.
+    """
+
+    CHINESE = "雨下了一整夜，现在停了。你旁边的睡袋是空的，而且凉了。"
+    MIXED = "你走进 BAY 2。闸门还在转，底下没有东西要运。"
+
+    def test_a_chinese_line_is_folded_to_the_width_of_the_paper(self):
+        for line in receipts.wrap([self.CHINESE]):
+            self.assertLessEqual(receipts.columns(line), receipts.WIDTH, line)
+
+    def test_a_closing_mark_never_starts_a_line(self):
+        """The one rule of Chinese line breaking a reader notices broken."""
+        folded = receipts.wrap([self.CHINESE, self.MIXED])
+        for line in folded:
+            if line:
+                self.assertNotIn(
+                    line[0], receipts.NEVER_STARTS_A_LINE, folded
+                )
+
+    def test_an_opening_mark_never_ends_a_line(self):
+        folded = receipts.wrap(["他说：「" + "字" * 40 + "」"])
+        for line in folded:
+            if line:
+                self.assertNotIn(line[-1], receipts.NEVER_ENDS_A_LINE, folded)
+
+    def test_the_folded_line_is_the_line_again(self):
+        """Folding may move the breaks and may eat a space it broke on. It
+        may not lose a character of what the author wrote."""
+        folded = "".join(receipts.wrap([self.MIXED]))
+        self.assertEqual(folded.replace(" ", ""), self.MIXED.replace(" ", ""))
+
+    def test_centring_counts_columns(self):
+        middle = receipts.centre("失联的信号")
+        room = receipts.WIDTH - receipts.columns("失联的信号")
+        self.assertEqual(len(middle) - len("失联的信号"), room // 2)
+
+    def test_english_is_folded_exactly_as_it_always_was(self):
+        """Three hundred lines of English prose are already laid out against
+        this function. A fold that agreed with `textwrap` nearly everywhere
+        would redraw receipts nobody asked to change."""
+        import textwrap
+
+        for scene_id, scene in pq.SCENES.items():
+            for line in scene["text"]:
+                if not line.strip():
+                    continue
+                self.assertEqual(
+                    receipts.wrap([line]),
+                    textwrap.wrap(line, width=receipts.WIDTH) or [""],
+                    scene_id,
+                )
+
+    def test_centring_english_is_what_it_always_was(self):
+        for text in ("POCKET QUEST", "FOUND 01", "THE GLASS KEY", ""):
+            self.assertEqual(
+                receipts.centre(text), text.center(receipts.WIDTH).rstrip()
+            )
+
+
+class TheChapterHasBothLanguages(unittest.TestCase):
+    """`chapter_zh.py` against the chapter, id by id.
+
+    A missing id is not a crash -- the lookup falls back to what the author
+    wrote -- so without this it is an English line on a Chinese receipt, found
+    by a player and not by the suite.
+    """
+
+    def setUp(self):
+        import chapter_zh
+
+        self.zh = chapter_zh
+        was = language.chosen
+        self.addCleanup(language.choose, was)
+
+    def test_every_scene_has_a_title_and_prose(self):
+        for scene_id in pq.SCENES:
+            self.assertIn(scene_id, self.zh.TITLES, scene_id)
+            self.assertIn(scene_id, self.zh.TEXT, scene_id)
+
+    def test_every_variant_has_one(self):
+        for scene_id, scene in pq.SCENES.items():
+            swap = scene.get("text_if") or []
+            if isinstance(swap, dict):
+                swap = [swap]
+            for position in range(len(swap)):
+                self.assertIn((scene_id, position), self.zh.TEXT_IF, scene_id)
+
+    def test_every_choice_the_player_can_read_has_one(self):
+        for scene_id, scene in pq.SCENES.items():
+            for choice in scene.get("choices", []):
+                self.assertIn(choice["label"], self.zh.LABELS, scene_id)
+                if choice.get("prompt"):
+                    self.assertIn(choice["prompt"], self.zh.PROMPTS, scene_id)
+
+    def test_nothing_is_translated_that_the_chapter_does_not_have(self):
+        """The other direction: a key left behind by a rewritten scene is a
+        translation of something nobody can reach."""
+        for scene_id in self.zh.TEXT:
+            self.assertIn(scene_id, pq.SCENES, scene_id)
+        labels = {
+            choice["label"]
+            for scene in pq.SCENES.values()
+            for choice in scene.get("choices", [])
+        }
+        for label in self.zh.LABELS:
+            self.assertIn(label, labels, label)
+
+    def test_the_handwritten_note_is_the_one_paper_translated(self):
+        """The station prints English forms. A person does not."""
+        hands = [p for p, s in pq.PAPERS.items() if s["form"] == "hand"]
+        self.assertEqual(sorted(self.zh.PAPERS), sorted(hands))
+
+    # ------------------------------------------------------- what it must keep
+
+    TOKENS = re.compile(r"BAY \d|ITEM \d{3}|\d{2}:\d{2}")
+
+    def test_the_puzzle_s_evidence_survives_translation(self):
+        """`BAY 2` in the prose and `BAY 2` on the sheet are the same two
+        words or the chapter has no middle act. A bay number translated into
+        Chinese is a puzzle with its answer taken out."""
+        for scene_id, scene in pq.SCENES.items():
+            written = " ".join(scene["text"])
+            translated = " ".join(self.zh.TEXT[scene_id])
+            for token in set(self.TOKENS.findall(written)):
+                self.assertIn(token, translated, f"{scene_id}: {token}")
+
+    def test_the_station_s_own_documents_are_still_english(self):
+        """Deliberate, and the thing most likely to be 'fixed' by accident."""
+        language.choose("zh")
+        player = a_player(*sorted(settable()))
+        for paper_id, sheet in pq.PAPERS.items():
+            if sheet["form"] == "hand":
+                continue
+            printed = "".join(pq.paper(paper_id, player))
+            self.assertEqual(
+                receipts.columns(printed), len(printed),
+                f"{paper_id} has Chinese on it",
+            )
+
+    def test_every_chinese_scene_receipt_fits_the_paper(self):
+        """The whole chapter printed again, in the other language. A Chinese
+        line is 16 characters where an ASCII one is 32, so this is the test
+        that would have caught the translation being written to the wrong
+        width."""
+        language.choose("zh")
+        everything = sorted(settable())
+        for scene_id, scene in pq.SCENES.items():
+            for held in ([], everything):
+                player = a_player(*held)
+                text = pq.scene_text(scene_id, scene, player)
+                sheet = dict(scene, text=text, title=pq.titled(scene_id, scene))
+                lines = (
+                    receipts.ending(sheet, player, of=len(pq.PAPERS))
+                    if scene.get("ending")
+                    else receipts.story(sheet, player)
+                )
+                for line in lines:
+                    self.assertLessEqual(
+                        receipts.columns(line), receipts.WIDTH,
+                        f"{scene_id}: {line}",
+                    )
+
+    def test_the_note_fits_the_paper_in_chinese(self):
+        language.choose("zh")
+        for line in pq.paper("note_016", a_player()):
+            self.assertLessEqual(
+                receipts.columns(line), receipts.WIDTH, line
+            )
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
