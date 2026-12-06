@@ -27,6 +27,7 @@ not that it is any good.
 import contextlib
 import io
 import os
+import queue
 import re
 import socket
 import sys
@@ -4270,6 +4271,153 @@ class TheWayDownIsOfferedToWhoeverHasBeenDown(unittest.TestCase):
     def test_standing_at_the_grille_is_what_sets_it(self):
         self.assertEqual(pq.SCENES["bay2_01"].get("flag"), "found_016")
 
+
+class TheStandSurvivesABreak(unittest.TestCase):
+    """Two things that happen at a table and never once in a test run.
+
+    The roll ends in the middle of a sheet, and a visitor walks off in the
+    middle of a run. Neither is a mistake in the chapter, and either one ends
+    a stand's afternoon if nothing handles it.
+    """
+
+    class Roll:
+        """A printer with a known number of sheets left in it."""
+
+        is_paper = True
+
+        def __init__(self, ends_after=None):
+            self.printed = 0
+            self.ends_after = ends_after
+            self.out = False
+
+        def paper_out(self):
+            return self.out
+
+        def print_lines(self, lines, code=None):
+            self.printed += 1
+            if self.printed == self.ends_after:
+                self.out = True
+            return 0
+
+    class Table:
+        """The screen, and the person at the table who loads a new roll."""
+
+        def __init__(self, roll):
+            self.roll = roll
+            self.lines = []
+
+        def said(self, message):
+            self.lines.append(message)
+
+        def printing(self, label, seconds):
+            pass
+
+        def choose(self, labels, letters=None):
+            self.roll.out = False
+            return 0
+
+    # ------------------------------------------------------------ the roll
+
+    def test_a_roll_that_holds_prints_the_sheet_once(self):
+        roll = self.Roll()
+        table = self.Table(roll)
+        pq.hand_over(roll, table, ["A SHEET"], "A SHEET")
+        self.assertEqual(roll.printed, 1)
+        self.assertEqual(table.lines, [], "nothing to say about a roll that held")
+
+    def test_a_roll_that_is_already_out_is_waited_for(self):
+        roll = self.Roll()
+        roll.out = True
+        table = self.Table(roll)
+        pq.hand_over(roll, table, ["A SHEET"], "A SHEET")
+        self.assertEqual(table.lines, [language.say("out of paper")])
+        self.assertEqual(roll.printed, 1, "printed after the roll was loaded")
+
+    def test_a_roll_that_ends_mid_sheet_prints_that_sheet_again(self):
+        """The failure the printer never reports.
+
+        The paper was there when the sheet was started and gone before it
+        finished, so the rest of the job went into a machine with no paper in
+        it. The choices are on that sheet: half of one is a stuck player.
+        """
+        roll = self.Roll(ends_after=1)
+        table = self.Table(roll)
+        pq.hand_over(roll, table, ["A SHEET"], "A SHEET")
+        self.assertEqual(roll.printed, 2, "half a sheet was handed over")
+        self.assertEqual(table.lines, [language.say("half a sheet")])
+
+    def test_the_half_sheet_is_said_once_and_not_on_every_round(self):
+        """Told there is paper when there is not, the station says the plain
+        thing rather than repeating a sheet that is no longer the problem."""
+
+        class Stubborn(TheStandSurvivesABreak.Table):
+            def choose(self, labels, letters=None):
+                # Says yes twice before actually loading anything.
+                self.tries = getattr(self, "tries", 0) + 1
+                if self.tries > 2:
+                    self.roll.out = False
+                return 0
+
+        roll = self.Roll(ends_after=1)
+        table = Stubborn(roll)
+        pq.hand_over(roll, table, ["A SHEET"], "A SHEET")
+        self.assertEqual(
+            table.lines,
+            [language.say("half a sheet")] + [language.say("out of paper")] * 2,
+        )
+
+    # ------------------------------------------------- the visitor who left
+
+    def page(self):
+        import web
+
+        page = web.Browser.__new__(web.Browser)
+        page._lock = threading.Lock()
+        page._state = {"stamp": 0}
+        page._typed = queue.Queue()
+        return page
+
+    def test_a_run_can_be_abandoned_at_a_question(self):
+        """`docs/SHOWCASE.md` has promised this since it was written, and on
+        the screen the showcase uses it was true at a menu only. The first
+        thing a run asks for is a name, so a visitor walking away at the very
+        first question left a stand with nothing on the page to reset it."""
+        page = self.page()
+        page._typed.put({"text": "!"})
+        with self.assertRaises(hardware.Restart):
+            page.ask(language.say("your name"))
+
+    def test_the_terminal_abandons_a_run_at_a_question_too(self):
+        """The same rule on the other screen, which is where it came from."""
+        import builtins
+
+        was = builtins.input
+        builtins.input = lambda *rest: "!"
+        self.addCleanup(setattr, builtins, "input", was)
+        with self.assertRaises(hardware.Restart):
+            hardware.Keyboard().prompt("> ")
+
+    def test_an_answer_is_still_an_answer(self):
+        page = self.page()
+        page._typed.put({"text": "  rachel "})
+        self.assertEqual(page.ask(language.say("your name")), "RACHEL")
+
+    def test_the_title_screen_carries_nothing_from_the_run_before_it(self):
+        """What the title screen is for, applied to itself.
+
+        A run abandoned at a question goes straight back to the title, and
+        the strip under it was still showing the last player's receipt.
+        """
+        page = self.page()
+        page._state.update({"printed": "A CARD, FROM THE PRINTER", "said": "x"})
+        page.titled(["LANGUAGE / 语言"])
+        self.assertEqual(page._state["printed"], "")
+        self.assertEqual(page._state["said"], "")
+
+    def test_an_empty_answer_is_still_walking_away_from_the_question(self):
+        page = self.page()
+        page._typed.put({"text": ""})
+        self.assertIsNone(page.ask(language.say("your name")))
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
