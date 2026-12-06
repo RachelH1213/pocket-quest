@@ -4,8 +4,8 @@
 the story one receipt at a time. A screen holds only the map, the clock and what
 you can do. The puzzle is solved by putting two pieces of paper side by side.
 
-<!-- PHOTO: the whole thing running — Pi, printer, laptop screen, and a run's
-     worth of receipts spread out on the desk. -->
+<!-- PHOTO: the whole thing running — Pi, printer, laptop screen, and paper
+     coming out of the slot. One frame, so a stranger can see what it is. -->
 
 You are 017. You walked into an abandoned transfer station looking for 016, who
 went in ahead of you and left a note. The station has already filed them as
