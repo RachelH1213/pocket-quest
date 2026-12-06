@@ -165,6 +165,12 @@ PAGE = """<!doctype html>
     transform: translateY(-30px); animation: feed linear forwards;
   }
   @keyframes feed { to { transform: translateY(0); } }
+  /* Lit like the printing line, because it is the same kind of statement:
+     the station is busy and the player is not being asked for anything. */
+  .working {
+    color: var(--hot); font-size: 12px; letter-spacing: .18em;
+    margin-bottom: 16px;
+  }
   .dots::after { content: ""; animation: dots steps(4, end) 1.2s infinite; }
   @keyframes dots { to { content: "...."; } }
   .gone { color: var(--dim); text-align: center; }
@@ -358,6 +364,13 @@ async function tick() {
     }
     below.append(p);
   }
+  if (s.working) {
+    const p = document.createElement("p");
+    p.className = "working";
+    p.innerHTML = '<span></span><span class="dots"></span>';
+    p.querySelector("span").textContent = s.working;
+    below.append(p);
+  }
   if (s.said) {
     const p = document.createElement("p");
     p.className = "said"; p.textContent = s.said; below.append(p);
@@ -520,7 +533,7 @@ class Browser:
     def __init__(self):
         self._state = {
             "player": None, "mode": None, "said": "", "printed": "",
-            "titled": [], "stamp": 0
+            "titled": [], "working": "", "stamp": 0
         }
         self._typed = queue.Queue()
         self._lock = threading.Lock()
@@ -630,6 +643,7 @@ class Browser:
             letters=list(letters or screen.LETTERS[: len(labels)]),
             said="",
             printed="",
+            working="",
             # The title screen is over as soon as there is a room to draw.
             titled=[],
         )
@@ -647,6 +661,19 @@ class Browser:
         """
         self._put(printed=what, seconds=round(seconds, 2), mode="printing")
         threading.Event().wait(seconds)
+
+    def working(self, message):
+        """A wait with no length to it, and no paper coming yet.
+
+        Deliberately not the printing line: that one draws a sheet travelling
+        out of a slot in the time the print takes, and during this wait no
+        paper is on its way and no length is known. The dots carry the only
+        honest claim, which is that something is still happening.
+
+        A falsy `message` clears it, and whatever was being waited for draws
+        over the top of it.
+        """
+        self._put(working=message or "")
 
     def choose(self, labels, letters=None):
         self._put(

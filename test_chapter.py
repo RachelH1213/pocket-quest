@@ -572,7 +572,10 @@ class TheTwoScreensAreInterchangeable(unittest.TestCase):
     browser's would have raised `TypeError` at the end of every run.
     """
 
-    SPOKEN = ("show", "titled", "said", "printing", "choose", "ask", "close")
+    SPOKEN = (
+        "show", "titled", "said", "printing", "working", "choose", "ask",
+        "close",
+    )
 
     def test_both_take_the_same_calls(self):
         import inspect
@@ -1496,7 +1499,9 @@ class TheModelIsNotToldWhatThePlayerHolds(unittest.TestCase):
         was_on, was_narrate = pq.NARRATOR_ON, narrator.narrate
         pq.NARRATOR_ON, narrator.narrate = True, catch
         try:
-            text = pq.tell(pq.SCENES["bay3_01"], a_player(), lambda m: None)
+            text = pq.tell(
+                pq.SCENES["bay3_01"], a_player(), lambda m: None, Waiting()
+            )
         finally:
             pq.NARRATOR_ON, narrator.narrate = was_on, was_narrate
 
@@ -1504,19 +1509,36 @@ class TheModelIsNotToldWhatThePlayerHolds(unittest.TestCase):
         self.assertEqual(set(sent), {"here"}, f"sent more than the room: {set(sent)}")
 
 
+class Waiting:
+    """A screen that remembers only what it was told to wait for.
+
+    `tell` is the one place in the game that asks a screen to wait for
+    something with no length to it, and `working` is all of a screen it
+    touches.
+    """
+
+    def __init__(self):
+        self.told = []
+
+    def working(self, message):
+        self.told.append(message)
+
+
 class TheNarratorCannotStopARun(unittest.TestCase):
     """The README's claim, as a test.
 
     The model writes the prose of one scene. Everything about that scene has
-    to survive the model being wrong, slow, or not there at all — which, on
-    the night, is the likely one: the Pi reaches the model host through a
-    tunnel from a laptop, and the laptop is on somebody else's wifi.
+    to survive the model being wrong, slow, or not there at all. Since
+    milestone 8 the model is on the Pi, so "not there" is no longer somebody
+    else's wifi -- it is the model service stopped, or the device out of
+    memory, and it costs seconds rather than a run.
     """
 
     def setUp(self):
         import narrator
 
         self.narrator = narrator
+        self.screen = Waiting()
         self.scene = dict(pq.SCENES["bay3_01"])
         self.assertTrue(self.scene.get("narrate"), "bay3_01 should be narrated")
         self.was_on, pq.NARRATOR_ON = pq.NARRATOR_ON, True
@@ -1528,7 +1550,7 @@ class TheNarratorCannotStopARun(unittest.TestCase):
 
     def tell(self):
         said = []
-        text = pq.tell(self.scene, a_player(), said.append)
+        text = pq.tell(self.scene, a_player(), said.append, self.screen)
         return text, said
 
     def test_an_unreachable_model_prints_the_author_s_scene(self):
@@ -1558,12 +1580,69 @@ class TheNarratorCannotStopARun(unittest.TestCase):
         self.assertEqual(text, ["Dust, and nothing in it."])
         self.assertTrue(any("accepted" in line for line in said))
 
+    def test_the_screen_is_told_to_wait_before_the_model_is_asked(self):
+        """Before, not after. The line exists to cover the wait, and a line
+        put up once the answer is in covers nothing."""
+        def answer(state, problems=()):
+            self.assertEqual(
+                self.screen.told, [language.say("the station is writing")],
+                "the model was asked before anything said so",
+            )
+            return {"SCENE": ["Dust, and nothing in it."]}
+
+        self.narrator.narrate = answer
+        self.tell()
+
+    def test_the_wait_is_taken_down_when_the_model_answers(self):
+        self.narrator.narrate = (
+            lambda state, problems=(): {"SCENE": ["Dust, and nothing in it."]}
+        )
+        self.tell()
+        self.assertFalse(self.screen.told[-1], "the line was left up")
+
+    def test_the_wait_is_taken_down_when_the_model_does_not(self):
+        """The fallback path, which is the one a showcase is likely to take."""
+        def nothing_there(state, problems=()):
+            raise self.narrator.NarratorError("nothing listening")
+
+        self.narrator.narrate = nothing_there
+        self.tell()
+        self.assertFalse(self.screen.told[-1], "the line was left up")
+
+    def test_a_chinese_player_is_told_to_wait_in_chinese(self):
+        was = language.chosen
+        self.addCleanup(language.choose, was)
+        language.choose("zh")
+        self.narrator.narrate = (
+            lambda state, problems=(): {"SCENE": ["Dust, and nothing in it."]}
+        )
+        self.tell()
+        self.assertEqual(
+            self.screen.told[0],
+            language.SAYS["the station is writing"]["zh"],
+        )
+
+    def test_a_scene_nobody_narrates_never_mentions_a_wait(self):
+        """Twenty of the twenty-one scenes answer instantly, and a line about
+        the station writing would be a lie on every one of them."""
+        self.narrator.narrate = (
+            lambda state, problems=(): {"SCENE": ["x"]}
+        )
+        pq.tell(
+            dict(pq.SCENES["shelter_01"]), a_player(), lambda m: None,
+            self.screen,
+        )
+        self.assertEqual(self.screen.told, [])
+
     def test_a_scene_nobody_narrates_never_asks(self):
         asked = []
         self.narrator.narrate = (
             lambda state, problems=(): asked.append(state) or {"SCENE": ["x"]}
         )
-        pq.tell(dict(pq.SCENES["shelter_01"]), a_player(), lambda m: None)
+        pq.tell(
+            dict(pq.SCENES["shelter_01"]), a_player(), lambda m: None,
+            self.screen,
+        )
         self.assertEqual(asked, [])
 
     def test_a_dead_host_is_given_up_on_in_seconds_not_minutes(self):

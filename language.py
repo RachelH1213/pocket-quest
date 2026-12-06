@@ -148,6 +148,15 @@ SAYS = {
         "zh": "直接回车就是不填",
     },
     "printing": {"en": ">> PRINTING: {what}", "zh": ">> 正在打印：{what}"},
+    # The wait with no length to it. `printing` knows how many seconds the
+    # paper takes; the narrator writing a scene is eight seconds on the Pi and
+    # has been twenty-four, and nothing can say which in advance. Said in the
+    # station's own voice because it is true of the station: this is the one
+    # page it composes rather than prints from stock.
+    "the station is writing": {
+        "en": "THE STATION IS WRITING THIS ONE ITSELF",
+        "zh": "本站正在自己撰写这一页",
+    },
     "start again": {"en": "START AGAIN", "zh": "再来一局"},
     "stop": {"en": "STOP", "zh": "结束"},
 
