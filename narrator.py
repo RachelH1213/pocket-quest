@@ -12,9 +12,23 @@ model write them into the player's choices eight times; not being shown them
 made that impossible, and the acceptance rate went from one in five to four in
 five at the same speed.
 
-Talks to Ollama over its plain HTTP API, so there is no SDK to install. The
-model runs on the author's own Oracle node, which is also what the course asks
-for in week 11.
+Talks to Ollama over its plain HTTP API, so there is no SDK to install.
+
+**Where the model runs.** On the Pi, beside the game -- which is what week 11
+asks for and what the course calls *self-host on the device*. There is no
+node: the free Oracle instance was reclaimed for idleness on 2 December and
+the capacity has to be won back, so nothing here may depend on a machine
+somewhere else. The course's Plan C allows exactly this, and allows a laptop
+as well for a student whose device is too small.
+
+This Pi is the 4 GB one, so the model is small: `qwen3.5:2b`, 2.7 GB on disk,
+pinned by `POCKETQUEST_MODEL` in the service file. `qwen3.5:9b` is what a
+laptop runs and is still the default here, because a laptop is where this file
+is developed and the Pi states its own answer. Measured on the Pi 2026-12-05,
+eight scenes through the harness: 8 accepted, about 8 s each, 24 s at the
+worst, and 54 s the first time while the model loads off the microSD -- which
+is why the service sets `OLLAMA_KEEP_ALIVE=30m` and the model stays resident
+for a whole afternoon of players.
 """
 
 import json
@@ -26,10 +40,16 @@ import urllib.request
 
 ENDPOINT = os.environ.get("POCKETQUEST_OLLAMA", "http://127.0.0.1:11434")
 MODEL = os.environ.get("POCKETQUEST_MODEL", "qwen3.5:9b")
-TIMEOUT = 180  # the node is CPU-only; a scene takes about 22 seconds
+# Measured on the Pi 2026-12-05: a single scene takes 4-11 s, worst of five
+# 11.2 s. 180 was sized for a CPU-only cloud node writing thousands of
+# reasoning tokens before it answered, which `think: False` below put a stop
+# to. Sixty is five times the worst measurement, and the point of a ceiling is
+# that a pathological case costs a minute rather than three.
+TIMEOUT = 60
 # Whether anything is listening is a different question from how long a scene
 # takes to write, and it has a different answer. A host that is simply not
-# there — the tunnel down, the laptop on somebody else's wifi — would spend
+# there — the model service stopped, or a laptop on somebody else's wifi —
+# would spend
 # the whole generation timeout finding out, which in front of people is three
 # minutes of a game that looks broken. So the socket is tried first, briefly,
 # and a dead narrator costs a few seconds and a line in the log.
@@ -152,6 +172,12 @@ def ask_model(prompt):
             "prompt": prompt,
             "stream": False,
             "think": False,  # qwen3.5 reasons by default and never reaches an answer
+            # 220 is five times the harness's budget on purpose. Capping it
+            # near the budget looks like the obvious saving and is the
+            # opposite: measured on the Pi over eight scenes each, 220 took
+            # 8.5 s at 1.25 attempts and 70 took 20.0 s at 2.00, because a
+            # reply cut off mid-sentence is rejected and the whole generation
+            # is paid again. Let it overrun and let the harness refuse it.
             "options": {"temperature": 0.8, "num_predict": 220},
         }
     ).encode()
