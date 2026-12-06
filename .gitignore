@@ -1,0 +1,17 @@
+# Python leaves these beside the source and they are not source. Five of them
+# were committed before this file existed, which anybody reading the repo sees
+# first and nobody can do anything about.
+__pycache__/
+*.py[cod]
+
+# The player counter, when a run is played from a checkout rather than from the
+# home directory. It is one number and it belongs to the machine, not the game.
+.pocketquest-numbers
+
+# What a run prints when the printer is a file -- POCKETQUEST_PAPER pointed at
+# the working directory is the usual way to read a run on a laptop.
+paper.txt
+roll.txt
+
+# macOS
+.DS_Store
