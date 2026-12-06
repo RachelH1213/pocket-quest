@@ -1483,7 +1483,7 @@ def what_they_want(player):
     return "FIND 016"
 
 
-def tell(scene, player, note):
+def tell(scene, player, note, ui):
     """The prose for this scene: the author's, or the model's if it earned it.
 
     The model writes prose and nothing else. The choices are the author's, the
@@ -1504,6 +1504,12 @@ def tell(scene, player, note):
         # through and inventing a keypad that exists nowhere.
         "here": " ".join(line for line in scene["text"] if line),
     }
+    # Said before the asking, not after: everything below this line can take
+    # twenty-four seconds, and up to now the screen has sat on an unchanged
+    # room with nothing coming out of the printer. The model being slow is the
+    # cost of running it on the device, which is a thing to show rather than
+    # hide -- but a player cannot tell slow from broken unless something says.
+    ui.working(language.say("the station is writing"))
     try:
         reply = harness.validated(
             situation, list(SCENES), list(PAPERS), narrator.narrate,
@@ -1512,6 +1518,10 @@ def tell(scene, player, note):
     except (harness.HarnessFailure, narrator.NarratorError) as refused:
         note(f"falling back to the written scene — {refused}")
         return scene["text"]
+    finally:
+        # Every way out of here, including the fallback: the next thing the
+        # player sees is paper, and the wait is over either way.
+        ui.working(None)
 
     return reply["SCENE"]
 
@@ -1879,7 +1889,7 @@ def one_run(printer, ui, note):
         was = player.printed.get(scene_id)
         now = tuple(said)
         if was != now:
-            text = tell(dict(scene, text=said), player, note)
+            text = tell(dict(scene, text=said), player, note, ui)
             hand_over(
                 printer,
                 ui,

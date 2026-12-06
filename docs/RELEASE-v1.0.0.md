@@ -77,7 +77,7 @@ and the AI switched off.
 **Tests.** `python3 test_chapter.py` checks the chapter as data, measures every
 receipt the game can print against the 32 characters a 58 mm roll holds, and
 plays whole runs through the game's own front door with a script on stdin.
-Two hundred and sixty-eight of them, standard library, about two seconds.
+Two hundred and seventy-three of them, standard library, about two seconds.
 
 ## Known limitations
 

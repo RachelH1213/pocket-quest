@@ -349,6 +349,23 @@ class Terminal:
         said(language.say("printing", what=what))
         time.sleep(seconds)
 
+    def working(self, message):
+        """The station is busy with something that has no length to it.
+
+        `printing` knows how long the paper takes and says so. This is for the
+        wait nothing can predict -- the narrator writing a scene, which on the
+        Pi is about eight seconds and has been twenty-four. An unchanged screen
+        for twenty-four seconds is indistinguishable from a crash, and nobody
+        standing at a stand gives it that long before deciding the thing is
+        broken.
+
+        A falsy `message` means the wait is over. A terminal cannot take a line
+        back once it is printed, so clearing is nothing here; the page, where
+        this matters, removes it -- see `web.Browser.working`.
+        """
+        if message:
+            said(message)
+
     def choose(self, labels, letters=None):
         # The panel lists whatever it was last drawn with. Anything else — the
         # question about the name, before there is a panel at all — has to say
