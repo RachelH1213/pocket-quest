@@ -17,6 +17,17 @@ WorkingDirectory=/home/rachel/pocket-quest
 Environment=POCKETQUEST_SCREEN=web
 Environment=POCKETQUEST_SCREEN_HOST=0.0.0.0
 
+# Milestone 8. The model runs on this Pi, beside the game, reached over the
+# loopback address Ollama's own service binds to -- there is no node, no
+# tunnel and no open port, and nothing here depends on a laptop being awake.
+# This is the 4 GB Pi, so the model is the small one: `qwen3.5:2b`, 2.7 GB,
+# which leaves about 500 MB once the game is running too. The narrator writes
+# one room, BAY 3, and a model that cannot be reached is given up on in
+# seconds -- so turning this off is a one-line change and costs the chapter
+# nothing. See narrator.py for the measurements.
+Environment=POCKETQUEST_NARRATOR=on
+Environment=POCKETQUEST_MODEL=qwen3.5:2b
+
 # A printer that is plugged in but switched off looks exactly like a bug in
 # the game: get_hardware() looks once, at startup, and falls back to printing
 # into the terminal silently. docs/SHOWCASE.md says "power the printer on

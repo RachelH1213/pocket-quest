@@ -106,16 +106,20 @@ Two hundred and sixty-eight of them, standard library, about two seconds.
   and the model wrote 190. With the budget stated and the harness's complaints
   handed back it is accepted on the first attempt six or seven times in eight,
   and about half of those are near-paraphrases of the author's own sentences.
-  A 9B model does not fit on the 4 GB Pi, so it runs on a laptop or a cloud
-  node and not on the device.
+  It writes one room, `BAY 3`, which nothing in the chapter depends on.
 - The prose is a first draft, and the plain-language pass over the sentences a
   first reader stumbled on was written by the assistant rather than the
   author.
-- The Pi cannot reach the model host by itself, and as of 2 December there is
-  no host: the cloud node was reclaimed for idleness and the capacity has to
-  be won back. Development uses an SSH tunnel to a laptop. Nothing in the game
-  depends on it — a narrator that cannot be reached is given up on in seconds —
-  but milestone 8 is not finished.
+- The model is slow on the device, and that is the honest cost of running it
+  there. Since 5 December it runs on the Pi itself: Ollama as a service bound
+  to the Pi's own `127.0.0.1:11434`, `qwen3.5:2b` resident, no node, no tunnel
+  and no open port. Measured that day, eight scenes through the harness: eight
+  accepted, about 8 s each, 24 s at the worst, and 54 s the first time while
+  2.7 GB of model loads off the microSD. With the model resident and the game
+  running, about 500 MB of the Pi's 4 GB is left. A laptop does the same work
+  in about 2 s — the course allows either — and the reason for choosing the
+  slower one is that a demonstration of self-hosted AI that depends on a
+  laptop being awake on the right network is not a demonstration of anything.
 - The arcade buttons in the original plan were removed. Two buttons cannot
   accept a typed name, and they limited every scene to two choices.
 - **The panel is translated and the paper is not.** A player who picks 中文

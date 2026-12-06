@@ -57,8 +57,11 @@ None of these are to be built until the must-haves are done.
       three acts and three endings. The prose is a draft
 - [x] 6. AI narrator
 - [x] 7. Harness validating structured AI output
-- [ ] 8. Only then: remote AI through Oracle or D12 — the Pi still reaches the
-      node through a tunnel from the laptop
+- [x] 8. Only then: a self-hosted model the Pi can reach — **on the Pi
+      itself**, 2026-12-05. There is no node and no tunnel: Ollama runs as a
+      service on the device, bound to its own `127.0.0.1:11434`, with
+      `qwen3.5:2b` resident. The course's Plan C calls this *self-host on the
+      device* and names it the actual thesis of the course
 
 Milestones 1-5 contain no model calls at all.
 
@@ -477,14 +480,15 @@ rate is not yet a feature. See the open question below.
 
 ## Open questions
 
-- [ ] How does the Pi reach Ollama on the node? SSH tunnel, Tailscale, or
-      something else. Development uses a tunnel from the laptop. Open in a
-      second way since 2026-12-02: there is no node to reach. It was reclaimed
-      for idleness and Ampere capacity has to be won back, so the showcase on
-      12/9 cannot depend on it. The instructor's own plan C says a laptop,
-      especially an Apple Silicon one, is a legitimate self-host for a student
-      whose device is too small — and this Pi is the 4 GB one, which will not
-      hold a 9B model. Ask in class whether that satisfies week 11.
+- [x] How does the Pi reach Ollama on the node? Answered 2026-12-05, and the
+      answer was that the question had the wrong shape: it does not reach a
+      node, it *is* one. The premise that failed was 9B. The narrator writes
+      about 160 characters for one optional room, which a 2B model does well
+      enough to pass the harness eight times out of eight — so the 4 GB Pi was
+      never too small for the job, only for the model that had been assumed.
+      No node, no tunnel, no laptop, no open port. There was no need to ask in
+      class either: `docs/self-hosted-ai-kit-plan-c.md` in the course repo
+      already allows both this and the laptop, in writing.
 - [x] What does the player want? Answered: find 016 and get them out before the
       handover. The chapter is designed in `DESIGN-016.md`; the questions left
       inside it live there, not here.
