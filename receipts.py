@@ -65,24 +65,85 @@ def cut_to(text, available):
     return "".join(out)
 
 
+# Chinese has no spaces, so a line of it breaks between characters rather than
+# at them -- but not just anywhere. A closing mark never starts a line and an
+# opening one never ends it, which is the one rule of Chinese line breaking
+# that a reader notices being broken.
+NEVER_STARTS_A_LINE = "。，、；：？！）〉》」』”’·…"
+NEVER_ENDS_A_LINE = "（〈《「『“‘"
+
+
+def may_break(left, right):
+    """Whether the paper may be torn between these two characters."""
+    if columns(left) == 1 and columns(right) == 1:
+        return False  # inside an ASCII word, where the space is the break
+    if right in NEVER_STARTS_A_LINE or left in NEVER_ENDS_A_LINE:
+        return False
+    return True
+
+
+def fold(line, width):
+    """One line of mixed text, folded to `width` columns.
+
+    Greedy, like `textwrap`, and counting columns rather than characters. The
+    author's own spaces inside a line are kept -- a space between Chinese and
+    `BAY 2` is there on purpose -- and only the space a break lands on is
+    eaten.
+    """
+    out = []
+    while columns(line) > width:
+        cut = None
+        used = 0
+        for i, ch in enumerate(line):
+            used += columns(ch)
+            if used > width:
+                break
+            if ch == " ":
+                cut = (i, i + 1)
+            elif i + 1 < len(line) and may_break(ch, line[i + 1]):
+                cut = (i + 1, i + 1)
+        if cut is None:
+            break  # one unbreakable run, longer than the paper: let it be
+        out.append(line[: cut[0]].rstrip())
+        line = line[cut[1] :].lstrip()
+    out.append(line)
+    return out
+
+
 def wrap(lines):
     """Fit lines to the paper, breaking on words.
 
     How text meets paper is this file's job, not the narrator's. A model asked
     to count characters gets it wrong — 33, 34, 35 against a 32 character
     width — while a blank line the author left for spacing is kept as it is.
+
+    A line with nothing wide in it goes through `textwrap` exactly as it
+    always has. That is not tidiness: three hundred lines of English prose are
+    already laid out against this function, and a fold that agreed with
+    `textwrap` *nearly* everywhere would redraw receipts nobody asked to
+    change.
     """
     out = []
     for line in lines:
         if not line.strip():
             out.append("")
-        else:
+        elif columns(line) == len(line):
             out.extend(textwrap.wrap(line, width=WIDTH) or [""])
+        else:
+            out.extend(fold(line, WIDTH))
     return out
 
 
 def centre(text):
-    return text.center(WIDTH).rstrip()
+    """`text` in the middle of the paper, by columns rather than characters.
+
+    `str.center` counts characters, so a centred Chinese line sat half a line
+    to the right of where it belonged. For anything ASCII this returns what
+    `str.center(WIDTH).rstrip()` always did, to the character.
+    """
+    # `rstrip` for the same reason `str.center(...).rstrip()` had it: a line
+    # that is nothing but padding is an empty line, not sixteen spaces.
+    return (" " * (max(WIDTH - columns(text), 0) // 2) + text).rstrip()
 
 
 def rule(char=HEAVY):

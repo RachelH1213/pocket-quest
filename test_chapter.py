@@ -4419,5 +4419,71 @@ class TheStandSurvivesABreak(unittest.TestCase):
         page._typed.put({"text": ""})
         self.assertIsNone(page.ask(language.say("your name")))
 
+class ThePaperCanBeFoldedInChinese(unittest.TestCase):
+    """Before a word of the chapter is translated, the typography.
+
+    `wrap` counted characters, so a Chinese line would have been folded at 32
+    of them -- sixty-four columns, twice the width of the roll -- and
+    `textwrap` would not have folded it at all, because Chinese has no spaces
+    to fold at. `centre` had the same fault and put a centred Chinese line
+    half a line right of the middle.
+    """
+
+    CHINESE = "雨下了一整夜，现在停了。你旁边的睡袋是空的，而且凉了。"
+    MIXED = "你走进 BAY 2。闸门还在转，底下没有东西要运。"
+
+    def test_a_chinese_line_is_folded_to_the_width_of_the_paper(self):
+        for line in receipts.wrap([self.CHINESE]):
+            self.assertLessEqual(receipts.columns(line), receipts.WIDTH, line)
+
+    def test_a_closing_mark_never_starts_a_line(self):
+        """The one rule of Chinese line breaking a reader notices broken."""
+        folded = receipts.wrap([self.CHINESE, self.MIXED])
+        for line in folded:
+            if line:
+                self.assertNotIn(
+                    line[0], receipts.NEVER_STARTS_A_LINE, folded
+                )
+
+    def test_an_opening_mark_never_ends_a_line(self):
+        folded = receipts.wrap(["他说：「" + "字" * 40 + "」"])
+        for line in folded:
+            if line:
+                self.assertNotIn(line[-1], receipts.NEVER_ENDS_A_LINE, folded)
+
+    def test_the_folded_line_is_the_line_again(self):
+        """Folding may move the breaks and may eat a space it broke on. It
+        may not lose a character of what the author wrote."""
+        folded = "".join(receipts.wrap([self.MIXED]))
+        self.assertEqual(folded.replace(" ", ""), self.MIXED.replace(" ", ""))
+
+    def test_centring_counts_columns(self):
+        middle = receipts.centre("失联的信号")
+        room = receipts.WIDTH - receipts.columns("失联的信号")
+        self.assertEqual(len(middle) - len("失联的信号"), room // 2)
+
+    def test_english_is_folded_exactly_as_it_always_was(self):
+        """Three hundred lines of English prose are already laid out against
+        this function. A fold that agreed with `textwrap` nearly everywhere
+        would redraw receipts nobody asked to change."""
+        import textwrap
+
+        for scene_id, scene in pq.SCENES.items():
+            for line in scene["text"]:
+                if not line.strip():
+                    continue
+                self.assertEqual(
+                    receipts.wrap([line]),
+                    textwrap.wrap(line, width=receipts.WIDTH) or [""],
+                    scene_id,
+                )
+
+    def test_centring_english_is_what_it_always_was(self):
+        for text in ("POCKET QUEST", "FOUND 01", "THE GLASS KEY", ""):
+            self.assertEqual(
+                receipts.centre(text), text.center(receipts.WIDTH).rstrip()
+            )
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
