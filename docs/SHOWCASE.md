@@ -70,6 +70,32 @@ way to cause this, and so is a roll that has telescoped in the compartment.
 
 Carry a spare roll. It is the cheapest insurance in the whole setup.
 
+## When the roll runs out
+
+Nothing to do but put a new one in. The game waits for you, and it has asked
+the printer rather than guessed: `paper_status()` was checked against this
+unit on 2026-12-06 and it answers in a hundredth of a second, so the roll
+ending is one of the few failures the machine knows about by itself.
+
+Two moments, and they look different on the screen:
+
+- **Out before a sheet starts.** `THE PRINTER IS OUT OF PAPER`, and one
+  button, `THERE IS PAPER IN IT NOW`. Load the roll, press it, and the sheet
+  prints. Nothing was lost and nothing was printed twice.
+- **Out part-way through a sheet.** `HALF A SHEET -- IT WILL PRINT AGAIN`,
+  the same button, and then **the whole receipt again**. The player is left
+  holding one ruined sheet and one good one; the ruined one goes in the bin.
+  It prints the whole thing rather than the missing part because nothing in
+  the game knows where the paper stopped.
+
+The second one is the one worth knowing about, because the printer does not
+report it: a job sent to a machine with no paper in it is simply gone, and
+the choices are on that sheet. Until 2026-12-06 that left a player holding
+half a receipt with no way to find out what their options were.
+
+If the roll is low and nobody is mid-run, change it between players rather
+than during one. A run is about twenty sheets.
+
 ## The network
 
 The screen is a different machine from the game, so they have to be on one
@@ -125,6 +151,19 @@ The end of a run offers START AGAIN on the screen itself, so a visitor can
 begin a new one by tapping it — no keyboard needed. Mid-run, `!` abandons a
 run, and that one does need a real key.
 
+**Where to press it.** At a menu, `!` on its own. At a question -- the name,
+an item code -- type `!` into the box and press Enter. That second one only
+started working on 2026-12-06: the page took `!` as a menu key and a question
+has a focused text box, so a visitor who walked away at the very first
+question, which is the one asking their name, left the stand with nothing on
+the screen that could reset it. The terminal screen had always honoured it in
+both places; the screen the showcase actually uses had not.
+
+The page can be closed and reopened without losing anything -- the run lives
+in the Pi, not in the tab -- so a visitor who closes it by accident gets
+their own run back by reloading. Which is the other reason to know `!`: that
+is also true of a visitor who has gone home.
+
 ## Everybody gets their own number
 
 Each run is a new traveller, filed in order: the first is `017`, the next is
@@ -144,8 +183,22 @@ A run abandoned with `!` has already taken its number, so the count can be
 ahead of the number of people who played. That is the right way round: the
 station filed them.
 
-## What is off
+## The narrator, which is now on
 
-The narrator stays off. It is one scene of twenty-one, it needs a model host
-the Pi cannot be, and nothing in the chapter depends on it. The AI part of
-this project is told in the README and in the measurements, not on the table.
+Since 2026-12-05 the model runs on the Pi itself and the service starts with
+`POCKETQUEST_NARRATOR=on`. It writes one room, `BAY 3`, out of twenty-one,
+and nothing in the chapter depends on it.
+
+What that costs, at the table: when a player walks into `BAY 3` the screen
+says `THE STATION IS WRITING THIS ONE ITSELF` and nothing prints for about
+eight seconds, and it has taken twenty-four. That line is there so the wait
+reads as the machine thinking rather than the game crashing -- if you are
+standing beside somebody when it happens, it is worth saying out loud that
+this is the one page the station writes rather than prints from stock, which
+is the part of the project the paper cannot show.
+
+**To turn it off**, delete the `POCKETQUEST_NARRATOR=on` line from
+`deploy/pocketquest.service`, `sudo systemctl daemon-reload`, and restart.
+`BAY 3` then prints the author's own text, instantly, and no other scene
+changes. Worth doing if the Pi is short of memory on the day -- with the
+model resident, about 500 MB of the 4 GB is left.

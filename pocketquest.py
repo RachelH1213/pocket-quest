@@ -1699,10 +1699,25 @@ def hand_over(printer, ui, lines, label):
     one failure the printer will actually report, this is where to ask about
     it — once, before committing anything to paper.
     """
-    while printer.paper_out():
-        ui.said(language.say("out of paper"))
-        ui.choose([language.say("there is paper now")])
-    ui.printing(label, printer.print_lines(lines))
+    ruined = False
+    while True:
+        while printer.paper_out():
+            ui.said(language.say("half a sheet" if ruined else "out of paper"))
+            ui.choose([language.say("there is paper now")])
+            # Said once. Round again means they told the station there was
+            # paper and there is not, which is the plain out-of-paper line.
+            ruined = False
+        ui.printing(label, printer.print_lines(lines))
+        # Asked again on the way out, because a roll can end in the middle of
+        # a receipt and nothing reports that it did: the rest of the job goes
+        # into a machine with no paper in it and is gone. The choices are on
+        # that sheet, so half a sheet is a player who cannot go on.
+        if not printer.paper_out():
+            return
+        # The whole receipt again, not the missing part. Nothing here knows
+        # where the paper ran out, and a duplicate the player tears up is a
+        # cheaper mistake than a sheet with its first half missing.
+        ruined = True
 
 
 def play(note=lambda message: None):

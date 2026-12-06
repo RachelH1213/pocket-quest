@@ -613,7 +613,21 @@ class Browser:
 
         # The words travel with it: the title screen is where the language is
         # picked, so it is the one frame drawn before any `show` has sent them.
-        self._put(titled=list(lines), words=language.for_the_page())
+        #
+        # And the last run's last line goes, the way it goes when a room is
+        # drawn. The title screen exists because the page used to sit between
+        # players on the traveller before them; a run abandoned at a question
+        # left `A CARD, FROM THE PRINTER` sitting under the new player's
+        # title, which is the same fault in a smaller place. Nothing is lost
+        # at the first title screen of the day: the card that says where to
+        # look is printed by `play` without going through the screen.
+        self._put(
+            titled=list(lines),
+            words=language.for_the_page(),
+            printed="",
+            said="",
+            working="",
+        )
 
     def show(self, player, places, current, labels=(), letters=None, over=False):
         # State, not a picture. The terminal gets dashes and pipes out of
@@ -697,8 +711,24 @@ class Browser:
                 raise hardware.Restart()
             if "text" not in sent:
                 continue
+            typed = str(sent["text"]).strip().upper()
+            # The rule `hardware.Keyboard.prompt` has had all along: a line
+            # that is only the restart key abandons the run, at a question as
+            # well as at a menu. The page cannot catch the key itself here --
+            # the question owns a focused input and the key handler stands
+            # back for it -- so the rule lives at this end, where it is the
+            # same rule for both screens rather than a copy of one.
+            #
+            # Without it a stand was one walked-away visitor from stuck: the
+            # first thing a run asks for is a name, and a run abandoned at
+            # that question could be restarted from nothing the page draws.
+            # `docs/SHOWCASE.md` has promised `!` mid-run since it was
+            # written, and on the screen the showcase actually uses it was
+            # true at a menu only.
+            if typed == hardware.Keyboard.RESTART_KEY:
+                raise hardware.Restart()
             self._put(mode=None)
-            return str(sent["text"]).strip().upper()[:limit] or None
+            return typed[:limit] or None
 
     def close(self):
         self._server.shutdown()

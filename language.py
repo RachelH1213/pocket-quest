@@ -201,6 +201,12 @@ SAYS = {
         "zh": "车站不认识这个。",
     },
     "out of paper": {"en": 'THE PRINTER IS OUT OF PAPER', "zh": "\u6253\u5370\u673a\u6ca1\u7eb8\u4e86"},
+    # The roll ending part-way through a sheet, which is a different thing to
+    # say: there is paper in the player's hand, and it is no use to them.
+    "half a sheet": {
+        "en": "HALF A SHEET — IT WILL PRINT AGAIN",
+        "zh": "这张只印了一半，会重新印一次",
+    },
     "there is paper now": {"en": 'THERE IS PAPER IN IT NOW', "zh": "\u7eb8\u5df2\u7ecf\u88c5\u597d\u4e86"},
     "somebody": {"en": 'SOMEBODY', "zh": "\u67d0\u4eba"},
     "not that code": {"en": 'not that code.', "zh": "\u4e0d\u662f\u8fd9\u4e2a\u7f16\u7801\u3002"},
