@@ -337,6 +337,15 @@ async function tick() {
   if (s.player) {
     document.getElementById("clock").textContent = s.clock;
     drawStats(s.player, s.here, s.goal);
+  } else {
+    // Drawing only when there is something to draw was half of it. A page
+    // that has had a run in it is never empty again, so the traveller who
+    // finished sat under the next traveller's title screen: their clock,
+    // their pockets, YOU ARE IN THE MAIN EXIT. A run that has ended and a
+    // run that has not started own none of this, and they look the same
+    // from here.
+    document.getElementById("clock").textContent = "--:--";
+    document.getElementById("stats").innerHTML = "";
   }
   // Kept where the key handler can read it: a keypress has to know which
   // letters are on the menu right now, and the menu is not always A, B, C.
@@ -344,7 +353,16 @@ async function tick() {
     { mode: s.mode, labels: s.labels || [], letters: s.letters || [] });
   if (s.stamp === shown) return;
   shown = s.stamp;
-  if (s.map) drawMap(s.map);
+  if (s.map) {
+    drawMap(s.map);
+  } else {
+    document.getElementById("grid").innerHTML = "";
+    document.getElementById("wires").innerHTML = "";
+    document.getElementById("marks").innerHTML = "";
+    // Or the first room of the next run is walked to from a room in the last
+    // one, across a map that is no longer there.
+    standingAt = null;
+  }
 
   const below = document.getElementById("below");
   below.innerHTML = "";
@@ -627,6 +645,16 @@ class Browser:
             printed="",
             said="",
             working="",
+            # The run before this one, in full. `show` is what fills these in
+            # and the title screen comes before the first `show` of a run, so
+            # between an ending and the next room they would otherwise still
+            # hold the last traveller -- their map under the title, their
+            # number and their pockets along the bottom.
+            player=None,
+            map=None,
+            here="",
+            goal="",
+            clock="",
         )
 
     def show(self, player, places, current, labels=(), letters=None, over=False):

@@ -4416,6 +4416,26 @@ class TheStandSurvivesABreak(unittest.TestCase):
         self.assertEqual(page._state["printed"], "")
         self.assertEqual(page._state["said"], "")
 
+    def test_the_title_screen_carries_no_run_at_all(self):
+        """START AGAIN at an ending, and the traveller who just finished was
+        still on the panel: their map under the new title, their clock, their
+        pockets, YOU ARE IN THE MAIN EXIT. `show` is what fills those in and
+        the title screen comes before the first `show` of a run."""
+        page = self.page()
+        page._state.update({
+            "player": {"number": "017", "name": "某人", "coins": "01",
+                       "papers": "06"},
+            "map": {"nodes": [], "links": []},
+            "here": "THE MAIN EXIT",
+            "goal": "",
+            "clock": "02:23",
+        })
+        page.titled(["LANGUAGE / 语言"])
+        self.assertIsNone(page._state["player"])
+        self.assertIsNone(page._state["map"])
+        self.assertEqual(page._state["here"], "")
+        self.assertEqual(page._state["clock"], "")
+
     def test_an_empty_answer_is_still_walking_away_from_the_question(self):
         page = self.page()
         page._typed.put({"text": ""})
