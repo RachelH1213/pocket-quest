@@ -535,12 +535,12 @@ function cardNode(spec, fresh) {
   if (spec.ribbon) c.appendChild(ribbon(spec.ribbon));
   const body = el("div", "cbody"), pic = el("div", "pic"), side = el("div", "cside");
   pic.appendChild(spriteOf(d.portrait, false));
-  // The pink tag on the portrait's corner: NEW when it has just hatched, its place when it holds one.
-  if (fresh) pic.appendChild(el("span", "ptag pill", d.new_word));
-  else if (d.place != null) { const t = el("span", "ptag pill medal-tag"); t.appendChild(pix("d" + (d.place + 1))); pic.appendChild(t); }
   const top = el("div", "crow"), plate = el("div", "nm pill");
   if (d.tag) top.appendChild(el("span", "tagchip", d.tag));
   plate.appendChild(el("b", "name2", d.name)); top.appendChild(plate);
+  // The pink tag beside the name plate, clear of the creature: NEW when it has just hatched, its place when it holds one.
+  if (fresh) top.appendChild(el("span", "ptag pill", d.new_word));
+  else if (d.place != null) { const t = el("span", "ptag pill medal-tag"); t.appendChild(pix("d" + (d.place + 1))); top.appendChild(t); }
   // one row: what beats what, then the numbers, then the size (and shiny) as tags
   const facts = el("div", "crow facts"); facts.appendChild(beats(d.beats, d.beats_word));
   for (const [kind, value] of d.facts) facts.appendChild(fact(kind, value));

@@ -282,7 +282,7 @@ html[lang=zh] .title { margin: 0; padding-left: 4px; text-shadow: none; line-hei
 .card.collect, .card.versus, .card.note, .card.lost { width: auto; display: flex; flex-direction: column; align-items: center; flex-wrap: nowrap; gap: 3px; padding: 3px 7px 5px; }
 .card .ribbon { height: 18px; padding: 1px 8px 0; color: var(--white); background: var(--rose); clip-path: var(--round1); white-space: nowrap; flex: none; }
 .card .ribbon { color: var(--text); }
-.ptag { position: absolute; left: 2px; top: 2px; height: 21px; padding: 2px 7px 0; --fill: var(--rose); --lip: 1px; z-index: 1; }
+.ptag { height: 21px; padding: 2px 7px 0; --fill: var(--rose); --lip: 1px; flex: none; }
 .ptag.medal-tag { padding: 6px 7px 0; }
 .cbody { display: flex; gap: 8px; align-items: flex-start; }
 .card .pic.small { width: 50px; height: 50px; }

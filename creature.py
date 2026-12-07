@@ -181,8 +181,8 @@ class Drawing:
 
     def bits(self):
         """What the printer burns: the line drawing, the pattern in black, the
-        blush as a few dots, a line round the tummy where the screen has a
-        paler colour, and the element's mark.
+        blush as a few dots, and the element's mark. The pale tummy is left
+        off: drawn as a line it read as a big mouth.
 
         Paper has no colour to say fire, water or grass with, so the mark is
         the paper's way of saying it. The screen has colour and leaves it off.
@@ -195,7 +195,7 @@ class Drawing:
         """
         layers = self._layers
         out = bytearray(
-            1 if layers["ink"][i] or layers["pat"][i] or layers["paper"][i]
+            1 if layers["ink"][i] or layers["pat"][i]
             or (layers["blush"][i] and (i // W) % 2 == 0 and (i % W) % 2 == 0) else 0
             for i in range(W * H)
         )
@@ -498,13 +498,13 @@ def _draw(card):
     room = bytearray(1 if bm[i] and not ink[i] else 0 for i in range(W * H))
 
     # ---- the coat: flat, in the element's colour
-    gap = round(min(half_width(face_y) * 0.46, 13 * scale))
+    gap = round(min(half_width(face_y) * 0.36, 10 * scale))
     fy = round(face_y)
-    ew, eh = {"dots": (2, 3), "big": (3, 4), "one": (4, 4), "three": (2, 3), "sleepy": (3, 2), "angry": (2, 3)}[eyes]
+    ew, eh = {"dots": (4, 5), "big": (5, 6), "one": (6, 6), "three": (4, 5), "sleepy": (5, 3), "angry": (4, 5)}[eyes]
     right = math.floor(cx + gap - ew / 2 + 0.5)          # the right eye's first column
-    my = fy + eh + 2
-    mouth = one_of(["smile", "w", "o", "flat"])
-    belly, paper_rim = blank(), blank()
+    my = fy + eh + 1
+    mouth = one_of(["smile", "smile", "smile", "w", "o", "flat"])
+    belly = blank()
     if coat == "spots":
         for k in range(3):
             a = -math.pi * (0.85 - 0.35 * k) + (rnd.random() - 0.5) * 0.25
@@ -526,15 +526,21 @@ def _draw(card):
         reach = half_width(line)
         for k in range(n):
             oval(pat, cx - reach + reach * (2 * k + 1) / n, line, reach / n + 0.4, reach / n + 0.4)
-    elif coat == "belly":            # a pale tummy between the mouth and the feet
-        upper, lower = my + 5, bot_y + 1
-        rb = (lower - upper) / 2
-        if rb >= 3:
+    elif coat == "belly" and body not in ("spiky", "ghost"):
+        # A pale tummy: a whole oval clear of the face, or none. On a star or a ghost the legs or
+        # the hem would cut it, and a cut tummy reads as a mouth, so they go without.
+        upper = my + 6
+        for shrink_by in range(6):
+            lower = bot_y - 3 - shrink_by
+            rb = (lower - upper) / 2
+            if rb < 3:
+                break
             by = (upper + lower) / 2
-            oval(belly, cx, by, max(5.0, half_width(by) * 0.6), rb)
-        for i in range(W * H):
-            belly[i] = 1 if belly[i] and room[i] else 0
-        paper_rim[:] = outline(belly, 1)  # paper has no pale colour: there the tummy is a line
+            trial = blank()
+            oval(trial, cx, by, max(5.0, half_width(by) * 0.5), rb)
+            if _clear(trial, room, 2):
+                belly[:] = trial
+                break
 
     if extra == "bowtie":
         by = bot_y - height * 0.12
@@ -562,7 +568,7 @@ def _draw(card):
             put_(img, x0, ey + h // 2, w, 1)
             return
         put_(img, x0, ey, w, h)
-        if w >= 3 and h >= 4:              # an oval, not a box
+        if w >= 4 and h >= 4:              # an oval, not a box
             for dx, dy in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
                 put_(img, x0 + dx, ey + dy, 1, 1, 0)
         if eyes == "sleepy":               # a lid straight across the top
@@ -570,14 +576,14 @@ def _draw(card):
 
     def face_on(img, blink):
         if eyes == "one":
-            eye(img, 46, fy, 4, 4, blink, pair=False)
+            eye(img, 45, fy, 6, 6, blink, pair=False)
         else:
             eye(img, right, fy, ew, eh, blink)
         if eyes == "three":
-            eye(img, 47, fy - 6, 2, 3, blink, pair=False)
+            eye(img, 46, fy - 7, 4, 4, blink, pair=False)
         if eyes == "angry" and not blink:   # a short brow over each dot, sloping down to the middle
-            for n in range(4):
-                mirror(img, right - 1 + n, fy - 3 - (1 if n >= 2 else 0), 1, 1)
+            for n in range(6):
+                mirror(img, right - 1 + n, fy - 3 - n // 2, 1, 2)
         if extra == "glasses":
             for ex in ([48.0] if eyes == "one" else [right + ew / 2, W - right - ew / 2]):
                 for y in range(fy - 6, fy + 10):
@@ -588,16 +594,20 @@ def _draw(card):
             if eyes != "one":
                 inner = W - right - ew - 4
                 rect(img, inner, fy + eh // 2, W - 2 * inner, 1)
+        # the mouth, six pixels wide, under the middle of the face
         if mouth == "smile":
-            for x, dy in ((46, 0), (47, 1), (48, 1), (49, 0)):
+            for x, dy in ((45, 0), (46, 1), (47, 1), (48, 1), (49, 1), (50, 0)):
                 img[(my + dy) * W + x] = 1
         elif mouth == "w":
             for x, dy in ((45, 0), (46, 1), (47, 0), (48, 0), (49, 1), (50, 0)):
                 img[(my + dy) * W + x] = 1
         elif mouth == "o":
-            rect(img, 47, my, 2, 2)
+            rect(img, 46, my, 4, 3)
+            for x, y in ((46, my), (49, my), (46, my + 2), (49, my + 2)):
+                img[y * W + x] = 0
+            rect(img, 47, my + 1, 2, 1, 0)
         else:
-            rect(img, 46, my, 4, 1)
+            rect(img, 45, my + 1, 6, 1)
         if extra == "whiskers":
             def whisker(s):
                 reach = half_width(my)
@@ -611,8 +621,8 @@ def _draw(card):
 
     # blush: an oval under each eye, a little out from it
     for s in (-1, 1):
-        bx = cx + s * (gap + (3 if eyes != "one" else 0) + 1.5)
-        oval(blush, bx, my - 0.5, 3.4 * scale, 1.8)
+        bx = cx + s * (gap + ew / 2 + 3.5 if eyes != "one" else 9.5)
+        oval(blush, bx, my, 3.4 * scale, 1.8)
 
     for i in range(W * H):
         live = sil[i] and not ink[i]
@@ -626,12 +636,24 @@ def _draw(card):
             pat[i] = 0
     drawn = Drawing(
         {"ink": ink, "blink": blink, "sil": sil, "pat": pat, "white": white, "trim": trim,
-         "belly": belly, "blush": blush, "gold": gold, "accent": accent, "paper": paper_rim},
+         "belly": belly, "blush": blush, "gold": gold, "accent": accent},
         element,
         hue,
     )
     drawn.topper = "crown" if crowned else top
     return drawn
+
+
+def _clear(shape, room, t):
+    """Whether a shape keeps `t` pixels from the edge of `room` everywhere."""
+    for i in range(W * H):
+        if shape[i]:
+            x, y = i % W, i // W
+            for dy in range(-t, t + 1):
+                for dx in range(-t, t + 1):
+                    if not inside(x + dx, y + dy) or not room[(y + dy) * W + x + dx]:
+                        return False
+    return True
 
 
 def _nub(x, y, rx, ry, turn):

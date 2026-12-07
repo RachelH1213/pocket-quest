@@ -572,18 +572,56 @@ class Creature(unittest.TestCase):
             self.assertTrue(all(bits[i] for i in eye), eyes)
             self.assertTrue(any({i, i + 1, i + W, i + W + 1} <= eye for i in eye), eyes)
 
-    def test_on_paper_the_blush_is_dots_and_the_tummy_a_line(self):
+    def test_on_paper_the_blush_is_dots_and_the_tummy_is_left_off(self):
         drawing = self.look(coat="belly")
         px, bits = drawing.pixels(), drawing.bits()
         blush = [i for i, c in enumerate(px) if c == creature.BLUSH]
         self.assertTrue(blush)
-        printed = sum(bits[i] for i in blush)
-        self.assertTrue(0 < printed < len(blush) / 2)
+        self.assertTrue(0 < sum(bits[i] for i in blush) < len(blush) / 2)
         tummy = [i for i, c in enumerate(px) if c == creature.BELLY]
         self.assertTrue(tummy)
-        rim = drawing._layers["paper"]
-        self.assertTrue(any(rim) and all(bits[i] for i in range(len(rim)) if rim[i]))
-        self.assertTrue(all(px[i] != creature.INK for i in range(len(rim)) if rim[i] and not drawing._layers["ink"][i]))
+        self.assertFalse(any(bits[i] for i in tummy))
+
+    def test_a_tummy_is_a_whole_oval_clear_of_the_face_or_none(self):
+        W = creature.W
+        for body in rules.BODIES:
+            drawing = self.look(body=body, coat="belly")
+            px = drawing.pixels()
+            tummy = {i for i, c in enumerate(px) if c == creature.BELLY}
+            if body in ("spiky", "ghost"):
+                self.assertFalse(tummy, body)      # the legs or the hem would cut it
+                continue
+            if body in ("wide", "blob"):           # no room for a whole one under the face: none, rather than a cut one
+                continue
+            self.assertTrue(tummy, body)
+            # nothing but body round it: not cut by the outline, the legs or the mouth
+            for i in tummy:
+                for d in (-1, 1, -W, W):
+                    self.assertIn(px[i + d], (creature.BELLY, creature.BODY, creature.BLUSH), (body, i))
+            mouth_row = max(i // W for i, c in enumerate(px[:W * (min(tummy) // W)]) if c == creature.INK
+                            and abs(i % W - 47.5) < 4 and px[i - 1] != creature.NOTHING)
+            self.assertGreater(min(tummy) // W, mouth_row + 3, body)
+
+    def test_the_face_reads_at_arms_length(self):
+        """Eyes about four by five, a mouth six wide, eyes and mouth close enough to be one face."""
+        W = creature.W
+        for eyes in ("dots", "big", "angry"):
+            drawing = self.look(eyes=eyes)
+            open_, shut = drawing.pixels(), drawing.pixels(blink=True)
+            changed = {i for i in range(len(open_)) if open_[i] == creature.INK and shut[i] != creature.INK}
+            rows = {i // W for i in changed}
+            cols = {i % W for i in changed if i % W > 48}
+            self.assertGreaterEqual(max(rows) - min(rows) + 2, 5, eyes)   # the blink keeps one row
+            self.assertGreaterEqual(len(cols), 4, eyes)
+            self.assertLessEqual(min(cols) - 48, 12, eyes)
+        for word in ("smile", "mouth", "grin", "pout", "w", "o"):
+            px = creature.draw(rules.new_card(word)).pixels()
+            # the widest run of ink in the middle columns below the eyes
+            best = 0
+            for y in range(40, 90):
+                row = px[y * W + 40:y * W + 56]
+                best = max(best, max(len(r) for r in row.split(creature.BODY) + [""] if set(r) <= {creature.INK}))
+            self.assertGreaterEqual(best, 4, word)
 
     def test_the_page_has_a_colour_for_every_hue_the_drawing_picks(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "arena_page", "game.js"), encoding="utf-8") as f:
