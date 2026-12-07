@@ -8,6 +8,8 @@ with nothing attached -- and it takes exactly the calls `arena_web.Browser`
 takes. A test holds the two together.
 """
 
+import select
+import sys
 import time
 
 import arena_words as words
@@ -27,6 +29,16 @@ class Switch(Exception):
     """
 
 
+class Idle(Exception):
+    """Nobody answered a question in the time the game gave it.
+
+    Raised by a stage out of any question asked with `wait`, and caught by
+    the game (`arena.Attended`), which decides what that means: the title
+    shows other creatures, a run asks whether anybody is still there. The
+    stage only keeps the clock the game set.
+    """
+
+
 def _bar(view):
     filled = max(0, round(BAR * max(0, view["hp"]) / view["max"]))
     return "#" * filled + "." * (BAR - filled)
@@ -43,6 +55,27 @@ class Terminal:
     def __init__(self, keys):
         self._keys = keys
         self._me = self._foe = None
+        self._title = None
+
+    def _answered_within(self, wait):
+        """Whether a line was typed within `wait` seconds.
+
+        Only a real terminal can be watched like this; anything else (a test,
+        a pipe) is taken to answer at once, as it always has.
+        """
+        if not wait:
+            return True
+        try:
+            if not sys.stdin.isatty():
+                return True
+            ready, _, _ = select.select([sys.stdin], [], [], wait)
+            return bool(ready)
+        except (OSError, ValueError, AttributeError):
+            return True
+
+    def _wait_or_idle(self, wait):
+        if not self._answered_within(wait):
+            raise Idle()
 
     def _line(self, text=""):
         print(text)
@@ -67,9 +100,60 @@ class Terminal:
             self._line()
             self._line("  " + hint)
 
-    def ask_word(self, placeholder, button, refusal=""):
+    def title(self, spec, wait=None):
+        # Said once: the creatures change every few seconds on a screen, and a
+        # terminal that printed each change would scroll the title away.
+        if self._title != spec["logo"]:
+            self._title = spec["logo"]
+            self._line()
+            self._line("*" * 44)
+            self._line(spec["logo"].center(44))
+            self._line(spec["tagline"].center(44))
+            self._line("*" * 44)
+            self._line("  " + "  ".join(spec["plain"]))
+            self._line()
+            self._line(f"  {spec['start']}  (Enter)")
+        self._wait_or_idle(wait)
+        self._title = None
+        if self._keys.prompt("", limit=40).strip() == "?":
+            raise Switch()
+        return True
+
+    def howto(self, spec, wait=None):
+        self._line()
+        self._line("  == " + spec["title"] + " ==")
+        for line in spec["plain"]:
+            self._line("    " + line)
+        self._line("  " + spec["text"])
+        return self.choose([{"label": spec["next"]}, {"label": spec["skip"]}], wait)
+
+    def still_there(self, spec, wait=None):
+        self._line()
+        self._line("  ?? " + spec["title"] + "  " + spec["note"])
+        self._line(f"  [Enter] {spec['button']}")
+        if not self._answered_within(wait):
+            return False
+        self._keys.prompt("", limit=40)
+        return True
+
+    def thanks(self, spec, wait=None):
+        self._line()
+        self._line("=" * 44)
+        self._line(spec["title"].center(44))
+        self._line("=" * 44)
+        self._line(f"  {spec['name']}  \\o/")
+        self._line("  " + spec["printer"])
+        self._line("  " + spec["credits"])
+        self._line(f"  [Enter] {spec['button']}  ({spec['note']})")
+        if not self._answered_within(wait):
+            return False
+        self._keys.prompt("", limit=40)
+        return True
+
+    def ask_word(self, placeholder, button, refusal="", wait=None):
         if refusal:
             self._line("  " + refusal)
+        self._wait_or_idle(wait)
         typed = self._keys.prompt(f"  {placeholder} > ", limit=40)
         if typed.strip() == "?":
             raise Switch()
@@ -111,11 +195,12 @@ class Terminal:
         if seconds:
             time.sleep(seconds)
 
-    def choose(self, options):
+    def choose(self, options, wait=None):
         letters = list(hardware.Keyboard.LETTERS[: len(options)])
         for letter, option in zip(letters, options):
             note = f"  ({option['note']})" if option.get("note") else ""
             self._line(f"  [{letter}] {option['label']}{note}")
+        self._wait_or_idle(wait)
         return self._keys.wait_for_choice(
             [option["label"] for option in options], letters, say=lambda m: self._line("  " + m))
 
@@ -126,14 +211,14 @@ class Terminal:
         self._line(_status(say("you"), me))
         self._line(_status(say("champion"), foe))
 
-    def turn(self, bubble, message, options):
+    def turn(self, bubble, message, options, wait=None):
         self._line()
         self._line("  " + message)
         offered = [option for option in options if not option["off"]]
         for option in options:
             if option["off"]:
                 self._line(f"  [ ] {option['label']}  ({option['note']})")
-        picked = self.choose(offered)
+        picked = self.choose(offered, wait)
         return options.index(offered[picked])
 
     def round(self, acts, steps, me, foe, verdict):

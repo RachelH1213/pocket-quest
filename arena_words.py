@@ -61,7 +61,10 @@ SAYS = {
     "examples grass": {"zh": "仙人掌、西瓜、竹子", "en": "cactus, melon, bamboo"},
 
     # ---- places and people
-    "arena": {"zh": "擂 台", "en": "THE ARENA"},
+    # The game's name, since 2026-12-07. "Arena" and 擂台 stay the words for
+    # the place where the fights happen.
+    "arena": {"zh": "词 兽", "en": "WORDLINGS"},
+    "tab title": {"zh": "词兽", "en": "Wordlings"},
     "rank 0": {"zh": "第一名", "en": "1ST PLACE"},
     "rank 1": {"zh": "第二名", "en": "2ND PLACE"},
     "rank 2": {"zh": "第三名", "en": "3RD PLACE"},
@@ -87,6 +90,32 @@ SAYS = {
     "sure": {"zh": "确定从头再来？", "en": "REALLY START OVER?"},
     "look at": {"zh": "看卡片", "en": "LOOK AT THE CARD OF"},
     "waiting": {"zh": "连不上游戏，正在重连…", "en": "LOST THE GAME. TRYING AGAIN…"},
+
+    # ---- the frame round a visit: the title, how to play, nobody there, the end
+    "tagline": {"zh": "打一个词，孵一只怪兽，坐上王座。", "en": "Type a word. Hatch a monster. Take the throne."},
+    "press start": {"zh": "按任意键开始", "en": "PRESS START"},
+    "how to play": {"zh": "玩法 {n}/{of}", "en": "HOW TO PLAY {n}/{of}"},
+    "howto hatch": {"zh": "打任何一个词：孵出怪兽，卡片当场打印。",
+                    "en": "Type any word. A monster hatches and its card prints."},
+    "howto ring": {"zh": "{a}克{b}，{b}克{c}，{c}克{a}。",
+                   "en": "{a} beats {b}. {b} beats {c}. {c} beats {a}."},
+    "howto podium": {"zh": "打败三位擂主，站上领奖台。", "en": "Beat the three champions to take a seat."},
+    "howto example": {"zh": "老虎", "en": "TIGER"},
+    "howto plain hatch": {"zh": "词 → 蛋 → 怪兽 → 打印的卡片", "en": "word -> egg -> monster -> printed card"},
+    "next": {"zh": "下一步", "en": "NEXT"},
+    "skip": {"zh": "跳过", "en": "SKIP"},
+    "lets go": {"zh": "开始！", "en": "LET'S GO!"},
+    "still there": {"zh": "还在吗？", "en": "STILL THERE?"},
+    "still note": {"zh": "按任意键继续，不然就回到开头", "en": "Press anything to keep playing, or it starts over"},
+    "still here": {"zh": "我还在", "en": "I'M HERE"},
+    "thanks": {"zh": "谢谢游玩", "en": "THANKS FOR PLAYING"},
+    "at the printer": {"zh": "你的卡片和战绩在打印机那边", "en": "Your card and result are at the printer"},
+    "credits": {"zh": "RachelH1213 为课程展览制作 · 字体 Press Start 2P、Fusion Pixel · 树莓派上的本地模型",
+                "en": "Made by RachelH1213 for the class showcase · fonts Press Start 2P and Fusion Pixel "
+                      "· a local model on a Raspberry Pi"},
+    "play again": {"zh": "再玩一次", "en": "PLAY AGAIN"},
+    "the end": {"zh": "好了", "en": "DONE"},
+    "back in": {"zh": "{n} 秒后回到开头", "en": "back to the start in {n} s"},
 
     # ---- before a fight
     "lobby hint": {
@@ -437,7 +466,7 @@ def for_the_page():
             "float halved", "float qi", "float poisoned", "float no target",
             "float full", "hp", "poisoned", "you", "champion", "close",
             "start over", "sound on", "sound off", "other language", "arena",
-            "beats", "fight it first", "printing", "sure", "look at", "waiting")
+            "beats", "fight it first", "printing", "sure", "look at", "waiting", "tab title")
     words = {key.replace(" ", "_"): say(key) for key in keys}
     words["elements"] = {element: name(element) for element in rules.ELEMENTS}
     words["ranks"] = [rank(seat) for seat in range(3)]

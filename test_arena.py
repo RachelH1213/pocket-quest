@@ -27,6 +27,7 @@ os.environ["POCKETQUEST_SUMMONER"] = "off"
 import arena
 import arena_rules as rules
 import arena_stage
+import hardware
 import arena_web
 import arena_words as words
 import creature
@@ -60,10 +61,46 @@ class Script:
     champion and the buttons on offer. `stop_at` is the seat to stop on.
     """
 
-    def __init__(self, word="hotpot", moves=None, stop_at=0):
+    def __init__(self, word="hotpot", moves=None, stop_at=0, skip=False, quiet=None, there=True, idle_titles=0):
         self.word, self.moves, self.stop_at = word, moves or self.read_the_bubble, stop_at
         self.calls, self.panels, self.asked, self.seen_turns = [], [], 0, []
         self._seat = None
+        # The frame round a visit: skip how to play; go quiet on these questions
+        # (each raises Idle once); be there or not when asked; let the title wait.
+        self.skip, self.quiet, self.there, self.idle_titles = skip, set(quiet or ()), there, idle_titles
+        self.waits, self.titles, self.howtos, self.goodbye = {}, [], [], None
+
+    def _clock(self, name, wait):
+        self.waits.setdefault(name, wait)
+        if name in self.quiet:
+            self.quiet.discard(name)
+            raise arena_stage.Idle()
+
+    def title(self, spec, wait=None):
+        self.calls.append("title")
+        self.titles.append(spec)
+        self.waits.setdefault("title", wait)
+        if self.idle_titles:
+            self.idle_titles -= 1
+            raise arena_stage.Idle()
+        return True
+
+    def howto(self, spec, wait=None):
+        self.calls.append("howto")
+        self.howtos.append(spec)
+        self._clock("howto", wait)
+        return 1 if self.skip else 0
+
+    def still_there(self, spec, wait=None):
+        self.calls.append("still_there")
+        self.waits.setdefault("still_there", wait)
+        return self.there
+
+    def thanks(self, spec, wait=None):
+        self.calls.append("thanks")
+        self.waits.setdefault("thanks", wait)
+        self.goodbye = spec
+        return False
 
     @staticmethod
     def read_the_bubble(bubble, options):
@@ -85,8 +122,9 @@ class Script:
         self.calls.append("lobby")
         self.seats = seats
 
-    def ask_word(self, placeholder, button, refusal=""):
+    def ask_word(self, placeholder, button, refusal="", wait=None):
         self.calls.append("ask_word")
+        self._clock("ask_word", wait)
         self.asked += 1
         self.refusal = refusal
         return self.word if isinstance(self.word, str) else self.word.pop(0)
@@ -106,8 +144,9 @@ class Script:
     def printing(self, seconds):
         self.calls.append("printing")
 
-    def choose(self, options):
+    def choose(self, options, wait=None):
         self.calls.append("choose")
+        self._clock("choose", wait)
         labels = [o["label"] for o in options]
         self.last_options = options
         for index, option in enumerate(options):
@@ -121,8 +160,9 @@ class Script:
         self.shown = {"me": me["hp"], "foe": foe["hp"]}
         self.max = {"me": me["max"], "foe": foe["max"]}
 
-    def turn(self, bubble, message, options):
+    def turn(self, bubble, message, options, wait=None):
         self.calls.append("turn")
+        self._clock("turn", wait)
         self.seen_turns.append((bubble, message, options))
         want = self.moves(bubble, options)
         offered = [o["act"] for o in options if not o["off"]]
@@ -965,7 +1005,164 @@ class Stages(unittest.TestCase):
                 arena.one_run(Roll(), arena_stage.Terminal(Keys()),
                               arena.Ladder(os.path.join(folder, "l.json")), rng=random.Random(4))
         self.assertIn("hotpot", out.getvalue())
-        self.assertIn("THE ARENA", out.getvalue())
+        self.assertIn("WORDLINGS", out.getvalue())
+
+    def test_the_terminal_plays_a_whole_visit_title_to_goodbye(self):
+        import contextlib
+        import io
+
+        class Keys:
+            LETTERS = "ABCDEFGH"
+
+            def prompt(self, written, limit=20):
+                return "hotpot"
+
+            def wait_for_choice(self, labels, letters=None, say=None):
+                return 0
+
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            with tempfile.TemporaryDirectory() as folder:
+                arena.one_visit(Roll(), arena_stage.Terminal(Keys()),
+                                arena.Ladder(os.path.join(folder, "l.json")), rng=random.Random(4))
+        said = out.getvalue()
+        for key in ("tagline", "press start", "thanks", "at the printer", "play again"):
+            self.assertIn(words.say(key), said, key)
+        self.assertIn(words.say("how to play", n=3, of=3), said)
+        self.assertLess(said.index(words.say("press start")), said.index(words.say("how to play", n=1, of=3)))
+        self.assertLess(said.index(words.say("how to play", n=3, of=3)), said.index(words.say("thanks")))
+
+
+def visit(stage, seed=1):
+    with tempfile.TemporaryDirectory() as folder:
+        ladder = arena.Ladder(os.path.join(folder, "ladder.json"))
+        before = json.dumps(ladder.cards, sort_keys=True)
+        roll = Roll()
+        try:
+            arena.one_visit(roll, stage, ladder, rng=random.Random(seed))
+            ended = None
+        except arena.Abandoned as gone:
+            ended = gone
+        return roll, ladder, before, ended
+
+
+class Visit(unittest.TestCase):
+    """The frame a showcase game has round its play: a title that plays to the
+    room, how to play, a goodbye, and a way back when nobody is there."""
+
+    def setUp(self):
+        language.choose("en")
+
+    def test_a_visit_is_title_then_how_to_play_then_the_run_then_goodbye(self):
+        stage = Script("hotpot")
+        roll, ladder, _, ended = visit(stage)
+        self.assertIsNone(ended)
+        calls = [c for c in stage.calls if c in ("title", "howto", "lobby", "thanks")]
+        self.assertEqual(calls, ["title", "howto", "howto", "howto", "lobby", "thanks"])
+        self.assertEqual(stage.calls[-1], "thanks")
+        self.assertEqual(stage.goodbye["name"], "hotpot")
+        self.assertEqual(stage.goodbye["printer"], words.say("at the printer"))
+        self.assertIn("RachelH1213", stage.goodbye["credits"])
+        self.assertEqual(len(roll.sheets), 2)          # the frame prints nothing of its own
+
+    def test_the_title_names_the_game_and_keeps_changing_its_creatures_while_nobody_is_there(self):
+        stage = Script("hotpot", idle_titles=3)
+        visit(stage)
+        self.assertEqual(len(stage.titles), 4)
+        self.assertEqual({spec["logo"] for spec in stage.titles}, {"WORDLINGS"})
+        self.assertEqual(stage.titles[0]["tagline"], "Type a word. Hatch a monster. Take the throne.")
+        shown = [tuple(spec["plain"]) for spec in stage.titles]
+        self.assertGreater(len(set(shown)), 1)
+        for spec in stage.titles:
+            self.assertEqual(len(spec["creatures"]), arena.ON_THE_TITLE)
+        self.assertEqual(stage.waits["title"], arena.ATTRACT_EVERY)
+
+    def test_how_to_play_is_three_panels_of_a_few_words_and_one_press_skips_it(self):
+        stage = Script("hotpot")
+        visit(stage)
+        self.assertEqual([spec["kind"] for spec in stage.howtos], ["hatch", "ring", "podium"])
+        for spec in stage.howtos:
+            self.assertLessEqual(len(spec["text"].split()), 10, spec["text"])
+        self.assertEqual(stage.howtos[1]["text"], "FIRE beats GRASS. GRASS beats WATER. WATER beats FIRE.")
+        self.assertEqual(len(stage.howtos[2]["seats"]), 3)
+        self.assertEqual(len(stage.howtos[0]["paper"]), creature.W * creature.H)
+        skipped = Script("hotpot", skip=True)
+        visit(skipped)
+        self.assertEqual(skipped.calls.count("howto"), 1)
+        language.choose("zh")
+        for spec in arena.howto_specs(arena.Ladder(os.path.join(tempfile.gettempdir(), "no", "l.json"))):
+            self.assertLessEqual(len(spec["text"]), 20, spec["text"])
+
+    def test_nobody_there_mid_fight_goes_back_to_the_title_and_prints_and_saves_nothing(self):
+        stage = Script("hotpot", quiet={"turn"}, there=False)
+        roll, ladder, before, ended = visit(stage)
+        self.assertIsInstance(ended, arena.Abandoned)
+        self.assertIsInstance(ended, hardware.Restart)       # what play() starts over on
+        self.assertEqual(stage.calls[-1], "still_there")
+        self.assertEqual(len(roll.sheets), 1)                # the card, printed at the hatching; no result
+        self.assertEqual(json.dumps(ladder.cards, sort_keys=True), before)
+        self.assertNotIn("thanks", stage.calls)
+
+    def test_nobody_there_on_any_question_is_asked_about_and_an_answer_carries_on(self):
+        for where in ("ask_word", "choose", "turn", "howto"):
+            stage = Script("hotpot", quiet={where}, there=True)
+            roll, ladder, before, ended = visit(stage)
+            self.assertIsNone(ended, where)
+            self.assertEqual(stage.calls.count("still_there"), 1, where)
+            self.assertEqual(stage.calls[-1], "thanks", where)
+            gone = Script("hotpot", quiet={where}, there=False)
+            self.assertIsInstance(visit(gone)[3], arena.Abandoned, where)
+
+    def test_every_clock_is_the_games(self):
+        stage = Script("hotpot", quiet={"choose"})
+        visit(stage)
+        self.assertEqual(arena.IDLE_AFTER, 90)
+        for question in ("ask_word", "choose", "turn", "howto"):
+            self.assertEqual(stage.waits[question], arena.IDLE_AFTER, question)
+        self.assertEqual(stage.waits["still_there"], arena.STILL_FOR)
+        self.assertEqual(stage.waits["thanks"], arena.THANKS_FOR)
+        self.assertEqual((arena.STILL_FOR, arena.THANKS_FOR), (10, 20))
+
+    def test_the_page_stage_keeps_the_clock_a_touch_resets_it_and_answers_still_there(self):
+        import collections as _c
+        import queue as _q
+        import threading as _t
+        import time as _time
+
+        page = arena_web.Browser.__new__(arena_web.Browser)
+        page._last, page._commands, page._changed = 0, _c.deque(maxlen=80), _t.Condition()
+        page._typed, page._backdrop = _q.Queue(), {"pending": None}
+        started = _time.monotonic()
+        with self.assertRaises(arena_stage.Idle):
+            page.choose([{"label": "A"}], wait=0.2)
+        self.assertGreaterEqual(_time.monotonic() - started, 0.2)
+        # touches keep a question open past its wait, and then it is answered
+        def touch_then_answer():
+            for _ in range(3):
+                _time.sleep(0.1)
+                page._typed.put({"touch": True})
+            page._typed.put({"id": page._last, "pick": 0})
+        _t.Thread(target=touch_then_answer).start()
+        self.assertEqual(page.choose([{"label": "A"}], wait=0.25), 0)
+        self.assertFalse(page.still_there(arena.still_spec(10), wait=0.1))
+        page._typed.put({"touch": True})
+        self.assertTrue(page.still_there(arena.still_spec(10), wait=1))
+        self.assertFalse(page.thanks({"title": "x"}, wait=0.1))
+        page._typed.put({"id": 999, "go": True})          # start is start, whichever title it was for
+        self.assertTrue(page.title({"logo": "x"}, wait=1))
+
+    def test_the_game_is_called_wordlings_wherever_a_player_sees_its_name(self):
+        for lang, called in (("en", "WORDLINGS"), ("zh", "词 兽")):
+            language.choose(lang)
+            self.assertEqual(words.say("arena"), called)
+            self.assertEqual(words.for_the_page()["arena"], called)
+            made = card(word="hotpot")
+            slip = arena.card_slip(made, rules.Fighter(made))
+            self.assertIn(called, "\n".join(line for line in slip if isinstance(line, str)))
+            result = arena.result_slip(made, 2, "x", out=card(word="other"))
+            self.assertIn(called, "\n".join(line for line in result if isinstance(line, str)))
+        language.choose("en")
+        with open(os.path.join(arena_web.PAGE, "index.html"), encoding="utf-8") as file:
+            self.assertIn("<title>Wordlings</title>", file.read())
 
 
 class Art(unittest.TestCase):

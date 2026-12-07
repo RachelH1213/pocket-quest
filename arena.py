@@ -54,6 +54,58 @@ ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), "arena_page", "ar
 # with the stages, because they are what raise it.
 Switch = arena_stage.Switch
 
+# The frame round a visit, as a game at a showcase has one: a title that
+# plays to the room, how to play, and a goodbye. Every clock in it is here,
+# in the game; a stage only keeps the time it is given.
+IDLE_AFTER = int(os.environ.get("POCKETQUEST_IDLE") or 90)   # nobody touches anything for this long...
+STILL_FOR = 10        # ...and "still there?" counts down this long before the visit is given up
+ATTRACT_EVERY = 4     # the title shows other creatures this often while nobody is there
+THANKS_FOR = 20       # the goodbye goes back to the title by itself after this long
+ON_THE_TITLE = 4      # how many creatures stand on the title
+
+
+class Abandoned(hardware.Restart):
+    """Nobody was there: back to the title, as a fresh start is.
+
+    Raised in the middle of a question, so nothing after it happens: no
+    paper is printed and the ladder is not touched.
+    """
+
+
+class Attended:
+    """A stage with somebody expected in front of it.
+
+    Each question is asked with the game's own clock. When nobody answers in
+    time, the stage asks whether anybody is still there; an answer asks the
+    question again, and silence ends the visit. Everything else is the stage's.
+    """
+
+    def __init__(self, stage, after=IDLE_AFTER, grace=STILL_FOR):
+        self.stage, self.after, self.grace = stage, after, grace
+
+    def __getattr__(self, name):
+        return getattr(self.stage, name)
+
+    def _asked(self, question, *args):
+        while True:
+            try:
+                return question(*args, wait=self.after)
+            except arena_stage.Idle:
+                if not self.stage.still_there(still_spec(self.grace), wait=self.grace):
+                    raise Abandoned()
+
+    def ask_word(self, placeholder, button, refusal=""):
+        return self._asked(self.stage.ask_word, placeholder, button, refusal)
+
+    def choose(self, options):
+        return self._asked(self.stage.choose, options)
+
+    def turn(self, bubble, message, options):
+        return self._asked(self.stage.turn, bubble, message, options)
+
+    def howto(self, spec):
+        return self._asked(self.stage.howto, spec)
+
 
 # ------------------------------------------------------------------ the ladder
 
@@ -239,9 +291,10 @@ def header():
     of the game in plain type, which is what it did before there was art.
     """
     try:
-        return [creature.Picture.from_pbm(os.path.join(ART, "print-header.pbm"))]
+        banner = [creature.Picture.from_pbm(os.path.join(ART, "print-header.pbm"))]
     except Exception:
-        return [receipts.centre(say("arena"))]
+        banner = []
+    return banner + [receipts.centre(say("arena"))]
 
 
 def trophy():
@@ -314,7 +367,7 @@ def card_slip(card, fighter):
 
 def result_slip(card, seat, title, out=None, lost=None):
     """How the run ended. The second and last thing a run prints."""
-    lines = [receipts.rule(), receipts.centre(say("paper result")), ""]
+    lines = [receipts.rule(), receipts.centre(say("arena")), receipts.centre(say("paper result")), ""]
     if seat is not None:
         if seat == 0:
             lines += trophy()
@@ -631,8 +684,91 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
                      "tips": words.tips(me, foe, tally), "say": say("after a loss")})
         slip = result_slip(card, None, title, lost=lost)
     stage.printing(printer.print_lines(slip))
-    stage.choose([{"label": say("again"), "note": say("again note"), "kind": "go"}])
+    stage.choose([{"label": say("the end"), "kind": "go"}])
     stage.panel(None)
+    return card
+
+
+# ------------------------------------------------------------- round a visit
+
+def still_spec(seconds):
+    return {"title": say("still there"), "note": say("still note"),
+            "button": say("still here"), "seconds": seconds}
+
+
+def title_spec(rng=random):
+    """The title: the name, the line under it, and a few creatures, a new few
+    each time it is asked for, so the screen keeps moving for the room."""
+    pool = sorted(set(creature.RECIPES) | {name for names in creature.CAST.values() for name in names})
+    picked = rng.sample(pool, ON_THE_TITLE)
+    cards = [rules.new_card(word, {"element": rng.choice(rules.ELEMENTS)}) for word in picked]
+    return {"logo": say("arena"), "tagline": say("tagline"), "start": say("press start"),
+            "creatures": [card_view(card) for card in cards], "plain": picked}
+
+
+def howto_specs(ladder):
+    """How to play, in three panels of one idea each, each pictured with the
+    game's own pieces: a real hatching and its card, the element ring, and
+    the three who are on the podium right now."""
+    example = rules.new_card(say("howto example"), {"element": "fire"})
+    drawing = creature.draw(example)
+    a = "fire"
+    b, c = rules.BEATS[a], rules.BEATS[rules.BEATS[a]]
+    ring = {"a": name(a), "b": name(b), "c": name(c)}
+    pages = [
+        {"kind": "hatch", "text": say("howto hatch"), "card": card_view(example),
+         "paper": "".join(str(bit) for bit in drawing.bits()), "plain": [say("howto plain hatch")]},
+        {"kind": "ring", "text": say("howto ring", **ring), "ring": [a, b, c],
+         "plain": [f"{name(a)} > {name(b)} > {name(c)} > {name(a)}"]},
+        {"kind": "podium", "text": say("howto podium"),
+         "seats": [card_view(card) for card in ladder.cards], "ranks": [rank(seat) for seat in range(3)],
+         "plain": [f"{rank(seat)}  {name_of(card)}" for seat, card in enumerate(ladder.cards)]},
+    ]
+    for n, page in enumerate(pages, 1):
+        page.update(title=say("how to play", n=n, of=len(pages)), step=n, of=len(pages),
+                    next=say("lets go") if n == len(pages) else say("next"), skip=say("skip"))
+    return pages
+
+
+def thanks_spec(card):
+    return {"title": say("thanks"), "name": name_of(card), "card": card_view(card),
+            "printer": say("at the printer"), "credits": say("credits"),
+            "button": say("play again"), "note": say("back in", n=THANKS_FOR), "seconds": THANKS_FOR}
+
+
+def _other_language():
+    language.choose("en" if language.chosen == "zh" else "zh")
+
+
+def one_visit(printer, stage, ladder, summon=summoner.summon, rng=random, note=lambda message: None):
+    """One visitor, the whole way round: the title, how to play, a run, goodbye.
+
+    Nobody there for long enough, anywhere after the title, and the visit is
+    given up (`Abandoned`) and the next one starts at the title.
+    """
+    stage = Attended(stage)
+    while True:
+        try:
+            # While nobody presses start, the title asks again, with other creatures.
+            while True:
+                try:
+                    stage.title(title_spec(rng), wait=ATTRACT_EVERY)
+                    break
+                except arena_stage.Idle:
+                    continue
+            break
+        except Switch:
+            _other_language()
+    for spec in howto_specs(ladder):
+        if stage.howto(spec) == 1:
+            break
+    while True:
+        try:
+            card = one_run(printer, stage, ladder, summon=summon, rng=rng, note=note)
+            break
+        except Switch:
+            _other_language()
+    stage.thanks(thanks_spec(card), wait=THANKS_FOR)
 
 
 def get_stage(keys):
@@ -664,7 +800,7 @@ def play(note=_to_the_log):
     threading.Thread(target=summoner.keep_warm, kwargs={"log": note}, daemon=True).start()
     while True:
         try:
-            one_run(printer, stage, ladder, note=note)
+            one_visit(printer, stage, ladder, note=note)
         except hardware.Restart:
             continue
         except Switch:

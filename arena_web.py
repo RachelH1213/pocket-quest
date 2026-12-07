@@ -46,7 +46,7 @@ from urllib.parse import parse_qs, urlparse
 import arena_words as words
 import hardware
 import web
-from arena_stage import Switch
+from arena_stage import Idle, Switch
 
 PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "arena_page")
 FILES = {
@@ -73,11 +73,11 @@ PICTURES = {".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp"}
 KEPT = 80
 # How long a page's request for news is held open when there is none.
 HELD = 20
-# How long a question may sit unanswered in the middle of a run before the
-# run is given up. A stand has one screen, and a visitor who walks away
-# halfway through a fight leaves the next one looking at somebody else's
-# fight. The lobby is not a run and waits for ever.
-IDLE = int(os.environ.get("POCKETQUEST_IDLE") or 180)
+# How long a question waits is the game's to say (the `wait` of each
+# question, see `arena.Attended`); this file only keeps that clock. A touch
+# on the page -- a key, a click -- starts it again, so somebody reading a
+# card or typing slowly is somebody who is there.
+CLEAR = {"lobby": None, "egg": None, "solo": None, "fight": None, "panel": None, "track": None, "say": ""}
 
 
 def _state_of(view):
@@ -230,24 +230,36 @@ class Browser:
             self._changed.notify_all()
         return command
 
-    def _ask(self, do, args, read, switch=False, idle=IDLE, **backdrop):
+    def _ask(self, do, args, read, switch=False, wait=None, touched=None, any_id=False, **backdrop):
         """A command that is a question: send it, and wait for its answer.
 
         `read` turns what the page posted into the answer, or into None when
         it is not one -- a number off the end of the menu, say -- and the
-        wait goes on. Anything posted for an earlier question is dropped.
+        wait goes on. Anything posted for an earlier question is dropped,
+        unless `any_id`: pressing start means start, whichever set of
+        creatures was on the title at the time.
+
+        With `wait`, nothing posted for that many seconds raises `Idle`. A
+        touch on the page starts the clock again, or, if `touched` is given,
+        is the answer.
         """
         command = self._send(do, args, question=True, **backdrop)
         while True:
             try:
-                sent = self._typed.get(timeout=idle or None)
+                sent = self._typed.get(timeout=wait or None)
             except queue.Empty:
-                raise hardware.Restart()
+                raise Idle()
             if sent.get("restart"):
                 raise hardware.Restart()
             if sent.get("switch") and switch:
                 raise Switch()
-            if sent.get("id") != command["id"]:
+            if sent.get("touch"):
+                if touched is not None:
+                    with self._changed:
+                        self._backdrop["pending"] = None
+                    return touched
+                continue
+            if sent.get("id") != command["id"] and not any_id:
                 continue
             answer = read(sent)
             if answer is not None:
@@ -287,12 +299,33 @@ class Browser:
                    lobby=args, egg=None, solo=None, fight=None, panel=None,
                    say=hint, pending=None)
 
-    def ask_word(self, placeholder, button, refusal=""):
+    def title(self, spec, wait=None):
+        return self._ask("title", {"spec": spec}, lambda sent: True if sent.get("go") else None,
+                         switch=True, wait=wait, any_id=True, **CLEAR)
+
+    def howto(self, spec, wait=None):
+        return self._ask("howto", {"spec": spec}, self._pick(2), wait=wait, **CLEAR)
+
+    def still_there(self, spec, wait=None):
+        try:
+            return self._ask("still_there", {"spec": spec}, lambda sent: True if sent.get("here") else None,
+                             wait=wait, touched=True)
+        except Idle:
+            return False
+
+    def thanks(self, spec, wait=None):
+        try:
+            return self._ask("thanks", {"spec": spec}, lambda sent: True if sent.get("go") else None,
+                             wait=wait, **CLEAR)
+        except Idle:
+            return False
+
+    def ask_word(self, placeholder, button, refusal="", wait=None):
         said = {"say": refusal} if refusal else {}
         return self._ask(
             "ask_word", {"placeholder": placeholder, "button": button, "refusal": refusal},
             lambda sent: sent["text"] if isinstance(sent.get("text"), str) else None,
-            switch=True, idle=0, **said)
+            switch=True, wait=wait, **said)
 
     def egg(self, word, message):
         args = {"word": word, "message": message}
@@ -318,18 +351,18 @@ class Browser:
             self._send("printing", {"seconds": round(seconds, 2)})
             threading.Event().wait(seconds)
 
-    def choose(self, options):
-        return self._ask("choose", {"options": options}, self._pick(len(options)))
+    def choose(self, options, wait=None):
+        return self._ask("choose", {"options": options}, self._pick(len(options)), wait=wait)
 
     def open(self, me, foe):
         self._send("open", {"me": me, "foe": foe},
                    fight={"me": me, "foe": foe, "shrink": False}, solo=None, lobby=None,
                    panel=None, say="")
 
-    def turn(self, bubble, message, options):
+    def turn(self, bubble, message, options, wait=None):
         allowed = {index for index, option in enumerate(options) if not option["off"]}
         return self._ask("turn", {"bubble": bubble, "message": message, "options": options},
-                         self._pick(len(options), allowed), say=message)
+                         self._pick(len(options), allowed), wait=wait, say=message)
 
     def round(self, acts, steps, me, foe, verdict):
         self._send("round", {"acts": acts, "steps": steps, "me": _state_of(me),
