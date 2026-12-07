@@ -1076,13 +1076,14 @@ function frameKey(label, cls, answer, note) {
   return new Promise(done => b.addEventListener("click", () => { sfx.tick(); b.disabled = true; b.classList.add("picked"); done(answer); }));
 }
 // The creatures on the title, a new few each time the game sends them, spread along the ground.
-function castOf(views) {
-  const row = scene.querySelector(".cast") || scene.appendChild(el("div", "cast")), w = stageEl.clientWidth;
+function castOf(views, pop) {
+  const row = scene.querySelector(".cast") || scene.appendChild(el("div", "cast"));
   row.replaceChildren();
   views.forEach((view, i) => {
-    const a = actorOf(view, "solo"), at = Math.round(w * (i + .5) / views.length) - 48;
-    a.style.left = at + "px"; row.appendChild(a);
-    anim(a.querySelector(".body"), [{ transform: "scale(.1)" }, { transform: "scale(1.2, .85)", offset: .6 }, { transform: "scale(1)" }], 420, { delay: i * 90 * tempo });
+    // by share of the stage, so a window that changes size keeps them spread out
+    const a = actorOf(view, "solo");
+    a.style.left = `calc(${((i + .5) * 100 / views.length).toFixed(3)}% - 48px)`; row.appendChild(a);
+    if (pop) anim(a.querySelector(".body"), [{ transform: "scale(.1)" }, { transform: "scale(1.2, .85)", offset: .6 }, { transform: "scale(1)" }], 420, { delay: i * 90 * tempo });
   });
 }
 // How to play, pictured with the game's own pieces.
@@ -1156,13 +1157,14 @@ const handlers = {
   // The title: the name, a few creatures that change while nobody is there, and any key or click to start.
   async title(c) {
     const s = c.spec;
-    if (!stageEl.classList.contains("titled")) {
+    const fresh = !stageEl.classList.contains("titled");
+    if (fresh) {
       frameScene("titled");
       scene.appendChild(bunting(stageEl.clientWidth));
       scene.appendChild(bigWord(s.logo, "logo"));
       say(s.tagline); tunes.hurry(false); tunes.play("lobby");
     }
-    castOf(s.creatures);
+    castOf(s.creatures, !fresh);   // the first few simply stand there; the ones after pop in
     $("lang").hidden = false;
     let off = () => {};
     const pressed = new Promise(done => {

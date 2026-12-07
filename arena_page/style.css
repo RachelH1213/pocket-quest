@@ -453,7 +453,7 @@ html[lang=zh] .bigword .title { padding: 0; }
 /* nobody there: a veil over everything and a countdown */
 .still { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: var(--veil); }
 .stillcard { width: 200px; flex-direction: column; flex-wrap: nowrap; align-items: center; }
-.stillcard .bigword { position: static; height: 40px; }
+.stillcard .bigword { position: static; margin: 2px 0; }
 .stillcard .key { width: 100%; }
 /* thanks: the creature in the middle, rocking side to side as it waves */
 .thanked .bigword { top: 22px; }
