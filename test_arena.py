@@ -872,6 +872,34 @@ class Run(unittest.TestCase):
         self.assertEqual(ladder.cards[1]["defended"], 1)
         self.assertIn("NO SEAT", " ".join(l for l in roll.sheets[-1] if isinstance(l, str)))
 
+    def test_the_challenge_shows_two_matching_cards_and_says_once_whose_edge_it_is(self):
+        seen = set()
+        for word in ("ocean", "sun", "hotpot", "moss", "rain"):
+            stage, roll, ladder = run(word, 5, moves=lambda bubble, options: "charge")
+            for spec in stage.panels:
+                if spec.get("kind") != "versus":
+                    continue
+                me, foe = spec["sides"]
+                self.assertEqual(spec["labels"], {"hp": "HP", "strike": "STRIKE",
+                                                  "special": "SPECIAL", "temper": "TEMPER"})
+                self.assertEqual(me["tag"], words.say("you"))
+                for side in (me, foe):     # both cards carry the same fields, filled in
+                    for key in ("name", "element", "hp", "atk", "special", "temper",
+                                "special_does", "temper_does"):
+                        self.assertTrue(side[key], key)
+                edge, beats = spec["edge"], spec["lines"][0]
+                if beats.get("even"):
+                    self.assertIsNone(edge["who"])
+                    self.assertIn("no advantage", edge["text"])
+                elif beats["beats"][0] == me["element"]:
+                    self.assertEqual(edge["who"], "me")
+                    self.assertIn("your hits do +", edge["text"])
+                else:
+                    self.assertEqual(edge["who"], "foe")
+                    self.assertIn("its hits do +", edge["text"])
+                seen.add(edge["who"])
+        self.assertTrue(seen, "no challenge was shown")
+
     def test_a_player_who_only_charges_loses_and_is_told_why(self):
         stage, roll, ladder = run("ocean", 5, moves=lambda bubble, options: "charge")
         self.assertFalse(stage.won)

@@ -559,23 +559,57 @@ function cardNode(spec, fresh) {
   body.append(pic, side); c.appendChild(body);
   return c;
 }
-function versusNode(spec) {
-  const c = el("div", "card pill versus"), field = el("div", "field2"), mid = el("div", "mid"), duel = el("div", "duel");
-  c.appendChild(ribbon(spec.title));
-  spec.sides.forEach((s, i) => {
-    if (i) duel.appendChild(el("b", "vsbadge", "VS"));
-    const col = el("div", "fcol" + (i ? " foe" : "")), facts = el("div", "crow facts");
-    facts.append(elementChip(s.element), fact("hp", s.hp), fact("atk", s.atk), fact("sp", s.special));
-    const nm = el("b", "fname"); nm.append(nameParts(s.name));
-    col.append(el("span", "tagchip" + (i ? "" : " mine"), s.tag), nm, facts);
-    duel.appendChild(col);
-  });
-  const lines = el("div", "lines"); lines.append(...spec.lines.map(tline));
-  mid.append(duel, lines);
-  field.append(stander(spec.sides[0].portrait), mid, stander(spec.sides[1].portrait));
-  field.lastChild.classList.add("foe");
-  c.appendChild(field);
+// A creature at half size for a small portrait: each two-by-two block becomes one pixel, the outline wins
+// wherever it touches the block so the shape stays closed, otherwise the colour the block has most of.
+function halfSprite(view) {
+  const H = SIDE / 2, out = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < H; x++) {
+    const block = [0, 1, SIDE, SIDE + 1].map(d => view.pixels[(2 * y) * SIDE + 2 * x + d]);
+    if (block.includes("k")) { out.push("k"); continue; }
+    const counts = {}; for (const ch of block) if (ch !== ".") counts[ch] = (counts[ch] || 0) + 1;
+    const best = Object.entries(counts).sort((p, q) => q[1] - p[1])[0];
+    out.push(best && best[1] >= 2 ? best[0] : ".");
+  }
+  const colour = { k: rgb(themed("--creature-ink") || "#2b2320"), g: [255, 201, 60], a: [255, 93, 143], w: [255, 255, 255], r: [255, 150, 172] };
+  for (const [letter, hex] of Object.entries(view.palette || {})) colour[letter] = rgb(hex);
+  const top = Math.max(0, Math.floor(H * view.span[0]) - 2), bot = Math.min(H, Math.ceil(H * view.span[1]) + 1);
+  const c = document.createElement("canvas"); c.width = H; c.height = bot - top;
+  const g = c.getContext("2d");
+  for (let y = top; y < bot; y++) for (let x = 0; x < H; x++) {
+    let col = colour[out[y * H + x]];
+    if (!col && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const xx = x + dx, yy = y + dy; return xx >= 0 && yy >= 0 && xx < H && yy < H && out[yy * H + xx] !== "."; })) col = HALO;
+    if (col) { g.fillStyle = `rgb(${col.join(",")})`; g.fillRect(x, y - top, 1, 1); }
+  }
+  c.style.width = H + "px"; c.style.height = (bot - top) + "px"; c.setAttribute("role", "img"); c.setAttribute("aria-label", view.name);
   return c;
+}
+// The challenge: two cards built the same way, you on the left and the champion on the right, VS between them,
+// and under them one line saying who the elements favour, coloured for whoever it helps.
+function versusNode(spec) {
+  const box = el("div", "vs2"), row = el("div", "vsrow"), L = spec.labels || {};
+  box.appendChild(el("h2", "ribbon", (spec.title || "").toUpperCase()));
+  spec.sides.forEach((s, i) => {
+    if (i) row.appendChild(el("b", "vsbadge", "VS"));
+    const card = el("div", "vcard pill " + (i ? "foe" : "me")), top = el("div", "vtop"), who = el("div", "vwho");
+    const portrait = el("div", "vport " + s.element); portrait.appendChild(halfSprite(s.portrait));
+    const head = el("div", "vhead"); head.append(el("span", "tagchip" + (i ? "" : " mine"), s.tag), elementChip(s.element));
+    const plate = el("div", "nm pill vname"); plate.appendChild(el("b", "", (s.name || "").toUpperCase())); plate.title = s.name;
+    who.append(head, plate); top.append(portrait, who);
+    const table = el("div", "vstats");
+    const cellsOf = [[L.hp, "heart", s.hp], [L.strike, null, s.atk], [L.special, null, s.special], [L.temper, null, s.temper]];
+    for (const [label] of cellsOf) table.appendChild(el("span", "vlabel", label || ""));
+    for (const [, pic, value] of cellsOf) { const v = el("b", "vval"); if (pic) v.appendChild(pic === "heart" ? pix("heart") : icon("special")); v.append(value); table.appendChild(v); }
+    const notes = el("div", "vnotes");
+    for (const [pic, text] of [["special", s.special_does], ["temper", s.temper_does]]) {
+      const line = el("div", "vnote"); const mark = el("span", "vmark " + pic);
+      if (pic === "special") mark.appendChild(icon("special")); line.append(mark, el("span", "", text || "")); notes.appendChild(line); }
+    card.append(top, table, notes); row.appendChild(card);
+  });
+  box.appendChild(row);
+  const edge = spec.edge || { text: "" }, banner = el("div", "vedge " + (edge.who || "even"));
+  if (edge.who) banner.appendChild(beats(edge.who === "me" ? [spec.sides[0].element, spec.sides[1].element] : [spec.sides[1].element, spec.sides[0].element]));
+  const t = el("span", ""); t.append(rich(edge.text)); banner.appendChild(t); box.appendChild(banner);
+  return box;
 }
 // Built like the lost card: the title, then your creature on the left and the words beside it.
 function noteNode(spec) {
@@ -620,6 +654,8 @@ function fitBanner() {
   for (let inc = 8; inc >= 0; inc -= 2) { sizeSteps(inc); if (clear()) return; }
   steps.classList.add("tight"); sizeSteps(0);   // last: the plates a little higher on their steps, the feet a little deeper
 }
+// Where a panel goes: the end screen's banner in the sky, the challenge across the whole stage, the rest centred.
+const panelPlace = spec => spec.kind === "crowned" ? "sky" : spec.kind === "versus" ? "vs" : spec.where || "";
 function panelNode(spec) {
   if (spec.kind === "card") return cardNode(spec, spec.fresh);
   if (spec.kind === "versus") return versusNode(spec);
@@ -1318,7 +1354,7 @@ const handlers = {
   async panel(c) {
     if (!c.spec) { hidePanel(); say(c.message); return; }
     if (c.spec.celebrate) { sfx.win(); confetti(c.spec.celebrate); await sleep(900); }
-    showPanel(panelNode(c.spec), c.spec.kind === "crowned" ? "sky" : c.spec.where || ""); say(c.spec.say || c.message);
+    showPanel(panelNode(c.spec), panelPlace(c.spec), c.spec.kind !== "versus"); say(c.spec.say || c.message);
     if (c.spec.kind === "crowned") markNew(c.spec);
     if (c.spec.kind === "note" || c.spec.kind === "crowned" || c.spec.kind === "lost") sprinkle(c.spec.kind);
   },
@@ -1433,7 +1469,7 @@ async function start() {
   else if (s.solo) soloScene(s.solo);
   else backdrop("lobby");
   if (!s.fight) tunes.play(s.egg ? "hatch" : s.lobby ? "lobby" : "calm");
-  if (s.panel) { const sp = s.panel.spec; showPanel(panelNode(sp), sp.kind === "crowned" ? "sky" : sp.where || ""); if (sp.kind === "crowned") markNew(sp); if (/note|crowned|lost/.test(sp.kind || "")) sprinkle(sp.kind); }
+  if (s.panel) { const sp = s.panel.spec; showPanel(panelNode(sp), panelPlace(sp), sp.kind !== "versus"); if (sp.kind === "crowned") markNew(sp); if (/note|crowned|lost/.test(sp.kind || "")) sprinkle(sp.kind); }
   say(s.panel && s.panel.spec.say || s.say);
   if (s.pending) inbox.push(s.pending);
   listen(); perform();

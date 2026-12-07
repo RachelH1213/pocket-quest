@@ -578,7 +578,16 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
         # The same facts as two cards facing each other, and two short lines.
         def side(f, tag):
             return {"tag": tag, "name": name_of(f.card), "portrait": card_view(f.card), "element": f.card["element"],
-                    "hp": str(f.max_hp), "atk": str(f.atk), "special": name(f.card["special"])}
+                    "hp": str(f.max_hp), "atk": str(f.atk), "special": name(f.card["special"]),
+                    "temper": name(f.card["temper"]),
+                    "special_does": say(f'{f.card["special"]} card'), "temper_does": say(f'{f.card["temper"]} card')}
+        # who the elements favour, said once for the whole screen
+        if rules.edge(me, foe):
+            edge = {"who": "me", "text": say("edge yours", a=mine, b=its, n=rules.EDGE)}
+        elif rules.edge(foe, me):
+            edge = {"who": "foe", "text": say("edge theirs", a=its, b=mine, n=rules.EDGE)}
+        else:
+            edge = {"who": None, "text": say("edge none", a=mine, b=its)}
         if rules.edge(foe, me):
             first = {"beats": [foe.card["element"], me.card["element"]], "text": say("vs its hits", n=rules.EDGE)}
         elif rules.edge(me, foe):
@@ -590,6 +599,7 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
         stage.panel({"title": say("challenge", rank=rank(k)),
                      "versus": [card_view(me.card), card_view(foe.card)], "paras": paras,
                      "kind": "versus", "sides": [side(me, say("you")), side(foe, rank(k))], "lines": [first, second],
+                     "edge": edge, "labels": {key: say("stat " + key) for key in ("hp", "strike", "special", "temper")},
                      "say": say("you now short", hp=me.hp, max=me.max_hp, qi=me.open_qi)},
                     say("you now", hp=me.hp, max=me.max_hp, qi=me.open_qi))
         stage.choose([{"label": say("fight"), "kind": "go"}])

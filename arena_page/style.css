@@ -522,3 +522,38 @@ html[lang=zh] .bigword .title { padding: 0; }
     linear-gradient(rgba(255, 255, 255, .8) 0 1px, rgba(255, 255, 255, .35) 1px 2px, transparent 2px calc(100% - var(--lip)), var(--lip-colour) calc(100% - var(--lip))); }
 /* how to play: BACK and SKIP small at the sides, NEXT large between them, in the same places on every page */
 #keys.three { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); }
+
+/* ---- the challenge: two cards built alike, VS between them, who the elements favour under them */
+#panel.vs { padding: 1px 4px; }
+.vs2 { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.vs2 > .ribbon { height: 18px; padding: 1px 8px 0; color: var(--text); background: var(--rose); clip-path: var(--round1); white-space: nowrap; }
+.vsrow { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 2px; }
+.vsrow > .vsbadge { align-self: center; }
+.vcard { min-width: 0; padding: 3px 3px 3px; display: flex; flex-direction: column; gap: 2px; --fill: var(--white); --lip: 2px; }
+.vtop { display: flex; gap: 5px; align-items: flex-end; height: 36px; }
+.vport { position: relative; width: 52px; height: 36px; flex: none; display: flex; justify-content: center; align-items: flex-end; padding-bottom: 2px;
+  background: linear-gradient(transparent calc(100% - 5px), var(--ground) calc(100% - 5px)); border: 1px solid var(--line); clip-path: var(--round1); }
+.vport.fire { background: linear-gradient(var(--pic-fire) calc(100% - 6px), var(--pic-fire-floor) calc(100% - 6px)); }
+.vport.water { background: linear-gradient(var(--pic-water) calc(100% - 6px), var(--pic-water-floor) calc(100% - 6px)); }
+.vport.grass { background: linear-gradient(var(--pic-grass) calc(100% - 6px), var(--pic-grass-floor) calc(100% - 6px)); }
+.vport canvas { flex: none; }
+.vwho { min-width: 0; display: flex; flex-direction: column; gap: 1px; align-items: flex-start; }
+.vhead { display: flex; gap: 3px; align-items: flex-start; }
+.vhead .el { margin-top: 1px; }
+.vname { padding: 0 7px 1px; --lip: 1px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vname b { display: block; overflow: hidden; text-overflow: ellipsis; }
+/* the table: the same four columns on both cards, labels small and soft above their values */
+.vstats { display: grid; grid-template-columns: 25px 46px 49px minmax(0, 1fr); column-gap: 5px; row-gap: 0; padding: 0 1px 0 2px; background: var(--off); clip-path: var(--round1); }
+.vlabel { color: var(--soft); white-space: nowrap; height: 15px; }
+.vval { display: flex; gap: 2px; align-items: flex-start; white-space: nowrap; height: 15px; overflow: hidden; }
+.vval svg { flex: none; margin-top: 4px; color: var(--line); --fill: var(--rose); }
+.vval svg:not(.pix) { width: 8px; height: 8px; }
+.vnotes { display: flex; flex-direction: column; }
+.vnote { display: flex; gap: 3px; align-items: flex-start; white-space: nowrap; overflow: hidden; color: var(--soft); height: 15px; }
+.vmark { width: 8px; flex: none; margin-top: 4px; color: var(--line); }
+.vmark svg { width: 8px; height: 8px; display: block; }
+.vmark.temper { width: 4px; height: 4px; margin: 6px 2px 0; background: var(--line); }
+/* who the elements favour: green for you, coral for the champion, grey when neither */
+.vedge { width: 100%; height: 19px; padding: 2px 8px 0; display: flex; gap: 6px; justify-content: center; align-items: flex-start; clip-path: var(--round1); white-space: nowrap; }
+.vedge.me { background: var(--mint); } .vedge.foe { background: var(--coral); } .vedge.even { background: var(--off); }
+.vedge .beats .el { margin-top: 0; } .vedge .beats i.to { margin-top: 2px; }
