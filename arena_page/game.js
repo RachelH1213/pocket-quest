@@ -506,14 +506,14 @@ function nameParts(text) {
 // OPEN LOOK QUESTION: the English ring fills the two-pixel gaps inside Chinese strokes (they open to the outside), so with
 // RING_ZH the title reads as blobs. Until it is decided, the Chinese title is the 2x font in plain pink, no ring.
 const RING_ZH = true;
-function drawTitle(host, text, k = 2) {   // k: screen pixels to each of the font's
+function drawTitle(host, text) {
   const pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   pen.font = "12px Fusion"; const w1 = Math.ceil(pen.measureText(text).width), h1 = RING_ZH ? 12 : 11;
   pen.canvas.width = w1; pen.canvas.height = h1; pen.font = "12px Fusion"; pen.textBaseline = "alphabetic"; pen.fillText(text, 0, 10);
-  const src = pen.getImageData(0, 0, w1, h1).data, P = RING_ZH ? 2 : 0, D = RING_ZH ? 4 : 0, W2 = w1 * k + 2 * P, H2 = h1 * k + P + D;
+  const src = pen.getImageData(0, 0, w1, h1).data, P = RING_ZH ? 2 : 0, D = RING_ZH ? 4 : 0, W2 = w1 * 2 + 2 * P, H2 = h1 * 2 + P + D;
   const ink = new Uint8Array(W2 * H2), out = new Uint8Array(W2 * H2), at = (x, y) => y * W2 + x;
   for (let y = 0; y < h1; y++) for (let x = 0; x < w1; x++) if (src[(y * w1 + x) * 4 + 3] > 127)
-    for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) ink[at(P + x * k + i, P + y * k + j)] = 1;
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) ink[at(P + x * 2 + i, P + y * 2 + j)] = 1;
   // The character closed up: its strokes grown by one pixel and shrunk back, so the gaps inside it count as inside.
   const grow = (from, r, val) => { const to = new Uint8Array(W2 * H2);
     for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) { let any = !val;
@@ -1260,10 +1260,7 @@ function soloScene(card) {
 function bigWord(text, cls = "") {
   const box = el("div", "bigword " + cls), t = el("div", "title", text);
   box.appendChild(t);
-  // the title's big Chinese name: each of the font's pixels three screen pixels (the box is not zoomed), as tall as
-  // the English name; four would reach down into the creatures
-  if (HAN.test(text)) { if (cls === "logo") box.classList.add("zh3");
-    document.fonts.load("12px Fusion").then(() => { drawTitle(t, text, cls === "logo" ? 3 : 2); logoRoom(); }); }
+  if (HAN.test(text)) document.fonts.load("12px Fusion").then(() => { drawTitle(t, text); logoRoom(); });
   return box;
 }
 function frameScene(cls) {

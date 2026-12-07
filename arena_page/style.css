@@ -85,13 +85,10 @@ i.to { width: 4px; height: 7px; margin-top: 3px; flex: none; background: var(--l
 #top { display: flex; justify-content: space-between; align-items: start; }
 .title { margin: 2px 0 0 2px; padding-left: 4px; font: 16px/16px "Block", "Fusion Title", monospace; letter-spacing: 4px; white-space: nowrap; color: var(--white);
   text-shadow: -2px -2px 0 var(--logo-edge), -1px -2px 0 var(--logo-edge), 0px -2px 0 var(--logo-edge), 1px -2px 0 var(--logo-edge), 2px -2px 0 var(--logo-edge), -2px -1px 0 var(--logo-edge), -1px -1px 0 var(--logo-edge), 0px -1px 0 var(--logo-edge), 1px -1px 0 var(--logo-edge), 2px -1px 0 var(--logo-edge), -2px 0px 0 var(--logo-edge), -1px 0px 0 var(--logo-edge), 1px 0px 0 var(--logo-edge), 2px 0px 0 var(--logo-edge), -2px 1px 0 var(--logo-edge), -1px 1px 0 var(--logo-edge), 0px 1px 0 var(--logo-edge), 1px 1px 0 var(--logo-edge), 2px 1px 0 var(--logo-edge), -2px 2px 0 var(--logo-edge), -1px 2px 0 var(--logo-edge), 0px 2px 0 var(--logo-edge), 1px 2px 0 var(--logo-edge), 2px 2px 0 var(--logo-edge), -2px 3px 0 var(--logo-drop), -1px 3px 0 var(--logo-drop), 0px 3px 0 var(--logo-drop), 1px 3px 0 var(--logo-drop), 2px 3px 0 var(--logo-drop), -2px 4px 0 var(--logo-drop), -1px 4px 0 var(--logo-drop), 0px 4px 0 var(--logo-drop), 1px 4px 0 var(--logo-drop), 2px 4px 0 var(--logo-drop); }
-/* Chinese: the pixel font at exactly twice its size, so its strokes are two pixels like the English title's; the row above the screen is four pixels taller for it. */
-
-/* Chinese title: the pixel font at exactly twice its size (each of its pixels two), with the English title's white face, pink ring and drop. */
-html[lang=zh] .title { margin: 0; padding-left: 4px; text-shadow: none; line-height: 0; }
+/* A Chinese title (谢谢游玩): the pixel font drawn at twice its size, with the English title's white face, pink ring and drop. */
+.title:has(> .titlepix) { margin: 0; padding-left: 4px; text-shadow: none; line-height: 0; }
 .titlepix { display: block; image-rendering: pixelated; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* with the ring the Chinese title would need a 28px row: html[lang=zh] #app { grid-template-rows: 28px minmax(0, 1fr) auto; } */
 .cjk, input.cjk, html[lang=zh] input::placeholder { text-shadow: none; }  /* a ring would fill the gaps inside the characters */
 #tools { display: flex; gap: 3px; margin-top: 1px; padding-right: 2px; }
 /* Three buttons of one size; the language one is the same height and as wide as its word needs. */
@@ -391,7 +388,6 @@ i.to.inline { display: inline-block; vertical-align: top; margin: 4px 3px 0 2px;
 .card .pic > .spark:nth-of-type(2n) { width: 3px; height: 3px; background: var(--cloud); clip-path: polygon(1px 0, 2px 0, 2px 1px, 3px 1px, 3px 2px, 2px 2px, 2px 3px, 1px 3px, 1px 2px, 0 2px, 0 1px, 1px 1px); }
 .card .flavour { margin-top: auto; align-self: flex-end; color: var(--soft); }
 .cbody:has(.flavour) { align-items: stretch; }
-html[lang=zh] #app { grid-template-rows: 28px minmax(0, 1fr) auto; }
 .block .plate > .heldbadge { top: -10px; right: -6px; }
 .block { padding-bottom: 9px; }
 .block { padding-left: 7px; padding-right: 7px; }
@@ -427,7 +423,7 @@ html[lang=zh] #app { grid-template-rows: 28px minmax(0, 1fr) auto; }
 /* The name, large: the title's own capitals at exactly twice their size, centred over the stage. */
 .bigword { position: absolute; left: 0; right: 0; top: 16px; display: flex; justify-content: center; z-index: 2; pointer-events: none; }
 .bigword .title { zoom: 2; margin: 0; padding: 0 0 0 4px; }
-html[lang=zh] .bigword .title { padding: 0; }
+.bigword .title:has(> .titlepix) { padding: 0; }
 .titled .cast .actor, .thanked .actor.solo { bottom: calc(var(--botx) - var(--side) + 14px); }
 .titled .cast .actor .bob { animation: hop 1.2s steps(2) infinite; }
 .key.start b { animation: blink 1s steps(1) infinite; }
@@ -666,12 +662,6 @@ html[lang=zh] .bigword .title { padding: 0; }
 .hudbox .htag svg { width: 8px; height: 8px; margin-top: 3px; color: var(--line); flex: none; }
 .hudbox .r3 .pips { margin-top: 4px; }
 .hudbox .r3 { justify-self: stretch; }
-/* round 13: the Chinese row over the screen is six pixels taller, so the challenge takes six less: no padding round
- * the panel, a pixel between its rows, the card's top padding and its picture row each a pixel less */
-html[lang=zh] #panel.vs { padding: 0 4px; }
-html[lang=zh] .vs2 { gap: 1px; }
-html[lang=zh] .vcard { padding: 2px 4px 3px; }
-html[lang=zh] .vport, html[lang=zh] .vstats { height: 54px; }
 /* a note that wraps is cut into two even lines, never one character left alone on the second */
 .thanked .atprinter { text-wrap: balance; }
 /* the Chinese credits break only at their spaces, so no name (树莓派) is cut across the two lines */
@@ -684,6 +674,4 @@ html[lang=zh] .credits { word-break: keep-all; }
  * stage: the two tags then take a row of their own, at the right, and the plate stays inside the stage */
 .hudbox .r3 { flex-wrap: wrap; row-gap: 1px; max-width: 100%; min-width: 0; }
 .hudbox .r3 .htags { margin-left: auto; }
-/* the Chinese title name is drawn at three screen pixels to the font's own, so its box is not zoomed */
-.bigword.zh3 .title { zoom: 1; }
 .block .tags > .heldbadge { position: static; flex: none; }

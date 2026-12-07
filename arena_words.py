@@ -61,10 +61,10 @@ SAYS = {
     "examples grass": {"zh": "仙人掌、西瓜、竹子", "en": "cactus, melon, bamboo"},
 
     # ---- places and people
-    # The game's name, since 2026-12-07. "Arena" and 擂台 stay the words for
-    # the place where the fights happen.
-    "arena": {"zh": "词 兽", "en": "WORDLINGS"},
-    "tab title": {"zh": "词兽", "en": "Wordlings"},
+    # The game's name, since 2026-12-07, and WORDLINGS in Chinese too (Rachel, round 15).
+    # "Arena" and 擂台 stay the words for the place where the fights happen.
+    "arena": {"zh": "WORDLINGS", "en": "WORDLINGS"},
+    "tab title": {"zh": "Wordlings", "en": "Wordlings"},
     "rank 0": {"zh": "第一名", "en": "1ST PLACE"},
     "rank 1": {"zh": "第二名", "en": "2ND PLACE"},
     "rank 2": {"zh": "第三名", "en": "3RD PLACE"},

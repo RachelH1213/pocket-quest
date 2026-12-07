@@ -1229,9 +1229,10 @@ class Visit(unittest.TestCase):
         self.assertTrue(page.title({"logo": "x"}, wait=1))
 
     def test_the_game_is_called_wordlings_wherever_a_player_sees_its_name(self):
-        for lang, called in (("en", "WORDLINGS"), ("zh", "词 兽")):
+        for lang, called in (("en", "WORDLINGS"), ("zh", "WORDLINGS")):   # one name in both languages
             language.choose(lang)
             self.assertEqual(words.say("arena"), called)
+            self.assertEqual(words.say("tab title"), "Wordlings")
             self.assertEqual(words.for_the_page()["arena"], called)
             made = card(word="hotpot")
             slip = arena.card_slip(made, rules.Fighter(made))
