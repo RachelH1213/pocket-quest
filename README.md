@@ -321,16 +321,18 @@ and ninety-nine tests over it.
 a model on the Pi reads it into a creature, the creature's card is printed,
 and it fights its way up a ladder of creatures left by earlier visitors.
 `python3 arena.py`, or `POCKETQUEST_SCREEN=web python3 arena.py` for the page;
-`python3 test_arena.py` for its tests. It has not yet run on the Pi or been
-played by a visitor. What it is, what was measured and what is not done are in
+`python3 test_arena.py` for its tests. It has run on the Pi and been played
+through by the author; no visitor has played it yet. What it is, what was measured and what is not done are in
 [`docs/PROJECT.md`](docs/PROJECT.md), under *The arena*.
 
-The arena's two backgrounds, and the banner and the trophy on its paper, were
-generated in ComfyUI with the checkpoint
-Juggernaut XL (by KandooAI, the Ragnarok version) and chosen by the author. The
-prompts, the settings, the seeds and what the checkpoint's terms say are in
+The arena's two backgrounds, the towers its three champions stand on, and the
+banner and the trophy on its paper, were generated in ComfyUI with the
+checkpoint Juggernaut XL (by KandooAI, the Ragnarok version) and chosen by the
+author; `tools/art.py` then makes real pixel art of them. The prompts, the
+settings, the seeds and what the checkpoint's terms say are in
 [`docs/ART.md`](docs/ART.md). The creatures are not generated pictures: the
-program draws each one.
+program draws each one. The music is not a recording either: it is written
+out as notes in `arena_page/music.js` and played by the browser.
 
 Known rough: the prose is a first draft, and the arcade buttons were dropped in
 favour of a keyboard because two buttons cannot take a typed name.

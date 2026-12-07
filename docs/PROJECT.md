@@ -556,17 +556,19 @@ and one sentence, checked, and nothing else is listened to.
 
 **What is not done.**
 
-- [ ] **It has not run on the Pi.** The summoner was timed there; the game
-      itself, the page served from the Pi and a creature on real paper have
-      not been tried. `deploy/pocketarena.service` is written and has never
-      been started.
-- [ ] **No creature has been printed.** `creature.Picture.raster()` is
-      `GS v 0`, which this printer is known to take, in bands of 96 rows.
-      Whether a 288-dot creature looks like one on thermal paper is not known.
-- [ ] **Nobody but the author's assistant has played it.** The chapter's
-      lesson was that this is the only test that counts.
-- [ ] The pictures in `docs/ART.md` have not been made. The game runs
-      without them.
+- [x] **It has run on the Pi** (2026-12-06): copied to `~/pocket-arena`,
+      started by hand, the page opened from another device, the model
+      answering each word. `deploy/pocketarena.service` is written and has
+      still never been started: which game starts at boot is the author's
+      decision and has not been made.
+- [x] **A creature has been printed**, and reads as one on the paper.
+- [x] **The author has played a whole run on the Pi**, to first place.
+- [ ] **Nobody but the author has played it.** The chapter's lesson was
+      that this is the only test that counts.
+- [x] The pictures in `docs/ART.md` are made and in `arena_page/art/`.
+      The game still runs without them.
+- [ ] **Nobody has heard the music but the author.** It was written as
+      notes by an assistant that cannot hear; see the decision below.
 - [ ] `README.md` still describes the chapter. If the arena is what is shown
       on 2026-12-09, the README has to say so.
 - [ ] The Pi has about 380 MB free with the model loaded, which is not room
@@ -719,3 +721,7 @@ and one sentence, checked, and nothing else is listened to.
 | 2026-12-06 | **Creatures are drawn by the program, not generated as images** | An image model does not fit beside the language model in 4 GB, and a picture that takes a minute cannot be printed while somebody waits. ComfyUI makes the backdrops, offline, chosen by the author: `docs/ART.md` |
 | 2026-12-06 | **Going on and losing gives back the seat already won** | The button said so and the code did not: found by playing a run through the page, which seated a creature that had just lost. A bet nobody can lose is not a choice |
 | 2026-12-06 | **The model is kept loaded by the game, while it runs** | Ollama drops a model after five idle minutes and a cold load on the Pi is 25 s. Asking it to hold the model for a day also held 8 GB on the laptop for a day after one test |
+| 2026-12-06 | **Generated pictures are made into real pixel art before they go in**: `tools/art.py` | The author played a run on the Pi and said the backdrops were not pixel art. They were not: a model's "pixel art" has soft edges and thousands of colours. Each picture is now shrunk so one block is one pixel and cut to a few dozen colours, and the page draws it large with hard edges. 4 MB became 60 KB, which the Pi serves faster too |
+| 2026-12-06 | **The podium is one generated tower cut to three heights** | Asked eight times in two ways, the image model would not draw three blocks with the middle one tallest. One tower, cut out and kept at 7, 5 and 3 courses of brick, is three pieces that are certainly one set. Without the pictures the three drawn blocks are still there |
+| 2026-12-06 | **The page looks like a pixel game**: square notched frames, hard shadows, a blood bar in segments, movement in steps | Asked for by the author, who named the virtual pets of the nineties as the feeling to borrow. Nothing is copied from one: the look is big pixels, few colours and a screen with buttons under it |
+| 2026-12-06 | **Music, written as notes in `arena_page/music.js` and played by the browser** | The author asked for what a game ordinarily has: a tune for the lobby, a tense one for the egg, one for a fight and a harder one for first place, the same tune faster once the ring closes, a fanfare, a fall, and something calm while the paper prints. Written as notes and not as sound files so the stand needs no network and there is no licence to track. Which tune plays follows the command the game has just sent; the page still decides nothing |
