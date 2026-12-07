@@ -1,0 +1,336 @@
+"""The arena's stage, as a web page.
+
+    POCKETQUEST_SCREEN=web python3 arena.py
+
+The fight is something that moves, and this is where it moves: the game
+serves a page, and the page is two creatures facing each other, blood bars,
+a row of four buttons. It takes exactly the calls `arena_stage.Terminal`
+takes and a test holds the two together.
+
+**The page decides nothing.** Every word it shows was written by the program
+in the player's language, every number was worked out by `arena_rules.py`,
+and every creature arrives already drawn, as one letter for each pixel. What
+is left for the page is to colour, to move and to make noise. So there is
+one set of rules, one drawing of a creature and one table of words, and they
+are all in Python where the tests are.
+
+**How the two talk.** The game sends *commands* -- "show the lobby", "play
+this round", "ask for a word" -- each with a number. The page asks for
+everything after the last number it has seen and waits for the answer, plays
+the commands in order at its own pace, and posts back what the player chose.
+The game does not wait for an animation to finish: it sends the round and
+then the next question, and the question is answered when the page gets to
+it.
+
+**A page that was not there.** Somebody reloads the page, or opens it on a
+second device, in the middle of a fight. Replaying every command since the
+run began would mean watching the whole fight again, so the game also keeps
+the *backdrop*: what is standing on the stage right now and which question is
+open. A page that has just loaded is handed that, draws it without moving
+anything, and joins the commands from there.
+
+Standard library only, like `web.py`, whose port and whose way of finding
+this machine's address it borrows: a Pi set up to show the chapter on a
+screen is set up to show this.
+"""
+
+import collections
+import http.server
+import json
+import os
+import queue
+import threading
+import uuid
+from urllib.parse import parse_qs, urlparse
+
+import arena_words as words
+import hardware
+import web
+from arena_stage import Switch
+
+PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "arena_page")
+FILES = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/game.js": ("game.js", "text/javascript; charset=utf-8"),
+}
+PICTURES = {".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp"}
+
+# How many commands are kept for a page that is a little behind. A page that
+# is further behind than this is told to load again and is handed the
+# backdrop, which is the cheaper way to catch up anyway.
+KEPT = 80
+# How long a page's request for news is held open when there is none.
+HELD = 20
+# How long a question may sit unanswered in the middle of a run before the
+# run is given up. A stand has one screen, and a visitor who walks away
+# halfway through a fight leaves the next one looking at somebody else's
+# fight. The lobby is not a run and waits for ever.
+IDLE = int(os.environ.get("POCKETQUEST_IDLE") or 180)
+
+
+def _state_of(view):
+    """The part of a fighter that changes during a fight.
+
+    A fighter's view carries its whole card, drawing included, and the
+    drawing is eighteen thousand letters. The page was given it when the
+    fight opened and does not need it again every round.
+    """
+    return {key: view[key] for key in ("hp", "max", "qi", "poisoned")}
+
+
+class Browser:
+    """The stage and the buttons, both of them in a page."""
+
+    def __init__(self):
+        self._run = uuid.uuid4().hex[:8]  # which run of the program a page is talking to
+        self._last = 0
+        self._commands = collections.deque(maxlen=KEPT)
+        self._changed = threading.Condition()
+        self._typed = queue.Queue()
+        self._backdrop = {
+            "track": None, "lobby": None, "egg": None, "solo": None, "fight": None,
+            "panel": None, "say": "", "pending": None,
+        }
+        stage = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass  # the game may be using this terminal
+
+            def _send(self, body, kind, status=200):
+                self.send_response(status)
+                self.send_header("Content-Type", kind)
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(body)
+
+            def _json(self, value):
+                self._send(json.dumps(value, ensure_ascii=False).encode(), "application/json")
+
+            def do_GET(self):
+                url = urlparse(self.path)
+                asked = parse_qs(url.query)
+                if url.path == "/state":
+                    # What `web._free_port` asks a port to find out whether
+                    # the thing on it is this game.
+                    self._json({"game": web.MARK, "arena": True})
+                elif url.path == "/scene":
+                    self._json(stage._scene())
+                elif url.path == "/next":
+                    try:
+                        after = int(asked.get("after", ["0"])[0])
+                    except ValueError:
+                        after = -1
+                    self._json(stage._after(asked.get("run", [""])[0], after))
+                elif url.path in FILES:
+                    name, kind = FILES[url.path]
+                    with open(os.path.join(PAGE, name), "rb") as file:
+                        self._send(file.read(), kind)
+                elif url.path.startswith("/art/"):
+                    # Only a file that is really in that folder, by its own
+                    # name: the name is looked up in the listing and never
+                    # joined to a path as it arrived.
+                    name = url.path[len("/art/"):]
+                    if name in stage._art():
+                        with open(os.path.join(PAGE, "art", name), "rb") as file:
+                            self._send(file.read(), PICTURES[os.path.splitext(name)[1]])
+                    else:
+                        self._send(b"", "text/plain", 404)
+                else:
+                    self._send(b"", "text/plain", 404)
+
+            def do_POST(self):
+                if self.path.startswith("/stop"):
+                    # A newer run is taking the port. Answer, then go.
+                    self._send(b"{}", "application/json")
+                    threading.Thread(target=os._exit, args=(0,)).start()
+                    return
+                try:
+                    length = int(self.headers.get("Content-Length", 0))
+                    sent = json.loads(self.rfile.read(length) or "{}")
+                except ValueError:
+                    sent = None
+                # An answer from a page that was talking to an earlier run of
+                # the program is an answer to a question nobody is asking.
+                if isinstance(sent, dict) and sent.get("run") == stage._run:
+                    stage._typed.put(sent)
+                self._send(b"{}", "application/json")
+
+        self.port = web._free_port()
+        self._server = http.server.ThreadingHTTPServer((web.BIND, self.port), Handler)
+        threading.Thread(target=self._server.serve_forever, daemon=True).start()
+        print(f"  the arena is at http://{web.HOST}:{self.port}", flush=True)
+        # The address another device has to type; see `web.Browser`, which
+        # this is the same as.
+        self.address = os.environ.get("POCKETQUEST_SCREEN_ADDRESS") or None
+        if not self.address and web.BIND != web.HOST:
+            where = web._lan_address()
+            if where:
+                self.address = f"http://{where}:{self.port}"
+        if self.address:
+            print(f"  and from another device at {self.address}", flush=True)
+
+    # ------------------------------------------------------ talking to pages
+
+    def _art(self):
+        """The pictures somebody has put in `arena_page/art`, if any."""
+        try:
+            return sorted(
+                name for name in os.listdir(os.path.join(PAGE, "art"))
+                if os.path.splitext(name)[1] in PICTURES
+            )
+        except OSError:
+            return []
+
+    def _scene(self):
+        with self._changed:
+            return dict(self._backdrop, game=web.MARK, run=self._run, last=self._last,
+                        words=words.for_the_page(), art=self._art())
+
+    def _after(self, run, after):
+        """Every command after this number, waiting a while if there is none."""
+        with self._changed:
+            if run != self._run or after > self._last or after < 0:
+                return {"reload": True}
+            self._changed.wait_for(lambda: self._last > after, timeout=HELD)
+            if self._commands and after < self._commands[0]["id"] - 1:
+                return {"reload": True}
+            return {"commands": [c for c in self._commands if c["id"] > after]}
+
+    def _send(self, do, args, question=False, **backdrop):
+        """One command to every page, and what it leaves standing.
+
+        The command and the backdrop change together, under one lock. A page
+        that loads between the two would be told the question's number as
+        the last thing that happened and never be shown the question.
+        """
+        with self._changed:
+            self._last += 1
+            command = dict(args, do=do, id=self._last)
+            self._commands.append(command)
+            self._backdrop.update(backdrop)
+            if question:
+                self._backdrop["pending"] = command
+            self._changed.notify_all()
+        return command
+
+    def _ask(self, do, args, read, switch=False, idle=IDLE, **backdrop):
+        """A command that is a question: send it, and wait for its answer.
+
+        `read` turns what the page posted into the answer, or into None when
+        it is not one -- a number off the end of the menu, say -- and the
+        wait goes on. Anything posted for an earlier question is dropped.
+        """
+        command = self._send(do, args, question=True, **backdrop)
+        while True:
+            try:
+                sent = self._typed.get(timeout=idle or None)
+            except queue.Empty:
+                raise hardware.Restart()
+            if sent.get("restart"):
+                raise hardware.Restart()
+            if sent.get("switch") and switch:
+                raise Switch()
+            if sent.get("id") != command["id"]:
+                continue
+            answer = read(sent)
+            if answer is not None:
+                with self._changed:
+                    self._backdrop["pending"] = None
+                return answer
+
+    @staticmethod
+    def _pick(count, allowed=None):
+        def read(sent):
+            pick = sent.get("pick")
+            if isinstance(pick, int) and not isinstance(pick, bool) and 0 <= pick < count:
+                if allowed is None or pick in allowed:
+                    return pick
+            return None
+        return read
+
+    def _fight(self, me, foe, **more):
+        """The fight on the backdrop, with both fighters as they are now."""
+        fight = dict(self._backdrop["fight"] or {})
+        if "me" in fight:
+            fight["me"] = dict(fight["me"], **_state_of(me))
+            fight["foe"] = dict(fight["foe"], **_state_of(foe))
+        fight.update(more)
+        return fight
+
+    # -------------------------------------------------- what the run calls
+
+    def track(self, seat):
+        self._send("track", {"seat": seat}, track=seat)
+
+    def lobby(self, seats, next_seat, drop, hint):
+        # The words go with it. A run starts here, and a run that starts
+        # because somebody asked for the other language has to say so.
+        args = {"seats": seats, "next": next_seat, "drop": drop, "hint": hint}
+        self._send("lobby", dict(args, words=words.for_the_page()),
+                   lobby=args, egg=None, solo=None, fight=None, panel=None,
+                   say=hint, pending=None)
+
+    def ask_word(self, placeholder, button, refusal=""):
+        said = {"say": refusal} if refusal else {}
+        return self._ask(
+            "ask_word", {"placeholder": placeholder, "button": button, "refusal": refusal},
+            lambda sent: sent["text"] if isinstance(sent.get("text"), str) else None,
+            switch=True, idle=0, **said)
+
+    def egg(self, word, message):
+        args = {"word": word, "message": message}
+        self._send("egg", args, egg=args, lobby=None, say=message)
+
+    def hatched(self, card, panel, shiny):
+        self._send("hatched", {"card": card, "panel": panel, "shiny": shiny},
+                   egg=None, solo=card, panel={"spec": panel, "message": ""}, say="")
+
+    def panel(self, spec, message=""):
+        self._send("panel", {"spec": spec, "message": message},
+                   panel={"spec": spec, "message": message} if spec else None, say=message)
+
+    def printing(self, seconds):
+        """Say that paper is coming, for as long as it is.
+
+        Unlike the chapter, nothing has to be held back: no choice in the
+        arena is printed on the paper. The wait is only there so the screen
+        does not ask for the next thing while the last one is still coming
+        out of the slot.
+        """
+        if seconds:
+            self._send("printing", {"seconds": round(seconds, 2)})
+            threading.Event().wait(seconds)
+
+    def choose(self, options):
+        return self._ask("choose", {"options": options}, self._pick(len(options)))
+
+    def open(self, me, foe):
+        self._send("open", {"me": me, "foe": foe},
+                   fight={"me": me, "foe": foe, "shrink": False}, solo=None, lobby=None,
+                   panel=None, say="")
+
+    def turn(self, bubble, message, options):
+        allowed = {index for index, option in enumerate(options) if not option["off"]}
+        return self._ask("turn", {"bubble": bubble, "message": message, "options": options},
+                         self._pick(len(options), allowed), say=message)
+
+    def round(self, acts, steps, me, foe, verdict):
+        self._send("round", {"acts": acts, "steps": steps, "me": _state_of(me),
+                             "foe": _state_of(foe), "verdict": verdict},
+                   fight=self._fight(me, foe), say="")
+
+    def squeeze(self, first, amount, me, foe, line, banner):
+        self._send("squeeze", {"first": first, "amount": amount, "me": _state_of(me),
+                               "foe": _state_of(foe), "line": line, "banner": banner},
+                   fight=self._fight(me, foe, shrink=True))
+
+    def finish(self, won, me, foe, banner, line):
+        self._send("finish", {"won": won, "me": _state_of(me), "foe": _state_of(foe),
+                              "banner": banner, "line": line},
+                   fight=self._fight(me, foe))
+
+    def close(self):
+        self._server.shutdown()

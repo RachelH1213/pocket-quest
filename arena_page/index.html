@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pocket Quest: The Arena</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- Nothing on this page is written here. Every word arrives from the game,
+     in the language the player chose; see arena_web.py. -->
+<div id="app">
+  <header id="top">
+    <div class="logo" id="logo"></div>
+    <div id="track" aria-live="polite"></div>
+    <button class="mini" id="lang" type="button" hidden></button>
+    <button class="mini" id="again" type="button"></button>
+    <button class="mini" id="mute" type="button"></button>
+  </header>
+  <main id="stage">
+    <div class="dots"></div>
+    <div class="cloud a"></div><div class="cloud b"></div>
+    <div class="floor"></div><div class="ring"></div>
+    <div id="scene"></div>
+    <div id="hud"></div>
+    <div id="fx"></div>
+    <div id="ticker" aria-live="polite"></div>
+    <div id="pill" hidden></div>
+    <div id="panel" hidden></div>
+  </main>
+  <footer id="dock">
+    <div id="say" aria-live="polite"></div>
+    <div id="keys"></div>
+  </footer>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
