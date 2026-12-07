@@ -135,6 +135,7 @@ class Script:
 
     def egg(self, word, message):
         self.calls.append("egg")
+        self.egg_word = word
 
     def hatched(self, card, panel, shiny):
         self.calls.append("hatched")
@@ -1439,6 +1440,7 @@ class Look(unittest.TestCase):
         self.assertIn("Math.round((rx - lx) * 1.3 / 2)), h = 14", self.game)
 
 
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -1629,3 +1631,21 @@ class RoundFourteen(unittest.TestCase):
         self.assertEqual(slug["look"]["extra"], "glasses")
         plain = dict(slug, look=dict(slug["look"], extra="none"))
         self.assertEqual(creature.draw(slug).pixels(), creature.draw(plain).pixels())
+
+
+class RoundFifteen(unittest.TestCase):
+    def setUp(self):
+        language.choose("zh")
+
+    def test_punctuation_round_a_word_is_not_part_of_its_name(self):
+        self.assertEqual(arena.tidy("；啊；啊；"), "啊；啊")
+        self.assertEqual(arena.tidy("  hot-pot. "), "hot-pot")
+        self.assertEqual(arena.tidy("“火锅”"), "火锅")
+        for nothing in ("!!!", "。；", " ； "):
+            self.assertEqual(arena.tidy(nothing), "")
+
+    def test_a_word_of_only_punctuation_is_asked_for_again(self):
+        stage, _, ladder = run(["；；", "；啊；啊；"], 1)
+        self.assertEqual(stage.asked, 2)
+        self.assertEqual(stage.refusal, words.say("no word"))
+        self.assertEqual(stage.egg_word, "啊；啊")

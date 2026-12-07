@@ -413,7 +413,16 @@ def tidy(typed):
     kept = "".join(
         ch for ch in (typed or "") if not unicodedata.category(ch).startswith("C")
     )
-    return receipts.cut_to(" ".join(kept.split()), WORD_COLUMNS).strip()
+    word = receipts.cut_to(" ".join(kept.split()), WORD_COLUMNS).strip()
+    # Punctuation and spaces at either end are not part of the name ("；啊；啊；" is 啊；啊); a word that was
+    # nothing else is no word, and is asked for again.
+    edge = lambda ch: unicodedata.category(ch)[0] in "PZ"
+    start, end = 0, len(word)
+    while start < end and edge(word[start]):
+        start += 1
+    while end > start and edge(word[end - 1]):
+        end -= 1
+    return word[start:end]
 
 
 def fight(stage, me, foe, seat, stats, rng):
