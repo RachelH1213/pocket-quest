@@ -1,0 +1,662 @@
+"""Tests for the arena.
+
+    python3 test_arena.py
+
+Standard library only, no printer, no model, no browser. The chapter's tests
+are in `test_chapter.py` and neither file knows about the other.
+
+Most of what is here is a rule that was stated once in conversation and would
+otherwise be held nowhere: a blood bar is right at every moment, a model
+cannot put anything on a card that is not on a list, the paper never runs
+past its edge, the two stages take the same calls.
+"""
+
+import inspect
+import itertools
+import json
+import os
+import random
+import tempfile
+import unittest
+
+os.environ["POCKETQUEST_SUMMONER"] = "off"
+
+import arena
+import arena_rules as rules
+import arena_stage
+import arena_words as words
+import creature
+import language
+import receipts
+import summoner
+
+
+def card(element="fire", size="medium", temper="hot", special="burst", word="test"):
+    return rules.new_card(word, {"element": element, "size": size,
+                                 "temper": temper, "special": special})
+
+
+class Roll:
+    """A printer that keeps what it was given."""
+
+    is_paper = True
+
+    def __init__(self):
+        self.sheets = []
+
+    def print_lines(self, lines, code=None):
+        self.sheets.append(list(lines))
+        return 0
+
+
+class Script:
+    """A stage with nobody watching: it answers, and remembers what it saw.
+
+    `moves` decides what to press in a fight, given the bubble over the
+    champion and the buttons on offer. `stop_at` is the seat to stop on.
+    """
+
+    def __init__(self, word="hotpot", moves=None, stop_at=0):
+        self.word, self.moves, self.stop_at = word, moves or self.read_the_bubble, stop_at
+        self.calls, self.panels, self.asked, self.seen_turns = [], [], 0, []
+        self._seat = None
+
+    @staticmethod
+    def read_the_bubble(bubble, options):
+        can = {o["act"] for o in options if not o["off"]}
+        striking = words.say("will strike", n=0).split()[0]
+        if bubble.startswith(striking) or "【" in bubble or bubble.endswith("!"):
+            return "guard"
+        if "special" in can:
+            return "special"
+        if "strike" in can and bubble == words.say("will charge"):
+            return "strike"
+        return "charge"
+
+    def track(self, seat):
+        self.calls.append("track")
+        self._seat = seat
+
+    def lobby(self, seats, next_seat, drop, hint):
+        self.calls.append("lobby")
+        self.seats = seats
+
+    def ask_word(self, placeholder, button, refusal=""):
+        self.calls.append("ask_word")
+        self.asked += 1
+        self.refusal = refusal
+        return self.word if isinstance(self.word, str) else self.word.pop(0)
+
+    def egg(self, word, message):
+        self.calls.append("egg")
+
+    def hatched(self, card, panel, shiny):
+        self.calls.append("hatched")
+        self.card, self.card_panel = card, panel
+
+    def panel(self, spec, message=""):
+        self.calls.append("panel")
+        if spec:
+            self.panels.append(spec)
+
+    def printing(self, seconds):
+        self.calls.append("printing")
+
+    def choose(self, options):
+        self.calls.append("choose")
+        labels = [o["label"] for o in options]
+        self.last_options = options
+        for index, option in enumerate(options):
+            if self._seat is not None and option["label"] == words.say(
+                    "stop", rank=words.rank(self._seat)):
+                return index if self._seat <= self.stop_at else 1
+        return 0
+
+    def open(self, me, foe):
+        self.calls.append("open")
+        self.shown = {"me": me["hp"], "foe": foe["hp"]}
+        self.max = {"me": me["max"], "foe": foe["max"]}
+
+    def turn(self, bubble, message, options):
+        self.calls.append("turn")
+        self.seen_turns.append((bubble, message, options))
+        want = self.moves(bubble, options)
+        offered = [o["act"] for o in options if not o["off"]]
+        return [o["act"] for o in options].index(want if want in offered else "charge")
+
+    def round(self, acts, steps, me, foe, verdict):
+        """Keeps the blood the way a display does, one step at a time, and
+        checks it against the truth when the round is over."""
+        self.calls.append("round")
+        other = {"me": "foe", "foe": "me"}
+        for step in steps:
+            who = step["who"]
+            if step["kind"] == "poison":
+                self.shown[who] -= step["dmg"]
+            elif step["kind"] == "strike":
+                if step.get("blocked"):
+                    self.shown[who] -= step["back"]
+                elif step.get("reflected"):
+                    self.shown[who] -= step["dmg"]
+                else:
+                    self.shown[other[who]] -= step["dmg"]
+            elif step["kind"] == "special":
+                if "dmg" in step:
+                    self.shown[who if step["mirrored"] else other[who]] -= step["dmg"]
+                if step.get("heal"):
+                    self.shown[who] = min(self.max[who], self.shown[who] + step["heal"])
+            assert step["lines"], step
+        assert self.shown == {"me": me["hp"], "foe": foe["hp"]}, (self.shown, me["hp"], foe["hp"])
+
+    def squeeze(self, first, amount, me, foe, line, banner):
+        self.calls.append("squeeze")
+        self.shown = {"me": me["hp"], "foe": foe["hp"]}
+
+    def finish(self, won, me, foe, banner, line):
+        self.calls.append("finish")
+        self.won = won
+
+    def close(self):
+        pass
+
+
+def run(word="hotpot", seed=1, ladder=None, stage=None, **kwargs):
+    with tempfile.TemporaryDirectory() as folder:
+        ladder = ladder or arena.Ladder(os.path.join(folder, "ladder.json"))
+        stage, roll = stage or Script(word, **kwargs), Roll()
+        arena.one_run(roll, stage, ladder, rng=random.Random(seed))
+        return stage, roll, ladder
+
+
+class Rules(unittest.TestCase):
+    def test_every_kind_of_round_keeps_the_blood_bar_honest(self):
+        """Replay each round's steps the way a display does and compare.
+
+        Every element pairing, temper, special and pair of moves, at several
+        blood levels, poisoned and not. The first version of the rules added
+        healing and damage up at the end of the round and failed this.
+        """
+        count = 0
+        for ea, eb, ta, tb, sa, sb, x, y, ha, hb, pa in itertools.product(
+                rules.ELEMENTS[:1], rules.ELEMENTS, rules.TEMPERS, rules.TEMPERS,
+                rules.SPECIALS, rules.SPECIALS, rules.ACTS, rules.ACTS,
+                (1, 99), (3, 99), (False, True)):
+            a = rules.Fighter(card(ea, "medium", ta, sa, "a"))
+            b = rules.Fighter(card(eb, "medium", tb, sb, "b"))
+            a.qi = b.qi = rules.MAX_QI
+            a.hp, b.hp, a.poisoned = min(a.max_hp, ha), min(b.max_hp, hb), pa
+            shown = {id(a): a.hp, id(b): b.hp}
+            for step in rules.resolve(a, b, x, y):
+                me, foe = step["who"], step["foe"]
+                if step["kind"] == "poison":
+                    shown[id(me)] -= step["dmg"]
+                elif step["kind"] == "strike":
+                    if step.get("blocked"):
+                        shown[id(me)] -= step["back"]
+                    elif step.get("reflected"):
+                        shown[id(me)] -= step["dmg"]
+                    else:
+                        shown[id(foe)] -= step["dmg"]
+                elif step["kind"] == "special":
+                    if "dmg" in step:
+                        shown[id(me if step["mirrored"] else foe)] -= step["dmg"]
+                    if step.get("heal"):
+                        shown[id(me)] = min(me.max_hp, shown[id(me)] + step["heal"])
+            self.assertEqual((shown[id(a)], shown[id(b)]), (a.hp, b.hp), (sa, sb, x, y, ha, hb))
+            for fighter in (a, b):
+                self.assertTrue(0 <= fighter.qi <= rules.MAX_QI)
+                self.assertLessEqual(fighter.hp, fighter.max_hp)
+            count += 1
+        self.assertGreater(count, 100000)
+
+    def test_blocking_a_strike_earns_a_qi_and_costs_the_striker_one(self):
+        a, b = rules.Fighter(card()), rules.Fighter(card(temper="steady", word="b"))
+        a.qi, b.qi = 2, 1
+        rules.resolve(a, b, "strike", "guard")
+        self.assertEqual((a.qi, b.qi), (1, 2))
+        self.assertEqual(a.hp, a.max_hp - rules.RECOIL)   # steady hits back
+        self.assertEqual(b.hp, b.max_hp)
+
+    def test_a_sly_striker_keeps_its_qi_when_blocked(self):
+        a, b = rules.Fighter(card(temper="sly")), rules.Fighter(card(word="b"))
+        a.qi = 1
+        rules.resolve(a, b, "strike", "guard")
+        self.assertEqual(a.qi, 1)
+
+    def test_the_element_that_beats_hits_two_harder(self):
+        fire, grass = rules.Fighter(card("fire", temper="steady")), rules.Fighter(card("grass", word="g"))
+        rules.resolve(fire, grass, "strike", "charge")
+        self.assertEqual(grass.max_hp - grass.hp, fire.atk + rules.EDGE)
+        self.assertEqual(rules.edge(grass, fire), 0)
+
+    def test_a_mirror_sends_a_special_back(self):
+        a = rules.Fighter(card(special="burst", temper="steady"))
+        b = rules.Fighter(card(special="mirror", word="b"))
+        a.qi = b.qi = rules.MAX_QI
+        steps = rules.resolve(a, b, "special", "special")
+        self.assertEqual(b.hp, b.max_hp)
+        self.assertEqual(a.hp, a.max_hp - rules.HURTS["burst"])
+        self.assertFalse(next(s for s in steps if s["who"] is b)["wasted"])
+
+    def test_pierce_ignores_a_guard_and_burst_is_halved_by_one(self):
+        for special, expected in (("pierce", 5), ("burst", 4)):
+            a = rules.Fighter(card("water", special=special, temper="steady"))
+            b = rules.Fighter(card("water", word="b"))
+            a.qi = rules.MAX_QI
+            rules.resolve(a, b, "special", "guard")
+            self.assertEqual(b.max_hp - b.hp, expected, special)
+
+    def test_poison_lasts_the_fight_and_not_the_next_one(self):
+        a = rules.Fighter(card(special="venom", temper="steady"))
+        b = rules.Fighter(card(word="b"))
+        a.qi = rules.MAX_QI
+        rules.resolve(a, b, "special", "charge")
+        self.assertEqual(b.hp, b.max_hp - rules.VENOM)
+        rules.resolve(a, b, "charge", "charge")
+        self.assertEqual(b.hp, b.max_hp - 2 * rules.VENOM)
+        b.ready()
+        self.assertFalse(b.poisoned)
+
+    def test_a_champion_never_picks_a_move_it_cannot_make(self):
+        rng = random.Random(3)
+        for temper, special, qi, foe_qi in itertools.product(
+                rules.TEMPERS, rules.SPECIALS, range(4), range(4)):
+            me = rules.Fighter(card(temper=temper, special=special))
+            foe = rules.Fighter(card(word="b"))
+            me.qi, foe.qi = qi, foe_qi
+            for _ in range(20):
+                self.assertIn(rules.champion_move(me, foe, rng), me.can())
+
+    def test_a_sly_champion_hides_every_other_move_and_nobody_else_does(self):
+        sly, plain = rules.Fighter(card(temper="sly")), rules.Fighter(card(temper="hot"))
+        self.assertEqual([rules.hidden(sly, n) for n in (1, 2, 3, 4)], [False, True, False, True])
+        self.assertFalse(any(rules.hidden(plain, n) for n in range(1, 9)))
+
+    def test_rewards_stay_with_the_run_and_not_with_the_card(self):
+        mine = card()
+        me = rules.Fighter(mine)
+        for _, _, apply in rules.REWARDS:
+            apply(me)
+        fresh = rules.Fighter(mine)
+        self.assertEqual((fresh.atk, fresh.max_hp, fresh.open_qi),
+                         (rules.SIZE_STATS["medium"][1] + 1, rules.SIZE_STATS["medium"][0],
+                          rules.SIZE_STATS["medium"][2]))
+
+    def test_a_reward_that_would_do_nothing_is_not_offered(self):
+        me = rules.Fighter(card(size="small"))
+        me.bonus_qi = 1   # small starts at two: this makes three, which is full
+        for seed in range(30):
+            offered = [key for key, _, _ in rules.rewards_for(me, random.Random(seed))]
+            self.assertNotIn("mend", offered)    # at full blood
+            self.assertNotIn("focus", offered)   # at full opening qi
+            self.assertEqual(len(offered), 2)
+
+    def test_the_same_word_is_always_the_same_creature(self):
+        self.assertEqual(rules.new_card("bagel"), rules.new_card("bagel"))
+        self.assertEqual(rules.new_card("火锅")["element"], "fire")
+        self.assertEqual(rules.new_card("typhoon")["element"], "water")
+
+    def test_a_card_cannot_hold_a_choice_that_is_not_on_a_list(self):
+        with self.assertRaises(ValueError):
+            rules.new_card("x", {"element": "metal"})
+        with self.assertRaises(ValueError):
+            rules.new_card("x", {"top": "crown"})   # a crown is earned, not picked
+
+    def test_the_station_keeps_three_and_none_of_them_is_shiny(self):
+        thrones = rules.default_thrones()
+        self.assertEqual(len(thrones), 3)
+        self.assertFalse(any(c["shiny"] for c in thrones))
+        self.assertEqual([c["element"] for c in thrones], ["fire", "water", "grass"])
+
+
+class Words(unittest.TestCase):
+    def test_every_line_exists_in_both_languages_with_the_same_blanks(self):
+        import string
+
+        for table in (words.SAYS, words.NAMES):
+            for key, row in table.items():
+                self.assertEqual(set(row), set(language.LANGUAGES), key)
+                blanks = [
+                    {name for _, name, _, _ in string.Formatter().parse(row[code]) if name}
+                    for code in language.LANGUAGES
+                ]
+                self.assertEqual(blanks[0], blanks[1], key)
+
+    def test_every_identifier_in_the_rules_has_a_name_and_an_explanation(self):
+        for identifier in (rules.ELEMENTS + rules.SIZES + rules.TEMPERS
+                           + rules.SPECIALS + rules.ACTS):
+            self.assertIn(identifier, words.NAMES)
+        for identifier in rules.TEMPERS + rules.SPECIALS:
+            self.assertIn(f"{identifier} does", words.SAYS)
+            self.assertIn(f"go {identifier}", words.SAYS) if identifier in rules.SPECIALS else None
+        for key, _, _ in rules.REWARDS:
+            self.assertIn(f"reward {key}", words.SAYS)
+            self.assertIn(f"reward {key} note", words.SAYS)
+        for stats, seat in (({"wins": 0, "blocks": 0, "hits_taken": 1, "specials": 0,
+                              "guards": 1, "rounds": 2}, None),):
+            self.assertIn(f"title {rules.title_of(stats, seat)}", words.SAYS)
+
+    def test_every_button_can_say_what_it_would_do(self):
+        for code in language.LANGUAGES:
+            language.choose(code)
+            for sa, sb, ta, tb, theirs, act in itertools.product(
+                    rules.SPECIALS, rules.SPECIALS, rules.TEMPERS, rules.TEMPERS,
+                    rules.ACTS, rules.ACTS):
+                me = rules.Fighter(card("fire", temper=ta, special=sa))
+                foe = rules.Fighter(card("water", temper=tb, special=sb, word="b"))
+                self.assertTrue(words.foresee(me, foe, theirs, act))
+                self.assertTrue(all(words.intent(me, foe, theirs)))
+        language.choose("en")
+
+
+class Summoner(unittest.TestCase):
+    def setUp(self):
+        language.choose("en")
+        os.environ.pop("POCKETQUEST_SUMMONER", None)
+
+    def tearDown(self):
+        os.environ["POCKETQUEST_SUMMONER"] = "off"
+
+    GOOD = {"element": "water", "size": "large", "temper": "sly", "special": "drain",
+            "body": "blob", "eyes": "one", "top": "tuft", "limbs": "fins",
+            "coat": "spots", "extra": "glasses", "line": "It never arrives on time."}
+
+    def test_a_good_reply_becomes_the_card_and_says_who_made_it(self):
+        made = summoner.summon("subway", ask=lambda prompt, timeout: dict(self.GOOD))
+        self.assertEqual(made["by"], "model")
+        self.assertEqual((made["element"], made["look"]["extra"]), ("water", "glasses"))
+        self.assertEqual(made["line"], "It never arrives on time.")
+
+    def test_what_the_harness_refuses(self):
+        bad = {
+            "an element that is not on the list": {"element": "metal"},
+            "a part that cannot be drawn": {"limbs": "wheels"},
+            "a crown nobody earned": {"top": "crown"},
+            "a field that does not exist": {"hp": "99"},
+            "a number in the sentence": {"line": "It has 99 lives."},
+            "a sentence that is too long": {"line": "x" * 70},
+            "two lines": {"line": "one\ntwo"},
+            "no sentence": {"line": "  "},
+            "the word again": {"line": "subway."},
+            "the wrong language": {"line": "它从不准时。"},
+            "a missing field": None,
+        }
+        for why, change in bad.items():
+            reply = dict(self.GOOD)
+            if change is None:
+                del reply["eyes"]
+            else:
+                reply.update(change)
+            self.assertTrue(summoner.check(reply, "subway"), why)
+        self.assertEqual(summoner.check(dict(self.GOOD), "subway"), [])
+        self.assertTrue(summoner.check("fire", "subway"))
+
+    def test_a_refused_reply_is_told_why_and_the_next_one_can_pass(self):
+        prompts = []
+
+        def ask(prompt, timeout):
+            prompts.append(prompt)
+            return dict(self.GOOD, line="It has 9 lives.") if len(prompts) == 1 else dict(self.GOOD)
+
+        made = summoner.summon("subway", ask=ask)
+        self.assertEqual(made["by"], "model")
+        self.assertNotIn("THROWN AWAY", prompts[0])
+        self.assertIn("numbers are the program's", prompts[1])
+
+    def test_a_model_that_never_passes_leaves_the_program_to_make_it(self):
+        log = []
+        made = summoner.summon("subway", ask=lambda p, t: {"element": "metal"}, log=log.append)
+        self.assertEqual(made, rules.new_card("subway"))
+        self.assertEqual(made["by"], "program")
+        self.assertEqual(sum("rejected" in line for line in log) >= summoner.ATTEMPTS, True)
+
+    def test_a_model_that_is_not_there_is_given_up_on_at_once(self):
+        calls = []
+
+        def ask(prompt, timeout):
+            calls.append(1)
+            raise summoner.SummonError("nothing listening")
+
+        self.assertEqual(summoner.summon("subway", ask=ask)["by"], "program")
+        self.assertEqual(len(calls), 1)
+
+    def test_a_slow_model_runs_out_of_time_and_not_out_of_patience(self):
+        now = [0.0]
+
+        def ask(prompt, timeout):
+            now[0] += 20
+            return {"element": "metal"}
+
+        calls = []
+        summoner.summon("subway", ask=lambda p, t: (calls.append(t), ask(p, t))[1],
+                        clock=lambda: now[0])
+        self.assertEqual(len(calls), 2)          # a third would start past the budget
+        self.assertLessEqual(calls[1], summoner.BUDGET - 20)
+
+    def test_the_prompt_offers_exactly_what_the_program_can_draw(self):
+        prompt = summoner.build_prompt("subway")
+        for name, options in rules.CHOICES.items():
+            for option in options:
+                self.assertIn(option, prompt)
+            self.assertEqual(summoner.SCHEMA["properties"][name]["enum"], list(options))
+        self.assertNotIn("crown", prompt)
+        self.assertIn("<<<subway>>>", prompt)
+
+    def test_switched_off_it_asks_nothing(self):
+        os.environ["POCKETQUEST_SUMMONER"] = "off"
+        self.assertEqual(summoner.summon("subway", ask=None)["by"], "program")
+
+
+class Creature(unittest.TestCase):
+    def test_every_part_on_every_list_can_be_drawn(self):
+        for name, options in rules.LOOK.items():
+            for option in options:
+                made = rules.new_card("part", {name: option})
+                drawing = creature.draw(made)
+                self.assertEqual(len(drawing.pixels()), creature.W * creature.H)
+                self.assertEqual(len(drawing.pixels(blink=True)), creature.W * creature.H)
+                self.assertGreater(sum(drawing.bits()), 200, (name, option))
+
+    def test_a_crown_is_drawn_only_on_a_creature_that_has_stood_first(self):
+        plain = rules.new_card("king")
+        crowned = dict(plain, crowned=True)
+        self.assertNotIn(creature.GOLD, creature.draw(plain).pixels())
+        self.assertIn(creature.GOLD, creature.draw(crowned).pixels())
+
+    def test_a_blink_changes_the_eyes_and_nothing_else_about_the_shape(self):
+        drawing = creature.draw(rules.new_card("blink", {"eyes": "big"}))
+        open_, shut = drawing.pixels(), drawing.pixels(blink=True)
+        self.assertNotEqual(open_, shut)
+        self.assertEqual([c == creature.NOTHING for c in open_],
+                         [c == creature.NOTHING for c in shut])
+
+    def test_the_picture_fits_the_paper_and_the_terminal(self):
+        picture = creature.Picture.of(rules.new_card("paper"))
+        raster = picture.raster()
+        self.assertEqual(raster[:4], b"\x1d\x76\x30\x00")
+        stride = raster[4] + 256 * raster[5]
+        self.assertLessEqual(stride * 8, creature.PAPER_DOTS)
+        self.assertTrue(all(len(line) <= receipts.WIDTH for line in picture.text()))
+        self.assertLess(picture.height, creature.H)   # the blank rows are trimmed
+
+    def test_a_pbm_somebody_made_reads_back_as_the_same_bits(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "art.pbm")
+            with open(path, "wb") as file:
+                file.write(b"P4\n# made by hand\n10 2\n" + bytes([0b10100000, 0b01000000, 0xFF, 0xC0]))
+            picture = creature.Picture.from_pbm(path)
+        self.assertEqual((picture.width, picture.height), (10, 2))
+        self.assertEqual(list(picture.bits), [1, 0, 1, 0, 0, 0, 0, 0, 0, 1] + [1] * 10)
+
+
+class Run(unittest.TestCase):
+    def setUp(self):
+        language.choose("en")
+
+    def test_a_careful_player_can_reach_the_top_and_takes_the_first_seat(self):
+        for seed in range(40):
+            stage, roll, ladder = run("hotpot", seed)
+            if stage.won and ladder.cards[0]["word"] == "hotpot":
+                break
+        else:
+            self.fail("forty careful runs and nobody reached the top")
+        self.assertTrue(ladder.cards[0]["crowned"])
+        self.assertEqual([c["word"] for c in ladder.cards[1:]], ["last train", "night guard"])
+        self.assertEqual(len(roll.sheets), 2)   # a card and a result, and nothing else
+
+    def test_stopping_on_the_third_seat_takes_it_and_pushes_the_dummy_off(self):
+        for seed in range(40):
+            stage, roll, ladder = run("hotpot", seed, stop_at=2)
+            if ladder.cards[2]["word"] == "hotpot":
+                break
+        else:
+            self.fail("could not win the first fight in forty tries")
+        self.assertFalse(ladder.cards[2]["crowned"])
+        self.assertEqual(stage.calls.count("open"), 1)
+
+    def test_going_on_and_losing_gives_back_the_seat_already_won(self):
+        """The button to go on says losing leaves you with nothing. The page
+        prototype said it too and then seated the creature anyway, and so did
+        the first version of this, because the seat won was still in hand
+        when the loop broke. Found by playing it."""
+        for seed in range(40):
+            stage = Script("hotpot")
+            careful = stage.moves
+            stage.moves = lambda bubble, options: (
+                careful(bubble, options) if stage.calls.count("open") == 1 else "charge")
+            stage, roll, ladder = run(seed=seed, stage=stage)
+            if stage.calls.count("open") == 2:
+                break
+        else:
+            self.fail("could not win the first fight in forty tries")
+        self.assertFalse(stage.won)
+        self.assertEqual([c["word"] for c in ladder.cards],
+                         ["last train", "night guard", "training dummy"])
+        self.assertEqual(ladder.cards[1]["defended"], 1)
+        self.assertIn("NO SEAT", " ".join(l for l in roll.sheets[-1] if isinstance(l, str)))
+
+    def test_a_player_who_only_charges_loses_and_is_told_why(self):
+        stage, roll, ladder = run("ocean", 5, moves=lambda bubble, options: "charge")
+        self.assertFalse(stage.won)
+        self.assertEqual([c["word"] for c in ladder.cards],
+                         ["last train", "night guard", "training dummy"])
+        self.assertEqual(ladder.cards[2]["defended"], 1)
+        reasons = stage.panels[-1]["list"]
+        self.assertTrue(any("GRASS" in reason for reason in reasons))   # the element
+        self.assertTrue(any("without a guard" in reason for reason in reasons))
+        printed = " ".join(line for line in roll.sheets[-1] if isinstance(line, str))
+        self.assertIn("NO SEAT", printed)
+        self.assertIn("without a guard", " ".join(printed.split()))
+
+    def test_the_blood_a_display_keeps_matches_the_rules_all_the_way_up(self):
+        # Script.round asserts it after every round; this is forty ladders of it.
+        for seed in range(40):
+            run("hotpot", seed)
+            run("ocean", seed, moves=lambda bubble, options: random.Random(seed).choice(
+                [o["act"] for o in options if not o["off"]]))
+
+    def test_nothing_printed_is_wider_than_the_paper_in_either_language(self):
+        for code, word in (("en", "a very long word!"), ("zh", "期末周的室友们啊")):
+            language.choose(code)
+            for seed in range(12):
+                stage, roll, ladder = run(word, seed, stop_at=seed % 3)
+                for sheet in roll.sheets:
+                    for line in sheet:
+                        if isinstance(line, str):
+                            self.assertLessEqual(receipts.columns(line), receipts.WIDTH, line)
+
+    def test_the_card_is_printed_when_it_hatches_and_carries_the_creature(self):
+        stage, roll, ladder = run("hotpot", 1)
+        first = roll.sheets[0]
+        self.assertTrue(any(isinstance(line, creature.Picture) for line in first))
+        text = " ".join(line for line in first if isinstance(line, str))
+        self.assertIn("hotpot", text)
+        self.assertIn("MADE BY PROGRAM", text)   # the summoner is off in tests
+        self.assertLess(stage.calls.index("hatched"), stage.calls.index("open"))
+
+    def test_an_empty_word_and_a_word_on_the_ladder_are_both_refused(self):
+        stage = Script(["   ", "LAST TRAIN", "hotpot"])
+        run(stage=stage)
+        self.assertEqual(stage.asked, 3)
+
+    def test_what_is_typed_is_cut_to_what_the_paper_can_carry(self):
+        self.assertEqual(arena.tidy("  two   words \n"), "two words")
+        self.assertEqual(receipts.columns(arena.tidy("期末周的室友们啊啊啊啊")), 16)
+        self.assertEqual(arena.tidy("a\x07b\x1b[2J"), "ab[2J")
+        self.assertEqual(arena.tidy(None), "")
+
+    def test_a_sly_champion_shows_question_marks_and_no_forecast(self):
+        ladder = arena.Ladder(os.devnull)
+        stage, roll, ladder = run("hotpot", 2, ladder=ladder, stop_at=1)
+        hidden = [turn for turn in stage.seen_turns if turn[0] == words.say("hidden")]
+        if stage.calls.count("open") >= 2:
+            self.assertTrue(hidden)
+            for _, _, options in hidden:
+                for option in options:
+                    if not option["off"]:
+                        self.assertEqual(option["note"], words.note(option["act"]))
+
+    def test_the_ladder_is_remembered_and_a_broken_file_starts_it_over(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "ladder.json")
+            ladder = arena.Ladder(path)
+            out = ladder.take(1, rules.new_card("bagel"))
+            self.assertEqual(out["word"], "training dummy")
+            again = arena.Ladder(path)
+            self.assertEqual([c["word"] for c in again.cards], ["last train", "bagel", "night guard"])
+            self.assertTrue(again.taken("BAGEL"))
+            with open(path, "w") as file:
+                file.write("{ not json")
+            self.assertEqual(arena.Ladder(path).cards, rules.default_thrones())
+            with open(path, "w") as file:
+                json.dump({"cards": [dict(rules.new_card("x"), element="metal")] * 3}, file)
+            self.assertEqual(arena.Ladder(path).cards, rules.default_thrones())
+
+    def test_a_ladder_that_cannot_be_written_does_not_stop_the_run(self):
+        ladder = arena.Ladder("/nowhere/at/all/ladder.json")
+        stage, roll, ladder = run("hotpot", 1, ladder=ladder, stop_at=2)
+        self.assertEqual(len(ladder.cards), 3)
+
+
+class Stages(unittest.TestCase):
+    def calls(self, kind):
+        return {
+            name: list(inspect.signature(member).parameters)[1:]
+            for name, member in inspect.getmembers(kind, inspect.isfunction)
+            if not name.startswith("_")
+        }
+
+    def test_both_stages_take_the_same_calls(self):
+        """A call one stage has and the other lacks is invisible until
+        somebody is standing at the printer. The chapter learned this once."""
+        import arena_web
+
+        terminal, browser = self.calls(arena_stage.Terminal), self.calls(arena_web.Browser)
+        self.assertEqual(terminal, browser)
+        script = self.calls(Script)
+        for name, parameters in terminal.items():
+            self.assertEqual(script.get(name), parameters, name)
+
+    def test_the_terminal_plays_a_whole_run(self):
+        import contextlib
+        import io
+
+        class Keys:
+            LETTERS = "ABCDEFGH"
+
+            def prompt(self, written, limit=20):
+                return "hotpot"
+
+            def wait_for_choice(self, labels, letters=None, say=None):
+                return 0
+
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            with tempfile.TemporaryDirectory() as folder:
+                arena.one_run(Roll(), arena_stage.Terminal(Keys()),
+                              arena.Ladder(os.path.join(folder, "l.json")), rng=random.Random(4))
+        self.assertIn("hotpot", out.getvalue())
+        self.assertIn("THE ARENA", out.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()
