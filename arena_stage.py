@@ -1,0 +1,162 @@
+"""The arena's stage, in a terminal.
+
+The stand-in. A fight is something that moves and a terminal can only add
+lines, so this is the arena with the animation taken out: the same run, the
+same choices, told in text. It exists for the same reason the chapter has a
+terminal screen -- so the game can be written, played and tested on a laptop
+with nothing attached -- and it takes exactly the calls `arena_web.Browser`
+takes. A test holds the two together.
+"""
+
+import time
+
+import arena_words as words
+import hardware
+from arena_words import say
+
+BAR = 12
+
+
+class Switch(Exception):
+    """The visitor asked for the other language, from the lobby.
+
+    Raised by a stage out of `ask_word` and caught by `arena.play`, which
+    changes the language and starts the run again: every word on a stage was
+    written by the program in the language of the moment, so the way to
+    change them all is to say them all again.
+    """
+
+
+def _bar(view):
+    filled = max(0, round(BAR * max(0, view["hp"]) / view["max"]))
+    return "#" * filled + "." * (BAR - filled)
+
+
+def _status(tag, view):
+    qi = "*" * view["qi"] + "-" * (3 - view["qi"])
+    sick = f"  {say('poisoned')}" if view["poisoned"] else ""
+    return (f"  {tag:<6}{view['name']}  [{_bar(view)}] {say('hp')} "
+            f"{max(0, view['hp'])}/{view['max']}  [{qi}]{sick}")
+
+
+class Terminal:
+    def __init__(self, keys):
+        self._keys = keys
+        self._me = self._foe = None
+
+    def _line(self, text=""):
+        print(text)
+
+    # -------------------------------------------------- what the run calls
+
+    def track(self, seat):
+        pass  # the terminal says where you are in the panel before each fight
+
+    def lobby(self, seats, next_seat, drop, hint):
+        self._line()
+        self._line("=" * 44)
+        self._line(say("arena").center(44))
+        self._line("=" * 44)
+        for index, seat in enumerate(seats):
+            card = seat["card"]
+            mark = "  <- " + say("fight it first") if index == next_seat else ""
+            new = "  *" if index == drop else ""
+            self._line(f"  {seat['rank']}  {card['name']}  "
+                       f"[{card['element_name']}] {seat['sub']}{mark}{new}")
+        if hint:
+            self._line()
+            self._line("  " + hint)
+
+    def ask_word(self, placeholder, button, refusal=""):
+        if refusal:
+            self._line("  " + refusal)
+        typed = self._keys.prompt(f"  {placeholder} > ", limit=40)
+        if typed.strip() == "?":
+            raise Switch()
+        return typed
+
+    def egg(self, word, message):
+        self._line()
+        self._line("  " + message)
+
+    def hatched(self, card, panel, shiny):
+        if shiny:
+            self._line("  " + shiny)
+        self.panel(panel)
+
+    def panel(self, spec, message=""):
+        if not spec:
+            return
+        self._line()
+        if spec.get("title"):
+            self._line("  == " + spec["title"] + " ==")
+        if spec.get("over"):
+            self._line("  " + spec["over"])
+        if spec.get("name"):
+            self._line("  " + spec["name"])
+        chips = [chip["text"] for chip in spec.get("chips", ())]
+        if chips:
+            self._line("  " + "  ".join(f"[{chip}]" for chip in chips))
+        if spec.get("stats"):
+            self._line("  " + "   ".join(f"{label} {value}" for value, label in spec["stats"]))
+        for para in spec.get("paras", ()):
+            bold = para.get("bold")
+            self._line("  " + (f"{bold}: " if bold and para["text"] else bold or "") + para["text"])
+        for item in spec.get("list", ()):
+            self._line("  - " + item)
+        if message:
+            self._line("  " + message)
+
+    def printing(self, seconds):
+        if seconds:
+            time.sleep(seconds)
+
+    def choose(self, options):
+        letters = list(hardware.Keyboard.LETTERS[: len(options)])
+        for letter, option in zip(letters, options):
+            note = f"  ({option['note']})" if option.get("note") else ""
+            self._line(f"  [{letter}] {option['label']}{note}")
+        return self._keys.wait_for_choice(
+            [option["label"] for option in options], letters, say=lambda m: self._line("  " + m))
+
+    def open(self, me, foe):
+        self._me, self._foe = me, foe
+        self._line()
+        self._line("-" * 44)
+        self._line(_status(say("you"), me))
+        self._line(_status(say("champion"), foe))
+
+    def turn(self, bubble, message, options):
+        self._line()
+        self._line("  " + message)
+        offered = [option for option in options if not option["off"]]
+        for option in options:
+            if option["off"]:
+                self._line(f"  [ ] {option['label']}  ({option['note']})")
+        picked = self.choose(offered)
+        return options.index(offered[picked])
+
+    def round(self, acts, steps, me, foe, verdict):
+        for step in steps:
+            for line in step["lines"]:
+                self._line("    " + line)
+        if verdict["text"]:
+            self._line("  " + verdict["text"])
+        self._line(_status(say("you"), me))
+        self._line(_status(say("champion"), foe))
+
+    def squeeze(self, first, amount, me, foe, line, banner):
+        if first:
+            self._line("  !! " + banner)
+        self._line("    " + line)
+        self._line(_status(say("you"), me))
+        self._line(_status(say("champion"), foe))
+
+    def finish(self, won, me, foe, banner, line):
+        if line:
+            self._line("    " + line)
+        self._line()
+        self._line("  *** " + banner + " ***")
+
+    def close(self):
+        pass

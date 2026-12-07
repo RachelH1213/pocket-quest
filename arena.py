@@ -1,0 +1,602 @@
+"""The arena: type a word, get a creature, climb the ladder.
+
+    python3 arena.py
+    POCKETQUEST_SCREEN=web python3 arena.py
+
+A second game on the same machine as the chapter, and built out of the same
+parts: `hardware.py` for the printer and the keyboard, `receipts.py` for how
+text meets paper, `narrator.py`'s way of reaching the model. The chapter is
+untouched and so are its tests.
+
+**What each part of the machine is for.**
+
+- The **model** reads the word and decides what kind of creature it is. Once,
+  when the creature is made. See `summoner.py`.
+- The **program** owns every number and every outcome. See `arena_rules.py`.
+- The **screen** shows the fight, because a fight is something that moves.
+- The **paper** is what is left afterwards: the creature's card, printed the
+  moment it hatches, and a slip saying how the run ended. Paper cannot be
+  updated, so it is given the two things in a run that do not change.
+- The **Pi** remembers who is on the ladder. The creature a visitor leaves on
+  a seat is what the next visitor has to beat, which is the reason this is a
+  machine standing in a room and not a web page.
+
+This file is the run itself and knows nothing about how it is shown. It talks
+to a *stage* -- `arena_stage.Terminal` or `arena_web.Browser`, which take the
+same calls -- and to a printer.
+"""
+
+import json
+import os
+import random
+import sys
+import unicodedata
+
+import arena_rules as rules
+import arena_stage
+import arena_words as words
+import creature
+import hardware
+import language
+import receipts
+import summoner
+from arena_words import name, name_of, rank, say
+
+LADDER_FILE = os.path.expanduser(
+    os.environ.get("POCKETQUEST_LADDER") or "~/.pocketquest-ladder.json"
+)
+WORD_COLUMNS = 16  # a name has to fit across the paper, and half of it in Chinese
+ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), "arena_page", "art")
+
+
+# What a stage raises when the visitor asks for the other language. It lives
+# with the stages, because they are what raise it.
+Switch = arena_stage.Switch
+
+
+# ------------------------------------------------------------------ the ladder
+
+class Ladder:
+    """The three seats, and the file that remembers them between runs.
+
+    It never takes a run down. A ladder that cannot be read starts over with
+    the station's own three, and one that cannot be written is kept in memory:
+    a visitor standing at the printer must not meet a stack trace because a
+    file in a home directory was not writable.
+    """
+
+    def __init__(self, path=LADDER_FILE):
+        self.path = path
+        self.cards = rules.default_thrones()
+        try:
+            with open(path, encoding="utf-8") as file:
+                saved = json.load(file)
+            cards = saved["cards"]
+            if len(cards) == 3 and all(self._sound(card) for card in cards):
+                self.cards = cards
+        except Exception:
+            pass
+
+    @staticmethod
+    def _sound(card):
+        """Whether a saved card is one this version of the game can still use."""
+        try:
+            return (
+                all(card[key] in options for key, options in rules.CHOICES.items()
+                    if key not in rules.LOOK)
+                and creature.knows(card["look"])
+                and isinstance(card["word"], str)
+                and isinstance(card["name"], str)
+            )
+        except Exception:
+            return False
+
+    def save(self):
+        try:
+            scratch = self.path + ".new"
+            with open(scratch, "w", encoding="utf-8") as file:
+                json.dump({"cards": self.cards}, file, ensure_ascii=False, indent=1)
+            os.replace(scratch, self.path)  # whole, or not at all
+        except Exception:
+            pass
+
+    def taken(self, word):
+        return any(card["word"].lower() == word.lower() for card in self.cards)
+
+    def take(self, seat, card):
+        """Put a card on a seat. Everything below moves down and the last one
+        leaves; that one is handed back."""
+        if seat == 0:
+            card["crowned"] = True
+        self.cards.insert(seat, card)
+        out = self.cards.pop()
+        self.save()
+        return out
+
+
+# ------------------------------------------------- what a stage is handed
+
+def card_view(card):
+    """A card as a stage needs it: every word already written, and the
+    drawing as labelled pixels."""
+    drawing = creature.draw(card)
+    return {
+        "name": name_of(card),
+        "element": card["element"],
+        "element_name": name(card["element"]),
+        "beats_name": name(rules.BEATS[card["element"]]),
+        "size_name": name(card["size"]),
+        "temper_name": name(card["temper"]),
+        "special_name": name(card["special"]),
+        "shiny": card["shiny"],
+        "defended": card["defended"],
+        "pixels": drawing.pixels(),
+        "blink": drawing.pixels(blink=True),
+        "span": drawing.span,
+    }
+
+
+def fighter_view(fighter):
+    card = fighter.card
+    return {
+        "name": name_of(card),
+        "hp": fighter.hp,
+        "max": fighter.max_hp,
+        "qi": fighter.qi,
+        "poisoned": fighter.poisoned,
+        "traits": f"{name(card['temper'])} · {say('special')} {name(card['special'])}",
+        "card": card_view(card),
+        # Its whole card, for a stage that lets the player look at one in the
+        # middle of a fight.
+        "panel": card_panel(card, fighter),
+    }
+
+
+def card_panel(card, fighter, lines=()):
+    """The card as it is shown on a stage: the same facts the paper carries."""
+    chips = [
+        {"text": f"{name(card['element'])} {say('beats')} "
+                 f"{name(rules.BEATS[card['element']])}", "element": card["element"]},
+        {"text": f"{say('size')} {name(card['size'])}"},
+    ]
+    if card["shiny"]:
+        chips.append({"text": say("shiny"), "kind": "gold"})
+    if card["defended"]:
+        chips.append({"text": say("held", n=card["defended"])})
+    paras = [
+        {"bold": f"{say('temper')} {name(card['temper'])}", "text": words.does(card["temper"])},
+        {"bold": f"{say('special')} {name(card['special'])}", "text": words.does(card["special"])},
+    ]
+    paras += [{"text": line, "soft": True} for line in lines]
+    if card["shiny"]:
+        paras.append({"text": say("shiny does", n=rules.SHINY_HP), "soft": True})
+    if fighter.seat_hp:
+        paras.append({"text": say("seat does", n=fighter.seat_hp), "soft": True})
+    blood = f"{max(0, fighter.hp)}/{fighter.max_hp}" if fighter.hp < fighter.max_hp else str(fighter.max_hp)
+    return {
+        "portrait": card_view(card),
+        "name": name_of(card),
+        "chips": chips,
+        "stats": [[blood, say("hp")], [str(fighter.atk), say("atk")],
+                  [str(fighter.open_qi), say("open qi")]],
+        "paras": paras,
+    }
+
+
+def seat_views(ladder):
+    return [
+        {"rank": rank(seat), "card": card_view(card),
+         "sub": name(card["temper"]) + (
+             " · " + say("held", n=card["defended"]) if card["defended"] else ""),
+         "panel": card_panel(card, rules.Fighter(card, seat))}
+        for seat, card in enumerate(ladder.cards)
+    ]
+
+
+def step_view(step, me):
+    """One step of a round, for a stage: who did it, what it was, and the
+    lines it is told in. `me` and `foe` instead of objects."""
+    side = lambda fighter: "me" if fighter is me else "foe"
+    view = {key: value for key, value in step.items() if key not in ("who", "foe", "poison")}
+    view["who"] = side(step["who"])
+    view["element"] = step["who"].card["element"]
+    if "poison" in step:
+        view["poison"] = side(step["poison"])
+    if "special" in step:
+        view["label"] = name(step["special"])
+    view["qi"] = {side(step["who"]): step["who_qi"], side(step["foe"]): step["foe_qi"]}
+    view["lines"] = words.lines_for(step)
+    return view
+
+
+# ------------------------------------------------------------------ on paper
+
+def header():
+    """The banner at the top of a card, if somebody has made one.
+
+    `docs/ART.md` says how. Without the file the card starts with the name
+    of the game in plain type, which is what it did before there was art.
+    """
+    try:
+        return [creature.Picture.from_pbm(os.path.join(ART, "print-header.pbm"))]
+    except Exception:
+        return [receipts.centre(say("arena"))]
+
+
+def trophy():
+    try:
+        return [creature.Picture.from_pbm(os.path.join(ART, "print-trophy.pbm"))]
+    except Exception:
+        return []
+
+
+def on_paper(text):
+    """A line as the printer can print it.
+
+    The printer's Chinese font is GBK and its English one is a codepage, and
+    neither has the star the screen uses for a shiny creature.
+    """
+    return text.replace("✦", "*")
+
+
+def card_slip(card, fighter):
+    """The creature's card. Printed once, when it hatches, and kept."""
+    element = card["element"]
+    lines = [receipts.rule()] + header() + [
+        "",
+        creature.Picture.of(card),
+        receipts.centre(name_of(card) + (" *" if card["shiny"] else "")),
+        receipts.centre(say("paper by model" if card["by"] == "model" else "paper by program")),
+        receipts.rule(receipts.LIGHT),
+    ]
+    facts = [
+        say("paper element", element=name(element), beats=name(rules.BEATS[element])),
+        say("paper size", size=name(card["size"])),
+        say("paper numbers", hp=fighter.max_hp, atk=fighter.atk, qi=fighter.open_qi),
+        say("paper temper", temper=name(card["temper"]), does=words.does(card["temper"])),
+        say("paper special", special=name(card["special"]), does=words.does(card["special"])),
+    ]
+    if card["shiny"]:
+        facts.append(say("paper shiny", n=rules.SHINY_HP))
+    lines += receipts.wrap(facts)
+    if card["line"]:
+        lines += [receipts.rule(receipts.LIGHT)] + receipts.wrap([f"\"{card['line']}\""])
+    lines.append(receipts.rule())
+    return [on_paper(line) if isinstance(line, str) else line for line in lines]
+
+
+def result_slip(card, seat, title, out=None, lost=None):
+    """How the run ended. The second and last thing a run prints."""
+    lines = [receipts.rule(), receipts.centre(say("paper result")), ""]
+    if seat is not None:
+        if seat == 0:
+            lines += trophy()
+        lines += [
+            receipts.centre(name_of(card)),
+            receipts.centre(say("paper took top") if seat == 0
+                            else say("paper took rank", rank=rank(seat))),
+            receipts.centre(say("title", title=title)),
+            receipts.rule(receipts.LIGHT),
+        ]
+        lines += receipts.wrap([say("paper next"), say("paper out", name=name_of(out))])
+    else:
+        me, foe, tally, seat_lost = lost
+        lines += [
+            receipts.centre(name_of(card)),
+            receipts.centre(say("paper no seat")),
+            receipts.centre(say("title", title=title)),
+            receipts.rule(receipts.LIGHT),
+        ]
+        lines += receipts.wrap(
+            [say("paper lost to", rank=rank(seat_lost), name=name_of(foe.card)), ""]
+            + [f"- {reason}" for reason in words.explain(me, foe, tally)]
+        )
+    lines.append(receipts.rule())
+    return [on_paper(line) if isinstance(line, str) else line for line in lines]
+
+
+# ------------------------------------------------------------------ one fight
+
+def tidy(typed):
+    """What somebody typed, as a word the game can use.
+
+    One line, no control characters, and cut to what fits across the paper
+    under a creature. `receipts.cut_to` counts columns, so eight Chinese
+    characters or sixteen letters.
+    """
+    kept = "".join(
+        ch for ch in (typed or "") if not unicodedata.category(ch).startswith("C")
+    )
+    return receipts.cut_to(" ".join(kept.split()), WORD_COLUMNS).strip()
+
+
+def fight(stage, me, foe, seat, stats, rng):
+    """One fight on the ladder. Returns (won, tally): the tally is what the
+    player did wrong, counted as it happened, for the slip if they lose."""
+    tally = {"hits": 0, "lost": 0, "big": 0, "wasted": 0, "poisoned": False, "sudden": False}
+    stage.open(fighter_view(me), fighter_view(foe))
+    won = None
+    for round_number in range(1, 40):
+        theirs = rules.champion_move(foe, me, rng)
+        secret = rules.hidden(foe, round_number)
+        short, long = words.intent(me, foe, theirs)
+        if secret:
+            short, long = say("hidden"), say("hidden long", name=name_of(foe.card))
+        if round_number == rules.SUDDEN:
+            long += "。" if language.chosen == "zh" else ". "
+            long += say("warn sudden")
+        elif round_number > rules.SUDDEN:
+            long += ("。" if language.chosen == "zh" else ". ") + say("warn shrinking", n=rules.SQUEEZE)
+        elif round_number == 1 and seat == 2:
+            long += ("。" if language.chosen == "zh" else ". ") + say("warn first")
+        can = me.can()
+        options = []
+        for act in rules.ACTS:
+            label = name(act)
+            if act == "special":
+                label = f"{label}·{name(me.card['special'])}"
+            if act not in can:
+                hint = say("needs 1" if act == "strike" else "needs 3")
+            else:
+                hint = words.note(act) if secret else words.foresee(me, foe, theirs, act)
+            options.append({"act": act, "label": label, "note": hint, "off": act not in can})
+        mine = rules.ACTS[stage.turn(short, long, options)]
+
+        its = foe.atk + rules.edge(foe, me)
+        steps = rules.resolve(me, foe, mine, theirs)
+
+        big = next((s for s in steps if s["who"] is foe and s["kind"] == "special"), None)
+        bounce = mine == "special" and me.card["special"] == "mirror"
+        verdict, mood = "", ""
+        if theirs == "strike" and mine == "guard":
+            verdict, mood = say("you blocked"), "good"
+            stats["blocks"] += 1
+        elif theirs == "strike" and bounce:
+            verdict, mood = say("you bounced strike"), "good"
+        elif theirs == "strike":
+            # A trade is something the player chose with the numbers in front
+            # of them, so it is not called a mistake. The blood is gone all
+            # the same and is counted.
+            if mine == "strike":
+                verdict = say("you traded", its=its, mine=me.atk + rules.edge(me, foe))
+            else:
+                verdict, mood = say("you were open", n=its), "bad"
+            tally["hits"] += 1
+            tally["lost"] += its
+            stats["hits_taken"] += 1
+        elif big and big.get("mirrored"):
+            verdict, mood = say("you bounced special"), "good"
+        elif big and big.get("poison") is me:
+            verdict, mood = say("you were poisoned", n=rules.VENOM), "bad"
+            tally["poisoned"] = True
+            stats["hits_taken"] += 1
+        elif big and big.get("dmg"):
+            verdict, mood = say("you took special", n=big["dmg"]), "bad"
+            tally["big"] += big["dmg"]
+            stats["hits_taken"] += 1
+        elif mine == "strike" and theirs == "guard":
+            verdict, mood = say("you were blocked"), "bad"
+            tally["wasted"] += 1
+        elif mine == "strike" and theirs == "charge":
+            verdict, mood = say("you hit open"), "good"
+        elif mine == "guard":
+            verdict = say("you guarded nothing")
+        stats["guards"] += mine == "guard"
+        stats["specials"] += mine == "special"
+        stats["rounds"] += 1
+
+        acts = {
+            "me": {"act": mine, "label": options[rules.ACTS.index(mine)]["label"],
+                   "mirror": mine == "special" and me.card["special"] == "mirror"},
+            "foe": {"act": theirs,
+                    "label": name(theirs) + (f"·{name(foe.card['special'])}" if theirs == "special" else ""),
+                    "mirror": theirs == "special" and foe.card["special"] == "mirror"},
+        }
+        stage.round(acts, [step_view(step, me) for step in steps],
+                    fighter_view(me), fighter_view(foe), {"text": verdict, "mood": mood})
+
+        if round_number >= rules.SUDDEN and me.hp > 0 and foe.hp > 0:
+            me.hp -= rules.SQUEEZE
+            foe.hp -= rules.SQUEEZE
+            stage.squeeze(not tally["sudden"], rules.SQUEEZE, fighter_view(me), fighter_view(foe),
+                          say("ring shrinks", n=rules.SQUEEZE), say("banner shrink"))
+            tally["sudden"] = True
+        if me.hp <= 0 and foe.hp <= 0:
+            won = False  # a tie goes to whoever was sitting there
+            stage.finish(False, fighter_view(me), fighter_view(foe), say("banner lost"), say("both down"))
+            break
+        if me.hp <= 0 or foe.hp <= 0:
+            won = foe.hp <= 0
+            stage.finish(won, fighter_view(me), fighter_view(foe),
+                         say("banner won" if won else "banner lost"), "")
+            break
+    if won is None:  # forty rounds cannot happen once the ring shrinks; if it does, be kind
+        won = True
+        stage.finish(True, fighter_view(me), fighter_view(foe), say("banner won"), "")
+    return won, tally
+
+
+# ------------------------------------------------------------------ one run
+
+def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lambda message: None):
+    """One visitor: a word, a creature, as far up the ladder as it gets."""
+    stage.track(None)
+    first = ladder.cards[2]
+    want = rules.counter_of(first["element"])
+    stage.lobby(seat_views(ladder), 2, None, say(
+        "lobby hint", rank=rank(2), its=name(first["element"]), want=name(want),
+        examples=say(f"examples {want}")))
+
+    refusal = ""
+    while True:
+        word = tidy(stage.ask_word(say("type a word"), say("summon"), refusal))
+        if not word:
+            refusal = say("no word")
+        elif ladder.taken(word):
+            refusal = say("word used", word=word)
+        else:
+            break
+
+    stage.egg(word, say("hatching", word=word))
+    card = summon(word, log=note)
+    me = rules.Fighter(card)
+    lines = [say("the model chose", word=word, element=name(card["element"]))
+             if card["by"] == "model" else say("the program chose")]
+    if card["line"]:
+        lines.insert(0, f"“{card['line']}”")
+    stage.hatched(card_view(card), card_panel(card, me, lines),
+                  say("it is shiny") if card["shiny"] else "")
+    stage.printing(printer.print_lines(card_slip(card, me)))
+    stage.choose([{"label": say("go"), "note": say("go note", rank=rank(2)), "kind": "go"}])
+    stage.panel(None)
+
+    stats = {"wins": 0, "blocks": 0, "hits_taken": 0, "specials": 0, "guards": 0, "rounds": 0}
+    seat, lost = None, None
+    for k in (2, 1, 0):
+        foe = rules.Fighter(ladder.cards[k], k)
+        me.ready()
+        foe.ready()
+        stage.track(k)
+        mine, its = name(me.card["element"]), name(foe.card["element"])
+        if rules.edge(me, foe):
+            matchup = say("you beat it", mine=mine, its=its, n=rules.EDGE)
+        elif rules.edge(foe, me):
+            matchup = say("it beats you", mine=mine, its=its, n=rules.EDGE)
+        else:
+            matchup = say("no edge", mine=mine, its=its)
+        paras = [
+            {"text": matchup},
+            {"bold": name_of(foe.card), "text": say(
+                "its numbers", hp=foe.max_hp, atk=foe.atk, temper=name(foe.card["temper"]),
+                does=words.does(foe.card["temper"]))},
+            {"bold": say("its special", special=name(foe.card["special"])),
+             "text": words.does(foe.card["special"])},
+        ]
+        if foe.card["temper"] == "sly":
+            paras.append({"text": say("it is sly"), "soft": True})
+        stage.panel({"title": say("challenge", rank=rank(k)),
+                     "versus": [card_view(me.card), card_view(foe.card)], "paras": paras},
+                    say("you now", hp=me.hp, max=me.max_hp, qi=me.open_qi))
+        stage.choose([{"label": say("fight"), "kind": "go"}])
+        stage.panel(None)
+
+        won, tally = fight(stage, me, foe, k, stats, rng)
+        if not won:
+            ladder.cards[k]["defended"] += 1
+            ladder.save()
+            lost = (me, foe, tally, k)
+            # Going on was a bet, and this is the other side of it: the seat
+            # already won is gone as well. The button said so.
+            seat = None
+            break
+        seat = k
+        stats["wins"] += 1
+        if k == 0:
+            break
+
+        me.hp = min(me.max_hp, me.hp + rules.REST)
+        offered = rules.rewards_for(me, rng)
+        notes = {
+            "mend": (me.hp, min(me.max_hp, me.hp + 5)), "sharpen": (me.atk, me.atk + 1),
+            "toughen": (me.max_hp, me.max_hp + 3), "focus": (me.open_qi, me.open_qi + 1),
+        }
+        stage.panel({"title": say("you beat rank", rank=rank(k)), "paras": [
+            {"text": say("rested", n=rules.REST, hp=me.hp, max=me.max_hp)},
+            {"text": say("pick a reward")}]})
+        picked = offered[stage.choose([
+            {"label": say(f"reward {key}"), "kind": "calm",
+             "note": say(f"reward {key} note", a=notes[key][0], b=notes[key][1])}
+            for key, _, _ in offered])]
+        picked[2](me)
+
+        above = rules.Fighter(ladder.cards[k - 1], k - 1)
+        if rules.edge(me, above):
+            odds = say("your element beats")
+        elif rules.edge(above, me):
+            odds = say("its element beats")
+        else:
+            odds = say("neither beats")
+        stage.panel({
+            "title": say("stop or go"),
+            "portrait": card_view(above.card),
+            "over": say("above is", rank=rank(k - 1)),
+            "name": name_of(above.card),
+            "chips": [
+                {"text": name(above.card["element"]), "element": above.card["element"]},
+                {"text": name(above.card["temper"])},
+                {"text": f"{say('special')} {name(above.card['special'])}"},
+                {"text": f"{say('hp')} {above.max_hp}"},
+            ],
+            "paras": [{"text": odds},
+                      {"text": say("you have", hp=me.hp, max=me.max_hp, atk=me.atk)}],
+        })
+        stop = stage.choose([
+            {"label": say("stop", rank=rank(k)), "note": say("stop note"), "kind": "calm"},
+            {"label": say("go on", rank=rank(k - 1)), "note": say("go on note"), "kind": "go"},
+        ]) == 0
+        stage.panel(None)
+        if stop:
+            break
+
+    stage.track(None)
+    title = say(f"title {rules.title_of(stats, seat)}")
+    chips = [{"text": say("title", title=title), "kind": "gold"}]
+    if seat is not None:
+        out = ladder.take(seat, card)
+        stage.lobby(seat_views(ladder), None, seat, "")
+        paras = [{"text": say("on the stage now", name=name_of(card), out=name_of(out))}]
+        if seat == 0:
+            paras.append({"text": say("grew a crown"), "soft": True})
+        stage.panel({"title": say("took the top") if seat == 0 else say("took rank", rank=rank(seat)),
+                     "chips": chips, "paras": paras, "where": "top",
+                     "celebrate": 70 if seat == 0 else 34})
+        slip = result_slip(card, seat, title, out=out)
+    else:
+        me, foe, tally, k = lost
+        stage.panel({"title": say("lost to", rank=rank(k)), "chips": chips,
+                     "paras": [{"bold": say("why"), "text": ""}],
+                     "list": words.explain(me, foe, tally)})
+        slip = result_slip(card, None, title, lost=lost)
+    stage.printing(printer.print_lines(slip))
+    stage.choose([{"label": say("again"), "note": say("again note"), "kind": "go"}])
+    stage.panel(None)
+
+
+def get_stage(keys):
+    """A browser page if one was asked for, otherwise the terminal.
+
+    The same switch the chapter uses, so a Pi set up for one is set up for
+    the other.
+    """
+    if os.environ.get("POCKETQUEST_SCREEN") == "web":
+        import arena_web
+
+        return arena_web.Browser()
+    return arena_stage.Terminal(keys)
+
+
+def _to_the_log(message):
+    # Not to the screen: with the terminal stage the screen is this terminal,
+    # and "summoner: attempt 1: accepted" is not something a player is told.
+    print(message, file=sys.stderr, flush=True)
+
+
+def play(note=_to_the_log):
+    """Run the arena until the program is stopped: one visitor after another."""
+    printer, keys = hardware.get_hardware()
+    stage = get_stage(keys)
+    ladder = Ladder()
+    while True:
+        try:
+            one_run(printer, stage, ladder, note=note)
+        except hardware.Restart:
+            continue
+        except Switch:
+            language.choose("en" if language.chosen == "zh" else "zh")
+        except (KeyboardInterrupt, EOFError):
+            break
+    stage.close()
+
+
+if __name__ == "__main__":
+    play()
