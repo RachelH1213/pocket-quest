@@ -421,3 +421,44 @@ html[lang=zh] #app { grid-template-rows: 28px minmax(0, 1fr) auto; }
 .arrow.side.stack::after { top: 14px; } .arrow.side.stack::before { top: 15px; }
 .actor.me, .actor.foe { bottom: calc(var(--botx) - 96px + 9px); }   /* room under the feet for the pad */
 .card.note .fcol { align-self: center; gap: 3px; }
+
+/* ---- the frame round a visit: the title, how to play, "still there?", and thanks */
+/* The name, large: the title's own capitals at exactly twice their size, centred over the stage. */
+.bigword { position: absolute; left: 0; right: 0; top: 16px; display: flex; justify-content: center; z-index: 2; pointer-events: none; }
+.bigword .title { zoom: 2; margin: 0; padding: 0 0 0 4px; }
+html[lang=zh] .bigword .title { padding: 0; }
+.titled .cast .actor, .thanked .actor.solo { bottom: calc(var(--botx) - 96px + 14px); }
+.titled .cast .actor .bob { animation: hop 1.2s steps(2) infinite; }
+.key.start b { animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+/* how to play: one card, its picture in a row, a dot for each panel */
+.card.howto { width: auto; align-items: center; flex-direction: column; flex-wrap: nowrap; }
+.howto .hpic { display: flex; align-items: flex-end; justify-content: center; gap: 8px; min-height: 100px; }
+.howto .hpic .stander, .howto .hpic .hegg, .howto .hpic .paper { flex: none; }
+.howto .hpic i.to.big { zoom: 2; margin: 0 0 22px; }
+.howto .paper { display: flex; flex-direction: column; align-items: center; padding: 3px 3px 2px; background: var(--white); box-shadow: var(--frame); }
+.howto .pname { height: 15px; color: var(--text); }
+.howto .hdots { display: flex; gap: 4px; }
+.howto .hdots i { width: 6px; height: 6px; background: var(--off); clip-path: var(--round1); }
+.howto .hdots i.on { background: var(--rose); }
+.howto .ring { position: relative; width: 132px; height: 108px; margin: 0 60px; }
+.howto .ring canvas { position: absolute; left: 0; top: 0; }
+.howto .rname { position: absolute; white-space: nowrap; }
+.howto .minipodium { display: flex; align-items: flex-end; gap: 4px; }
+.howto .mcol { display: flex; flex-direction: column; align-items: center; }
+.howto .mblock { width: 80px; display: flex; justify-content: center; padding-top: 3px; box-shadow: var(--frame); }
+.howto .p1 .mblock { height: 30px; background: var(--gold-step); }
+.howto .p2 .mblock { height: 24px; background: var(--lilac-step); }
+.howto .p3 .mblock { height: 18px; background: var(--pink-step); }
+/* nobody there: a veil over everything and a countdown */
+.still { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: var(--veil); }
+.stillcard { width: 200px; flex-direction: column; flex-wrap: nowrap; align-items: center; }
+.stillcard .bigword { position: static; height: 40px; }
+.stillcard .key { width: 100%; }
+/* thanks: the creature in the middle, rocking side to side as it waves */
+.thanked .bigword { top: 22px; }
+.thanked .bigword .title { zoom: 1; }
+.actor.wave .body { animation: wave 1s steps(4) infinite; transform-origin: 50% 90%; }
+@keyframes wave { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
+.atprinter { position: absolute; right: 12px; bottom: 30px; width: 140px; padding: 3px 6px; --fill: var(--yellow); z-index: 2; }
+#say.credits { color: var(--soft); }

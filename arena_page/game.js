@@ -323,7 +323,7 @@ function backdrop(which) {
 }
 function clearStage() {
   scene.replaceChildren(); hud.replaceChildren(); fx.replaceChildren(); ticker.replaceChildren();
-  stageEl.classList.remove("shrink", "lobby");
+  stageEl.classList.remove("shrink", "lobby", "titled", "framed", "howto", "thanked");
 }
 
 // ------------------------------------------------------------ buttons
@@ -345,7 +345,7 @@ function icon(name) {
 const ACT_CLS = { charge: "charge", guard: "guard", strike: "attack", special: "special" };
 function choose(options, layout = "") {
   return new Promise(done => {
-    keys.className = layout; keys.replaceChildren();
+    keys.className = layout; keys.replaceChildren(); delete keys.dataset.enter;
     options.forEach((o, i) => {
       const b = el("button", "key pill " + (o.cls || "")), top = el("b");
       b.type = "button"; b.disabled = !!o.off;
@@ -424,8 +424,13 @@ document.addEventListener("keydown", e => {
   const live = [...keys.querySelectorAll("button.key")];
   const n = "1234".indexOf(e.key);
   if (n >= 0 && live[n] && !live[n].disabled) { live[n].click(); return; }
-  if (e.key === "Enter" && live.length === 1 && !live[0].disabled) { e.preventDefault(); live[0].click(); }
+  if (e.key === "Enter" && (live.length === 1 || keys.dataset.enter) && live[0] && !live[0].disabled) { e.preventDefault(); live[0].click(); }
+  if (e.key === "Escape" && keys.dataset.enter && live[1] && !live[1].disabled) live[1].click();   // how to play: Esc skips
 });
+// Any key or click tells the game somebody is there; it keeps the clock (arena.py, IDLE_AFTER).
+let touched = 0;
+const touch = () => { if (RUN && Date.now() - touched > 3000) { touched = Date.now(); post({ touch: true }); } };
+addEventListener("pointerdown", touch, true); addEventListener("keydown", touch, true);
 
 // ------------------------------------------------------------ cards and the panels that pop up
 function showPanel(node, where = "") {
@@ -1050,6 +1055,87 @@ function soloScene(card) {
   return actor;
 }
 
+// ------------------------------------------------------------ the frame round a visit
+// The name, large: the title's capitals at twice their size, or the Chinese drawn by drawTitle, then doubled.
+function bigWord(text, cls = "") {
+  const box = el("div", "bigword " + cls), t = el("div", "title", text);
+  box.appendChild(t);
+  if (HAN.test(text)) document.fonts.load("12px Fusion").then(() => drawTitle(t, text));
+  return box;
+}
+function frameScene(cls) {
+  hidePanel(); clearStage(); drawTrack(null); SEAT = null; backdrop("lobby");
+  stageEl.classList.add("framed", cls);
+}
+// The keys a frame screen offers; resolves with what to post.
+function frameKey(label, cls, answer, note) {
+  keys.className = ""; delete keys.dataset.enter;
+  const b = el("button", "key pill solo " + cls); b.type = "button"; b.appendChild(el("b", "", label));
+  if (note) { b.classList.remove("solo"); const small = el("small"); small.append(rich(note)); b.appendChild(small); }
+  keys.replaceChildren(b); for (const part of b.children) centred(part);
+  return new Promise(done => b.addEventListener("click", () => { sfx.tick(); b.disabled = true; b.classList.add("picked"); done(answer); }));
+}
+// The creatures on the title, a new few each time the game sends them, spread along the ground.
+function castOf(views) {
+  const row = scene.querySelector(".cast") || scene.appendChild(el("div", "cast")), w = stageEl.clientWidth;
+  row.replaceChildren();
+  views.forEach((view, i) => {
+    const a = actorOf(view, "solo"), at = Math.round(w * (i + .5) / views.length) - 48;
+    a.style.left = at + "px"; row.appendChild(a);
+    anim(a.querySelector(".body"), [{ transform: "scale(.1)" }, { transform: "scale(1.2, .85)", offset: .6 }, { transform: "scale(1)" }], 420, { delay: i * 90 * tempo });
+  });
+}
+// How to play, pictured with the game's own pieces.
+function paperOf(bits, view) {
+  // the printed card: the line drawing in black on white paper, cut to the rows it fills
+  const top = Math.max(0, Math.round(SIDE * view.span[0]) - 2), bot = Math.min(SIDE, Math.round(SIDE * view.span[1]) + 1);
+  const c = document.createElement("canvas"); c.width = SIDE; c.height = bot - top;
+  const g = c.getContext("2d"); g.fillStyle = themed("--white"); g.fillRect(0, 0, SIDE, bot - top); g.fillStyle = "#000";
+  for (let y = top; y < bot; y++) for (let x = 0; x < SIDE; x++) if (bits[y * SIDE + x] === "1") g.fillRect(x, y - top, 1, 1);
+  c.style.width = SIDE + "px"; c.style.height = (bot - top) + "px";
+  const paper = el("div", "paper"); paper.append(c, el("b", "pname", view.name)); return paper;
+}
+function ringOf(order) {
+  // three discs in a ring, each with its element's picture three times as large, and an arrow from each to the one it beats
+  const w = 132, h = 108, R = 36, cx = 66, cy = 56, r = 15, c = document.createElement("canvas");
+  c.width = w; c.height = h; c.style.width = w + "px"; c.style.height = h + "px";
+  const g = c.getContext("2d"), ink = themed("--line"), dot = (x, y, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), 1, 1); };
+  const at = i => { const t = -Math.PI / 2 + i * 2 * Math.PI / 3; return [cx + R * Math.cos(t), cy + R * Math.sin(t), t]; };
+  for (let i = 0; i < 3; i++) {                  // the arrows first, along the ring, under the discs
+    const [, , t0] = at(i), t1 = t0 + 2 * Math.PI / 3, gap = .52;
+    for (let t = t0 + gap; t <= t1 - gap; t += .004) for (const k of [0, 1]) dot(cx + (R + k) * Math.cos(t) - .5, cy + (R + k) * Math.sin(t) - .5, ink);
+    const te = t1 - gap, hx = cx + R * Math.cos(te), hy = cy + R * Math.sin(te), dx = -Math.sin(te), dy = Math.cos(te);
+    for (let s = 0; s < 6; s++) for (let q = -s; q <= s; q++) dot(hx + dx * (s - 5) - dy * q * .7 - .5, hy + dy * (s - 5) + dx * q * .7 - .5, ink);
+  }
+  order.forEach((element, i) => {
+    const [x0, y0] = at(i), fill = themed("--" + ({ fire: "coral", water: "blue", grass: "mint" })[element]);
+    for (let y = -r - 1; y <= r + 1; y++) for (let x = -r - 1; x <= r + 1; x++) { const d = Math.hypot(x + .5, y + .5);
+      if (d <= r + 1) dot(x0 + x, y0 + y, d > r - 1 ? ink : fill); }
+    BITS[element].forEach((row, y) => [...row].forEach((ch, x) => { if (ch === "#") { g.fillStyle = ink; g.fillRect(Math.round(x0) - 12 + x * 3, Math.round(y0) - 12 + y * 3, 3, 3); } }));
+  });
+  const box = el("div", "ring"); box.appendChild(c);
+  order.forEach((element, i) => { const [x0, y0] = at(i), tag = el("span", "rname word " + element, W.elements[element]);
+    tag.style.top = Math.round(y0 - 6) + "px"; if (i === 0) { tag.style.left = Math.round(x0 + r + 4) + "px"; tag.style.top = Math.round(y0 - 8) + "px"; }
+    else if (i === 1) tag.style.left = Math.round(x0 + r + 3) + "px"; else tag.style.right = Math.round(w - x0 + r + 3) + "px";
+    box.appendChild(tag); });
+  return box;
+}
+function podiumOf(seats) {
+  const row = el("div", "minipodium");
+  for (const i of [1, 0, 2]) {
+    const col = el("div", "mcol p" + (i + 1)), block = el("div", "mblock");
+    const medal = el("span", "medal m" + (i + 1)); medal.appendChild(pix("d" + (i + 1)));
+    block.appendChild(medal); col.append(stander(seats[i]), block); row.appendChild(col);
+  }
+  return row;
+}
+function howtoPicture(s) {
+  const arrow = () => el("i", "to big");
+  if (s.kind === "hatch") { const egg = el("div", "hegg"); egg.appendChild(eggPicture()); return [egg, arrow(), stander(s.card), arrow(), paperOf(s.paper, s.card)]; }
+  if (s.kind === "ring") return [ringOf(s.ring)];
+  return [podiumOf(s.seats)];
+}
+
 // ------------------------------------------------------------ what the game can ask for
 // One function for each command arena_web.py sends. Three of them are
 // questions, and post back what the player chose.
@@ -1066,6 +1152,63 @@ const handlers = {
     $("lang").hidden = false;
     await question(c, askWord(c.placeholder, c.button));
     $("lang").hidden = true;
+  },
+  // The title: the name, a few creatures that change while nobody is there, and any key or click to start.
+  async title(c) {
+    const s = c.spec;
+    if (!stageEl.classList.contains("titled")) {
+      frameScene("titled");
+      scene.appendChild(bunting(stageEl.clientWidth));
+      scene.appendChild(bigWord(s.logo, "logo"));
+      say(s.tagline); tunes.hurry(false); tunes.play("lobby");
+    }
+    castOf(s.creatures);
+    $("lang").hidden = false;
+    let off = () => {};
+    const pressed = new Promise(done => {
+      const go = e => { if (e.type === "keydown" && (e.key === "!" || e.metaKey || e.ctrlKey || e.altKey || e.key === "Tab")) return; sfx.tick(); done({ go: true }); };
+      document.addEventListener("keydown", go); stageEl.addEventListener("pointerdown", go);
+      off = () => { document.removeEventListener("keydown", go); stageEl.removeEventListener("pointerdown", go); };
+    });
+    const key = frameKey(s.start, "go start", { go: true });
+    await question(c, Promise.race([pressed, key]));
+    off();
+  },
+  // How to play: one idea a panel, with its picture; NEXT, or SKIP for the whole of it.
+  async howto(c) {
+    const s = c.spec, card = el("div", "card pill howto"), pic = el("div", "hpic"), dots = el("div", "hdots");
+    if (!stageEl.classList.contains("howto")) { frameScene("howto"); tunes.play("calm"); }
+    card.appendChild(ribbon(s.title)); pic.append(...howtoPicture(s)); card.appendChild(pic);
+    for (let i = 1; i <= s.of; i++) dots.appendChild(el("i", i <= s.step ? "on" : ""));
+    card.appendChild(dots);
+    showPanel(card); say(s.text, true);
+    const asking = choose([{ label: s.next, cls: "go" }, { label: s.skip, cls: "calm" }]);
+    keys.dataset.enter = "1";
+    await question(c, asking);
+  },
+  // Nobody has touched anything for a while: a countdown over whatever is on the screen.
+  async still_there(c) {
+    const s = c.spec, veil = el("div", "still"), card = el("div", "card pill stillcard"), count = bigWord(String(s.seconds), "count");
+    card.append(ribbon(s.title), count, el("p", "", s.note));
+    const b = el("button", "key pill go solo"); b.type = "button"; b.appendChild(el("b", "", s.button)); card.appendChild(b);
+    veil.appendChild(card); app.appendChild(veil); centred(b.firstChild); sfx.alarm();
+    let left = s.seconds;
+    const timer = setInterval(() => { left = Math.max(0, left - 1); count.firstChild.textContent = String(left); sfx.tick(); }, 1000);
+    try { await question(c, new Promise(done => b.addEventListener("click", () => done({ here: true })))); }
+    finally { clearInterval(timer); veil.remove(); }
+  },
+  // The goodbye: thanks, the player's creature waving, where the paper is, who made it, and the way back.
+  async thanks(c) {
+    const s = c.spec;
+    frameScene("thanked");
+    scene.appendChild(bunting(stageEl.clientWidth));
+    scene.appendChild(bigWord(s.title, "thanksword"));
+    const actor = actorOf(s.card, "solo wave"); scene.appendChild(actor);
+    const note = el("div", "atprinter pill"); note.append(rich(s.printer)); scene.appendChild(note);
+    say(s.credits); sayBox.classList.add("credits");
+    confetti(28); tunes.play("calm");
+    await question(c, frameKey(s.button, "go", { go: true }, s.note));
+    sayBox.classList.remove("credits");
   },
   egg(c) { hidePanel(); keys.className = ""; keys.replaceChildren(waitKey()); eggScene(); say(c.message); sfx.crack(); tunes.play("hatch"); },
   // The egg has been wobbling for as long as the model took to read the word.
@@ -1151,6 +1294,8 @@ async function perform() {
   for (;;) {
     await arrival();
     const c = inbox.shift(), handler = handlers[c.do];
+    if (c.do !== "title" && c.do !== "ask_word" && c.do !== "still_there") $("lang").hidden = true;
+    if (c.do !== "thanks") sayBox.classList.remove("credits");
     try { if (handler) await handler(c); } catch (e) { console.error(c.do, e); }
   }
 }
@@ -1158,7 +1303,7 @@ async function perform() {
 function applyWords(words) {
   W = words;
   document.documentElement.lang = W.language;
-  $("logo").textContent = W.arena;
+  $("logo").textContent = W.arena; document.title = W.tab_title;
   if (HAN.test(W.arena)) document.fonts.load("12px Fusion").then(() => drawTitle($("logo"), W.arena));
   $("again").replaceChildren(pix("again")); $("again").title = W.start_over;
   $("lang").replaceChildren(el("span", "", W.other_language));
