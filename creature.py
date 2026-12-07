@@ -1715,6 +1715,16 @@ def _draw(card):
     k = face.size
     (lx, ly), (rx_, ry_) = face.eyes
     mid = (lx + rx_) / 2
+    # Glasses only where their bridge lies on the creature. Across the open sky between two eye stalks it would
+    # close a gap the sticker edge then fills white, and read as a pair of spectacles floating in the air.
+    if extra == "glasses":
+        steps = 12
+        for t in range(steps + 1):
+            bx = lx + 6.5 * k + (rx_ - lx - 13 * k) * t / steps
+            by = ly + (ry_ - ly) * t / steps
+            if not (inside(math.floor(bx), math.floor(by)) and sil[math.floor(by) * W + math.floor(bx)]):
+                extra = "none"
+                break
     mx, my, mouth = face.mouth[0], face.mouth[1], face.mouth[2]
     mouth_extra = face.mouth[3] if len(face.mouth) > 3 else None
 

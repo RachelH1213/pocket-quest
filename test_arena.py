@@ -1622,3 +1622,9 @@ class RoundFourteen(unittest.TestCase):
             mine = dict(rules.new_card("hotpot"), defended=2)
             ladder.cards[1] = mine
             self.assertIn(words.say("held", n=2), arena.seat_views(ladder)[1]["sub"])
+
+    def test_glasses_never_bridge_the_sky_between_eye_stalks(self):
+        slug = rules.new_card("slug", {"element": "fire"})
+        self.assertEqual(slug["look"]["extra"], "glasses")
+        plain = dict(slug, look=dict(slug["look"], extra="none"))
+        self.assertEqual(creature.draw(slug).pixels(), creature.draw(plain).pixels())
