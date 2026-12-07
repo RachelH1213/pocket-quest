@@ -122,9 +122,16 @@ a chunky cartoon trophy cup with two big round handles, a five-pointed star on t
 每放进一张图，就在这里填一行。这是署名记录的一部分：课程要求写明用了哪个模
 型，图片也一样。
 
-| 文件 | 模型文件（checkpoint） | 生成日期 | 改过什么 |
-|---|---|---|---|
-| | | | |
+| 文件 | 模型文件（checkpoint） | 生成日期 | 种子 | 改过什么 |
+|---|---|---|---|---|
+| `arena_page/art/stage-lobby.png` | `juggernautXL_ragnarokBy.safetensors` | 2026-12-06 | 36 | 没改，原样放进来 |
+| `arena_page/art/stage-fight.png` | `juggernautXL_ragnarokBy.safetensors` | 2026-12-06 | 31 | 没改，原样放进来 |
+
+这两张是怎么来的：提示词是上面写的那两段，设置是 28 步、CFG 5、`dpmpp_2m`、
+`karras`、1344 × 768。Claude 通过作者电脑上正在运行的 ComfyUI 排队生成了六张
+像素风的候选图（城堡、天空岛、海边、蘑菇森林、小街、城堡大门），作者从里面挑
+了城堡做打架的背景、城堡大门做领奖台的背景。候选图和挑选过程的截图在
+`docs/screenshots/` 里。
 
 ### 模型的许可
 
