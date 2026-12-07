@@ -264,7 +264,8 @@ def seat_views(ladder):
     return [
         {"rank": rank(seat), "card": card_view(card),
          "sub": name(card["temper"]) + (
-             " · " + say("held", n=card["defended"]) if card["defended"] else ""),
+             # how many it turned away, on a player's creature only: the house's own count from games before means nothing
+             " · " + say("held", n=card["defended"]) if card["defended"] and not card.get("station") else ""),
          "panel": card_panel(card, rules.Fighter(card, seat))}
         for seat, card in enumerate(ladder.cards)
     ]
@@ -583,7 +584,8 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
         # The same facts as two cards facing each other, and two short lines.
         def side(f, tag):
             return {"tag": tag, "name": name_of(f.card), "portrait": card_view(f.card), "element": f.card["element"],
-                    "hp": str(f.max_hp), "atk": str(f.atk), "special": name(f.card["special"]),
+                    # what it has now, out of its most, whenever the two differ: a card never shows full when it is not
+                    "hp": f"{max(0, f.hp)}/{f.max_hp}" if f.hp < f.max_hp else str(f.max_hp), "atk": str(f.atk), "special": name(f.card["special"]),
                     "temper": name(f.card["temper"]),
                     "special_does": say(f'{f.card["special"]} card'), "temper_does": say(f'{f.card["temper"]} card')}
         # who the elements favour, said once for the whole screen
@@ -763,9 +765,10 @@ def howto_specs(ladder):
 NEXT, SKIP, BACK = 0, 1, 2      # what a how-to page can answer
 
 
-def thanks_spec(card):
+def thanks_spec(card, printed=False):
+    # where the paper is, only when there is a printer to go to; without one, a line that is true anyway
     return {"title": say("thanks"), "name": name_of(card), "card": card_view(card),
-            "printer": say("at the printer"), "credits": say("credits"),
+            "printer": say("at the printer" if printed else "no printer"), "credits": say("credits"),
             "button": say("play again"), "note": say("back in", n=THANKS_FOR), "seconds": THANKS_FOR}
 
 
@@ -805,7 +808,7 @@ def one_visit(printer, stage, ladder, summon=summoner.summon, rng=random, note=l
             break
         except Switch:
             _other_language()
-    stage.thanks(thanks_spec(card), wait=THANKS_FOR)
+    stage.thanks(thanks_spec(card, printed=getattr(printer, "real", False)), wait=THANKS_FOR)
 
 
 def get_stage(keys):

@@ -197,6 +197,8 @@ class TerminalPrinter:
     come out in their own window.
     """
 
+    real = False   # nobody can walk over and pick this paper up: the game must not say it is at a printer
+
     def __init__(self):
         self._file = os.environ.get("POCKETQUEST_PAPER")
         if self._file:
@@ -234,6 +236,7 @@ class ThermalPrinter:
     """The real Symcode 58mm USB printer, over ESC/POS."""
 
     is_paper = True
+    real = True    # a printer a visitor can take a card from
 
     def __init__(self):
         from escpos.printer import Usb
