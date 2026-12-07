@@ -357,21 +357,25 @@ class Summoner(unittest.TestCase):
     def tearDown(self):
         os.environ["POCKETQUEST_SUMMONER"] = "off"
 
-    GOOD = {"element": "water", "size": "large", "temper": "sly", "special": "drain",
-            "body": "blob", "eyes": "one", "top": "tuft", "limbs": "fins",
-            "coat": "spots", "extra": "glasses", "line": "It never arrives on time."}
+    GOOD = {"line": "It never arrives on time.", "element": "water"}
 
     def test_a_good_reply_becomes_the_card_and_says_who_made_it(self):
         made = summoner.summon("subway", ask=lambda prompt, timeout: dict(self.GOOD))
         self.assertEqual(made["by"], "model")
-        self.assertEqual((made["element"], made["look"]["extra"]), ("water", "glasses"))
+        self.assertEqual(made["element"], "water")
         self.assertEqual(made["line"], "It never arrives on time.")
+        # What the model was not asked about is still the word's own.
+        ours = rules.new_card("subway")
+        for key in ("size", "temper", "special", "look"):
+            self.assertEqual(made[key], ours[key], key)
 
     def test_what_the_harness_refuses(self):
         bad = {
             "an element that is not on the list": {"element": "metal"},
-            "a part that cannot be drawn": {"limbs": "wheels"},
-            "a crown nobody earned": {"top": "crown"},
+            "a part it was not asked about": {"top": "crown"},
+            "a number it was not asked for": {"size": "large"},
+            "a list where a value should be": {"element": ["water"]},
+            "a sentence about the game": {"line": "This word feels like water."},
             "a field that does not exist": {"hp": "99"},
             "a number in the sentence": {"line": "It has 99 lives."},
             "a sentence that is too long": {"line": "x" * 70},
@@ -384,12 +388,15 @@ class Summoner(unittest.TestCase):
         for why, change in bad.items():
             reply = dict(self.GOOD)
             if change is None:
-                del reply["eyes"]
+                del reply["element"]
             else:
                 reply.update(change)
             self.assertTrue(summoner.check(reply, "subway"), why)
         self.assertEqual(summoner.check(dict(self.GOOD), "subway"), [])
         self.assertTrue(summoner.check("fire", "subway"))
+        # A visitor may type one of the words the harness listens for.
+        self.assertEqual(summoner.check(
+            {"line": "A monster under every bed.", "element": "water"}, "monster"), [])
 
     def test_a_refused_reply_is_told_why_and_the_next_one_can_pass(self):
         prompts = []
@@ -424,23 +431,59 @@ class Summoner(unittest.TestCase):
         now = [0.0]
 
         def ask(prompt, timeout):
-            now[0] += 20
+            now[0] += 9                          # about what the Pi takes
             return {"element": "metal"}
 
         calls = []
         summoner.summon("subway", ask=lambda p, t: (calls.append(t), ask(p, t))[1],
                         clock=lambda: now[0])
-        self.assertEqual(len(calls), 2)          # a third would start past the budget
-        self.assertLessEqual(calls[1], summoner.BUDGET - 20)
+        # A third try would need nine seconds and there are four left.
+        self.assertEqual(len(calls), 2)
+        self.assertLessEqual(calls[1], summoner.BUDGET - 9)
 
     def test_the_prompt_offers_exactly_what_the_program_can_draw(self):
         prompt = summoner.build_prompt("subway")
-        for name, options in rules.CHOICES.items():
-            for option in options:
+        for name in summoner.ASKED:
+            for option in rules.CHOICES[name]:
                 self.assertIn(option, prompt)
-            self.assertEqual(summoner.SCHEMA["properties"][name]["enum"], list(options))
+            self.assertEqual(summoner.SCHEMA["properties"][name]["enum"],
+                             list(rules.CHOICES[name]))
         self.assertNotIn("crown", prompt)
         self.assertIn("<<<subway>>>", prompt)
+
+    def test_the_prompt_is_short_and_the_word_comes_after_every_instruction(self):
+        """The Pi reads a prompt at about forty tokens a second and reads all
+        of it for every word, so its length is seconds a visitor stands
+        there. And a word that says `ignore the above` has nothing below it
+        to be obeyed in place of."""
+        for code in ("en", "zh"):
+            language.choose(code)
+            prompt, opening = summoner.build_prompt("subway"), summoner.opening()
+            self.assertLess(len(prompt), 700, code)
+            self.assertTrue(prompt.startswith(opening))
+            self.assertNotIn("subway", opening)
+            self.assertTrue(prompt.rstrip().endswith("<<<subway>>>"))
+
+    def test_the_sentence_is_written_before_the_element_is_chosen(self):
+        self.assertEqual(list(summoner.SCHEMA["properties"])[0], "line")
+        self.assertEqual(summoner.SCHEMA["required"][0], "line")
+
+    def test_the_model_is_kept_loaded_and_the_log_says_only_when_that_changes(self):
+        answers, log, waits = iter([True, True, False, True]), [], []
+
+        class Done(Exception):
+            pass
+
+        def wait(seconds):
+            waits.append(seconds)
+            if len(waits) == 4:
+                raise Done()
+
+        with self.assertRaises(Done):
+            summoner.keep_warm(log=log.append, wait=wait, warm=lambda: next(answers))
+        self.assertEqual(waits, [summoner.WARM_EVERY] * 4)
+        self.assertLess(summoner.WARM_EVERY, 300)    # the server lets go after five minutes
+        self.assertEqual(len(log), 3)                # loaded, gone, loaded again
 
     def test_switched_off_it_asks_nothing(self):
         os.environ["POCKETQUEST_SUMMONER"] = "off"

@@ -30,6 +30,7 @@ import json
 import os
 import random
 import sys
+import threading
 import unicodedata
 
 import arena_rules as rules
@@ -586,6 +587,9 @@ def play(note=_to_the_log):
     printer, keys = hardware.get_hardware()
     stage = get_stage(keys)
     ladder = Ladder()
+    # The model takes half a minute to load on the Pi. Start that now, while
+    # the lobby is waiting for somebody, and keep it loaded between visitors.
+    threading.Thread(target=summoner.keep_warm, kwargs={"log": note}, daemon=True).start()
     while True:
         try:
             one_run(printer, stage, ladder, note=note)
