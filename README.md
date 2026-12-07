@@ -325,7 +325,8 @@ and it fights its way up a ladder of creatures left by earlier visitors.
 played by a visitor. What it is, what was measured and what is not done are in
 [`docs/PROJECT.md`](docs/PROJECT.md), under *The arena*.
 
-The arena's two backgrounds were generated in ComfyUI with the checkpoint
+The arena's two backgrounds, and the banner and the trophy on its paper, were
+generated in ComfyUI with the checkpoint
 Juggernaut XL (by KandooAI, the Ragnarok version) and chosen by the author. The
 prompts, the settings, the seeds and what the checkpoint's terms say are in
 [`docs/ART.md`](docs/ART.md). The creatures are not generated pictures: the

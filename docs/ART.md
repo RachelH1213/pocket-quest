@@ -131,12 +131,18 @@ color, gray, grey, shading, gradient, halftone, dithering, texture, photo, reali
 |---|---|---|---|---|
 | `arena_page/art/stage-lobby.png` | `juggernautXL_ragnarokBy.safetensors` | 2026-12-06 | 36 | 没改，原样放进来 |
 | `arena_page/art/stage-fight.png` | `juggernautXL_ragnarokBy.safetensors` | 2026-12-06 | 31 | 没改，原样放进来 |
+| `arena_page/art/print-header.pbm` | `juggernautXL_ragnarokBy.safetensors` | 2026-12-06 | 61 | 缩到 384 点宽，变成纯黑白，去掉上下的空行 |
+| `arena_page/art/print-trophy.pbm` | `juggernautXL_ragnarokBy.safetensors` | 2026-12-06 | 60 | 缩到 256 点宽，变成纯黑白，去掉上下的空行 |
 
 这两张是怎么来的：提示词是上面写的那两段，设置是 28 步、CFG 5、`dpmpp_2m`、
 `karras`、1344 × 768。Claude 通过作者电脑上正在运行的 ComfyUI 排队生成了六张
 像素风的候选图（城堡、天空岛、海边、蘑菇森林、小街、城堡大门），作者从里面挑
 了城堡做打架的背景、城堡大门做领奖台的背景。候选图和挑选过程的截图在
 `docs/screenshots/` 里。
+
+纸上的两张也是同样的做法：28 步、CFG 5、`dpmpp_2m`、`karras`。横幅有三张候
+选（城堡、双剑框、星星串），奖杯有三张（奖杯、皇冠、奖章），作者挑了城堡和奖
+杯。
 
 ### 模型的许可
 
