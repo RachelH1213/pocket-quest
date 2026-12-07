@@ -793,5 +793,66 @@ class Art(unittest.TestCase):
         self.assertGreater(sizes[1][1], sizes[2][1])
 
 
+class Music(unittest.TestCase):
+    """The tunes are written as text, so what is wrong with one can be read."""
+
+    def setUp(self):
+        import re
+
+        with open(os.path.join(arena_web.PAGE, "music.js"), encoding="utf-8") as file:
+            self.source = file.read()
+        with open(os.path.join(arena_web.PAGE, "game.js"), encoding="utf-8") as file:
+            self.game = file.read()
+        # name: { ... }, as far as the brace that closes it. No tune has a brace inside.
+        self.tunes = dict(re.findall(r"^    (\w+): \{(.*?)\},?$", self.source, re.S | re.M))
+
+    def voices(self, body):
+        import re
+
+        found = {}
+        for voice in ("lead", "back", "bass", "drum"):
+            line = re.search(voice + r":((?:\s*\"[^\"]*\"\s*\+?)+)", body)
+            if line:
+                found[voice] = [bar.split() for bar in "".join(re.findall(r'"([^"]*)"', line.group(1))).split("|")]
+        return found
+
+    def test_every_tune_the_game_asks_for_is_written(self):
+        import re
+
+        asked = set(re.findall(r'"(\w+)"', " ".join(re.findall(r"tunes\.play\(([^;]*)\);", self.game))))
+        self.assertTrue({"lobby", "hatch", "born", "battle", "boss", "victory", "defeat", "champion", "calm"} <= asked, asked)
+        for name in asked:
+            self.assertTrue(name in self.tunes or f"TUNES.{name} =" in self.source, name)
+
+    def test_every_voice_of_a_tune_is_as_long_as_the_others_and_only_notes(self):
+        import re
+
+        self.assertGreaterEqual(len(self.tunes), 9)
+        for name, body in self.tunes.items():
+            voices = self.voices(body)
+            self.assertIn("lead", voices, name)
+            self.assertEqual(len({len(bars) for bars in voices.values()}), 1, name)
+            for voice, bars in voices.items():
+                for bar in bars:
+                    # A bar is split evenly, so it has to hold a count that divides a bar of four beats.
+                    self.assertIn(len(bar), (1, 2, 4, 8, 16), (name, voice, bar))
+                    for thing in bar:
+                        ok = r"[ksh]+|[.-]" if voice == "drum" else r"[A-G][#b]?[1-7]|[.-]"
+                        self.assertTrue(re.fullmatch(ok, thing), (name, voice, thing))
+
+    def test_a_tune_that_is_played_once_says_what_follows_and_one_that_loops_does_not(self):
+        for name, body in self.tunes.items():
+            self.assertNotEqual("loop: true" in body, "then:" in body, name)
+
+    def test_the_page_loads_the_music_before_the_game_and_serves_it(self):
+        with open(os.path.join(arena_web.PAGE, "index.html"), encoding="utf-8") as file:
+            page = file.read()
+        self.assertLess(page.index("music.js"), page.index("game.js"))
+        self.assertIn("/music.js", arena_web.FILES)
+
+    def test_one_button_silences_the_effects_and_the_music_together(self):
+        self.assertIn("const on = sfx.toggle(); tunes.set(on);", self.game)
+
+
 if __name__ == "__main__":
     unittest.main()

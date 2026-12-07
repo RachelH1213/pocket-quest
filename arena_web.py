@@ -53,6 +53,7 @@ FILES = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/game.js": ("game.js", "text/javascript; charset=utf-8"),
+    "/music.js": ("music.js", "text/javascript; charset=utf-8"),
 }
 PICTURES = {".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp"}
 

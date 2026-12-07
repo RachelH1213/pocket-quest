@@ -281,12 +281,20 @@ function peekable(node, view) {
   node.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); inspect(view.panel); } });
 }
 
+// The music is in music.js. If that file is missing the game is silent
+// between its sound effects and otherwise the same.
+const HAS_MUSIC = typeof music !== "undefined";
+const tunes = HAS_MUSIC ? music : { play() {}, stop() {}, hurry() {}, set() {} };
+// Which place is being fought for: 0 is first place, and has its own music.
+let SEAT = null;
+
 // ------------------------------------------------------------ the fight: two creatures facing each other
 const MAX_QI = 3;
 const arena = {
   parts: {}, state: {},
   open(me, foe, still) {
     clearStage(); backdrop("fight");
+    tunes.hurry(false); tunes.play(SEAT === 0 ? "boss" : "battle");
     this.dimmer = el("div", "dim"); this.banner = el("div", "banner"); fx.append(this.dimmer, this.banner);
     const make = (view, side) => {
       const plate = el("div", "plate " + side), nm = el("div", "nm"), bar = el("div", "bar"), fill = el("i"), row = el("div", "row");
@@ -463,7 +471,7 @@ const arena = {
   },
   async squeeze(c) {
     if (c.first) { sfx.alarm(); await this.shout(c.banner, false); }
-    stageEl.classList.add("shrink");
+    stageEl.classList.add("shrink"); tunes.hurry(true);
     tick(c.line, "bad");
     await Promise.all(["me", "foe"].map(side => this.hurt(side, c.amount, { scale: .6 })));
     this.sync(c.me, c.foe);
@@ -471,7 +479,7 @@ const arena = {
   async finish(c) {
     this.sync(c.me, c.foe);
     const down = ["me", "foe"].filter(side => this.state[side].hp <= 0), up = ["me", "foe"].find(side => this.state[side].hp > 0);
-    this.intent(""); sfx.ko();
+    this.intent(""); sfx.ko(); tunes.stop(); tunes.hurry(false);   // the music stops dead on the blow, as it should
     if (c.line) tick(c.line, "bad");
     await Promise.all(down.map(side => {
       const p = this.parts[side], [x, y] = this.head(side);
@@ -481,7 +489,8 @@ const arena = {
         { transform: `translateY(10%) rotate(${-95 * p.dir}deg)`, opacity: 1, offset: .7 }, { transform: `translateY(10%) rotate(${-95 * p.dir}deg)`, opacity: .35 }], 760, { fill: "forwards" });
     }));
     if (up) anim(this.parts[up].actor, [{ transform: "none" }, { transform: "translateY(-22%)" }, { transform: "none" }, { transform: "translateY(-12%)" }, { transform: "none" }], 760);
-    if (c.won) { sfx.win(); confetti(26); }
+    if (c.won) { confetti(26); if (!HAS_MUSIC) sfx.win(); }
+    tunes.play(!c.won ? "defeat" : SEAT === 0 ? "champion" : "victory");
     await this.shout(c.banner, false);
     await sleep(350);
   },
@@ -569,11 +578,12 @@ function soloScene(card) {
 // One function for each command arena_web.py sends. Three of them are
 // questions, and post back what the player chose.
 const handlers = {
-  track(c) { drawTrack(c.seat); },
+  track(c) { SEAT = c.seat; drawTrack(c.seat); },
   lobby(c) {
     if (c.words) applyWords(c.words);
     hidePanel(); keys.className = ""; keys.replaceChildren();
     drawLobby(c, false); say(c.hint);
+    tunes.hurry(false); tunes.play("lobby");
   },
   async ask_word(c) {
     if (c.refusal) say(c.refusal, true);
@@ -581,7 +591,7 @@ const handlers = {
     await question(c, askWord(c.placeholder, c.button));
     $("lang").hidden = true;
   },
-  egg(c) { hidePanel(); keys.replaceChildren(); eggScene(); say(c.message); sfx.crack(); },
+  egg(c) { hidePanel(); keys.replaceChildren(); eggScene(); say(c.message); sfx.crack(); tunes.play("hatch"); },
   // The egg has been wobbling for as long as the model took to read the word.
   async hatched(c) {
     const egg = scene.querySelector(".egg") || eggScene();
@@ -592,7 +602,7 @@ const handlers = {
       await sleep(90);
     }
     const b = boxOf(egg);
-    sfx.hatch(); burst(b.x, b.y, "#fff", 1.6); bits(b.x, b.y, "star", 10, "out", 110);
+    sfx.hatch(); tunes.play("born"); burst(b.x, b.y, "#fff", 1.6); bits(b.x, b.y, "star", 10, "out", 110);
     await anim(egg, [{ transform: "scale(1)", opacity: 1 }, { transform: "scale(1.5)", opacity: 0 }], 200);
     const actor = soloScene(c.card);
     await anim(actor.querySelector(".body"), [{ transform: "scale(.1)" }, { transform: "scale(1.25, .8)", offset: .55 }, { transform: "scale(.92, 1.1)", offset: .8 }, { transform: "scale(1)" }], 560);
@@ -687,7 +697,7 @@ function startOver() {
 }
 $("again").addEventListener("click", startOver);
 $("lang").addEventListener("click", () => post({ switch: true }).then(() => setTimeout(() => location.reload(), 400)));
-$("mute").addEventListener("click", e => { e.currentTarget.textContent = sfx.toggle() ? W.sound_on : W.sound_off; });
+$("mute").addEventListener("click", e => { const on = sfx.toggle(); tunes.set(on); e.currentTarget.textContent = on ? W.sound_on : W.sound_off; });
 
 // A page that has just loaded is handed what is standing on the stage and
 // draws it without moving anything, then joins the commands from there.
@@ -696,7 +706,7 @@ async function start() {
   while (!s) { try { s = await (await fetch("/scene")).json(); } catch (e) { await pause(1000); } }
   RUN = s.run; LAST = s.last; ART = s.art || [];
   applyWords(s.words);
-  drawTrack(s.track);
+  SEAT = s.track; drawTrack(s.track);
   if (s.fight) {
     arena.open(s.fight.me, s.fight.foe, true);
     if (s.fight.shrink) stageEl.classList.add("shrink");
@@ -706,6 +716,7 @@ async function start() {
   else if (s.egg) eggScene();
   else if (s.solo) soloScene(s.solo);
   else backdrop("lobby");
+  if (!s.fight) tunes.play(s.egg ? "hatch" : s.lobby ? "lobby" : "calm");
   if (s.panel) showPanel(panelNode(s.panel.spec), s.panel.spec.where || "");
   say(s.say);
   if (s.pending) inbox.push(s.pending);
