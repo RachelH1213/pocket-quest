@@ -464,6 +464,17 @@ class Summoner(unittest.TestCase):
             self.assertNotIn("subway", opening)
             self.assertTrue(prompt.rstrip().endswith("<<<subway>>>"))
 
+    def test_a_sentence_that_stops_on_a_comma_is_printed_without_it(self):
+        language.choose("zh")
+        made = summoner.summon("火锅", ask=lambda prompt, timeout: {
+            "line": "火锅是滚烫的红色食物，", "element": "fire"})
+        self.assertEqual(made["by"], "model")
+        self.assertEqual(made["line"], "火锅是滚烫的红色食物")
+        language.choose("en")
+        made = summoner.summon("hotpot", ask=lambda prompt, timeout: {
+            "line": "It boils, it burns, ", "element": "fire"})
+        self.assertEqual(made["line"], "It boils, it burns")
+
     def test_the_sentence_is_written_before_the_element_is_chosen(self):
         self.assertEqual(list(summoner.SCHEMA["properties"])[0], "line")
         self.assertEqual(summoner.SCHEMA["required"][0], "line")

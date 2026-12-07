@@ -279,6 +279,17 @@ def check(reply, word):
     return problems
 
 
+def finished(line):
+    """The model's sentence without a comma hanging off the end of it.
+
+    Asked for fourteen characters, the small model sometimes stops at the
+    fourteenth and that is a comma: "火锅是滚烫的红色食物，" came out of the
+    printer on the first card ever printed. The sentence is still a
+    sentence without it, so it is trimmed rather than sent back.
+    """
+    return line.strip().rstrip("，、；：,;: ")
+
+
 def summon(word, ask=ask_model, log=None, clock=time.monotonic):
     """A card for this word: the model's if it earns its way in, else the program's.
 
@@ -315,7 +326,7 @@ def summon(word, ask=ask_model, log=None, clock=time.monotonic):
             # The model's reading, laid over what the program would have
             # picked: the rest of the creature is still the word's own.
             picks = dict(rules.picks_for(word), **{name: reply[name] for name in ASKED})
-            return rules.new_card(word, picks, line=reply["line"].strip(), by="model")
+            return rules.new_card(word, picks, line=finished(reply["line"]), by="model")
         for problem in problems:
             note(f"summoner: attempt {attempt}: rejected -- {problem}")
     return rules.new_card(word)
