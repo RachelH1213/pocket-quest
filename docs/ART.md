@@ -17,8 +17,34 @@ ComfyUI 做的是**舞台和包装**：屏幕上的两张背景，纸上的两�
 | `arena_page/art/print-header.png` | 纸：每张怪兽卡最上面的横幅 | 1536 × 640 | 纯黑白线稿 |
 | `arena_page/art/print-trophy.png` | 纸：占住擂台时印的奖杯 | 1024 × 1024 | 纯黑白线稿 |
 
-尺寸是 SDXL 一类模型出图最稳的几个。如果用的是 SD 1.5，两张背景改成
-912 × 512，两张线稿改成 768 × 320 和 512 × 512。
+尺寸是 SDXL 一类模型出图最稳的几个。
+
+### 用哪个模型、什么设置
+
+2026-12-06 在作者的 Mac 上（Comfy Desktop，ComfyUI 0.47.0）两个模型都试过：
+
+| 模型文件 | 结果 |
+|---|---|
+| `juggernautXL_ragnarokBy.safetensors`（SDXL） | 是要的那种绘本风格。**用这个。** |
+| `dreamshaper_8.safetensors`（SD 1.5） | 画出来像 3D 渲染的垫子，不是绘本。不用。 |
+
+试出来能用的设置：28 步，CFG 5，采样器 `dpmpp_2m`，调度器 `karras`。在这台
+Mac 上一张图大约两分钟。
+
+### 在 ComfyUI 里怎么做
+
+`docs/comfyui/` 里有四个工作流文件，一张图一个。提示词、尺寸、设置和保存的文
+件名都已经填好，打开以后只要点 Run：
+
+1. 打开 Comfy Desktop。把 `docs/comfyui/` 里的一个 `.json` 文件拖到中间的画布
+   上。
+2. 看一眼最左边的 Load Checkpoint 节点，里面应该是 `juggernautXL_ragnarokBy`。
+3. 右上角蓝色 Run 按钮左边有一个数字，改成 4。它的意思是这张图做四个不同的版
+   本。
+4. 点 Run，等大约八分钟。
+5. 图在 `文稿/ComfyUI/output/arena/` 里，名字以这张图的名字开头。
+
+四个文件都这样做一遍。
 
 没有图的时候游戏照样能跑：屏幕用程序画的天空和地板，纸上不印横幅。所以这四
 张图哪张先做好就先放哪张。
@@ -47,18 +73,32 @@ text, letters, logo, watermark, signature, people, person, animal, monster, crea
 ### 1. `stage-lobby.png` 领奖台后面
 
 ```text
-an empty outdoor festival stage seen from the front, a pale blue sky with two small fluffy clouds, strings of triangle bunting flags across the top corners, a warm wooden plank floor filling the bottom third, a low row of round bushes and a tiny striped tent far in the background, lots of empty space in the middle
+a wide empty wooden stage floor seen straight from the front at eye level, the floor fills the bottom third, a pale blue sky with two small fluffy clouds behind, one string of triangle bunting flags across the very top edge, a low row of round green bushes along the horizon, nothing standing on the stage, lots of empty space in the middle
 ```
 
-要点：中间要空，领奖台是程序画在上面的。
+这一张的反向提示词后面多加几个词：
+
+```text
+tent, house, building, curtain, poles, posts
+```
+
+要点：中间要空，领奖台是程序画在上面的。第一版提示词里写了“远处有一顶小帐
+篷”，结果帐篷画在正中间而且很大，所以去掉了，还把它写进了反向提示词。
 
 ### 2. `stage-fight.png` 打架的台子
 
 ```text
-an empty round wrestling ring seen from the front, a sandy circular mat on a warm wooden floor filling the bottom third, soft rope posts at the far left and far right edges, a pale sky with a few confetti dots, small paper lanterns hanging in the top corners, lots of empty space in the middle
+a wide empty wooden stage floor seen straight from the front at eye level, one big flat pale sand-colored circle painted on the floor, the floor fills the bottom third, a pale mint sky with soft clouds behind, a string of small paper lanterns across the very top edge, nothing standing on the stage, lots of empty space in the middle
 ```
 
-要点：左右各留一只怪兽的位置，绳柱要靠边。
+这一张的反向提示词后面多加几个词：
+
+```text
+ropes, fence, posts, poles, boxing ring, confetti
+```
+
+要点：左右各留一只怪兽的位置。第一版提示词里有“摔跤台”和“绳柱”，结果画面
+正中间围了一圈绳子，怪兽没地方站，所以改成只说“地板上画着一个圆”。
 
 ### 两张线稿共用的风格词
 
@@ -89,7 +129,7 @@ a chunky cartoon trophy cup with two big round handles, a five-pointed star on t
 
 ### 挑图的办法
 
-每张生成八张左右，挑的时候只看三件事：中间空不空、有没有混进字或者脸、线稿
+每张先生成四张，没有满意的再点一次 Run。挑的时候只看三件事：中间空不空、有没有混进字或者脸、线稿
 缩小以后还认不认得出来。线稿可以先在预览里缩到很小看一眼。
 
 ## 来源记录

@@ -701,5 +701,35 @@ class Stages(unittest.TestCase):
         self.assertIn("THE ARENA", out.getvalue())
 
 
+class Art(unittest.TestCase):
+    def test_the_comfyui_workflows_say_what_the_art_notes_say(self):
+        """A prompt is written twice: where it is explained and where it is run.
+
+        `docs/ART.md` is the one people read. A workflow in `docs/comfyui`
+        whose words have drifted from it would make a picture the notes do
+        not describe, and the notes are the record of where a picture came
+        from.
+        """
+        import glob
+        import re
+
+        here = os.path.dirname(os.path.abspath(__file__))
+        with open(os.path.join(here, "docs", "ART.md"), encoding="utf-8") as file:
+            written = re.findall(r"```text\n(.*?)\n```", file.read(), re.S)
+        allowed = set(written) | {a + ", " + b for a in written for b in written}
+        workflows = sorted(glob.glob(os.path.join(here, "docs", "comfyui", "*.json")))
+        self.assertEqual(len(workflows), 4)
+        for path in workflows:
+            with open(path, encoding="utf-8") as file:
+                nodes = json.load(file)["nodes"]
+            prompts = [n["widgets_values"][0] for n in nodes if n["type"] == "CLIPTextEncode"]
+            self.assertEqual(len(prompts), 2, path)
+            for prompt in prompts:
+                self.assertIn(prompt, allowed, path)
+            saved = [n["widgets_values"][0] for n in nodes if n["type"] == "SaveImage"]
+            name = os.path.splitext(os.path.basename(path))[0]
+            self.assertEqual(saved, ["arena/" + name], path)
+
+
 if __name__ == "__main__":
     unittest.main()
