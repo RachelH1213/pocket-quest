@@ -514,125 +514,99 @@ class Creature(unittest.TestCase):
                 self.assertEqual(len(drawing.pixels(blink=True)), creature.W * creature.H)
                 self.assertGreater(sum(drawing.bits()), 200, (name, option))
 
-    # The look, since 2026-12-07: flat colour, one even outline, a small face, and an outline
-    # that is the creature's own. Each pick shows in the picture.
+    # The look, since 2026-12-07: a drawn cast of eighteen nameable characters, six to an element,
+    # each with one even outline, flat colour and a small face.
 
-    def look(self, word="look", **picks):
-        base = {"body": "round", "eyes": "dots", "top": "none", "limbs": "feet", "coat": "plain", "extra": "none"}
-        made = rules.new_card(word, {"element": "fire", "size": "medium"})
-        made["look"] = dict(base, **picks)
-        return creature.draw(made)
+    def of(self, character, word=None, **picks):
+        element = next(el for el, names in creature.CAST.items() if character in names)
+        made = rules.new_card(word or character, {"element": element, "size": "medium"})
+        made["look"].update(picks)
+        drawing = creature.draw(made)
+        self.assertEqual(drawing.character, character)
+        return drawing
 
-    def test_the_colour_is_flat(self):
-        for word in ("chili", "whale", "melon", "puddle", "acorn"):
-            letters = set(creature.draw(rules.new_card(word)).pixels())
-            self.assertLessEqual(letters, set(creature.NOTHING + creature.INK + creature.GOLD + creature.ACCENT
-                                              + creature.WHITE + creature.TRIM + creature.BLUSH
-                                              + creature.PATTERN + creature.BELLY + creature.BODY), word)
+    def test_obvious_words_go_to_their_character_and_others_stay_in_their_element(self):
+        for word, element, character in (("whale", "water", "whale"), ("sunrise", "fire", "sun"),
+                                         ("hotpot", "fire", "chili"), ("草莓", "grass", "strawberry"),
+                                         ("蘑菇", "grass", "mushroom"), ("rain", "water", "raindrop")):
+            self.assertEqual(creature.character_of(rules.new_card(word, {"element": element})), character)
+        for character in creature.WORDS.values():
+            self.assertTrue(any(character in names for names in creature.CAST.values()), character)
+        # a word the table knows, but the model put in another element, stays in that element
+        self.assertIn(creature.character_of(rules.new_card("whale", {"element": "fire"})), creature.CAST["fire"])
+        for n in range(60):
+            for element in rules.ELEMENTS:
+                card = rules.new_card("word%d" % n, {"element": element})
+                self.assertIn(creature.character_of(card), creature.CAST[element])
+                self.assertEqual(creature.character_of(card), creature.character_of(dict(card)))
 
-    def test_one_even_line_goes_round_the_whole_creature(self):
+    def test_the_cast_is_eighteen_and_every_outline_is_its_own(self):
+        names = [name for el in rules.ELEMENTS for name in creature.CAST[el]]
+        self.assertEqual(len(names), 18)
+        self.assertEqual(len(set(names)), 18)
+        shapes = {name: bytes(c != creature.NOTHING for c in self.of(name).pixels()) for name in names}
+        for a, b in itertools.combinations(names, 2):
+            self.assertGreater(sum(p != q for p, q in zip(shapes[a], shapes[b])), 300, (a, b))
+
+    def test_the_colour_is_flat_and_the_line_even(self):
         W, H = creature.W, creature.H
-        for body in rules.BODIES:
-            px = self.look(body=body).pixels()
-            for y in range(H):
-                for x in range(W):
-                    if px[y * W + x] == creature.NOTHING:
-                        continue
-                    # within two pixels of the outside is line, measured round
-                    near = any(not (0 <= x + dx < W and 0 <= y + dy < H) or px[(y + dy) * W + x + dx] == creature.NOTHING
-                               for dx in range(-2, 3) for dy in range(-2, 3) if dx * dx + dy * dy <= 4)
-                    if near:
-                        self.assertEqual(px[y * W + x], creature.INK, (body, x, y))
+        letters = set(creature.NOTHING + creature.INK + creature.GOLD + creature.ACCENT + creature.WHITE
+                      + creature.TRIM + creature.BLUSH + creature.PATTERN + creature.BELLY + creature.BODY)
+        for names in creature.CAST.values():
+            for name in names:
+                px = self.of(name).pixels()
+                self.assertLessEqual(set(px), letters, name)
+                for y in range(H):
+                    for x in range(W):
+                        if px[y * W + x] == creature.NOTHING:
+                            continue
+                        near = any(not (0 <= x + dx < W and 0 <= y + dy < H) or px[(y + dy) * W + x + dx] == creature.NOTHING
+                                   for dx in range(-2, 3) for dy in range(-2, 3) if dx * dx + dy * dy <= 4)
+                        if near:
+                            self.assertEqual(px[y * W + x], creature.INK, (name, x, y))
 
-    def outline_of(self, drawing):
-        return bytes(c != creature.NOTHING for c in drawing.pixels())
+    def test_each_character_has_three_colourings_in_its_elements_family(self):
+        import colorsys
 
-    def test_every_body_is_its_own_outline(self):
-        shapes = [self.outline_of(self.look(body=body)) for body in rules.BODIES]
-        for a, b in itertools.combinations(range(len(shapes)), 2):
-            differ = sum(p != q for p, q in zip(shapes[a], shapes[b]))
-            self.assertGreater(differ, 250, (rules.BODIES[a], rules.BODIES[b]))
+        def hls(hex_):
+            return colorsys.rgb_to_hls(*(int(hex_[i:i + 2], 16) / 255 for i in (1, 3, 5)))
+        for element, names in creature.CAST.items():
+            for name in names:
+                self.assertEqual(len(creature.COLOURS[name]), 3, name)
+                for body, *_ in creature.COLOURS[name]:
+                    h, l, s = hls(body)
+                    deg = h * 360
+                    if element == "fire":        # warm: coral, orange, butter
+                        self.assertTrue(deg <= 60 or deg >= 330, (name, body))
+                    elif element == "water":     # cool: sky, aqua, lilac
+                        self.assertTrue(160 <= deg <= 290, (name, body))
+                    else:                        # green, or pink and cream
+                        self.assertTrue(60 <= deg <= 170 or deg >= 330 or (deg <= 50 and l >= 0.75), (name, body))
+        drawing = self.of("frog")
+        self.assertEqual(set(drawing.palette), {creature.BODY, creature.TRIM, creature.BELLY, creature.PATTERN})
 
-    def test_every_top_changes_the_outline(self):
-        shapes = [self.outline_of(self.look(top=top)) for top in rules.TOPS]
-        for a, b in itertools.combinations(range(len(shapes)), 2):
-            differ = sum(p != q for p, q in zip(shapes[a], shapes[b]))
-            self.assertGreater(differ, 40, (rules.TOPS[a], rules.TOPS[b]))
-
-    def test_the_eyes_are_at_least_two_dots_square_on_paper(self):
+    def test_the_face_is_solid_eyes_and_on_paper_the_blush_is_dots(self):
         W = creature.W
-        for eyes in rules.EYES:
-            drawing = self.look(eyes=eyes)
-            open_, shut = drawing.pixels(), drawing.pixels(blink=True)
-            bits = drawing.bits()
-            # what a blink changes, and the ink of the open eye round it
-            changed = {i for i in range(len(open_)) if open_[i] == creature.INK and shut[i] != creature.INK}
-            self.assertTrue(changed, eyes)
-            eye = {i + d for i in changed for d in (0, -W, W, -1, 1) if open_[i + d] == creature.INK}
-            self.assertTrue(all(bits[i] for i in eye), eyes)
-            self.assertTrue(any({i, i + 1, i + W, i + W + 1} <= eye for i in eye), eyes)
+        for names in creature.CAST.values():
+            for name in names:
+                drawing = self.of(name, eyes="dots")
+                open_, shut, bits = drawing.pixels(), drawing.pixels(blink=True), drawing.bits()
+                changed = {i for i in range(len(open_)) if open_[i] == creature.INK and shut[i] != creature.INK}
+                eye = {i + d for i in changed for d in (0, -W, W, -1, 1) if open_[i + d] == creature.INK}
+                self.assertTrue(all(bits[i] for i in eye), name)
+                self.assertTrue(any({i, i + 1, i + W, i + W + 1} <= eye for i in eye), name)
+                self.assertGreaterEqual(len({i % W for i in changed}), 8, name)     # two eyes, four wide each
+                blush = [i for i, c in enumerate(open_) if c == creature.BLUSH]
+                self.assertTrue(blush, name)
+                self.assertTrue(0 < sum(bits[i] for i in blush) < len(blush) / 2, name)
 
-    def test_on_paper_the_blush_is_dots_and_the_tummy_is_left_off(self):
-        drawing = self.look(coat="belly")
-        px, bits = drawing.pixels(), drawing.bits()
-        blush = [i for i, c in enumerate(px) if c == creature.BLUSH]
-        self.assertTrue(blush)
-        self.assertTrue(0 < sum(bits[i] for i in blush) < len(blush) / 2)
-        tummy = [i for i, c in enumerate(px) if c == creature.BELLY]
-        self.assertTrue(tummy)
-        self.assertFalse(any(bits[i] for i in tummy))
-
-    def test_a_tummy_is_a_whole_oval_clear_of_the_face_or_none(self):
-        W = creature.W
-        for body in rules.BODIES:
-            drawing = self.look(body=body, coat="belly")
-            px = drawing.pixels()
-            tummy = {i for i, c in enumerate(px) if c == creature.BELLY}
-            if body in ("spiky", "ghost"):
-                self.assertFalse(tummy, body)      # the legs or the hem would cut it
-                continue
-            if body in ("wide", "blob"):           # no room for a whole one under the face: none, rather than a cut one
-                continue
-            self.assertTrue(tummy, body)
-            # nothing but body round it: not cut by the outline, the legs or the mouth
-            for i in tummy:
-                for d in (-1, 1, -W, W):
-                    self.assertIn(px[i + d], (creature.BELLY, creature.BODY, creature.BLUSH), (body, i))
-            mouth_row = max(i // W for i, c in enumerate(px[:W * (min(tummy) // W)]) if c == creature.INK
-                            and abs(i % W - 47.5) < 4 and px[i - 1] != creature.NOTHING)
-            self.assertGreater(min(tummy) // W, mouth_row + 3, body)
-
-    def test_the_face_reads_at_arms_length(self):
-        """Eyes about four by five, a mouth six wide, eyes and mouth close enough to be one face."""
-        W = creature.W
-        for eyes in ("dots", "big", "angry"):
-            drawing = self.look(eyes=eyes)
-            open_, shut = drawing.pixels(), drawing.pixels(blink=True)
-            changed = {i for i in range(len(open_)) if open_[i] == creature.INK and shut[i] != creature.INK}
-            rows = {i // W for i in changed}
-            cols = {i % W for i in changed if i % W > 48}
-            self.assertGreaterEqual(max(rows) - min(rows) + 2, 5, eyes)   # the blink keeps one row
-            self.assertGreaterEqual(len(cols), 4, eyes)
-            self.assertLessEqual(min(cols) - 48, 12, eyes)
-        for word in ("smile", "mouth", "grin", "pout", "w", "o"):
-            px = creature.draw(rules.new_card(word)).pixels()
-            # the widest run of ink in the middle columns below the eyes
-            best = 0
-            for y in range(40, 90):
-                row = px[y * W + 40:y * W + 56]
-                best = max(best, max(len(r) for r in row.split(creature.BODY) + [""] if set(r) <= {creature.INK}))
-            self.assertGreaterEqual(best, 4, word)
-
-    def test_the_page_has_a_colour_for_every_hue_the_drawing_picks(self):
+    def test_the_page_colours_a_creature_in_its_own_colours(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "arena_page", "game.js"), encoding="utf-8") as f:
             game = f.read()
-        tint = game[game.index("const TINT = {"):game.index("};", game.index("const TINT = {"))]
-        for element in rules.ELEMENTS:
-            row = re.search(element + r": \[(.*)\],?\n", tint).group(1)
-            self.assertEqual(row.count("["), creature.HUES, element)
-        self.assertIn("t: pattern", game)
-        hues = {creature.draw(rules.new_card("hue%d" % n)).hue for n in range(60)}
-        self.assertEqual(hues, set(range(creature.HUES)))
+        self.assertIn("view.palette", game)
+        view = arena.card_view(rules.new_card("whale", {"element": "water"}))
+        self.assertEqual(view["character"], "whale")
+        self.assertEqual(set(view["palette"]), {creature.BODY, creature.TRIM, creature.BELLY, creature.PATTERN})
 
     def test_a_crown_is_drawn_only_on_a_creature_that_has_stood_first(self):
         plain = rules.new_card("king")

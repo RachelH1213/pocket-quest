@@ -134,6 +134,8 @@ def card_view(card):
         "pixels": drawing.pixels(),
         "blink": drawing.pixels(blink=True),
         "hue": drawing.hue,
+        "palette": drawing.palette,
+        "character": drawing.character,
         "span": drawing.span,
     }
 

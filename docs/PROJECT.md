@@ -563,15 +563,18 @@ accent — and every colour has a name at the top of `arena_page/style.css`
 picture: the sky, hills and ground behind the stage are drawn by the program,
 the three champions stand on **toy-block steps** in gold, lilac and pink, eight
 pixels apart with first place in the middle, and each fighter stands on a
-pastel pad. The creatures are **flat stickers**: one even navy line round
-the whole creature and the same line for every detail, flat colour (a body,
-one accent, pink blush, no shading), a small quiet face set low and wide, and
-an outline that is the creature's own — the body is a bun, a bottle, a low
-mochi, a drop, a soft star or a ghost with a wavy hem, and the top (ears,
-horns, antennae, the element's own tuft) changes the outline again. Each
-element has three body colours and a cream body that wears the element only
-on its trim. Printed, the same drawing is black line on white, the pattern in
-black, the blush a few dots. What the game says comes as small cards: a creature's card, two
+pastel pad. The creatures are a **drawn cast** of eighteen characters, six
+to an element, each a thing you can name at a glance — fire: a candle, a
+chili, a sun, a paper lantern, a fox, a kettle; water: a raindrop, a
+jellyfish, a whale, a rain cloud, a penguin, a bubble-tea cup; grass: a
+sprout in a pot, a mushroom, a cactus, a strawberry, a frog, a flower — each
+drawn by its own code in `creature.py`, with one even navy line, flat candy
+colour (warm for fire, cool for water, green with pink and cream for grass)
+and a small face: solid eyes, a mouth you can read, blush. An obvious word
+goes to its character (whale, 雨, 草莓…); any other word gets one of its
+element's six from what the model picked, and the word decides which of
+three colourings, the eyes, a small coat mark and now and then an accessory.
+Printed, the same drawing is black line on white. What the game says comes as small cards: a creature's card, two
 cards facing each other before a fight, the reward and the lost run with your
 creature on them; the end of a run is a banner in the box under the stage, so
 the steps keep their heights. Two fonts: Fusion Pixel for every word and
@@ -762,4 +765,5 @@ Press Start 2P for the blocky capitals. The rules a test can check are in
 | 2026-12-07 | **The backdrop is drawn by the program**, not a picture. Replaces *generated pictures are made into real pixel art* for the page | The generated backdrops were busy behind small writing and needed a picture per screen size. A sky in two bands, a line of hills and a ground strip, drawn on the page's own pixel grid, is calmer, always sharp, and nothing to download. The ComfyUI pictures stay for the paper |
 | 2026-12-07 | **Creatures are round mascots**: a chubby body, big glossy eyes, nub arms, and a topper per element. Same parts from the card, drawn differently | The first drawing read as a diagram of its parts. The card still decides body, eyes, top, limbs, coat and extra; what changed is how they are drawn, so a word makes the same creature it did, only rounder. The printer shares the drawing, so printed creatures changed with it. Accessories are kept rare (about one in eight) so they stay a surprise |
 | 2026-12-07 | **Creatures are flat stickers with their own outlines** (replaces "round mascots", the same day): one even 2-pixel line in the line colour round the creature and for every detail, flat colour with one accent, a small face, and a different outline for every body and top | Rachel found the round mascots dowdy: every creature was the same glossy ball with a hat, so a word's picks hardly showed. Now each pick changes the picture — the body and the top change the outline, the coat is a flat pattern in the accent, the limbs are small stubs, wings or fins — so what the model read in a word can be seen. The picks, the lists and the summoner are unchanged and the same word is still the same creature. A crown, once earned, is worn instead of the top. The paper gets the same drawing in black and white |
+| 2026-12-07 | **Creatures are a drawn cast of 18 nameable characters** (replaces the flat stickers and the round mascots, the same day) | Rachel found the stickers still dowdy, the elements not distinct and some shapes unreadable ("I can't tell what this is"). Shapes assembled from parts were never a thing anyone could name; her references work because each character is a strawberry, a teapot, a ghost, with a tiny face on it. So each character is drawn whole, by hand in code, and the parts kit is gone. The model's picks still decide: an obvious word picks its character, otherwise body and top pick one of the element's six; the word picks the colouring, the eyes stay the model's, coat and extra add a small mark or accessory. The lists and the summoner are unchanged; the same word is still the same creature |
 | 2026-12-07 | **The podium is three toy blocks, drawn**, eight pixels apart. Replaces *one generated tower cut to three heights* | The tower was a picture behind changing names and creatures, and could not grow when a name took two lines. Drawn blocks size themselves to what is on them and still keep first above second above third; only names too long for any plate make them level. The end of a run moved into the box under the stage rather than flattening the steps |

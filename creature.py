@@ -26,13 +26,11 @@ import arena_rules
 W = H = 96
 CX = 48
 
-# What each pixel is, for the page. Order is priority: the first that applies.
+# What each pixel is, for the page. The page colours each letter: the line,
+# white, gold, pink and blush are its own; body, trim, tummy and pattern come
+# with the creature, in `Drawing.palette`, so every character has its colours.
 NOTHING, INK, GOLD, ACCENT, WHITE, TRIM, BLUSH, PATTERN, BELLY, BODY = ".kgawtrplb"
-# Which colours a creature wears: three bodies in the element's own colours, and
-# a cream body that wears the element only on its trim, so a row of one element
-# is not all one hue.
-HUES = 4
-CREAM = 3
+GROUND = 86                     # where a character stands, whatever its size
 
 
 def blank():
@@ -72,41 +70,11 @@ def stroke(m, pts, r=2.0, v=1):
             ellipse(m, x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, r, r, v)
 
 
-# The drawing below measures from pixel centres, so a shape centred on CX is
-# the same on both sides: column x mirrors to column 95 - x.
-
-def oval(m, cx, cy, rx, ry, turn=0.0, v=1):
-    """An ellipse, turned `turn` radians clockwise."""
-    c, s = math.cos(turn), math.sin(turn)
-    reach = max(rx, ry) + 1
-    for y in range(max(0, math.floor(cy - reach)), min(H, math.ceil(cy + reach) + 1)):
-        for x in range(max(0, math.floor(cx - reach)), min(W, math.ceil(cx + reach) + 1)):
-            dx, dy = x + 0.5 - cx, y + 0.5 - cy
-            a, b = (dx * c + dy * s) / rx, (-dx * s + dy * c) / ry
-            if a * a + b * b <= 1:
+def rect(m, x0, y0, w, h, v=1):
+    for y in range(y0, y0 + h):
+        for x in range(x0, x0 + w):
+            if inside(x, y):
                 m[y * W + x] = v
-
-
-def profile(m, cx, top, bottom, width, lean=lambda u: 0.0, v=1):
-    """Fill a shape row by row: at height u (0 at the top, 1 at the bottom) it
-    is width(u) to each side of cx + lean(u)."""
-    for y in range(max(0, math.floor(top)), min(H, math.ceil(bottom) + 1)):
-        u = (y + 0.5 - top) / (bottom - top)
-        if not 0 <= u <= 1:
-            continue
-        hw, mid = width(u), cx + lean(u)
-        for x in range(max(0, math.floor(mid - hw - 1)), min(W, math.ceil(mid + hw) + 1)):
-            if abs(x + 0.5 - mid) <= hw:
-                m[y * W + x] = v
-
-
-def drop(m, cx, top, bottom, half, lean=0.0, v=1):
-    """A drop standing on its round end, its point at the top, leaning `lean` pixels."""
-    def width(u):
-        if u < 0.55:
-            return half * math.sin(math.pi / 2 * u / 0.55) ** 1.15
-        return half * math.sqrt(max(0.0, 1 - ((u - 0.55) / 0.45) ** 2))
-    profile(m, cx, top, bottom, width, lambda u: lean * (1 - u) ** 2, v)
 
 
 def outline(mask, t=2):
@@ -123,80 +91,523 @@ def outline(mask, t=2):
     return out
 
 
-def rect(m, x0, y0, w, h, v=1):
-    for y in range(y0, y0 + h):
-        for x in range(x0, x0 + w):
+# ------------------------------------------------------------ shapes, from pixel centres
+# Measured from pixel centres, so a shape centred on CX is the same on both
+# sides: column x mirrors to column 95 - x.
+
+def _oval(m, cx, cy, rx, ry, turn=0.0):
+    c, s = math.cos(turn), math.sin(turn)
+    reach = max(rx, ry) + 1
+    for y in range(max(0, math.floor(cy - reach)), min(H, math.ceil(cy + reach) + 1)):
+        for x in range(max(0, math.floor(cx - reach)), min(W, math.ceil(cx + reach) + 1)):
+            dx, dy = x + 0.5 - cx, y + 0.5 - cy
+            a, b = (dx * c + dy * s) / rx, (-dx * s + dy * c) / ry
+            if a * a + b * b <= 1:
+                m[y * W + x] = 1
+
+
+def _poly(m, pts):
+    ys = [p[1] for p in pts]
+    for y in range(max(0, math.floor(min(ys))), min(H, math.ceil(max(ys)) + 1)):
+        yc, xs = y + 0.5, []
+        for (xa, ya), (xb, yb) in zip(pts, pts[1:] + pts[:1]):
+            if (ya <= yc < yb) or (yb <= yc < ya):
+                xs.append(xa + (yc - ya) * (xb - xa) / (yb - ya))
+        xs.sort()
+        for left, right in zip(xs[::2], xs[1::2]):
+            for x in range(max(0, math.floor(left)), min(W, math.ceil(right) + 1)):
+                if left <= x + 0.5 <= right:
+                    m[y * W + x] = 1
+
+
+def _profile(m, cx, top, bottom, width, lean=lambda u: 0.0):
+    """Row by row: at height u (0 at the top, 1 at the bottom) the shape is
+    width(u) to each side of cx + lean(u)."""
+    for y in range(max(0, math.floor(top)), min(H, math.ceil(bottom) + 1)):
+        u = (y + 0.5 - top) / (bottom - top)
+        if not 0 <= u <= 1:
+            continue
+        hw, mid = width(u), cx + lean(u)
+        for x in range(max(0, math.floor(mid - hw - 1)), min(W, math.ceil(mid + hw) + 1)):
+            if abs(x + 0.5 - mid) <= hw:
+                m[y * W + x] = 1
+
+
+def _round_rect(m, x0, y0, x1, y1, r):
+    """A box from (x0, y0) to (x1, y1) with corners rounded to r."""
+    for y in range(max(0, math.floor(y0)), min(H, math.ceil(y1) + 1)):
+        for x in range(max(0, math.floor(x0)), min(W, math.ceil(x1) + 1)):
+            px, py = x + 0.5, y + 0.5
+            if not (x0 <= px <= x1 and y0 <= py <= y1):
+                continue
+            dx = max(x0 + r - px, 0, px - (x1 - r))
+            dy = max(y0 + r - py, 0, py - (y1 - r))
+            if dx * dx + dy * dy <= r * r:
+                m[y * W + x] = 1
+
+
+def _segment(m, pts):
+    """A one-pixel line through the points."""
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+        steps = int(max(abs(x2 - x1), abs(y2 - y1)) * 2) + 1
+        for k in range(steps + 1):
+            t = k / steps
+            x, y = math.floor(x1 + (x2 - x1) * t), math.floor(y1 + (y2 - y1) * t)
             if inside(x, y):
-                m[y * W + x] = v
+                m[y * W + x] = 1
+
+
+class Sketch:
+    """One character being drawn: pieces laid one over another, each a flat
+    colour, in a frame that grows or shrinks about the middle of the ground."""
+
+    def __init__(self, scale):
+        self.sc = scale
+        self.piece = bytearray(W * H)     # which piece each pixel is; later pieces lie over earlier ones
+        self.kind = {}                    # the letter each piece is coloured with
+        self.lines = blank()              # one-pixel lines drawn on top: a rib, a drip, a stalk
+        self.n = 0
+        self.face = None                  # (axis, eye row, gap, piece) -- where the face goes
+        self.patch = None                 # (x0, y0, x1, y1) -- where a coat's mark may go
+        self.neck = None                  # where a bow tie would sit, if anywhere
+        self.mouth = None                 # a character's own mouth: "beak", "wide"
+        self.shine = None                 # a highlight in white, with no line round it
+        self.seeds = []                   # little dots in the pattern colour
+
+    # design coordinates are on the 96 grid at medium size; these scale them about (CX, GROUND)
+    def x(self, v):
+        return CX + (v - CX) * self.sc
+
+    def y(self, v):
+        return GROUND - (GROUND - v) * self.sc
+
+    def r(self, v):
+        return v * self.sc
+
+    def mask(self):
+        return blank()
+
+    def oval(self, cx, cy, rx, ry, turn=0.0, into=None):
+        m = into if into is not None else blank()
+        _oval(m, self.x(cx), self.y(cy), self.r(rx), self.r(ry), turn)
+        return m
+
+    def poly(self, pts, into=None):
+        m = into if into is not None else blank()
+        _poly(m, [(self.x(a), self.y(b)) for a, b in pts])
+        return m
+
+    def box(self, x0, y0, x1, y1, rad, into=None):
+        m = into if into is not None else blank()
+        _round_rect(m, self.x(x0), self.y(y0), self.x(x1), self.y(y1), self.r(rad))
+        return m
+
+    def profile(self, cx, top, bottom, width, lean=lambda u: 0.0, into=None):
+        m = into if into is not None else blank()
+        _profile(m, self.x(cx), self.y(top), self.y(bottom), lambda u: self.r(width(u)), lambda u: self.r(lean(u)))
+        return m
+
+    def line(self, pts):
+        _segment(self.lines, [(self.x(a), self.y(b)) for a, b in pts])
+
+    def thick(self, pts, rad):
+        m = blank()
+        stroke(m, [(self.x(a) - 0.5, self.y(b) - 0.5) for a, b in pts], self.r(rad))
+        return m
+
+    def put(self, mask, letter, join=0):
+        """Lay a piece over what is there. `join` grows it out of an earlier
+        piece, with no line where they meet."""
+        if join:
+            pid = join
+        else:
+            self.n += 1
+            pid = self.n
+            self.kind[pid] = letter
+        for i in range(W * H):
+            if mask[i]:
+                self.piece[i] = pid
+        return pid
+
+    def cut(self, mask):
+        """Take a shape away again: the hole in a handle."""
+        for i in range(W * H):
+            if mask[i]:
+                self.piece[i] = 0
 
 
 def both(draw):
-    """Draw something on the right and its mirror on the left."""
     draw(1)
     draw(-1)
+
+
+# ------------------------------------------------------------ the cast
+# Eighteen characters, six to an element, each a thing you can name at a
+# glance with a small face on it. Each is drawn by its own function below.
+
+CAST = {
+    "fire": ("candle", "chili", "sun", "lantern", "fox", "kettle"),
+    "water": ("raindrop", "jellyfish", "whale", "cloud", "penguin", "teacup"),
+    "grass": ("sprout", "mushroom", "cactus", "strawberry", "frog", "flower"),
+}
+
+# Obvious words go straight to their character, when the model gave them that
+# character's element. Every other word is placed by what the model picked.
+WORDS = {
+    "candle": "candle", "candles": "candle", "wax": "candle", "birthday": "candle", "蜡烛": "candle", "烛": "candle",
+    "chili": "chili", "chilli": "chili", "pepper": "chili", "hotpot": "chili", "spicy": "chili", "辣椒": "chili",
+    "火锅": "chili", "辣": "chili",
+    "sun": "sun", "sunrise": "sun", "sunny": "sun", "sunshine": "sun", "summer": "sun", "太阳": "sun", "日出": "sun",
+    "阳光": "sun", "夏天": "sun",
+    "lantern": "lantern", "festival": "lantern", "lamp": "lantern", "灯笼": "lantern", "灯": "lantern", "春节": "lantern",
+    "fox": "fox", "狐狸": "fox",
+    "kettle": "kettle", "teapot": "kettle", "steam": "kettle", "tea": "kettle", "水壶": "kettle", "茶壶": "kettle",
+    "rain": "raindrop", "raindrop": "raindrop", "drop": "raindrop", "water": "raindrop", "tear": "raindrop", "雨": "raindrop",
+    "雨滴": "raindrop", "水": "raindrop", "水滴": "raindrop",
+    "jelly": "jellyfish", "jellyfish": "jellyfish", "水母": "jellyfish",
+    "whale": "whale", "ocean": "whale", "sea": "whale", "鲸": "whale", "鲸鱼": "whale", "海": "whale", "大海": "whale",
+    "cloud": "cloud", "storm": "cloud", "cloudy": "cloud", "云": "cloud", "乌云": "cloud",
+    "penguin": "penguin", "ice": "penguin", "snow": "penguin", "企鹅": "penguin", "冰": "penguin", "雪": "penguin",
+    "teacup": "teacup", "bubble tea": "teacup", "boba": "teacup", "milk tea": "teacup", "cup": "teacup", "奶茶": "teacup",
+    "珍珠奶茶": "teacup", "杯子": "teacup",
+    "sprout": "sprout", "seed": "sprout", "plant": "sprout", "grass": "sprout", "芽": "sprout", "种子": "sprout",
+    "草": "sprout", "发芽": "sprout",
+    "mushroom": "mushroom", "蘑菇": "mushroom",
+    "cactus": "cactus", "desert": "cactus", "仙人掌": "cactus",
+    "strawberry": "strawberry", "berry": "strawberry", "fruit": "strawberry", "草莓": "strawberry", "水果": "strawberry",
+    "frog": "frog", "toad": "frog", "pond": "frog", "青蛙": "frog", "蛙": "frog",
+    "flower": "flower", "rose": "flower", "tulip": "flower", "blossom": "flower", "garden": "flower", "spring": "flower",
+    "花": "flower", "玫瑰": "flower", "春天": "flower",
+}
+
+# Three colourings of each character: [body, trim, tummy, pattern], all within
+# its element's family -- fire warm, water cool, grass green with pink and cream.
+COLOURS = {
+    "candle": [("#fff1c9", "#ff8a3d", "#ffe08a", "#ff6b6b"), ("#ffd3c4", "#ff7a3d", "#ffb9a3", "#ff6b6b"), ("#ffe58a", "#ff6b3d", "#fff1c9", "#ff8a3d")],
+    "chili": [("#ff5e57", "#7cc85a", "#ffa394", "#ffd36b"), ("#ff7a59", "#7cc85a", "#ffb39a", "#ffd36b"), ("#ff6f91", "#6fbf55", "#ffb0c4", "#ffd36b")],
+    "sun": [("#ffe066", "#ff9f43", "#fff1b0", "#ff7a59"), ("#ffd36b", "#ff7a59", "#ffeab0", "#ff9f43"), ("#ffeb8a", "#ffb347", "#fff5cc", "#ff7a59")],
+    "lantern": [("#ff6b6b", "#ffc93c", "#ff9b8f", "#ffc93c"), ("#ff8a5c", "#ffc93c", "#ffb08f", "#ff5e5e"), ("#ff7fa0", "#ffc93c", "#ffa8be", "#ff5e7e")],
+    "fox": [("#ff9a52", "#fff3e0", "#fff3e0", "#e86f3a"), ("#ff8070", "#fff3e0", "#fff3e0", "#e05a4f"), ("#ffc552", "#fff8e6", "#fff8e6", "#f08a3a")],
+    "kettle": [("#ff9e8f", "#ff6b6b", "#ffd3c9", "#ffffff"), ("#ffb870", "#ff8a3d", "#ffe0bd", "#ffffff"), ("#ffe066", "#ffa53d", "#fff1b0", "#ffffff")],
+    "raindrop": [("#8fd0ff", "#ffffff", "#d4eeff", "#4fa6ec"), ("#8fe8e0", "#ffffff", "#d0f7f3", "#3fbfb8"), ("#b9b0ff", "#ffffff", "#e3dfff", "#8c7ff0")],
+    "jellyfish": [("#c9b8ff", "#a593f2", "#efe9ff", "#9b84f2"), ("#a6dcff", "#6fb8f0", "#e3f4ff", "#4fa6ec"), ("#a8efe6", "#6fd4cc", "#e2fbf8", "#3fbfb8")],
+    "whale": [("#7fb8f5", "#bfe6ff", "#e6f5ff", "#4f8fe0"), ("#7fd8d2", "#bff2ee", "#e6fbf9", "#3fb3ad"), ("#a99cf5", "#d8d0ff", "#f0ecff", "#8270e8")],
+    "cloud": [("#f4f8ff", "#6fc0f5", "#ffffff", "#9fb4e0"), ("#e6e0ff", "#8fb4ff", "#f6f3ff", "#a593f2"), ("#e0f6fb", "#5fcfd0", "#f5fdff", "#7fc2d6")],
+    "penguin": [("#5b74c2", "#ffb347", "#ffffff", "#5b74c2"), ("#4fa3b8", "#ffb347", "#ffffff", "#4fa3b8"), ("#7f6fc8", "#ffb347", "#ffffff", "#7f6fc8")],
+    "teacup": [("#c7d8ff", "#ff9ec0", "#eef3ff", "#5b4a7a"), ("#d8c8ff", "#9fe0d8", "#f3eeff", "#5b4a7a"), ("#bfeee8", "#c9b8ff", "#eefbf9", "#5b4a7a")],
+    "sprout": [("#ffb3c7", "#6fcf7f", "#ffd9e3", "#ff8aa8"), ("#fff1d6", "#6fcf7f", "#ffe3b0", "#ffa8b8"), ("#ffc9a8", "#5fbf6f", "#ffe4d0", "#ff9e85")],
+    "mushroom": [("#ff8fab", "#fff5e6", "#fff5e6", "#ffffff"), ("#8fd9a8", "#fff5e6", "#fff5e6", "#ffffff"), ("#b8e07a", "#fff5e6", "#fff5e6", "#ffffff")],
+    "cactus": [("#7fd28f", "#ffb3c7", "#c9f0cf", "#4fae64"), ("#a6dc8a", "#fff1d6", "#d8f2c8", "#6fb550"), ("#6fcfb0", "#ffc9a8", "#c4efe2", "#3fae8c")],
+    "strawberry": [("#ff6f8f", "#6fcf7f", "#ffa3b6", "#ffe680"), ("#ff8fb0", "#6fcf7f", "#ffc0d2", "#ffffff"), ("#fff1e6", "#6fcf7f", "#ffd9e3", "#ff8fab")],
+    "frog": [("#8fd96f", "#ffb3c7", "#e6f7c8", "#5fb84f"), ("#6fd4a8", "#ffb3c7", "#d9f7e8", "#3fb388"), ("#c2e070", "#ffb3c7", "#f0f7cc", "#8fbd3f")],
+    "flower": [("#ffa8c7", "#6fcf7f", "#ffe680", "#ff7fa8"), ("#fff6f0", "#6fcf7f", "#ffd966", "#ffb3c7"), ("#ffb3a8", "#6fcf7f", "#ffe680", "#ff8a7a")],
+}
+SHINY = {"fire": "#ffb8dc", "water": "#c9bcff", "grass": "#9ff0dd"}
+
+
+def character_of(card):
+    """Which of the cast a card is: its word if the word is an obvious one,
+    otherwise what the model picked, within the card's element."""
+    cast = CAST[card["element"]]
+    word = card["word"].strip().lower()
+    if WORDS.get(word) in cast:
+        return WORDS[word]
+    look = card["look"]
+    bodies, tops = arena_rules.BODIES, arena_rules.TOPS
+    picked = bodies.index(look["body"]) * len(tops) + tops.index(look["top"])
+    return cast[picked % len(cast)]
+
+
+# Each function draws one character at the sketch's size and says where its
+# face goes. Shapes are laid back to front.
+
+def _candle(s):
+    body = s.put(s.box(33, 40, 63, 84, 5), BODY)
+    melt = s.box(33, 40, 63, 46, 5)
+    for dx, h in ((-9, 7), (4, 9), (11, 5)):
+        s.oval(48 + dx, 46 + h / 2 - 2, 3, h / 2 + 1, into=melt)
+    s.put(melt, BELLY)
+    s.line([(48, 40), (48, 36)])
+    s.put(s.profile(48, 14, 37, lambda u: 7.5 * _drop_width(u)), TRIM)
+    s.put(s.profile(48, 24, 35, lambda u: 3.5 * _drop_width(u)), GOLD)
+    s.face = (48, s.y(58), 7, body)
+    s.patch = (36, 70, 60, 80)
+    s.neck = None
+
+
+def _chili(s):
+    body = s.put(s.profile(48, 26, 86, lambda u: 17 * math.sqrt(max(0.0, 1 - u ** 1.8)) * (1 if u > 0.08 else 0.6 + 5 * u),
+                           lean=lambda u: 14 * u ** 2.4), BODY)
+    calyx = s.oval(48, 28, 16, 5)
+    s.put(calyx, TRIM)
+    s.put(s.thick([(48, 26), (49, 18), (55, 12)], 2.2), TRIM)
+    s.face = (48, s.y(42), 7, body)
+    s.patch = (44, 58, 62, 74)
+
+
+def _sun(s):
+    for k in range(8):
+        a = -math.pi / 2 + k * math.pi / 4
+        ca, sa = math.cos(a), math.sin(a)
+        ray = s.poly([(48 + 20 * ca - 6 * sa, 53 + 20 * sa + 6 * ca), (48 + 31 * ca, 53 + 31 * sa),
+                      (48 + 20 * ca + 6 * sa, 53 + 20 * sa - 6 * ca)])
+        s.oval(48 + 29.5 * ca, 53 + 29.5 * sa, 2.4, 2.4, into=ray)
+        s.put(ray, TRIM)
+    body = s.put(s.oval(48, 53, 22, 22), BODY)
+    s.face = (48, s.y(50), 8, body)
+    s.patch = (34, 36, 62, 44)
+
+
+def _lantern(s):
+    s.line([(48, 13), (48, 22)])
+    s.put(s.box(36, 22, 60, 30, 2), TRIM)
+    s.put(s.box(36, 76, 60, 84, 2), TRIM)
+    body = s.put(s.profile(48, 27, 79, lambda u: 27 * math.sqrt(max(0.0, 1 - (2 * u - 1) ** 2)) ** 0.75), BODY)
+    for y in (36, 70):
+        half = 27 * math.sqrt(max(0.0, 1 - (2 * ((y - 27) / 52) - 1) ** 2)) ** 0.75 - 2
+        s.line([(48 - half, y), (48 - half / 2, y + 1.5), (48 + half / 2, y + 1.5), (48 + half, y)])
+    s.face = (48, s.y(50), 9, body)
+    s.patch = (34, 39, 62, 45)
+
+
+def _fox(s):
+    def ear(d):
+        s.put(s.poly([(48 + d * 5, 40), (48 + d * 29, 44), (48 + d * 24, 12)]), BODY)
+        s.put(s.poly([(48 + d * 14, 39), (48 + d * 24, 41), (48 + d * 22.5, 22)]), TRIM)
+    both(ear)
+    head = s.oval(48, 56, 27, 24)
+    s.poly([(24, 58), (15, 72), (34, 76)], into=head)
+    s.poly([(72, 58), (81, 72), (62, 76)], into=head)
+    body = s.put(head, BODY)
+    s.put(s.poly([(48, 52), (24, 66), (26, 74), (36, 79), (48, 80), (60, 79), (70, 74), (72, 66)]), BELLY)
+    feet = blank()
+    both(lambda d: s.oval(48 + d * 10, 83, 6, 3.5, into=feet))
+    s.put(feet, BODY)
+    s.face = (48, s.y(52), 9, body)
+    s.patch = (40, 36, 56, 42)
+    s.mouth = "nose"
+
+
+def _kettle(s):
+    s.put(s.oval(25, 60, 11, 13), TRIM)             # the handle, with its hole
+    s.cut(s.oval(25, 60, 6, 8))
+    s.put(s.poly([(66, 66), (66, 56), (84, 42), (88, 46), (76, 64)]), BODY)
+    body = s.put(s.profile(48, 40, 84, lambda u: 25 * (math.sqrt(max(0.0, 1 - ((u - 0.55) / 0.45) ** 2)) if u > 0.55
+                                                       else 0.78 + 0.22 * math.sin(math.pi / 2 * u / 0.55))), BODY)
+    s.put(s.oval(48, 41, 14, 5), TRIM)
+    s.put(s.oval(48, 34, 4, 4), TRIM)
+    steam = s.oval(64, 26, 4.5, 4.5)
+    s.oval(70, 17, 3.5, 3.5, into=steam)
+    s.put(steam, WHITE)
+    s.face = (48, s.y(60), 8, body)
+    s.patch = (36, 73, 60, 80)
+
+
+def _drop_width(u):
+    if u < 0.55:
+        return math.sin(math.pi / 2 * u / 0.55) ** 1.15
+    return math.sqrt(max(0.0, 1 - ((u - 0.55) / 0.45) ** 2))
+
+
+def _raindrop(s):
+    body = s.put(s.profile(48, 16, 85, lambda u: 25 * _drop_width(u)), BODY)
+    s.shine = s.oval(36, 50, 2.2, 5.5, 0.35)
+    feet = blank()
+    both(lambda d: s.oval(48 + d * 10, 84, 5.5, 3.5, into=feet))
+    s.put(feet, BODY)
+    s.face = (48, s.y(62), 8, body)
+    s.patch = (40, 74, 56, 80)
+
+
+def _jellyfish(s):
+    for x in (31, 43, 53, 65):
+        s.put(s.thick([(x, 50), (x + 2.5, 60), (x - 2.5, 70), (x + 2, 79), (x, 84)], 2.4), TRIM)
+    bell = s.profile(48, 18, 56, lambda u: 28 * math.sqrt(max(0.0, 1 - (1 - u) ** 2)) if u < 1 else 28)
+    for k in range(5):
+        s.oval(48 - 28 + 5.6 * (2 * k + 1), 56, 5.6, 4, into=bell)
+    body = s.put(bell, BODY)
+    s.face = (48, s.y(40), 9, body)
+    s.patch = (36, 26, 60, 31)
+
+
+def _whale(s):
+    tail = s.poly([(24, 62), (17, 44), (23, 42), (32, 60)])
+    s.oval(12, 40, 9, 4.5, 0.55, into=tail)
+    s.oval(25, 35, 9, 4.5, -1.15, into=tail)
+    s.put(tail, BODY)
+    whale = s.oval(52, 60, 32, 23)
+    body = s.put(whale, BODY)
+    s.put(s.profile(54, 66, 83, lambda u: 26 * math.sqrt(max(0.0, 1 - u ** 2)) ** 0.8), BELLY)
+    spout = s.thick([(60, 36), (60, 28)], 1.6)
+    s.oval(54, 24, 4, 3.4, -0.5, into=spout)
+    s.oval(66, 24, 4, 3.4, 0.5, into=spout)
+    s.put(spout, TRIM)
+    s.face = (56, s.y(52), 9, body)
+    s.patch = (30, 46, 42, 54)
+
+
+def _cloud(s):
+    for x in (36, 48, 60):
+        s.put(s.profile(x, 70, 84, lambda u: 4 * _drop_width(u)), TRIM)
+    cloud = s.oval(48, 44, 17, 17)
+    s.oval(30, 54, 13, 12, into=cloud)
+    s.oval(66, 54, 13, 12, into=cloud)
+    s.box(18, 50, 78, 68, 8, into=cloud)
+    body = s.put(cloud, BODY)
+    s.face = (48, s.y(54), 9, body)
+    s.patch = (38, 32, 58, 38)
+
+
+def _penguin(s):
+    back = s.profile(48, 20, 82, lambda u: 25 * math.sqrt(max(0.0, 1 - (2 * u - 1) ** 2)) ** 0.8)
+    both(lambda d: s.oval(48 + d * 25, 60, 4.5, 10, -d * 0.45, into=back))
+    body = s.put(back, PATTERN)
+    front = s.put(s.profile(48, 32, 82, lambda u: 18 * math.sqrt(max(0.0, 1 - (2 * u - 1) ** 2)) ** 0.7), BELLY)
+    feet = blank()
+    both(lambda d: s.oval(48 + d * 9, 84, 6, 3, into=feet))
+    s.put(feet, TRIM)
+    s.put(s.poly([(43, 51), (53, 51), (48, 57)]), TRIM)
+    s.face = (48, s.y(44), 7, front)
+    s.patch = (40, 66, 56, 76)
+    s.mouth = "beak"
+    del body
+
+
+def _teacup(s):
+    s.put(s.thick([(58, 26), (66, 6)], 3), ACCENT)
+    cup = s.poly([(27, 30), (69, 30), (64, 84), (32, 84)])
+    s.box(31, 70, 65, 84, 6, into=cup)
+    body = s.put(cup, BODY)
+    s.put(s.profile(48, 20, 32, lambda u: 23 * math.sqrt(max(0.0, 1 - (1 - u) ** 2))), TRIM)
+    pearls = blank()
+    for x, y in ((38, 77), (46, 79), (54, 77), (42, 72), (52, 72), (58, 79)):
+        s.oval(x, y, 2.6, 2.6, into=pearls)
+    s.put(pearls, PATTERN)
+    s.face = (48, s.y(48), 8, body)
+    s.patch = None
+
+
+def _sprout(s):
+    s.put(s.thick([(48, 56), (48, 36)], 1.8), TRIM)
+    s.put(s.oval(38, 32, 10, 5.5, 0.45), TRIM)
+    s.put(s.oval(58, 28, 10, 5.5, -0.45), TRIM)
+    pot = s.put(s.poly([(29, 58), (67, 58), (62, 84), (34, 84)]), BODY)
+    s.put(s.box(26, 52, 70, 61, 3), BELLY)
+    s.face = (48, s.y(68), 8, pot)
+    s.patch = (40, 78, 56, 82)
+
+
+def _mushroom(s):
+    stem = s.put(s.box(34, 44, 62, 84, 7), TRIM)
+    cap = s.profile(48, 14, 48, lambda u: 32 * math.sqrt(max(0.0, 1 - (1 - u) ** 2)) ** 0.9 if u < 0.85 else 32 - (u - 0.85) * 40)
+    s.put(cap, BODY)
+    spots = blank()
+    for x, y, r in ((36, 30, 4.5), (60, 28, 4), (48, 21, 3.5), (25, 40, 2.6), (71, 40, 2.6)):
+        s.oval(x, y, r, r, into=spots)
+    s.put(spots, WHITE)
+    s.face = (48, s.y(62), 6, stem)
+    s.patch = (38, 74, 58, 80)
+
+
+def _cactus(s):
+    s.put(s.poly([(32, 72), (64, 72), (60, 86), (36, 86)]), TRIM)
+    s.put(s.box(29, 68, 67, 75, 2), TRIM)
+    arms = blank()
+    s.box(18, 32, 30, 56, 6, into=arms)
+    s.box(18, 46, 40, 56, 5, into=arms)
+    s.box(66, 38, 78, 60, 6, into=arms)
+    s.box(56, 50, 78, 60, 5, into=arms)
+    s.put(arms, BODY)
+    body = s.put(s.box(34, 18, 62, 70, 14), BODY)
+    flower = blank()
+    for k in range(5):
+        a = -math.pi / 2 + k * 2 * math.pi / 5
+        s.oval(48 + 4.2 * math.cos(a), 14 + 4.2 * math.sin(a), 3.2, 3.2, into=flower)
+    s.put(flower, ACCENT)
+    s.put(s.oval(48, 14, 2, 2), GOLD)
+    for x, y in ((38, 30), (58, 34), (22, 40), (74, 46), (40, 62), (56, 64)):
+        s.line([(x, y), (x + 1, y)])
+    s.face = (48, s.y(44), 6, body)
+    s.patch = None
+
+
+def _strawberry(s):
+    body = s.put(s.profile(48, 26, 86, lambda u: 28 * (math.sin(math.pi / 2 * min(1.0, u / 0.22)) ** 0.5 if u < 0.22
+                                                         else math.sqrt(max(0.0, 1 - ((u - 0.22) / 0.78) ** 1.7)))), BODY)
+    leaves = blank()
+    for k in range(5):
+        a = math.pi * (0.15 + 0.175 * k)
+        s.oval(48 - 11 * math.cos(a), 28 - 4 * math.sin(a), 8, 3.2, -(a - math.pi / 2) * 0.9, into=leaves)
+    s.put(leaves, TRIM)
+    s.put(s.thick([(48, 26), (50, 16)], 2), TRIM)
+    s.seeds = [(32, 38), (64, 38), (27, 52), (69, 52), (40, 70), (56, 70), (48, 78), (34, 62), (62, 62)]
+    s.face = (48, s.y(46), 8, body)
+    s.patch = None
+
+
+def _frog(s):
+    head = s.oval(48, 60, 32, 23)
+    both(lambda d: s.oval(48 + d * 16, 38, 10, 10, into=head))
+    body = s.put(head, BODY)
+    s.put(s.profile(48, 66, 83, lambda u: 22 * math.sqrt(max(0.0, 1 - u ** 2)) ** 0.8), BELLY)
+    feet = blank()
+    both(lambda d: s.oval(48 + d * 18, 84, 7, 3, into=feet))
+    s.put(feet, BODY)
+    s.face = (48, s.y(37), 16, body)
+    s.patch = (40, 72, 56, 78)
+    s.mouth = "wide"
+
+
+def _flower(s):
+    s.put(s.thick([(48, 60), (48, 86)], 2.6), TRIM)
+    s.put(s.oval(58, 74, 8, 4, -0.5), TRIM)
+    s.put(s.oval(38, 78, 7, 3.6, 0.5), TRIM)
+    petals = blank()
+    for k in range(6):
+        a = -math.pi / 2 + k * math.pi / 3
+        s.oval(48 + 19 * math.cos(a), 38 + 19 * math.sin(a), 10, 10, into=petals)
+    s.put(petals, BODY)
+    body = s.put(s.oval(48, 38, 15, 15), BELLY)
+    s.face = (48, s.y(35), 6, body)
+    s.patch = None
+
+
+DRAW = {name: globals()["_" + name] for names in CAST.values() for name in names}
 
 
 class Drawing:
     """A creature, drawn. Ink for the paper, labelled pixels for the page."""
 
-    def __init__(self, layers, element, hue=0):
-        self._layers = layers
-        self.hue = hue           # which of the element's colours the page paints it in
+    def __init__(self, base, ink, blink, element, character, hue, palette):
+        self._base, self._ink, self._blink = base, ink, blink
+        self._layers = {"ink": ink}
+        self.element, self.character, self.hue, self.palette = element, character, hue, palette
         self._pixels = {}
-        self.element = element
-        rows = [
-            y for y in range(H)
-            if any(layers["sil"][y * W + x] or layers["ink"][y * W + x] for x in range(W))
-        ]
+        rows = [y for y in range(H) if any(base[y * W + x] != NOTHING for x in range(W))]
         # Where the creature starts and stops inside its square, as fractions.
         # The page hangs a speech bubble above its head and needs to know
         # where the head is: a small creature does not reach the top.
         self.span = (min(rows) / H, (max(rows) + 1) / H)
 
     def pixels(self, blink=False):
-        """One letter for every pixel, row by row: what the page colours in.
-
-        Worked out once and kept. A stage is handed a creature several times
-        a round, and nine thousand pixels each time is a tenth of a second on
-        a laptop and a visible pause on the Pi.
-        """
+        """One letter for every pixel, row by row: what the page colours in."""
         if blink not in self._pixels:
-            self._pixels[blink] = self._letters(blink)
+            ink = self._blink if blink else self._ink
+            self._pixels[blink] = "".join(INK if ink[i] else self._base[i] for i in range(W * H))
         return self._pixels[blink]
 
-    def _letters(self, blink):
-        layers = self._layers
-        ink = layers["blink"] if blink else layers["ink"]
-        order = ((GOLD, "gold"), (ACCENT, "accent"), (WHITE, "white"), (TRIM, "trim"),
-                 (BLUSH, "blush"), (PATTERN, "pat"), (BELLY, "belly"))
-        out = []
-        for i in range(W * H):
-            if ink[i]:
-                out.append(INK)
-            elif not layers["sil"][i]:
-                out.append(NOTHING)
-            else:
-                out.append(next((letter for letter, name in order if layers[name][i]), BODY))
-        return "".join(out)
-
     def bits(self):
-        """What the printer burns: the line drawing, the pattern in black, the
-        blush as a few dots, and the element's mark. The pale tummy is left
-        off: drawn as a line it read as a big mouth.
+        """What the printer burns: the line drawing, solid eyes, the dark
+        pattern in black, the blush as a few dots, and the element's mark.
 
         Paper has no colour to say fire, water or grass with, so the mark is
         the paper's way of saying it. The screen has colour and leaves it off.
-
         The mark sits beside the creature's head, like a badge pinned to it.
-        It used to sit in the corner of the square, and a small creature
-        stands low in the square: on the card the flame floated a
-        centimetre above and to the right of a creature it seemed to have
-        nothing to do with, and the blank paper between them was printed too.
         """
-        layers = self._layers
+        base = self._base
         out = bytearray(
-            1 if layers["ink"][i] or layers["pat"][i]
-            or (layers["blush"][i] and (i // W) % 2 == 0 and (i % W) % 2 == 0) else 0
+            1 if self._ink[i] or base[i] == PATTERN
+            or (base[i] == BLUSH and (i // W) % 2 == 0 and (i % W) % 2 == 0) else 0
             for i in range(W * H)
         )
         rows = [y for y in range(H) if any(out[y * W:(y + 1) * W])]
@@ -235,7 +646,7 @@ def draw(card):
     """The drawing for a card. Kept, because a creature is drawn many times
     in a run and each drawing is a few hundred thousand small sums."""
     look = card["look"]
-    key = (card["word"], card["element"], card["size"], card["crowned"],
+    key = (card["word"], card["element"], card["size"], card["crowned"], card.get("shiny"),
            tuple(sorted(look.items())))
     if key not in _drawn:
         _drawn[key] = _draw(card)
@@ -243,324 +654,113 @@ def draw(card):
 
 
 def _draw(card):
-    """A flat little mascot with one even outline. The card's choices still
-    decide everything and the word still settles the small things, so the
-    same word is the same creature; each choice now shows in the outline.
-
-    body   round: a bun / tall: a bottle / wide: a low mochi / blob: a drop
-           with its point up / spiky: a soft star standing on two points /
-           ghost: a dome with a wavy hem and no feet
-    eyes   small dots set wide and low: dots, big (ovals), one, three, sleepy
-           (a lid across a half dot), angry (a slanted brow over a dot)
-    top    none / horns / ears (round, pointed or long, by the word) /
-           antennae with a bobble / tuft: the element's own (a flame, a curl
-           of water, a sprout)
-    limbs  feet, and stub arms, small wings or fins; tentacles are three
-           toes; a ghost's feet and tentacles are the scallops of its hem
-    coat   plain / spots / stripes / scales / a belly patch, flat, in the
-           element's colour
-    """
+    """One of the cast, with the card's own touches: which of three
+    colourings, the eyes the model picked, a small mark for its coat, an
+    accessory now and then, and a crown once it has been first."""
     look, element = card["look"], card["element"]
-    body, eyes, limbs, coat = look["body"], look["eyes"], look["limbs"], look["coat"]
+    eyes, coat = look["eyes"], look["coat"]
     extra = look.get("extra", "none")
-    top = look["top"]
     crowned = card["crowned"]
-    scale = 1.08 if crowned else {"small": 0.90, "medium": 1.0, "large": 1.07}[card["size"]]
+    scale = {"small": 0.92, "medium": 1.0, "large": 1.06}[card["size"]]
+    if crowned:
+        scale = min(scale, 1.0) * 0.94          # room for the crown
     seed = hashlib.sha256(("draw:" + card["word"]).encode("utf-8")).digest()
     rnd = random.Random(int.from_bytes(seed[:8], "big"))
-    # A second, separate draw from the word for the colour and the rarer things, so they do not move
-    # every other choice: which of the element's colours, and whether an accessory is worn.
     side = random.Random(int.from_bytes(seed[8:16], "big"))
-    hue = int(side.random() * HUES)
-    # glasses or a bow on about one creature in three; whiskers are a face, not an accessory
+    hue = int(side.random() * 3)
     if extra in ("glasses", "bowtie") and side.random() >= 0.3:
         extra = "none"
-    cx = CX
-    ground = 86                      # the feet stand here, whatever the body
+    character = character_of(card)
+    body_hex, trim_hex, tummy_hex, pattern_hex = COLOURS[character][hue]
+    if card.get("shiny"):
+        body_hex = SHINY[element]
+    palette = {BODY: body_hex, TRIM: trim_hex, BELLY: tummy_hex, PATTERN: pattern_hex}
 
-    def one_of(options):
-        return options[int(rnd.random() * len(options))]
+    s = Sketch(scale)
+    DRAW[character](s)
 
-    # ---- the body: its outline is who it is
-    bm = blank()
-    hem = 0
-    if body == "round":              # a bun
-        half, tall = 29 * scale, 52 * scale
-        bottom = ground - 4
-        profile(bm, cx, bottom - tall, bottom, lambda u: half * math.sqrt(max(0.0, 1 - (2 * u - 1) ** 2)) ** 0.9)
-    elif body == "tall":             # a bottle: a soft upright capsule
-        half, tall = 20 * scale, 58 * scale
-        bottom = ground - 4
-        profile(bm, cx, bottom - tall, bottom, lambda u: half * max(0.0, 1 - abs(2 * u - 1) ** 3.2) ** (1 / 3.2))
-    elif body == "wide":             # a low mochi, flat underneath
-        half, tall = 36 * scale, 36 * scale
-        bottom = ground - 4
-        profile(bm, cx, bottom - tall, bottom,
-                lambda u: half * max(0.0, 1 - abs(2 * u - 1) ** (2.2 if u < 0.5 else 5)) ** (1 / (2.2 if u < 0.5 else 5)))
-    elif body == "blob":             # a drop with its point up
-        half, tall = 28 * scale, 60 * scale
-        bottom = ground - 4
-        drop(bm, cx, bottom - tall, bottom, half, lean=one_of([-5, 5]) * scale)
-    elif body == "spiky":            # a soft star standing on two of its points
-        big = 33 * scale
-        cy = ground - 4 - big * 0.80
-        for y in range(H):
-            for x in range(W):
-                dx, dy = x + 0.5 - cx, y + 0.5 - cy
-                a = math.atan2(dy, dx)
-                if math.hypot(dx, dy) <= big * (0.83 + 0.17 * math.cos(5 * (a + math.pi / 2))):
-                    bm[y * W + x] = 1
-        half = big
-    else:                            # ghost: a dome and straight sides, a wavy hem, no feet
-        half, tall = 25 * scale, 56 * scale
-        hem = {"feet": 3, "tentacles": 5}.get(limbs, 4)
-        r = half / hem
-        bottom = ground - r
-        profile(bm, cx, bottom - tall, bottom,
-                lambda u: half * (math.sqrt(max(0.0, 1 - ((0.5 - u) / 0.5) ** 2)) if u < 0.5 else 1))
-        for k in range(hem):
-            oval(bm, cx - half + r * (2 * k + 1), bottom, r, r)
+    if crowned:                                  # the crown sits on top of whatever it is
+        top = next(y for y in range(H) if any(s.piece[y * W + x] for x in range(CX - 6, CX + 6)))
+        base = max(top + 3, 12)
+        crown = blank()                          # a band and three points
+        _poly(crown, [(CX - 11, base), (CX + 11, base), (CX + 11, base - 12), (CX + 5.5, base - 6),
+                      (CX, base - 14), (CX - 5.5, base - 6), (CX - 11, base - 12)])
+        s.put(crown, GOLD)
 
-    filled = [y for y in range(H) if any(bm[y * W:(y + 1) * W])]
-    top_y, bot_y = min(filled), max(filled)
-    height = bot_y - top_y + 1
-
-    def half_width(y):
-        yy = max(0, min(H - 1, math.floor(y)))
-        for x in range(W - 1, cx - 1, -1):
-            if bm[yy * W + x]:
-                return x + 1 - cx
-        return 0
-
-    def head_top(x):
-        xx = max(0, min(W - 1, math.floor(x)))
-        return next((y for y in range(H) if bm[y * W + xx]), top_y)
-
-    def foot_of(x):
-        xx = max(0, min(W - 1, math.floor(x)))
-        return next((y for y in range(H - 1, -1, -1) if bm[y * W + xx]), bot_y)
-
-    sil, gold, pat, white, blush, accent, trim = (blank() for _ in range(7))
-    sil[:] = bm
-    joined = blank()                 # parts that grow out of the body, with no line where they join
-    lines = blank()                  # thin lines drawn as they are: a stalk, a vein
-    cream = hue == CREAM
-
-    def put(part, layer=None, grow=False):
-        for i in range(W * H):
-            if part[i]:
-                sil[i] = 1
-                if grow:
-                    joined[i] = 1
-                if layer is not None and not bm[i]:
-                    layer[i] = 1
-
-    face_y = top_y + height * (0.56 if body != "blob" else 0.64)
-
-    # ---- the top, which changes the outline too; a crown, once earned, is worn in its place
-    if crowned:
-        top = "crown"
-    if top == "ears":
-        kind = one_of(["round", "pointed", "long"])
-
-        def ear(s):
-            ex = cx + s * half_width(top_y + height * 0.2) * 0.58
-            ey = head_top(ex)
-            part, inner = blank(), blank()
-            if kind == "round":
-                oval(part, ex, ey + 1, 6.5 * scale, 6.5 * scale)
-                oval(inner, ex, ey, 3 * scale, 3 * scale)
-            elif kind == "pointed":
-                poly(part, [(ex - 7 * scale, ey + 4), (ex + 7 * scale, ey + 4), (ex + s * 2 * scale, ey - 9 * scale)])
-                poly(inner, [(ex - 3 * scale, ey + 1), (ex + 3 * scale, ey + 1), (ex + s * 1.2 * scale, ey - 5 * scale)])
-            else:
-                oval(part, ex + s * 2, ey - 7 * scale, 4.8 * scale, 11 * scale, s * 0.25)
-                oval(inner, ex + s * 2.4, ey - 8 * scale, 2 * scale, 7 * scale, s * 0.25)
-            put(part)
-            for i in range(W * H):
-                if inner[i] and not bm[i]:
-                    blush[i] = 1
-        both(ear)
-    elif top == "horns":
-        def horn(s):
-            hx = cx + s * half_width(top_y + height * 0.15) * 0.5
-            hy = head_top(hx)
-            part = blank()
-            drop(part, hx, hy - 10 * scale, hy + 3, 4.2 * scale, lean=s * 4 * scale)
-            put(part, trim)
-        both(horn)
-    elif top == "antennae":
-        def feeler(s):
-            ax = cx + s * 7 * scale
-            ay = head_top(ax)
-            bx, by = ax + s * 6 * scale, ay - 11 * scale
-            stroke(lines, [(ax, ay + 1), (ax + s * 2 * scale, ay - 6 * scale), (bx, by)], 0.7)
-            part = blank()
-            oval(part, bx, by - 1, 3.8, 3.8)
-            put(part, trim)
-        both(feeler)
-
-    tip = head_top(cx)
-    if crowned:
-        # sat where the head is wide enough to carry it, not on the point of a drop
-        y0 = next((y for y in range(H) if half_width(y) >= 11), tip) + 3
-        crown = blank()
-        poly(crown, [(cx - 12, y0), (cx + 12, y0), (cx + 12, y0 - 7), (cx - 12, y0 - 7)])
-        for dx in (-9, 0, 9):
-            oval(crown, cx + dx, y0 - 9 - (2 if dx == 0 else 0), 3.4, 3.4)
-        put(crown, gold)
-    elif top == "tuft":              # the element's own tuft
-        part = blank()
-        if element == "fire":        # a flame: a tall tongue and two small ones
-            lean = one_of([-1, 1])
-            drop(part, cx, tip - 15 * scale, tip + 3, 6 * scale, lean=lean * 4 * scale)
-            drop(part, cx - 6 * scale, tip - 8 * scale, tip + 3, 3.8 * scale, lean=-3 * scale)
-            drop(part, cx + 6 * scale, tip - 8 * scale, tip + 3, 3.8 * scale, lean=3 * scale)
-        elif element == "water":     # a curl of water, leaning over
-            lean = one_of([-1, 1])
-            drop(part, cx, tip - 14 * scale, tip + 3, 6.5 * scale, lean=lean * 9 * scale)
-            oval(part, cx - lean * 8 * scale, tip - 5 * scale, 2.6 * scale, 2.6 * scale)
-        else:                        # a sprout: a stalk and two leaves
-            stroke(lines, [(cx, tip + 1), (cx, tip - 7 * scale)], 0.7)
-            oval(part, cx - 5.5 * scale, tip - 9 * scale, 6 * scale, 3.2 * scale, 0.45)
-            oval(part, cx + 5.5 * scale, tip - 11 * scale, 6 * scale, 3.2 * scale, -0.45)
-        put(part, trim)
-
-    # ---- tiny limbs
-    feet_at = []
-    if body == "spiky":
-        fx = half * 0.59
-    else:
-        fx = min(half_width(bot_y - height * 0.15) * 0.48, 14 * scale)
-    if body != "ghost":
-        if limbs == "tentacles":
-            feet_at = [cx - fx * 1.05, cx, cx + fx * 1.05]
-            size = (4.2, 3.6)
-        else:
-            feet_at = [cx - fx, cx + fx]
-            size = (5.4, 3.6)
-        for x in feet_at:
-            part = blank()
-            oval(part, x, foot_of(x) + 1.5, size[0] * scale, size[1] * scale)
-            put(part, trim if cream else None)
-    arm_y = top_y + height * 0.70 if body != "ghost" else top_y + height * 0.6
-    if limbs == "arms":
-        both(lambda s: put(_nub(cx + s * (half_width(arm_y) - 0.5), arm_y, 4.2 * scale, 3.6 * scale, s * 0.5), grow=True))
-    elif limbs == "wings":
-        wy = top_y + height * 0.45
-
-        def wing(s):
-            part = blank()
-            oval(part, cx + s * (half_width(wy) + 3 * scale), wy - 3, 3.6 * scale, 7 * scale, s * 0.6)
-            put(part, white)
-        both(wing)
-    elif limbs == "fins":
-        fy = top_y + height * 0.66
-
-        def fin(s):
-            part = blank()
-            oval(part, cx + s * (half_width(fy) + 2 * scale), fy + 1, 3.2 * scale, 6.5 * scale, -s * 1.0)
-            put(part, trim)
-        both(fin)
-
-    # ---- no holes: a gap an ear or a horn closes off against the head is filled with the body
-    outside = blank()
-    todo = [i for i in range(W * H) if (i < W or i >= W * (H - 1) or i % W in (0, W - 1)) and not sil[i]]
-    for i in todo:
-        outside[i] = 1
-    while todo:
-        i = todo.pop()
-        x, y = i % W, i // W
-        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-            if inside(nx, ny) and not sil[ny * W + nx] and not outside[ny * W + nx]:
-                outside[ny * W + nx] = 1
-                todo.append(ny * W + nx)
-    for i in range(W * H):
-        if not sil[i] and not outside[i]:
-            sil[i] = 1
-        if lines[i]:
-            sil[i] = 1
-
-    # ---- one even line round the whole thing, and a thin one where a part meets the body
+    piece = s.piece
+    sil = bytearray(1 if piece[i] or s.lines[i] else 0 for i in range(W * H))
     ink = outline(sil, 2)
-    for y in range(H):
+    for y in range(H):                          # a one-pixel line where one piece lies on another
         for x in range(W):
             i = y * W + x
-            if not bm[i] or ink[i]:
+            if not piece[i] or ink[i]:
                 continue
             for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
                 k = ny * W + nx
-                if inside(nx, ny) and sil[k] and not bm[k] and not joined[k] and not lines[k]:
+                if inside(nx, ny) and piece[k] and piece[k] < piece[i]:
                     ink[i] = 1
+                    break
     for i in range(W * H):
-        if lines[i]:
+        if s.lines[i]:
             ink[i] = 1
-    room = bytearray(1 if bm[i] and not ink[i] else 0 for i in range(W * H))
-
-    # ---- the coat: flat, in the element's colour
-    gap = round(min(half_width(face_y) * 0.36, 10 * scale))
-    fy = round(face_y)
-    ew, eh = {"dots": (4, 5), "big": (5, 6), "one": (6, 6), "three": (4, 5), "sleepy": (5, 3), "angry": (4, 5)}[eyes]
-    right = math.floor(cx + gap - ew / 2 + 0.5)          # the right eye's first column
-    my = fy + eh + 1
-    mouth = one_of(["smile", "smile", "smile", "w", "o", "flat"])
-    belly = blank()
-    if coat == "spots":
-        for k in range(3):
-            a = -math.pi * (0.85 - 0.35 * k) + (rnd.random() - 0.5) * 0.25
-            r = 2.4 + rnd.random() * 1.2
-            sx = cx + half_width(face_y - height * 0.2) * 0.62 * math.cos(a) * (1 if k != 1 else 0.2)
-            sy = top_y + height * (0.24 if k != 1 else 0.14) + (rnd.random() - 0.5) * 3
-            oval(pat, sx + (rnd.random() - 0.5) * 4, sy, r, r)
-    elif coat == "stripes":
-        n = one_of([2, 3])
-        for k in range(n):
-            y0 = math.floor(top_y + 4 + k * 5 * scale)
-            rect(pat, 0, y0, W, 2)
-    elif coat == "scales":           # a scaly cap over the top of the head, scalloped along its lower edge
-        line = top_y + height * 0.24
-        for y in range(H):
-            if y + 0.5 < line:
-                rect(pat, 0, y, W, 1)
-        n = 5
-        reach = half_width(line)
-        for k in range(n):
-            oval(pat, cx - reach + reach * (2 * k + 1) / n, line, reach / n + 0.4, reach / n + 0.4)
-    elif coat == "belly" and body not in ("spiky", "ghost"):
-        # A pale tummy: a whole oval clear of the face, or none. On a star or a ghost the legs or
-        # the hem would cut it, and a cut tummy reads as a mouth, so they go without.
-        upper = my + 6
-        for shrink_by in range(6):
-            lower = bot_y - 3 - shrink_by
-            rb = (lower - upper) / 2
-            if rb < 3:
-                break
-            by = (upper + lower) / 2
-            trial = blank()
-            oval(trial, cx, by, max(5.0, half_width(by) * 0.5), rb)
-            if _clear(trial, room, 2):
-                belly[:] = trial
-                break
-
-    if extra == "bowtie":
-        by = bot_y - height * 0.12
-        bow = blank()
-        poly(bow, [(cx - 1, by), (cx - 8, by - 5), (cx - 8, by + 5)])
-        poly(bow, [(cx + 1, by), (cx + 8, by - 5), (cx + 8, by + 5)])
-        oval(bow, cx, by, 2.4, 2.4)
-        rim = outline(bow, 1)
+    base = [s.kind[piece[i]] if piece[i] else (BODY if sil[i] else NOTHING) for i in range(W * H)]
+    if s.shine:
         for i in range(W * H):
-            if bow[i]:
-                sil[i] = 1
-                ink[i] = rim[i]
-                accent[i] = 0 if rim[i] else 1
+            if s.shine[i] and piece[i] and not ink[i]:
+                base[i] = WHITE
+    for sx, sy in s.seeds:
+        x0, y0 = math.floor(s.x(sx)) - 1, math.floor(s.y(sy)) - 1
+        for i in (y0 * W + x0, y0 * W + x0 + 1, (y0 + 1) * W + x0, (y0 + 1) * W + x0 + 1):
+            if piece[i] and not ink[i]:
+                base[i] = PATTERN
 
-    # ---- a small, quiet face, low and wide, with a lot of empty face round it.
-    # Every mark is placed on the right and mirrored, so the face is even to the pixel.
+    axis, fy, gap, face_piece = s.face
+    fy = round(fy)
+    gap = round(gap * scale)
+    room = bytearray(1 if piece[i] == face_piece and not ink[i] else 0 for i in range(W * H))
+
+    # ---- the face: solid eyes, a mouth you can read, blush; placed on the right and mirrored
+    ew, eh = {"dots": (4, 5), "big": (5, 6), "one": (6, 6), "three": (4, 5), "sleepy": (5, 3), "angry": (4, 5)}[eyes]
+    if s.mouth == "wide" and eyes == "one":
+        ew, eh = 4, 5                           # a frog has two eyes in its two bumps
+    two = 2 * axis                              # column x mirrors to two - 1 - x
+    right = math.floor(axis + gap - ew / 2 + 0.5)
+    my = fy + eh + 1 if s.mouth != "wide" else fy + eh + 9
+    mouth = s.mouth or ["smile", "smile", "smile", "w", "o", "flat"][int(rnd.random() * 6)]
+
+    # ---- a coat: one small mark in the pattern colour, away from the face
+    if s.patch and coat != "plain":
+        x0, y0, x1, y1 = s.patch
+        x0, x1, y0, y1 = s.x(x0), s.x(x1), s.y(y0), s.y(y1)
+        mark = blank()
+        mx, my_ = (x0 + x1) / 2, (y0 + y1) / 2
+        if coat == "spots":
+            for dx in (-1, 0, 1):
+                _oval(mark, mx + dx * (x1 - x0) / 3, my_ + (dx % 2) * 1.5 - 0.75, 1.8, 1.8)
+        elif coat == "stripes":
+            for k in (0, 1):
+                _round_rect(mark, x0, y0 + k * 4, x1, y0 + k * 4 + 2, 1)
+        elif coat == "scales":                  # a little star
+            pts = []
+            for k in range(10):
+                a = -math.pi / 2 + k * math.pi / 5
+                rr = 3.6 if k % 2 == 0 else 1.6
+                pts.append((mx + rr * math.cos(a), my_ + rr * math.sin(a)))
+            _poly(mark, pts)
+        else:                                   # belly: a little heart
+            _oval(mark, mx - 1.6, my_ - 0.8, 2, 2)
+            _oval(mark, mx + 1.6, my_ - 0.8, 2, 2)
+            _poly(mark, [(mx - 3.6, my_ - 0.4), (mx + 3.6, my_ - 0.4), (mx, my_ + 3.6)])
+        clear = outline(bytearray(1 if piece[i] and not ink[i] else 0 for i in range(W * H)), 1)
+        for i in range(W * H):
+            fx, fyy = i % W, i // W
+            in_face = fy - 9 <= fyy <= my + 5 and abs(fx + 0.5 - axis) <= gap + ew + 8
+            if mark[i] and piece[i] and not ink[i] and not clear[i] and not in_face and base[i] not in (PATTERN, WHITE, GOLD):
+                base[i] = PATTERN
 
     def mirror(img, x0, y0, w, h, v=1):
         rect(img, x0, y0, w, h, v)
-        rect(img, W - x0 - w, y0, w, h, v)
+        rect(img, two - x0 - w, y0, w, h, v)
 
     def eye(img, x0, ey, w, h, blink, pair=True):
         put_ = mirror if pair else rect
@@ -568,98 +768,99 @@ def _draw(card):
             put_(img, x0, ey + h // 2, w, 1)
             return
         put_(img, x0, ey, w, h)
-        if w >= 4 and h >= 4:              # an oval, not a box
+        if w >= 4 and h >= 4:
             for dx, dy in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
                 put_(img, x0 + dx, ey + dy, 1, 1, 0)
-        if eyes == "sleepy":               # a lid straight across the top
+        if eyes == "sleepy":
             put_(img, x0 - 1, ey - 1, w + 2, 1)
 
     def face_on(img, blink):
-        if eyes == "one":
-            eye(img, 45, fy, 6, 6, blink, pair=False)
+        if eyes == "one" and s.mouth != "wide":
+            eye(img, axis - 3, fy, 6, 6, blink, pair=False)
         else:
             eye(img, right, fy, ew, eh, blink)
         if eyes == "three":
-            eye(img, 46, fy - 7, 4, 4, blink, pair=False)
-        if eyes == "angry" and not blink:   # a short brow over each dot, sloping down to the middle
+            eye(img, axis - 2, fy - 7, 4, 4, blink, pair=False)
+        if eyes == "angry" and not blink:
             for n in range(6):
                 mirror(img, right - 1 + n, fy - 3 - n // 2, 1, 2)
         if extra == "glasses":
-            for ex in ([48.0] if eyes == "one" else [right + ew / 2, W - right - ew / 2]):
-                for y in range(fy - 6, fy + 10):
-                    for x in range(math.floor(ex) - 8, math.floor(ex) + 9):
+            centres = [axis] if (eyes == "one" and s.mouth != "wide") else [right + ew / 2, two - right - ew / 2]
+            for ex in centres:
+                for y in range(fy - 7, fy + 12):
+                    for x in range(math.floor(ex) - 9, math.floor(ex) + 10):
                         d = math.hypot(x + 0.5 - ex, y + 0.5 - (fy + eh / 2))
                         if eh / 2 + 2.4 < d <= eh / 2 + 3.5 and inside(x, y):
                             img[y * W + x] = 1
-            if eyes != "one":
-                inner = W - right - ew - 4
-                rect(img, inner, fy + eh // 2, W - 2 * inner, 1)
-        # the mouth, six pixels wide, under the middle of the face
+            if len(centres) == 2:
+                inner = two - right - ew - 4
+                if two - 2 * inner > 0:
+                    rect(img, inner, fy + eh // 2, two - 2 * inner, 1)
+        a = axis
         if mouth == "smile":
-            for x, dy in ((45, 0), (46, 1), (47, 1), (48, 1), (49, 1), (50, 0)):
+            for x, dy in ((a - 3, 0), (a - 2, 1), (a - 1, 1), (a, 1), (a + 1, 1), (a + 2, 0)):
                 img[(my + dy) * W + x] = 1
         elif mouth == "w":
-            for x, dy in ((45, 0), (46, 1), (47, 0), (48, 0), (49, 1), (50, 0)):
+            for x, dy in ((a - 3, 0), (a - 2, 1), (a - 1, 0), (a, 0), (a + 1, 1), (a + 2, 0)):
                 img[(my + dy) * W + x] = 1
         elif mouth == "o":
-            rect(img, 46, my, 4, 3)
-            for x, y in ((46, my), (49, my), (46, my + 2), (49, my + 2)):
+            rect(img, a - 2, my, 4, 3)
+            for x, y in ((a - 2, my), (a + 1, my), (a - 2, my + 2), (a + 1, my + 2)):
                 img[y * W + x] = 0
-            rect(img, 47, my + 1, 2, 1, 0)
-        else:
-            rect(img, 45, my + 1, 6, 1)
-        if extra == "whiskers":
-            def whisker(s):
-                reach = half_width(my)
+            rect(img, a - 1, my + 1, 2, 1, 0)
+        elif mouth == "flat":
+            rect(img, a - 3, my + 1, 6, 1)
+        elif mouth == "nose":                   # a fox: a small nose over a little smile
+            rect(img, a - 2, my - 1, 4, 2)
+            for x, dy in ((a - 3, 2), (a - 2, 3), (a - 1, 2), (a, 2), (a + 1, 3), (a + 2, 2)):
+                img[(my + dy) * W + x] = 1
+        elif mouth == "wide":                   # a frog: one long smile from cheek to cheek
+            for x in range(a - 9, a + 9):
+                d = abs(x + 0.5 - a)
+                img[(my + (1 if d < 6 else 0)) * W + x] = 1
+        # the beak is drawn as part of the penguin
+        if extra == "whiskers":                 # kept inside the creature
+            wh = blank()
+            for sgn in (-1, 1):
                 for n in (-1, 1):
-                    stroke(img, [(cx + s * (reach - 7), my - 1 + n * 1.5), (cx + s * (reach - 2), my - 1.5 + n * 3)], 0.45)
-            both(whisker)
+                    x_out = axis + sgn * (gap + ew + 7)
+                    stroke(wh, [(axis + sgn * (gap + ew + 2), my + n * 1.5), (x_out, my - 1 + n * 3)], 0.45)
+            for i in range(W * H):
+                if wh[i] and inner_sil[i]:
+                    img[i] = 1
 
+    inner_sil = bytearray(1 if sil[i] and not ink[i] else 0 for i in range(W * H))
     blink = bytearray(ink)
     face_on(ink, False)
     face_on(blink, True)
-
-    # blush: an oval under each eye, a little out from it
-    for s in (-1, 1):
-        bx = cx + s * (gap + ew / 2 + 3.5 if eyes != "one" else 9.5)
-        oval(blush, bx, my, 3.4 * scale, 1.8)
-
     for i in range(W * H):
-        live = sil[i] and not ink[i]
-        for layer in (white, pat, blush, trim):
-            layer[i] = 1 if layer[i] and live else 0
-        belly[i] = 1 if belly[i] and live else 0
-        if blush[i]:
-            pat[i] = 0
-    for i in range(W * H):        # the pattern stays on the body
-        if pat[i] and not room[i]:
-            pat[i] = 0
-    drawn = Drawing(
-        {"ink": ink, "blink": blink, "sil": sil, "pat": pat, "white": white, "trim": trim,
-         "belly": belly, "blush": blush, "gold": gold, "accent": accent},
-        element,
-        hue,
-    )
-    drawn.topper = "crown" if crowned else top
+        if (ink[i] or blink[i]) and base[i] == NOTHING:
+            base[i] = BODY
+
+    # blush, beside and below each eye, on the face's own piece
+    blush = blank()
+    for sgn in (-1, 1):
+        bx = axis + sgn * (gap + ew / 2 + 3.5 if not (eyes == "one" and s.mouth != "wide") else 9.5)
+        _oval(blush, bx, my + (0 if s.mouth != "wide" else -6), 3.2, 1.8)
+    for i in range(W * H):
+        if blush[i] and room[i] and not ink[i] and base[i] not in (PATTERN, WHITE):
+            base[i] = BLUSH
+
+    if extra == "bowtie" and s.neck:
+        nx, ny = s.neck
+        bow = blank()
+        _poly(bow, [(nx, ny), (nx - 7, ny - 4), (nx - 7, ny + 4)])
+        _poly(bow, [(nx, ny), (nx + 7, ny - 4), (nx + 7, ny + 4)])
+        _oval(bow, nx, ny, 2, 2)
+        rim = outline(bow, 1)
+        for i in range(W * H):
+            if bow[i]:
+                base[i] = ACCENT
+                ink[i] = blink[i] = rim[i]
+
+    drawn = Drawing(base, ink, blink, element, character, hue, palette)
+    drawn.topper = "crown" if crowned else character
     return drawn
-
-
-def _clear(shape, room, t):
-    """Whether a shape keeps `t` pixels from the edge of `room` everywhere."""
-    for i in range(W * H):
-        if shape[i]:
-            x, y = i % W, i // W
-            for dy in range(-t, t + 1):
-                for dx in range(-t, t + 1):
-                    if not inside(x + dx, y + dy) or not room[(y + dy) * W + x + dx]:
-                        return False
-    return True
-
-
-def _nub(x, y, rx, ry, turn):
-    part = blank()
-    oval(part, x, y, rx, ry, turn)
-    return part
 
 
 def knows(look):
