@@ -462,3 +462,61 @@ html[lang=zh] .bigword .title { padding: 0; }
 @keyframes wave { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
 .atprinter { position: absolute; right: 12px; bottom: 30px; width: 140px; padding: 3px 6px; --fill: var(--yellow); z-index: 2; }
 #say.credits { color: var(--soft); }
+
+/* ---- round 11: the big keys as pixel-art buttons, a podium of stone, how to play in one frame */
+/* A key: stepped corners, a light bevel along the top, a 1px inner highlight, the face in two tones with a row
+ * of dots above a darker lip three pixels deep; pressed, it goes down by the depth of the lip. */
+.key { --lip: 3px; }
+.key::before { box-shadow: inset 0 0 0 1px var(--fill, var(--white)), inset 0 0 0 2px rgba(255, 255, 255, .45); }
+.key::after { background:
+    linear-gradient(var(--white), var(--white)) 3px 3px / 3px 1px no-repeat,
+    linear-gradient(var(--white), var(--white)) 3px 4px / 1px 2px no-repeat,
+    linear-gradient(90deg, rgba(255, 255, 255, .55) 0 1px, transparent 1px) 4px calc(100% - var(--lip) - 3px) / 4px 1px repeat-x,
+    linear-gradient(rgba(255, 255, 255, .8) 0 1px, rgba(255, 255, 255, .35) 1px 2px, transparent 2px calc(100% - var(--lip) - 7px), rgba(0, 0, 0, .07) calc(100% - var(--lip) - 7px) calc(100% - var(--lip)), var(--lip-colour) calc(100% - var(--lip))); }
+.key:active:not(:disabled), .key.picked { transform: translateY(3px); }
+.key:disabled:not(.picked)::after { background: linear-gradient(rgba(255, 255, 255, .6) 0 1px, transparent 1px calc(100% - var(--lip)), var(--lip-colour) calc(100% - var(--lip))); }
+.key.wait::after { background: linear-gradient(rgba(255, 255, 255, .6) 0 1px, transparent 1px calc(100% - var(--lip)), var(--lip-colour) calc(100% - var(--lip))); }
+.key.solo { padding-bottom: 4px; }
+/* PRESS START: the word blinks, and an arrow each side nudges in toward it */
+.key.start b { animation: none; gap: 8px; }
+.key.start b span { animation: blink 1s steps(1) infinite; }
+.key b svg.nudge { animation: nudge .5s steps(1) infinite alternate; }
+.key .nudge.r { animation-name: nudge-r; transform: scaleX(-1); }
+@keyframes nudge { from { transform: translateX(-2px); } to { transform: none; } }
+@keyframes nudge-r { from { transform: scaleX(-1) translateX(-2px); } to { transform: scaleX(-1); } }
+
+/* the title's creatures breathe: up a pixel, up two, down again */
+.titled .cast .actor .bob { animation: breathe 1.6s steps(1) infinite; }
+@keyframes breathe { 0%, 100% { transform: none; } 25%, 75% { transform: translateY(-1px); } 50% { transform: translateY(-2px); } }
+
+/* the podium: a painted stone step (game.js draws it), the plates and tags on it, a shadow on the ground */
+.block { border: 0; background: none; isolation: isolate; padding: 10px 9px 9px 6px; }
+.steps.tight .block { padding-top: 8px; }
+.block > .stone { position: absolute; left: 0; top: 0; z-index: -1; }
+.block > .medalpic { position: relative; }
+.podium > .groundshadow { position: absolute; left: -4px; right: -4px; bottom: 0; height: 4px;
+  background: linear-gradient(transparent 0 2px, var(--ground-shade) 2px),
+    conic-gradient(var(--ground-shade) 25%, transparent 0 50%, var(--ground-shade) 0 75%, transparent 0) 0 0 / 2px 2px; }
+
+/* how to play: every panel the same size in the same place, its picture in the middle, the dots inside */
+.card.howto { width: 316px; height: 144px; gap: 3px; padding: 4px 8px 6px; }
+.howto .hpic { flex: 1 1 0; min-height: 0; align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.howto .hpic.k-hatch { padding-bottom: 16px; }
+.howto .hcell { height: 78px; display: flex; align-items: flex-end; justify-content: center; flex: none; }
+.howto .hcell canvas { display: block; }
+.howto .hpic i.to.big { margin: 0; }
+.howto .paper { position: relative; padding: 3px 3px 2px; }
+.howto .pname { position: absolute; left: 0; right: 0; top: calc(100% + 2px); text-align: center; }
+.howto .hdots { flex: none; margin: 3px 0 1px; }
+.howto .ring { position: relative; margin: 0; flex: none; }
+.howto .rname { transform: translateX(-50%); }
+.howto .minipodium { gap: 4px; align-items: flex-end; align-self: flex-end; }
+.howto .mblock { position: relative; width: 80px; padding-top: 8px; box-shadow: none; background: none; display: flex; justify-content: center; }
+.howto .mblock > .stone { position: absolute; left: 0; top: 0; }
+.howto .mblock > .medal { position: relative; }
+.howto .mcol .stander { position: relative; z-index: 1; margin-bottom: -4px; }
+/* a key with a second line keeps its bevel, highlight and lip but no band, so nothing runs through the smaller words */
+.key:not(.solo):not(:disabled)::after { background:
+    linear-gradient(var(--white), var(--white)) 3px 3px / 3px 1px no-repeat,
+    linear-gradient(var(--white), var(--white)) 3px 4px / 1px 2px no-repeat,
+    linear-gradient(rgba(255, 255, 255, .8) 0 1px, rgba(255, 255, 255, .35) 1px 2px, transparent 2px calc(100% - var(--lip)), var(--lip-colour) calc(100% - var(--lip))); }

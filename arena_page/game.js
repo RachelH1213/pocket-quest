@@ -335,6 +335,9 @@ const ICON = {
   guard: ["########", "#......#", "#..##..#", "#..##..#", "#......#", ".#....#.", "..#..#..", "...##..."],
   strike: [".....###", "....####", "...####.", "#.####..", "#####...", ".###....", "####....", "#..##..."],
   special: ["...##...", "...##...", "########", ".######.", "..####..", ".######.", ".##..##.", "##....##"],
+  // go on: a play triangle; skip: two of them
+  play: [".#......", ".##.....", ".###....", ".####...", ".####...", ".###....", ".##.....", ".#......"],
+  skip: ["#...#...", "##..##..", "###.###.", "########", "########", "###.###.", "##..##..", "#...#..."],
 };
 function icon(name) {
   const dots = ICON[name].flatMap((row, y) => [...row].map((dot, x) => dot === "#" ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : ""));
@@ -370,7 +373,7 @@ function askWord(placeholder, button) {
     const field = el("label", "field pill"), box = el("input"), b = el("button", "key pill go solo");
     box.id = "word"; box.type = "text"; box.maxLength = 16; box.autocomplete = "off"; box.spellcheck = false;
     box.placeholder = placeholder; box.setAttribute("aria-label", placeholder); thinBox(box);
-    b.type = "button"; b.appendChild(el("b", "", button)); field.appendChild(box);
+    b.type = "button"; const top = el("b"); top.append(icon("play"), el("span", "", button)); b.appendChild(top); field.appendChild(box);
     const go = () => { closePeek(); sfx.tick(); box.disabled = true; b.disabled = true; done({ text: box.value }); };
     b.addEventListener("click", go);
     // With a Chinese input method, Enter is choosing a character, not sending the word.
@@ -433,7 +436,7 @@ const touch = () => { if (RUN && Date.now() - touched > 3000) { touched = Date.n
 addEventListener("pointerdown", touch, true); addEventListener("keydown", touch, true);
 
 // ------------------------------------------------------------ cards and the panels that pop up
-function showPanel(node, where = "") {
+function showPanel(node, where = "", pop = true) {
   panel.replaceChildren(node); panel.hidden = false; panel.onclick = null; panel.className = where; delete panel.dataset.peek;
   // While a card is up the stage behind it is either whole or not drawn: the creatures and plates go, the sky stays.
   stageEl.classList.toggle("carded", where !== "sky");
@@ -452,7 +455,7 @@ function showPanel(node, where = "") {
   const inner = n => { const st = getComputedStyle(n); return n.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight); };
   for (const part of node.querySelectorAll(".ribbon, .card > .lines, .mid > .duel, .mid > .lines, .lines:not(.left) > .tline"))
     if ((inner(part.parentElement) - part.offsetWidth) % 2) part.style.marginRight = "1px";
-  anim(node, [{ transform: "translateY(30px) scale(.9)", opacity: 0 }, { transform: "none", opacity: 1 }], 260, { easing: "cubic-bezier(.3, 1.5, .5, 1)" });
+  if (pop) anim(node, [{ transform: "translateY(30px) scale(.9)", opacity: 0 }, { transform: "none", opacity: 1 }], 260, { easing: "cubic-bezier(.3, 1.5, .5, 1)" });
 }
 function hidePanel() { panel.hidden = true; panel.replaceChildren(); panel.onclick = null; delete panel.dataset.peek; stageEl.classList.remove("carded"); }
 function closePeek() { if (panel.dataset.peek) hidePanel(); }
@@ -936,6 +939,66 @@ function drawTrack(now) {
 // standing on it and a medal with its place. `next` is the one about to be fought.
 // The lowest step is as tall as the tallest plate and tags need, and each place above it eight pixels more.
 // Run again when a NEW tag joins a plate.
+// A podium step as pixel art, one canvas pixel to one game pixel: a dark outline, a lighter top face with a
+// strip of carpet for the feet, a front of bricks shaded darker toward the bottom by an ordered dither, a darker
+// base course along the foot (a star in it for first place, a diamond for the others), two studs at the top
+// corners, and a plate sunk into the stone where the medal hangs.
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+const STEP_TONES = ["gold", "lilac", "pink"];
+function stepArt(w, h, place, plate, numeral) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h; c.className = "stone";
+  c.style.width = w + "px"; c.style.height = h + "px"; c.setAttribute("aria-hidden", "true");
+  const g = c.getContext("2d"), tone = STEP_TONES[place - 1], ink = themed("--line");
+  const face = themed(`--${tone}-step`), lt = themed(`--${tone}-lt`), dk = themed(`--${tone}-dk`), lip = themed(`--${tone}-lip`);
+  const put = (x, y, col, ww = 1, hh = 1) => { g.fillStyle = col; g.fillRect(x, y, ww, hh); };
+  const top = 7, base = Math.max(top + 6, h - (h < 40 ? 4 : 7)), mid = Math.floor(w / 2);
+  put(0, 0, ink, w, h);
+  // the top face, and a carpet along its middle with a fringe at each end
+  put(1, 1, lt, w - 2, top - 2);
+  const half = Math.min(36, Math.floor(w * .3)), cl = mid - half, cr = mid + half;
+  put(cl, 1, "#ff8fb8", cr - cl, top - 2); put(cl, 1, "#ffc2d8", cr - cl, 1); put(cl, top - 2, "#e8679a", cr - cl, 1);
+  for (let y = 1; y < top - 1; y += 2) { put(cl - 1, y, "#ffe27a"); put(cr, y, "#ffe27a"); }
+  // the front: bricks eight pixels high, every other row offset by half a brick
+  put(1, top, face, w - 2, base - top);
+  put(1, top, lt, w - 2, 1);
+  for (let y = top + 1; y < base; y++) {
+    const row = Math.floor((y - top - 1) / 8), ry = (y - top - 1) % 8, off = row % 2 ? 10 : 0;
+    for (let x = 1; x < w - 1; x++) {
+      const bx = (x + off) % 20;
+      // shading: none in the upper half, then more and more dark dots toward the foot
+      const t = (y - top) / (base - top), dither = t > .5 && BAYER[y % 4][x % 4] < (t - .5) * 22;
+      if (ry === 7 || bx === 0) put(x, y, dk);
+      else if (ry === 0 && bx > 1) put(x, y, dither ? face : lt);
+      else if (dither) put(x, y, dk);
+    }
+  }
+  // the base course: a dark line, then the darker stone with joints, a star or a diamond in its middle
+  put(1, base, ink, w - 2, 1); put(1, base + 1, lip, w - 2, h - base - 1);
+  for (let x = 12; x < w - 4; x += 16) if (Math.abs(x - mid) > 6) put(x, base + 1, dk, 1, h - base - 1);
+  const sy = base + 1 + Math.floor((h - base - 1 - 5) / 2);
+  if (h - base - 1 >= 5) { const mark = place === 1 ? ["..#..", ".###.", "#####", ".###.", ".#.#."] : ["..#..", ".###.", "#####", ".###.", "..#.."];
+  mark.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === "#") put(mid - 2 + x, sy + y, place === 1 ? "#fff3c4" : lt); })); }
+  // two studs at the foot of the front, one in each corner; on first place a glint in each top corner the plate leaves free
+  if (base - top > 12) for (const sx of [4, w - 7]) { put(sx, base - 5, ink, 3, 3); put(sx + 1, base - 4, "#ffffff"); }
+  const free = x => !plate || x + 3 < plate.x || x > plate.x + plate.ww;
+  if (place === 1) for (const sx of [5, w - 8]) if (free(sx)) { put(sx + 1, top + 2, "#ffffff"); put(sx, top + 3, "#ffffff", 3, 1); put(sx + 1, top + 4, "#ffffff"); }
+  // the medal's plate, sunk in: dark on its top and left, light on its bottom and right
+  if (plate) { const { x, y, ww, hh } = plate;
+    put(x, y, dk, ww, hh); put(x, y, lip, ww, 1); put(x, y, lip, 1, hh); put(x, y + hh - 1, lt, ww, 1); put(x + ww - 1, y, lt, 1, hh); }
+  // small steps carry their place cut into the stone: a sunk plate with the numeral, or the bare numeral if no room
+  if (numeral) { const digits = BITS["d" + place], room = base - top - 1, nx = mid - 3;
+    let ny = top + 1 + Math.floor((room - 8) / 2);
+    if (room >= 12) { const px = mid - 5, py = top + 1 + Math.floor((room - 12) / 2); ny = py + 2;
+      put(px, py, dk, 10, 12); put(px, py, lip, 10, 1); put(px, py, lip, 1, 12); put(px, py + 11, lt, 10, 1); put(px + 9, py, lt, 1, 12); }
+    digits.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === "#") put(nx + x, ny + y, ink); })); }
+  return c;
+}
+function paintStep(block, place) {
+  block.querySelector(".stone")?.remove();
+  const m = block.querySelector(".medalpic"), w = block.offsetWidth, h = block.offsetHeight;
+  const plate = m ? { x: m.offsetLeft - 3, y: m.offsetTop - 3, ww: m.offsetWidth + 6, hh: m.offsetHeight + 5 } : null;
+  block.prepend(stepArt(w, h, place, plate));
+}
 let STEP_INC = 8;
 function sizeSteps(inc = STEP_INC) {
   STEP_INC = inc;
@@ -945,6 +1008,7 @@ function sizeSteps(inc = STEP_INC) {
   blocks.forEach((b, i) => { b.style.height = need + inc * (blocks.length - 1 - i) + "px"; for (const part of b.querySelector(".words").children) centred(part); });
   for (const b of blocks) { const band = b.querySelector(".band"), w = b.querySelector(".words");
     if (band && band.getBoundingClientRect().top - w.getBoundingClientRect().bottom < 9) band.remove(); }
+  blocks.forEach((b, i) => paintStep(b, i + 1));
 }
 function drawLobby(c, still) {
   clearStage(); stageEl.classList.add("lobby"); backdrop("lobby");
@@ -961,8 +1025,8 @@ function drawLobby(c, still) {
     const plate = el("div", "plate"), name = el("div", "nm pill"); name.appendChild(el("b", "name2", seat.card.name)); name.title = seat.card.name; plate.appendChild(name);
     if (held) { const badge = el("span", "heldbadge"); badge.append(crown(), pix("d" + Math.min(3, Math.max(1, +held.replace(/\D/g, "") || 1)))); badge.title = held; plate.appendChild(badge); }
     const words = el("div", "words"); words.append(plate, tags);
-    block.append(el("i", "topface"), el("i", "trim"), el("i", "stud a"), el("i", "stud b"), el("i", "feetshadow"), medalPic(i + 1), words, el("i", "band"), el("i", "lip"));
-    p.append(actor, block);
+    block.append(medalPic(i + 1), words);
+    p.append(el("i", "groundshadow"), actor, block);
     peekable(p, { name: seat.card.name, panel: seat.panel });
     made[i] = { p, actor, block };
     if (i === c.next) actor.appendChild(el("div", "arrow", W.fight_it_first));
@@ -1068,9 +1132,13 @@ function frameScene(cls) {
   stageEl.classList.add("framed", cls);
 }
 // The keys a frame screen offers; resolves with what to post.
-function frameKey(label, cls, answer, note) {
+function frameKey(label, cls, answer, note, pic = "play") {
   keys.className = ""; delete keys.dataset.enter;
-  const b = el("button", "key pill solo " + cls); b.type = "button"; b.appendChild(el("b", "", label));
+  const b = el("button", "key pill solo " + cls), top = el("b"); b.type = "button";
+  // PRESS START: two small arrows either side of the word, nudging in towards it
+  if (cls.includes("start")) { const l = icon("play"), r = icon("play"); l.classList.add("nudge", "l"); r.classList.add("nudge", "r"); top.append(l, el("span", "", label), r); }
+  else { if (pic) top.appendChild(icon(pic)); top.appendChild(el("span", "", label)); }
+  b.appendChild(top);
   if (note) { b.classList.remove("solo"); const small = el("small"); small.append(rich(note)); b.appendChild(small); }
   keys.replaceChildren(b); for (const part of b.children) centred(part);
   return new Promise(done => b.addEventListener("click", () => { sfx.tick(); b.disabled = true; b.classList.add("picked"); done(answer); }));
@@ -1094,45 +1162,54 @@ function paperOf(bits, view) {
   const g = c.getContext("2d"); g.fillStyle = themed("--white"); g.fillRect(0, 0, SIDE, bot - top); g.fillStyle = "#000";
   for (let y = top; y < bot; y++) for (let x = 0; x < SIDE; x++) if (bits[y * SIDE + x] === "1") g.fillRect(x, y - top, 1, 1);
   c.style.width = SIDE + "px"; c.style.height = (bot - top) + "px";
-  const paper = el("div", "paper"); paper.append(c, el("b", "pname", view.name)); return paper;
+  const paper = el("div", "paper"); paper.append(c, el("b", "pname", view.name)); return paper;   // the name hangs under the paper
 }
 function ringOf(order) {
-  // three discs in a ring, each with its element's picture three times as large, and an arrow from each to the one it beats
-  const w = 132, h = 108, R = 36, cx = 66, cy = 56, r = 15, c = document.createElement("canvas");
-  c.width = w; c.height = h; c.style.width = w + "px"; c.style.height = h + "px";
-  const g = c.getContext("2d"), ink = themed("--line"), dot = (x, y, col) => { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), 1, 1); };
-  const at = i => { const t = -Math.PI / 2 + i * 2 * Math.PI / 3; return [cx + R * Math.cos(t), cy + R * Math.sin(t), t]; };
-  for (let i = 0; i < 3; i++) {                  // the arrows first, along the ring, under the discs
-    const [, , t0] = at(i), t1 = t0 + 2 * Math.PI / 3, gap = .52;
-    for (let t = t0 + gap; t <= t1 - gap; t += .004) for (const k of [0, 1]) dot(cx + (R + k) * Math.cos(t) - .5, cy + (R + k) * Math.sin(t) - .5, ink);
-    const te = t1 - gap, hx = cx + R * Math.cos(te), hy = cy + R * Math.sin(te), dx = -Math.sin(te), dy = Math.cos(te);
-    for (let s = 0; s < 6; s++) for (let q = -s; q <= s; q++) dot(hx + dx * (s - 5) - dy * q * .7 - .5, hy + dy * (s - 5) + dx * q * .7 - .5, ink);
+  // three discs in a ring, each with its element's picture three times as large, and an arrow along the ring from
+  // each to the one it beats. Every piece is found pixel by pixel from whole-pixel centres, so the three arrows are
+  // the same length and two pixels thick, and each name is centred under its disc (the top one inside the ring).
+  const R = 33, r = 16, w = 2 * (R + r + 2), cx = w / 2, cy = r + 1 + R, h = Math.ceil(cy + R / 2) + r + 1, gap = 3;
+  const c = document.createElement("canvas"); c.width = w; c.height = h; c.style.width = w + "px"; c.style.height = h + "px";
+  const g = c.getContext("2d"), ink = themed("--line"), dot = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+  const at = i => { const t = -Math.PI / 2 + i * 2 * Math.PI / 3; return [Math.round(cx + R * Math.cos(t)), Math.round(cy + R * Math.sin(t)), t]; };
+  const off = 2 * Math.asin((r + 1 + gap) / (2 * R)), head = 6;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const px = x + .5 - cx, py = y + .5 - cy, d = Math.hypot(px, py), t = Math.atan2(py, px);
+    for (let i = 0; i < 3; i++) {
+      const t0 = -Math.PI / 2 + i * 2 * Math.PI / 3 + off, t1 = t0 + 2 * Math.PI / 3 - 2 * off;
+      let u = t - t0; while (u < 0) u += 2 * Math.PI; while (u >= 2 * Math.PI) u -= 2 * Math.PI;
+      const along = u * R, len = (t1 - t0) * R;
+      if (along > len) continue;
+      const back = len - along;                       // how far from the tip
+      if (Math.abs(d - R) < (back > head ? 1 : 1 + back * .6)) { dot(x, y, ink); break; }
+    }
   }
   order.forEach((element, i) => {
     const [x0, y0] = at(i), fill = themed("--" + ({ fire: "coral", water: "blue", grass: "mint" })[element]);
-    for (let y = -r - 1; y <= r + 1; y++) for (let x = -r - 1; x <= r + 1; x++) { const d = Math.hypot(x + .5, y + .5);
+    for (let y = -r - 1; y < r + 1; y++) for (let x = -r - 1; x < r + 1; x++) { const d = Math.hypot(x + .5, y + .5);
       if (d <= r + 1) dot(x0 + x, y0 + y, d > r - 1 ? ink : fill); }
-    BITS[element].forEach((row, y) => [...row].forEach((ch, x) => { if (ch === "#") { g.fillStyle = ink; g.fillRect(Math.round(x0) - 12 + x * 3, Math.round(y0) - 12 + y * 3, 3, 3); } }));
+    BITS[element].forEach((row, y) => [...row].forEach((ch, x) => { if (ch === "#") { g.fillStyle = ink; g.fillRect(x0 - 12 + x * 3, y0 - 12 + y * 3, 3, 3); } }));
   });
-  const box = el("div", "ring"); box.appendChild(c);
+  const box = el("div", "ring"); box.style.width = w + "px"; box.style.height = (h + 17) + "px"; box.appendChild(c);
   order.forEach((element, i) => { const [x0, y0] = at(i), tag = el("span", "rname word " + element, W.elements[element]);
-    tag.style.top = Math.round(y0 - 6) + "px"; if (i === 0) { tag.style.left = Math.round(x0 + r + 4) + "px"; tag.style.top = Math.round(y0 - 8) + "px"; }
-    else if (i === 1) tag.style.left = Math.round(x0 + r + 3) + "px"; else tag.style.right = Math.round(w - x0 + r + 3) + "px";
-    box.appendChild(tag); });
+    tag.style.left = x0 + "px"; tag.style.top = (y0 + r + 3) + "px"; box.appendChild(tag); });
   return box;
 }
 function podiumOf(seats) {
-  const row = el("div", "minipodium");
+  // the lobby's steps, small: the same stone, first the highest, each creature's feet on its carpet
+  const row = el("div", "minipodium"), tall = [30, 24, 20];
   for (const i of [1, 0, 2]) {
-    const col = el("div", "mcol p" + (i + 1)), block = el("div", "mblock");
-    const medal = el("span", "medal m" + (i + 1)); medal.appendChild(pix("d" + (i + 1)));
-    block.appendChild(medal); col.append(stander(seats[i]), block); row.appendChild(col);
+    const col = el("div", "mcol p" + (i + 1)), block = el("div", "mblock"), feet = stander(seats[i]);
+    block.style.height = tall[i] + "px"; block.appendChild(stepArt(80, tall[i], i + 1, null, true)); block.title = W.ranks[i] || "";
+    col.append(feet, block); row.appendChild(col);
   }
   return row;
 }
 function howtoPicture(s) {
   const arrow = () => el("i", "to big");
-  if (s.kind === "hatch") { const egg = el("div", "hegg"); egg.appendChild(eggPicture()); return [egg, arrow(), stander(s.card), arrow(), paperOf(s.paper, s.card)]; }
+  // three cells of one size, each thing standing on the same line, the same arrow between each two
+  const cell = (node, cls) => { const box = el("div", "hcell " + cls); box.appendChild(node); return box; };
+  if (s.kind === "hatch") return [cell(eggPicture(), "c-egg"), arrow(), cell(stander(s.card), "c-born"), arrow(), cell(paperOf(s.paper, s.card), "c-printed")];
   if (s.kind === "ring") return [ringOf(s.ring)];
   return [podiumOf(s.seats)];
 }
@@ -1180,11 +1257,12 @@ const handlers = {
   async howto(c) {
     const s = c.spec, card = el("div", "card pill howto"), pic = el("div", "hpic"), dots = el("div", "hdots");
     if (!stageEl.classList.contains("howto")) { frameScene("howto"); tunes.play("calm"); }
-    card.appendChild(ribbon(s.title)); pic.append(...howtoPicture(s)); card.appendChild(pic);
+    card.appendChild(el("h2", "ribbon", s.title)); pic.classList.add("k-" + s.kind); pic.append(...howtoPicture(s)); card.appendChild(pic);
     for (let i = 1; i <= s.of; i++) dots.appendChild(el("i", i <= s.step ? "on" : ""));
     card.appendChild(dots);
-    showPanel(card); say(s.text, true);
-    const asking = choose([{ label: s.next, cls: "go" }, { label: s.skip, cls: "calm" }]);
+    showPanel(card, "", false); say(s.text, true);
+    card.querySelectorAll(".rname").forEach(even);
+    const asking = choose([{ label: s.next, cls: "go", icon: "play" }, { label: s.skip, cls: "calm", icon: "skip" }]);
     keys.dataset.enter = "1";
     await question(c, asking);
   },
@@ -1192,7 +1270,7 @@ const handlers = {
   async still_there(c) {
     const s = c.spec, veil = el("div", "still"), card = el("div", "card pill stillcard"), count = bigWord(String(s.seconds), "count");
     card.append(ribbon(s.title), count, el("p", "", s.note));
-    const b = el("button", "key pill go solo"); b.type = "button"; b.appendChild(el("b", "", s.button)); card.appendChild(b);
+    const b = el("button", "key pill go solo"), top = el("b"); b.type = "button"; top.append(icon("play"), el("span", "", s.button)); b.appendChild(top); card.appendChild(b);
     veil.appendChild(card); app.appendChild(veil); centred(b.firstChild); sfx.alarm();
     let left = s.seconds;
     const timer = setInterval(() => { left = Math.max(0, left - 1); count.firstChild.textContent = String(left); sfx.tick(); }, 1000);
