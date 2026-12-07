@@ -1049,6 +1049,18 @@ class Visit(unittest.TestCase):
     """The frame a showcase game has round its play: a title that plays to the
     room, how to play, a goodbye, and a way back when nobody is there."""
 
+    def test_the_title_shows_only_the_chosen_few(self):
+        # a dozen picked by eye, each drawn as itself: a cast word in its own element or a common animal, never a mix of parts
+        self.assertEqual(len(arena.TITLE_CAST), 12)
+        for word, element in arena.TITLE_CAST:
+            card = dict(rules.new_card(word, {"element": element, "size": "medium"}), shiny=False)
+            self.assertNotEqual(creature.character_of(card), creature.INVENTED, word)
+        for seed in range(20):
+            spec = arena.title_spec(random.Random(seed))
+            self.assertEqual(len(spec["creatures"]), arena.ON_THE_TITLE)
+            self.assertTrue(set(spec["plain"]) <= {word for word, _ in arena.TITLE_CAST})
+            self.assertFalse(any(view["shiny"] for view in spec["creatures"]))
+
     def setUp(self):
         language.choose("en")
 

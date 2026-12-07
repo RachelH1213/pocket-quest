@@ -696,12 +696,20 @@ def still_spec(seconds):
             "button": say("still here"), "seconds": seconds}
 
 
+# The title shows only these: a few of the cast and the common animals, each
+# drawn the way it is meant to look (a cast word in its own element, never a
+# random mix of parts), chosen by eye to stand well side by side.
+TITLE_CAST = [("dragon", "fire"), ("cat", "fire"), ("lion", "fire"), ("fox", "fire"),
+              ("duck", "water"), ("seal", "water"), ("penguin", "water"), ("turtle", "water"),
+              ("bunny", "grass"), ("bird", "grass"), ("panda", "grass"), ("frog", "grass")]
+
+
 def title_spec(rng=random):
     """The title: the name, the line under it, and a few creatures, a new few
     each time it is asked for, so the screen keeps moving for the room."""
-    pool = sorted(set(creature.RECIPES) | {name for names in creature.CAST.values() for name in names})
-    picked = rng.sample(pool, ON_THE_TITLE)
-    cards = [rules.new_card(word, {"element": rng.choice(rules.ELEMENTS)}) for word in picked]
+    picked = rng.sample(TITLE_CAST, ON_THE_TITLE)
+    cards = [dict(rules.new_card(word, {"element": element, "size": "medium"}), shiny=False) for word, element in picked]
+    picked = [word for word, _ in picked]
     return {"logo": say("arena"), "tagline": say("tagline"), "start": say("press start"),
             "creatures": [card_view(card) for card in cards], "plain": picked}
 
