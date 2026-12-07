@@ -14,8 +14,8 @@ ComfyUI 做的是**舞台和包装**：屏幕上的两张背景，纸上的两�
 |---|---|---|---|
 | `arena_page/art/stage-lobby.png` | 屏幕：三位擂主站着的领奖台后面 | 1344 × 768 | 彩色 |
 | `arena_page/art/stage-fight.png` | 屏幕：两只怪兽打架的台子 | 1344 × 768 | 彩色 |
-| `arena_page/art/print-header.png` | 纸：每张怪兽卡最上面的横幅 | 1536 × 640 | 纯黑白线稿 |
-| `arena_page/art/print-trophy.png` | 纸：占住擂台时印的奖杯 | 1024 × 1024 | 纯黑白线稿 |
+| `arena_page/art/print-header.pbm` | 纸：每张怪兽卡最上面的横幅 | 1536 × 640，再缩成 384 点宽 | 只有黑白 |
+| `arena_page/art/print-trophy.pbm` | 纸：占住擂台时印的奖杯 | 1024 × 1024，再缩成 256 点宽 | 只有黑白 |
 
 尺寸是 SDXL 一类模型出图最稳的几个。
 
@@ -85,32 +85,37 @@ cute cartoon pixel art game background, 16-bit retro game backdrop, chunky crisp
 试过，画面正中间会围一圈绳子。场景里的大东西（城堡、大门）要写“far
 behind”，不然会画在怪兽站的地方。
 
-### 两张线稿共用的风格词
+### 两张纸上的图：黑白像素风
+
+和屏幕一样用像素风，纸上印的怪兽本来也是像素画。提示词是完整的一段，反向提
+示词两张相同：
 
 ```text
-black and white line art, pure black ink on pure white background, thick uniform outlines, coloring book page, no shading, no gray, no gradients, no texture, simple bold shapes, centered, no text
+color, gray, grey, shading, gradient, halftone, dithering, texture, photo, realistic, 3d, text, letters, numbers, watermark, thin lines, sketchy lines, background scenery, people, face, character
 ```
 
-反向提示词（两张线稿都用）：
+### 3. `print-header.pbm` 怪兽卡的横幅
 
 ```text
-color, gray, grey, shading, gradient, halftone, texture, photo, realistic, 3d, text, letters, watermark, thin lines, sketchy lines, background scenery
+1-bit pixel art, black and white only, monochrome retro handheld game sprite, chunky crisp pixels, thick black outlines, pure white background, flat, no shading, no gray, no dithering, centered, cute, simple bold shapes, a wide horizontal row of cute castle towers and walls as a decorative border, a big arched gate in the middle, little flags on the towers, small stars in the sky, high quality
 ```
 
-### 3. `print-header.png` 怪兽卡的横幅
+要点：一排城堡，和屏幕上的城堡是一套。
+
+### 4. `print-trophy.pbm` 占住擂台的奖杯
 
 ```text
-a wide horizontal ribbon banner with an empty middle, a five-pointed star at each end, two crossed toy swords behind the ribbon, small sparkles around it
+1-bit pixel art, black and white only, monochrome retro handheld game sprite, chunky crisp pixels, thick black outlines, pure white background, flat, no shading, no gray, no dithering, centered, cute, simple bold shapes, a chunky trophy cup with two big round handles, a five-pointed star on the front, standing on a small square base, a few sparkles around it, high quality
 ```
 
-要点：横幅中间要空着。我会把它缩到 384 点宽、大约 100 点高，细线会断，所以
-线越粗越好。
+### 从生成的图到打印机能印的图
 
-### 4. `print-trophy.png` 占住擂台的奖杯
+生成出来的是 PNG，打印机要的是只有黑白两种点的 PBM，所以中间要换算一次：
 
-```text
-a chunky cartoon trophy cup with two big round handles, a five-pointed star on the front, standing on a small square base, a few sparkles around it
-```
+1. 把图缩小：横幅缩到 384 点宽（纸的整个宽度），奖杯缩到 256 点宽。
+2. 每个点比中间灰度深就算黑，否则算白。
+3. 去掉上下全白的行，纸不印空白。
+4. 存成 `P4` 格式的 `.pbm`，放进 `arena_page/art/`。
 
 ### 挑图的办法
 

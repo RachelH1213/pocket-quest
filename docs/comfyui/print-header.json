@@ -86,7 +86,7 @@
     "Node name for S&R": "CLIPTextEncode"
    },
    "widgets_values": [
-    "a wide horizontal ribbon banner with an empty middle, a five-pointed star at each end, two crossed toy swords behind the ribbon, small sparkles around it, black and white line art, pure black ink on pure white background, thick uniform outlines, coloring book page, no shading, no gray, no gradients, no texture, simple bold shapes, centered, no text"
+    "1-bit pixel art, black and white only, monochrome retro handheld game sprite, chunky crisp pixels, thick black outlines, pure white background, flat, no shading, no gray, no dithering, centered, cute, simple bold shapes, a wide horizontal row of cute castle towers and walls as a decorative border, a big arched gate in the middle, little flags on the towers, small stars in the sky, high quality"
    ],
    "title": "Prompt (what to draw)"
   },
@@ -125,7 +125,7 @@
     "Node name for S&R": "CLIPTextEncode"
    },
    "widgets_values": [
-    "color, gray, grey, shading, gradient, halftone, texture, photo, realistic, 3d, text, letters, watermark, thin lines, sketchy lines, background scenery"
+    "color, gray, grey, shading, gradient, halftone, dithering, texture, photo, realistic, 3d, text, letters, numbers, watermark, thin lines, sketchy lines, background scenery, people, face, character"
    ],
    "title": "Negative prompt (what to leave out)"
   },

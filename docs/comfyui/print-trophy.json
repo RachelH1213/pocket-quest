@@ -86,7 +86,7 @@
     "Node name for S&R": "CLIPTextEncode"
    },
    "widgets_values": [
-    "a chunky cartoon trophy cup with two big round handles, a five-pointed star on the front, standing on a small square base, a few sparkles around it, black and white line art, pure black ink on pure white background, thick uniform outlines, coloring book page, no shading, no gray, no gradients, no texture, simple bold shapes, centered, no text"
+    "1-bit pixel art, black and white only, monochrome retro handheld game sprite, chunky crisp pixels, thick black outlines, pure white background, flat, no shading, no gray, no dithering, centered, cute, simple bold shapes, a chunky trophy cup with two big round handles, a five-pointed star on the front, standing on a small square base, a few sparkles around it, high quality"
    ],
    "title": "Prompt (what to draw)"
   },
@@ -125,7 +125,7 @@
     "Node name for S&R": "CLIPTextEncode"
    },
    "widgets_values": [
-    "color, gray, grey, shading, gradient, halftone, texture, photo, realistic, 3d, text, letters, watermark, thin lines, sketchy lines, background scenery"
+    "color, gray, grey, shading, gradient, halftone, dithering, texture, photo, realistic, 3d, text, letters, numbers, watermark, thin lines, sketchy lines, background scenery, people, face, character"
    ],
    "title": "Negative prompt (what to leave out)"
   },
