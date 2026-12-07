@@ -569,6 +569,10 @@ and one sentence, checked, and nothing else is listened to.
       The game still runs without them.
 - [ ] **Nobody has heard the music but the author.** It was written as
       notes by an assistant that cannot hear; see the decision below.
+- [ ] **The look has been checked in screenshots, not on the screen of the
+      showcase.** The writing is 12 px and 24 px on a page at most 1176 px
+      wide; on a large screen that is small, and the browser's own zoom is
+      the way to make it bigger (at 200 % every pixel is still whole).
 - [ ] `README.md` still describes the chapter. If the arena is what is shown
       on 2026-12-09, the README has to say so.
 - [ ] The Pi has about 380 MB free with the model loaded, which is not room
@@ -725,3 +729,5 @@ and one sentence, checked, and nothing else is listened to.
 | 2026-12-06 | **The podium is one generated tower cut to three heights** | Asked eight times in two ways, the image model would not draw three blocks with the middle one tallest. One tower, cut out and kept at three heights, is three pieces that are certainly one set. The first tower's bricks were a neat grid and the author called it stiff, so the one in the game is rough bricks of different sizes laid like a wall. Each name hangs on its tower on a ribbon in gold, silver or bronze. Without the pictures the three drawn blocks are still there |
 | 2026-12-06 | **The page looks like a pixel game**: square notched frames, hard shadows, a blood bar in segments, movement in steps | Asked for by the author, who named the virtual pets of the nineties as the feeling to borrow. Nothing is copied from one: the look is big pixels, few colours and a screen with buttons under it |
 | 2026-12-06 | **Music, written as notes in `arena_page/music.js` and played by the browser** | The author asked for what a game ordinarily has: a tune for the lobby, a tense one for the egg, one for a fight and a harder one for first place, the same tune faster once the ring closes, a fanfare, a fall, and something calm while the paper prints. Written as notes and not as sound files so the stand needs no network and there is no licence to track. Which tune plays follows the command the game has just sent; the page still decides nothing |
+| 2026-12-06 | **One pixel font and a written set of rules for the look**, at the top of `arena_page/style.css` and checked by `test_arena.py` | The author said sizes and positions looked arbitrary, and they were: the stylesheet had more than twenty sizes of writing. Now there is one pixel of 3 px that every gap and border is a multiple of, four sizes of writing (12, 24, 36, 48 px) and one for the title, one weight, one frame, named colours, nothing blurred. The font is Fusion Pixel 12 px (SIL OFL 1.1), which is only sharp at multiples of twelve: that is why the sizes are those and no others. What used to be bold stands on yellow instead |
+| 2026-12-06 | **"The paper is coming" is said where the game says everything else**, not on a label over the stage | Found while checking each screen: the label sat on top of the heading of the panel that tells a player the place they took |

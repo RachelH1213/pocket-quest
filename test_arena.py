@@ -16,6 +16,8 @@ import itertools
 import json
 import os
 import random
+import re
+import struct
 import tempfile
 import unittest
 
@@ -852,6 +854,80 @@ class Music(unittest.TestCase):
 
     def test_one_button_silences_the_effects_and_the_music_together(self):
         self.assertIn("const on = sfx.toggle(); tunes.set(on);", self.game)
+
+
+class Look(unittest.TestCase):
+    """The rules at the top of style.css, for the ones a test can check."""
+
+    def setUp(self):
+        with open(os.path.join(arena_web.PAGE, "style.css"), encoding="utf-8") as file:
+            sheet = file.read()
+        # The comments are prose, and prose may say "5px".
+        sheet = re.sub(r"/\* (scenery:.*?)\*/", "@scenery@", sheet, flags=re.S)
+        sheet = re.sub(r"/\* end of scenery \*/", "@end@", sheet)
+        sheet = re.sub(r"/\*.*?\*/", "", sheet, flags=re.S)
+        self.whole = sheet
+        # What is drawn when there are no pictures keeps its own colours and its round clouds.
+        self.sheet = re.sub(r"@scenery@.*?@end@", "", sheet, flags=re.S)
+        self.assertNotIn("@scenery@", self.sheet)
+        root = self.sheet.index(":root {")
+        self.names, self.rules = self.sheet[root:].split("* { box-sizing", 1)
+
+    def test_writing_only_comes_in_the_named_sizes(self):
+        self.assertNotIn("font-size", self.whole)
+        sizes = dict(re.findall(r"(--(?:small|text|head|huge|title)): (\d+)px/(?:\d+)px var\(--face\)", self.names))
+        self.assertEqual(set(sizes), {"--small", "--text", "--head", "--huge", "--title"})
+        for name, size in sizes.items():
+            # The font is drawn on a grid of twelve, and is a smudge at any size between.
+            self.assertEqual(int(size) % 12, 0, name)
+        for font in re.findall(r"[^-]font: ([^;]+);", self.rules):
+            self.assertIn(font, [f"var({name})" for name in sizes], font)
+        self.assertNotIn("font-weight: bold", self.whole)
+        self.assertNotIn("font-weight: 7", self.whole)
+
+    def test_every_length_is_a_whole_number_of_the_one_pixel(self):
+        for line in self.sheet.splitlines():
+            for length in re.findall(r"(-?[\d.]+)px", line):
+                self.assertEqual(float(length) % 3, 0, line.strip())
+
+    def test_a_colour_is_only_ever_written_where_it_is_named(self):
+        self.assertEqual(re.findall(r"#[0-9a-fA-F]{3,8}\b", self.rules), [])
+        # ...and a name that is used is one that was given.
+        for name in set(re.findall(r"var\((--[\w-]+)\)", self.rules)):
+            self.assertIn(name + ":", self.names + self.rules, name)
+
+    def test_nothing_is_blurred_and_only_the_glow_and_the_shield_are_round(self):
+        self.assertNotIn("blur(", self.whole)
+        for shadows in re.findall(r"(?:box|text)-shadow: ([^;]+);", self.whole) + re.findall(r"--(?:frame|lift|shade|outline): ([^;]+);", self.whole):
+            for shadow in re.split(r",(?![^(]*\))", shadows):
+                lengths = re.findall(r"(?<![\w(,.])-?[\d.]+(?:px)?(?![\w%.])", re.sub(r"(?:rgba?|var)\([^)]*\)", "", shadow))
+                if len(lengths) > 2:
+                    self.assertEqual(float(lengths[2].replace("px", "")), 0, shadow)
+        for rule in re.findall(r"([^{}]+)\{([^{}]*border-radius[^{}]*)\}", self.sheet):
+            selector, body = rule
+            if "border-radius: 0" in body:
+                continue
+            self.assertTrue(".aura" in selector or ".shield" in selector, selector)
+
+    def test_the_font_is_there_with_its_licence_and_the_page_can_ask_for_it(self):
+        self.assertIn('url("pixel.woff2")', self.whole)
+        name, kind = arena_web.FILES["/pixel.woff2"]
+        self.assertEqual(kind, "font/woff2")
+        with open(os.path.join(arena_web.PAGE, name), "rb") as file:
+            self.assertEqual(file.read(4), b"wOF2")
+        with open(os.path.join(arena_web.PAGE, "font", "OFL.txt"), encoding="utf-8") as file:
+            self.assertIn("SIL OPEN FONT LICENSE", file.read().upper())
+        here = os.path.dirname(os.path.abspath(__file__))
+        with open(os.path.join(here, "README.md"), encoding="utf-8") as file:
+            self.assertIn("Fusion Pixel", file.read())
+
+    def test_the_towers_are_drawn_at_a_whole_number_of_times_their_size(self):
+        with open(os.path.join(arena_web.PAGE, "game.js"), encoding="utf-8") as file:
+            game = file.read()
+        with open(os.path.join(arena_web.PAGE, "art", "podium-1.png"), "rb") as file:
+            wide = struct.unpack(">I", file.read(24)[16:20])[0]
+        self.assertIn(f"const TOWER_WIDE = {wide};", game)
+        self.assertIn("const wide = TOWER_WIDE * times;", game)
 
 
 if __name__ == "__main__":

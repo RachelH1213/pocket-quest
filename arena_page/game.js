@@ -10,7 +10,7 @@
 // ------------------------------------------------------------ small tools
 const $ = id => document.getElementById(id);
 const stageEl = $("stage"), scene = $("scene"), hud = $("hud"), fx = $("fx"), ticker = $("ticker"), panel = $("panel");
-const sayBox = $("say"), keys = $("keys"), track = $("track"), pill = $("pill");
+const sayBox = $("say"), keys = $("keys"), track = $("track");
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches, tempo = calm ? .15 : 1;
 const pause = ms => new Promise(done => setTimeout(done, ms));     // real time: paper, the network
 const sleep = ms => pause(ms * tempo);                             // stage time: shorter for somebody who asked for less motion
@@ -175,12 +175,21 @@ function clearStage() {
 }
 
 // ------------------------------------------------------------ buttons
+// The four moves each have a picture eight pixels square, written out here
+// one row to a string and drawn three screen pixels to a pixel, in the
+// colour of the words beside it.
 const ICON = {
-  charge: '<svg viewBox="0 0 24 24"><path d="M12 1l2.8 8.2L23 12l-8.2 2.8L12 23l-2.8-8.2L1 12l8.2-2.8z" fill="#fff" stroke="#2b2320" stroke-width="2" stroke-linejoin="round"/></svg>',
-  guard: '<svg viewBox="0 0 24 24"><path d="M12 2l8.5 3v6.2c0 5-3.5 8.8-8.5 10.800-5-2-8.500-5.800-8.500-10.800V5z" fill="#fff" stroke="#2b2320" stroke-width="2" stroke-linejoin="round"/></svg>',
-  strike: '<svg viewBox="0 0 24 24"><path d="M3 21l2.500-6L16 4.500 21 3l-1.500 5L9 18.500z" fill="#fff" stroke="#2b2320" stroke-width="2" stroke-linejoin="round"/></svg>',
-  special: '<svg viewBox="0 0 24 24"><path d="M12 1.500l3.200 6.700 7.300 1-5.300 5.100 1.300 7.200L12 18l-6.500 3.500 1.300-7.200L1.500 9.200l7.300-1z" fill="#fff" stroke="#2b2320" stroke-width="2" stroke-linejoin="round"/></svg>',
+  charge: ["...##...", "...##...", "..####..", "########", "########", "..####..", "...##...", "...##..."],
+  guard: ["########", "#......#", "#..##..#", "#..##..#", "#......#", ".#....#.", "..#..#..", "...##..."],
+  strike: [".....###", "....####", "...####.", "#.####..", "#####...", ".###....", "####....", "#..##..."],
+  special: ["...##...", "...##...", "########", ".######.", "..####..", ".######.", ".##..##.", "##....##"],
 };
+function icon(name) {
+  const dots = ICON[name].flatMap((row, y) => [...row].map((dot, x) => dot === "#" ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : ""));
+  const holder = el("span");
+  holder.innerHTML = `<svg viewBox="0 0 8 8" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">${dots.join("")}</svg>`;
+  return holder.firstChild;
+}
 const ACT_CLS = { charge: "charge", guard: "guard", strike: "attack", special: "special" };
 function choose(options, layout = "") {
   return new Promise(done => {
@@ -188,7 +197,7 @@ function choose(options, layout = "") {
     options.forEach((o, i) => {
       const b = el("button", "key " + (o.cls || "")), top = el("b");
       b.type = "button"; b.disabled = !!o.off;
-      if (o.icon) { const holder = el("span"); holder.innerHTML = ICON[o.icon]; top.appendChild(holder.firstChild); }
+      if (o.icon) top.appendChild(icon(o.icon));
       top.append(o.label); b.appendChild(top);
       if (o.note) b.appendChild(el("small", "", o.note));
       // A pressed button stays where it is and goes grey, so the stage above it does not jump.
@@ -260,7 +269,7 @@ function panelNode(spec) {
   }
   for (const para of spec.paras || []) {
     const p = el("p", para.soft ? "soft" : "");
-    if (para.bold) p.append(el("b", "", para.bold + " "));
+    if (para.bold) p.append(el("b", "", para.bold));
     p.append(para.text || ""); c.appendChild(p);
   }
   if (spec.list && spec.list.length) { const list = el("ul"); for (const item of spec.list) list.appendChild(el("li", "", item)); c.appendChild(list); }
@@ -505,6 +514,8 @@ function drawTrack(now) {
     track.appendChild(el("span", k > now ? "done" : k === now ? "now" : "", (k > now ? "✓ " : "") + W.ranks[k]));
   });
 }
+// How many pixels wide the pictures of the towers are: see tools/art.py.
+const TOWER_WIDE = 104;
 // The podium: the three on the ladder standing on it. `next` is the one about
 // to be fought, `drop` the one that has just climbed up.
 function drawLobby(c, still) {
@@ -517,8 +528,9 @@ function drawLobby(c, still) {
   c.seats.forEach((seat, i) => {
     const [left, cls, tall] = spots[i], p = el("div", `podium ${cls}` + (i === c.next ? " next" : "")), block = el("div", "block"), sub = el("div", "sub");
     const actor = actorOf(seat.card, ""), sign = el("div", "sign"), head = el("div", "head");
-    p.style.left = left + "%";
-    sub.append(elementChip(seat.card.element), " " + seat.sub);
+    // In whole pixels: a pixel font drawn between two pixels is a smudge.
+    p.style.left = Math.round(stageEl.clientWidth * left / 100) + "px";
+    sub.append(elementChip(seat.card.element), el("span", "", seat.sub));
     head.append(el("div", "rank", String(i + 1)), el("div", "nm", seat.card.name));
     sign.append(head, sub);
     // Each place stands on a tower if there is a picture of one (art/podium-1,
@@ -529,8 +541,13 @@ function drawLobby(c, still) {
       block.classList.add("tower"); block.appendChild(picture);
       // A tower is as tall as it is wide, more or less, so on a wide low
       // screen its width is held back by the height there is to stand in.
-      const wide = Math.min(stageEl.clientWidth * .3, stageEl.clientHeight * .4);
+      // And it is drawn at a whole number of times its own size, so every
+      // one of its pixels is the same size on the screen.
+      const times = Math.max(1, Math.floor(Math.min(stageEl.clientWidth * .3, stageEl.clientHeight * .4) / TOWER_WIDE));
+      const wide = TOWER_WIDE * times;
       p.style.width = wide + "px"; p.style.marginLeft = -wide / 2 + "px";
+      // The ribbon hangs just under the battlements, on a whole pixel.
+      sign.style.marginTop = Math.round(wide * .27 / 3) * 3 + "px";
       // Its feet go down between the battlements: a creature does not fill
       // its square, so the empty part under it is taken off.
       actor.style.marginBottom = `calc(var(--s) * ${-(1 - actor.spanBot + .045).toFixed(3)})`;
@@ -621,9 +638,12 @@ const handlers = {
     showPanel(panelNode(c.spec), c.spec.where || ""); say(c.message);
   },
   async printing(c) {
-    pill.textContent = W.printing; pill.hidden = false;
+    // Said where the game says everything else, so it is never on top of a
+    // panel, and what was being said comes back when the paper is out.
+    const was = sayBox.textContent, hot = sayBox.classList.contains("hot");
+    say(W.printing, true);
     await pause(c.seconds * 1000);
-    pill.hidden = true;
+    say(was, hot);
   },
   async choose(c) {
     await question(c, choose(c.options.map(o => ({ label: o.label, note: o.note, cls: o.kind }))));
