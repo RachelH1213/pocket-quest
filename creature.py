@@ -341,43 +341,30 @@ CAST = {
     "grass": ("bunny", "gnome", "seedbird", "fawn", "dino", "caterpillar"),
 }
 
-# Obvious words go straight to their creature, when the model gave them that
-# creature's element. Every other word is placed by what the model picked.
+# A word that names one of the cast goes straight to it, when the model gave it that creature's element. Only
+# words that really are that creature: "volcano", "sun" or "rain" are not a slug, a lion or a duck, and each such
+# word gets a creature of its own, put together from parts, so different words give different creatures.
 WORDS = {
     "dragon": "dragon", "dino fire": "dragon", "wyvern": "dragon", "龙": "dragon", "火龙": "dragon", "恐龙": "dino",
-    "cat": "emberkit", "kitten": "emberkit", "kitty": "emberkit", "spark": "emberkit", "猫": "emberkit", "小猫": "emberkit",
-    "猫咪": "emberkit", "火花": "emberkit",
-    "imp": "imp", "devil": "imp", "demon": "imp", "evil": "imp", "mischief": "imp", "恶魔": "imp", "小恶魔": "imp",
-    "魔鬼": "imp", "坏": "imp",
-    "lion": "lion", "sun": "lion", "sunrise": "lion", "sunshine": "lion", "summer": "lion", "狮子": "lion",
-    "太阳": "lion", "阳光": "lion", "夏天": "lion",
-    "slug": "slug", "lava": "slug", "volcano": "slug", "magma": "slug", "snail": "slug", "hotpot": "slug",
-    "岩浆": "slug", "火山": "slug", "蜗牛": "slug", "火锅": "slug",
-    "firefly": "firefly", "bug": "firefly", "glow": "firefly", "lamp": "firefly", "lantern": "firefly",
-    "萤火虫": "firefly", "灯": "firefly", "灯笼": "firefly",
-    "axolotl": "axolotl", "lizard": "axolotl", "newt": "axolotl", "六角恐龙": "axolotl", "蝾螈": "axolotl",
-    "duck": "duck", "puddle": "duck", "rain": "duck", "raindrop": "duck", "鸭": "duck", "鸭子": "duck",
-    "水坑": "duck", "雨": "duck",
-    "squid": "squid", "octopus": "squid", "jellyfish": "squid", "jelly": "squid", "ink": "squid", "鱿鱼": "squid",
-    "章鱼": "squid", "水母": "squid",
-    "fish": "fishpup", "dog": "fishpup", "puppy": "fishpup", "shark": "fishpup", "鱼": "fishpup", "狗": "fishpup",
-    "小狗": "fishpup", "鲨鱼": "fishpup",
-    "seal": "seal", "bubble": "seal", "ocean": "seal", "sea": "seal", "ice": "seal", "snow": "seal",
-    "海豹": "seal", "泡泡": "seal", "海": "seal", "冰": "seal",
-    "turtle": "turtle", "tortoise": "turtle", "shell": "turtle", "slow": "turtle", "乌龟": "turtle", "龟": "turtle",
-    "海龟": "turtle", "贝壳": "turtle",
-    "bunny": "bunny", "rabbit": "bunny", "hare": "bunny", "carrot": "bunny", "leaf": "bunny", "兔": "bunny",
-    "兔子": "bunny", "胡萝卜": "bunny", "叶子": "bunny",
-    "mushroom": "gnome", "gnome": "gnome", "fungus": "gnome", "forest": "gnome", "蘑菇": "gnome", "森林": "gnome",
-    "bird": "seedbird", "seed": "seedbird", "sprout": "seedbird", "chick": "seedbird", "鸟": "seedbird",
-    "小鸟": "seedbird", "种子": "seedbird", "发芽": "seedbird",
-    "deer": "fawn", "fawn": "fawn", "flower": "fawn", "blossom": "fawn", "spring": "fawn", "鹿": "fawn",
-    "小鹿": "fawn", "花": "fawn", "春天": "fawn",
-    "dino": "dino", "dinosaur": "dino", "moss": "dino", "t-rex": "dino", "苔藓": "dino",
+    "cat": "emberkit", "kitten": "emberkit", "kitty": "emberkit", "猫": "emberkit", "小猫": "emberkit", "猫咪": "emberkit",
+    "imp": "imp", "devil": "imp", "demon": "imp", "恶魔": "imp", "小恶魔": "imp", "魔鬼": "imp",
+    "lion": "lion", "狮子": "lion",
+    "slug": "slug", "snail": "slug", "蜗牛": "slug", "鼻涕虫": "slug",
+    "firefly": "firefly", "萤火虫": "firefly",
+    "axolotl": "axolotl", "newt": "axolotl", "六角恐龙": "axolotl", "蝾螈": "axolotl",
+    "duck": "duck", "duckling": "duck", "鸭": "duck", "鸭子": "duck",
+    "squid": "squid", "鱿鱼": "squid",
+    "fish": "fishpup", "鱼": "fishpup",
+    "seal": "seal", "海豹": "seal",
+    "turtle": "turtle", "tortoise": "turtle", "乌龟": "turtle", "龟": "turtle", "海龟": "turtle",
+    "bunny": "bunny", "rabbit": "bunny", "hare": "bunny", "兔": "bunny", "兔子": "bunny",
+    "gnome": "gnome", "mushroom": "gnome", "蘑菇": "gnome",
+    "bird": "seedbird", "chick": "seedbird", "鸟": "seedbird", "小鸟": "seedbird",
+    "deer": "fawn", "fawn": "fawn", "鹿": "fawn", "小鹿": "fawn",
+    "dino": "dino", "dinosaur": "dino", "t-rex": "dino",
+    "caterpillar": "caterpillar", "worm": "caterpillar", "毛毛虫": "caterpillar",
     "emberkit": "emberkit", "fishpup": "fishpup", "seedbird": "seedbird",
     "blaze": "dragon", "old shell": "turtle", "clover": "bunny",     # the station's own three
-    "caterpillar": "caterpillar", "worm": "caterpillar", "bud": "caterpillar", "garden": "caterpillar",
-    "毛毛虫": "caterpillar", "虫": "caterpillar", "花苞": "caterpillar", "花园": "caterpillar",
 }
 
 # Three colourings of each creature: [body, trim, tummy, pattern] -- a clear
@@ -532,9 +519,10 @@ def _slug(s):
     body = s.put(body, BODY)
     for x, y, h in ((52, 66, 13), (64, 70, 11), (75, 75, 9)):                         # a back that glows
         _flame(s, x, y, h, 4.5, curl=2)
-    _face(s, body, [(23, 31), (43, 29)], "dot", (31, 70, "tongue"), takes=("big", "sleepy", "angry"),
+    # a small open grin lined in ink, like the dragon's: a bare pink tongue read as a stray square at stage size
+    _face(s, body, [(23, 31), (43, 29)], "dot", (31, 69, "grin"), takes=("big", "sleepy", "angry"),
           blush=[(21, 67), (41, 66)])
-    s.patch = (22, 79, 44, 84)
+    s.patch = (56, 80, 72, 84)    # a coat's mark goes along its foot, behind: under the mouth it read as crumbs
     s.head_x = 33
 
 

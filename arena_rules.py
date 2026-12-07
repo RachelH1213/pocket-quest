@@ -93,6 +93,17 @@ def guess_element(word):
     return best
 
 
+# The words the game itself suggests ("type a word that feels like Grass: cactus, melon, bamboo") are held to the
+# element it promised, whatever the model reads into them: a player who takes the hint gets the advantage. Every
+# example in arena_words is here, in both languages (a test walks them).
+PINNED = {
+    "fire": ("hotpot", "sun", "chili", "火锅", "太阳", "辣椒"),
+    "water": ("typhoon", "ice", "whale", "台风", "冰块", "鲸鱼"),
+    "grass": ("cactus", "melon", "bamboo", "仙人掌", "西瓜", "竹子"),
+}
+PINNED_WORD = {word: element for element, words in PINNED.items() for word in words}
+
+
 def counter_of(element):
     """The element that beats this one."""
     return next(e for e in ELEMENTS if BEATS[e] == element)
@@ -126,6 +137,7 @@ def new_card(word, picks=None, line="", by="program", station=False):
     """
     chosen = picks_for(word)
     chosen.update(picks or {})
+    chosen["element"] = PINNED_WORD.get(word.strip().lower(), chosen["element"])
     for name, options in CHOICES.items():
         if chosen[name] not in options:
             raise ValueError(f"{name} cannot be {chosen[name]!r}")
