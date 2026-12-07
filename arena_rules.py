@@ -379,7 +379,8 @@ def title_of(stats, seat):
         return "reckless"
     if stats["wins"] == 0:
         return "one round"
-    return "enough"
+    # Quitting while ahead is what stopping is; a player who went on and lost went for it.
+    return "enough" if seat is not None else "went for it"
 
 
 # The station's three were once called these; a ladder saved then still loads,

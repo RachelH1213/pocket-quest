@@ -328,7 +328,7 @@ SAYS = {
 
     # ---- the panels as cards, each line short enough for one row.
     # "♥" is drawn as the pixel heart and "→" as the pixel arrow by the page.
-    "seat tag": {"zh": "守擂", "en": "SEAT"},
+    "seat tag": {"zh": "守擂加成", "en": "SEAT BONUS"},
     # what a temper or a special does, as one whole short thought on one row of a card
     "hot line": {"zh": "攻击多打 1 点", "en": "strikes hit 1 harder"},
     "steady line": {"zh": "挡住攻击时反震 1 点", "en": "blocking a strike hits back 1"},
@@ -339,7 +339,7 @@ SAYS = {
     "venom line": {"zh": "对方之后每回合掉 2 点血", "en": "the foe loses 2 HP each round"},
     "heal line": {"zh": "回 6 点血", "en": "heals you 6 HP"},
     "mirror line": {"zh": "把这回合的伤害弹回去", "en": "sends the round's damage back"},
-    "seat short": {"zh": "坐在台上多 {n} 点血", "en": "{n} more HP while it holds a step"},
+    "seat short": {"zh": "守着{rank}，+{n} 血", "en": "+{n} HP for holding {rank}"},
     "vs its hits": {"zh": "它每一下多打 {n} 点", "en": "its hits do {n} more"},
     "vs your hits": {"zh": "你每一下多打 {n} 点", "en": "your hits do {n} more"},
     "vs no edge": {"zh": "互不相克", "en": "no advantage either way"},
@@ -362,7 +362,7 @@ SAYS = {
     "edge none": {"zh": "{a}和{b}互不相克", "en": "{a} and {b}: no advantage"},
     "sly short": {"zh": "每隔一回合藏起它的招", "en": "every other round its move is hidden"},
     "you now short": {"zh": "你现在 ♥{hp}/{max}，开场有 {qi} 点气。", "en": "You have ♥{hp}/{max} and start with {qi} energy."},
-    "rested short": {"zh": "歇了口气：♥+{n}，现在 ♥{hp}/{max}。", "en": "A breath: ♥+{n}. You are at ♥{hp}/{max}."},
+    "rested short": {"zh": "休息：+{n} 血。血 {hp}/{max}。", "en": "You rest: +{n} HP. HP {hp}/{max}."},
     "pick short": {"zh": "选一个奖励，这一趟都带着。", "en": "Pick a reward. It lasts this run."},
     "reward mend note short": {"zh": "♥{a} → {b}", "en": "♥{a} → {b}"},
     "reward sharpen note short": {"zh": "攻击 {a} → {b}", "en": "strike {a} → {b}"},
@@ -388,6 +388,7 @@ SAYS = {
     "title reckless": {"zh": "莽夫", "en": "RECKLESS"},
     "title one round": {"zh": "一轮游", "en": "ONE AND DONE"},
     "title enough": {"zh": "见好就收", "en": "QUIT WHILE AHEAD"},
+    "title went for it": {"zh": "放手一搏", "en": "WENT FOR IT"},
 
     # ---- why a run was lost
     "why its element": {

@@ -1524,3 +1524,26 @@ class RoundTwelve(unittest.TestCase):
                     self.assertLess(min(abs(h1 - h2), 1 - abs(h1 - h2)), 0.03, (card["word"], letter, under, line))
                 else:                                               # white or grey: no colour of its own either
                     self.assertLess(max(rgb(line)) - min(rgb(line)), 0.3, (card["word"], letter, line))
+
+
+class RoundThirteen(unittest.TestCase):
+    def setUp(self):
+        language.choose("en")
+
+    def test_quit_while_ahead_only_comes_from_stopping(self):
+        stats = {"wins": 1, "hits_taken": 2, "blocks": 1, "specials": 0, "guards": 2, "rounds": 4}
+        self.assertEqual(rules.title_of(stats, 2), "enough")          # stopped on 3rd place
+        self.assertEqual(rules.title_of(stats, None), "went for it")  # went on and lost
+        self.assertEqual(words.say("title went for it"), "WENT FOR IT")
+        for seed in range(12):        # whole runs: a lost run with a win in it never says it quit
+            stage, roll, ladder = run("hotpot", seed, stop_at=-1)
+            lost = [spec for spec in stage.panels if spec.get("kind") == "lost"]
+            if lost:
+                self.assertNotEqual(lost[0]["badge"], words.say("title enough"))
+
+    def test_the_rest_and_the_seat_bonus_are_said_plainly(self):
+        self.assertEqual(words.say("rested short", n=4, hp=8, max=8), "You rest: +4 HP. HP 8/8.")
+        old_shell = rules.default_thrones()[1]
+        card = arena.card_panel(old_shell, rules.Fighter(old_shell, 1))["card"]
+        seat = [line for line in card["lines"] if line["tag"] == "SEAT BONUS"]
+        self.assertEqual(seat[0]["text"], "+3 HP for holding 2ND PLACE")

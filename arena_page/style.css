@@ -427,7 +427,7 @@ html[lang=zh] #app { grid-template-rows: 28px minmax(0, 1fr) auto; }
 .bigword { position: absolute; left: 0; right: 0; top: 16px; display: flex; justify-content: center; z-index: 2; pointer-events: none; }
 .bigword .title { zoom: 2; margin: 0; padding: 0 0 0 4px; }
 html[lang=zh] .bigword .title { padding: 0; }
-.titled .cast .actor, .thanked .actor.solo { bottom: calc(var(--botx) - 96px + 14px); }
+.titled .cast .actor, .thanked .actor.solo { bottom: calc(var(--botx) - var(--side) + 14px); }
 .titled .cast .actor .bob { animation: hop 1.2s steps(2) infinite; }
 .key.start b { animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
@@ -647,3 +647,31 @@ html[lang=zh] .bigword .title { padding: 0; }
 /* the lost card: the creature whole inside the card, clear of the edge and of the words beside it */
 .card.lost .field2 { gap: 8px; padding-left: 4px; }
 .card.lost .stander { width: auto; } .card.lost .stander canvas { margin: 0; }
+
+/* ---- round 13: a creature in a panel stands in a picture box at full size, its white edge showing */
+.card.lost .field2 { align-items: center; gap: 8px; padding-left: 0; }
+.card.note { gap: 3px; }
+.card.note > .lines { align-self: center; }
+.card .pic.party > .bit { position: absolute; width: 3px; height: 3px; z-index: 1; }
+.card .pic.party > .bit.p { background: var(--rose); } .card .pic.party > .bit.y { background: var(--yellow); }
+.card .pic.party > .bit:nth-of-type(3n) { width: 2px; height: 4px; }
+.card .pic { overflow: hidden; }
+/* the fight plate's last row: ENERGY and its pips on the left, the temper and the special as two tags on the right */
+.hudbox .r3 { justify-content: space-between; gap: 10px; align-self: stretch; max-width: none; }
+.hudbox .r3 .energy { display: flex; gap: 3px; align-items: flex-start; flex: none; }
+.hudbox .r3 .htags { display: flex; gap: 4px; align-items: flex-start; flex: none; }
+.hudbox .htag { height: 15px; padding: 0 5px; display: flex; gap: 3px; background: var(--off); clip-path: var(--round1); white-space: nowrap; }
+.hudbox .htag.sp { background: var(--lilac); }
+.hudbox .htag svg { width: 8px; height: 8px; margin-top: 3px; color: var(--line); flex: none; }
+.hudbox .r3 .pips { margin-top: 4px; }
+.hudbox .r3 { justify-self: stretch; }
+/* round 13: the Chinese row over the screen is six pixels taller, so the challenge takes six less: no padding round
+ * the panel, a pixel between its rows, the card's top padding and its picture row each a pixel less */
+html[lang=zh] #panel.vs { padding: 0 4px; }
+html[lang=zh] .vs2 { gap: 1px; }
+html[lang=zh] .vcard { padding: 2px 4px 3px; }
+html[lang=zh] .vport, html[lang=zh] .vstats { height: 54px; }
+/* a Chinese note that wraps is cut into two even lines, never one character left alone on the second */
+html[lang=zh] .thanked .atprinter { text-wrap: balance; }
+/* the Chinese credits break only at their spaces, so no name (树莓派) is cut across the two lines */
+html[lang=zh] .credits { word-break: keep-all; }

@@ -40,7 +40,13 @@ function fit() {
   app.style.setProperty("--k", k);
   app.style.width = Math.floor(innerWidth / k) + "px"; app.style.height = Math.floor(innerHeight / k) + "px";
 }
-fit(); addEventListener("resize", fit);
+// A window that takes its size only after the first drawing (a browser starting full screen) gets the stage laid out
+// again: the lobby's bubble and bunting, and the fighters against their plates, are placed by measuring.
+let refit = 0;
+fit(); addEventListener("resize", () => { fit(); cancelAnimationFrame(refit); refit = requestAnimationFrame(() => {
+  if (LOBBY && stageEl.classList.contains("lobby")) drawLobby(LOBBY, true);
+  else if (stageEl.classList.contains("titled")) logoRoom();
+  else if (arena.parts && hud.childElementCount) arena.fitPlates(); }); });
 document.documentElement.className = new URLSearchParams(location.search).get("look") || localStorage.look || "soda";
 const themed = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 // Something centred on a point has to be an even number of pixels wide, or it sits half a pixel off.
@@ -401,13 +407,19 @@ function markNew(spec) {
 // A few pieces of confetti that stay: pink and yellow squares on whole pixels, around the card.
 function sprinkle(kind) {
   const spots = kind === "crowned" ? [[14, 40], [60, 70], [430, 30], [470, 64], [250, 58], [120, 28], [380, 76], [172, 36], [330, 40], [190, 84], [312, 88], [10, 96], [28, 14], [470, 14]] : [[16, 18], [40, 120], [452, 22], [470, 110], [30, 70], [462, 70]];
-  // a piece that would land on a creature, a plate or the banner is left out: confetti is never on a face
-  const busy = [...stageEl.querySelectorAll(".actor .body canvas, .actor .pad, .podium .block, .skybanner, #panel > .card")].map(n => n.getBoundingClientRect());
-  spots.forEach(([x, y], i) => {
-    const b = el("i", "flake " + (i % 3 === 2 ? "y" : "p")); b.style.left = x + "px"; b.style.top = y + "px"; panel.appendChild(b);
-    const r = b.getBoundingClientRect(), m = 6;
-    if (busy.some(q => r.right + m > q.left && r.left - m < q.right && r.bottom + m > q.top && r.top - m < q.bottom)) b.remove();
-  });
+  const flakes = spots.map(([x, y], i) => { const b = el("i", "flake " + (i % 3 === 2 ? "y" : "p")); b.style.left = x + "px"; b.style.top = y + "px"; b.style.visibility = "hidden"; panel.appendChild(b); return b; });
+  // a piece that would land on a creature, a plate, the banner or a card is left out: confetti is never on a face or a
+  // panel. They show only once the letters have loaded and the card has popped in, since the card can widen before.
+  const tidy = () => {
+    const busy = [...stageEl.querySelectorAll(".actor .body canvas, .actor .pad, .podium .block, .skybanner")].map(n => n.getBoundingClientRect());
+    // the card where it stands in the layout, which its pop-in animation leaves alone
+    const pr = panel.getBoundingClientRect(), zk = pr.width / panel.offsetWidth;
+    for (const card of panel.querySelectorAll(":scope > .card")) busy.push({ left: pr.left + card.offsetLeft * zk, top: pr.top + card.offsetTop * zk,
+      right: pr.left + (card.offsetLeft + card.offsetWidth) * zk, bottom: pr.top + (card.offsetTop + card.offsetHeight) * zk });
+    for (const b of flakes) { if (!b.isConnected) continue; const r = b.getBoundingClientRect(), m = 6 * zk;
+      if (busy.some(q => r.right + m > q.left && r.left - m < q.right && r.bottom + m > q.top && r.top - m < q.bottom)) b.remove(); }
+  };
+  Promise.all([document.fonts.ready, sleep(450)]).then(() => { tidy(); flakes.forEach(b => b.style.visibility = ""); });
 }
 // Chinese is drawn at the font's own one-pixel strokes; Latin letters and digits are drawn thick.
 // Decided by script for each run of text, whatever language the page is in, as the page writes it.
@@ -550,7 +562,8 @@ function cardNode(spec, fresh) {
   plate.appendChild(el("b", "name2", d.name)); top.appendChild(plate);
   // The pink tag beside the name plate, clear of the creature: NEW when it has just hatched, its place when it holds one.
   if (fresh) top.appendChild(el("span", "ptag pill", d.new_word));
-  else if (d.place != null) { const t = el("span", "ptag pill medal-tag"); t.appendChild(pix("d" + (d.place + 1))); top.appendChild(t); }
+  // with a tag that already names the place, no second badge saying it again
+  else if (d.place != null && !d.tag) { const t = el("span", "ptag pill medal-tag"); t.appendChild(pix("d" + (d.place + 1))); top.appendChild(t); }
   // the size (and shiny) as tags after the name; then one row: what beats what, and the numbers, each with its label
   top.appendChild(chip("size", d.size));
   if (d.shiny) top.appendChild(chip("gold", d.shiny.replace(/^✦\s*/, "")));
@@ -621,13 +634,26 @@ function versusNode(spec) {
   const t = el("span", ""); t.append(rich(edge.text)); banner.appendChild(t); box.appendChild(banner);
   return box;
 }
-// Built like the lost card: the title, then your creature on the left and the words beside it.
+// A creature in a panel: drawn exactly as on the stage, one of its pixels to one of the stage's, with its white
+// sticker edge, standing on the card picture's own sky and floor in its element's colours, with a few sparkles.
+function portraitBox(view, width = 98, cls = "", height = 0) {
+  const pic = el("div", "pic " + view.element + (cls ? " " + cls : "")), c = spriteOf(view, false);
+  pic.style.width = width + "px"; c.style.left = Math.round((width - 2 - SIDE) / 2) + "px"; pic.appendChild(c);
+  // a short box: the feet six pixels above its floor's bottom edge, whatever the creature's height
+  if (height) { pic.style.height = height + "px"; c.style.top = Math.round(height - 2 - 6 - SIDE * view.span[1]) + "px"; }
+  for (const [x, y] of [[8, 70], [width - 14, 30], [width - 20, 80], [14, 22]]) { const sp = el("i", "spark"); sp.style.left = x + "px"; sp.style.top = y + "px"; pic.appendChild(sp); }
+  return pic;
+}
+// The reward: the title, the rest it had right under it, then the creature in the middle with confetti round it.
 function noteNode(spec) {
   const c = el("div", "card pill note"); c.appendChild(ribbon(spec.title));
-  const lines = el("div", "lines" + (spec.portrait ? " left" : "")); lines.append(...spec.lines.map(tline));
-  if (!spec.portrait) { c.appendChild(lines); return c; }
-  const field = el("div", "field2"), col = el("div", "fcol");
-  col.appendChild(lines); field.append(stander(spec.portrait), col); c.appendChild(field);
+  const lines = el("div", "lines"); lines.append(...spec.lines.map(tline)); c.appendChild(lines);
+  if (spec.portrait) {
+    const box = portraitBox(spec.portrait, 170, "party", 86);
+    [[22, 14, "p"], [40, 40, "y"], [130, 12, "y"], [146, 44, "p"], [28, 62, "y"], [140, 66, "p"], [60, 10, "p"], [112, 30, "p"]].forEach(([x, y, k]) => {
+      const f = el("b", "bit " + k); f.style.left = x + "px"; f.style.top = y + "px"; box.appendChild(f); });
+    c.appendChild(box);
+  }
   return c;
 }
 function lostNode(spec) {
@@ -637,7 +663,7 @@ function lostNode(spec) {
   const plate = el("div", "nm pill"); plate.appendChild(el("b", "name2", spec.name)); name.append(plate, chip("gold", spec.badge));
   const lines = el("div", "lines left"); lines.append(...spec.tips.map(tline));
   col.append(name, hearts, lines);
-  field.append(stander(spec.portrait), col); c.appendChild(field);
+  field.append(portraitBox(spec.portrait), col); c.appendChild(field);
   return c;
 }
 // The end of a run that took a step: the podium whole, and the words on a banner in the sky above it.
@@ -747,16 +773,19 @@ const arena = {
       const [temper, special] = String(view.traits).split(/\s*·\s*/);
       life.append(pix("heart"), segs, hp, tag); tag.hidden = true;
       // The special by its name and the star; the word "special" is what the star says.
-      r3.append(el("span", "elabel", W.energy || ""), pips, el("span", "temper", temper));
-      if (special) { const sp = el("span", "sp"); sp.append(icon("special"), el("span", "", special.replace(/^(SPECIAL|绝招)\s*/, ""))); r3.append(sp); }
+      // energy and its pips on the left; the temper and the special as two small tags on the right
+      const energy = el("span", "energy"); energy.append(el("span", "elabel", W.energy || ""), pips);
+      const tags = el("span", "htags"); tags.appendChild(el("span", "htag temper", temper));
+      if (special) { const sp = el("span", "htag sp"); sp.append(icon("special"), el("span", "", special.replace(/^(SPECIAL|绝招)\s*/, ""))); tags.appendChild(sp); }
+      r3.append(energy, tags);
       box.append(r1, life, r3);
       peekable(box, view);
       hud.appendChild(box);
       // A fighter is drawn a third larger (four screen pixels to each of its own) when it then still stands clear of
       // its plate, feet on the pad; a tall one that would not stays at its usual size.
       const room = stageEl.clientHeight - 9 + 8 - (box.offsetTop + box.offsetHeight + 6), tall = (view.card.span[1] - view.card.span[0]) * SIDE * 4 / 3;
-      const actor = actorOf(view.card, side, tall + 2 <= room ? 4 / 3 : 1); scene.appendChild(actor);
-      return { side, box, life, r3, segs, hp, pips, tag, actor, body: actor.querySelector(".body"), shield: actor.querySelector(".shield"), badge: actor.querySelector(".badge"), dir: side === "me" ? 1 : -1, element: view.card.element };
+      const scale = tall + 2 <= room ? 4 / 3 : 1, actor = actorOf(view.card, side, scale); scene.appendChild(actor);
+      return { view: view.card, scale, side, box, life, r3, segs, hp, pips, tag, actor, body: actor.querySelector(".body"), shield: actor.querySelector(".shield"), badge: actor.querySelector(".badge"), dir: side === "me" ? 1 : -1, element: view.card.element };
     };
     this.parts = { me: make(me, "me"), foe: make(foe, "foe") };
     this.state = { me: {}, foe: {} };
@@ -775,7 +804,8 @@ const arena = {
   // letters have loaded, since the plates widen with them.
   fitPlates() {
     const zk = stageEl.getBoundingClientRect().width / stageEl.clientWidth, RAISE = 9, LEAST = 1;
-    for (const p of Object.values(this.parts)) {
+    // Whether this creature, stepped in and lowered as far as it may go, stands clear of its plate.
+    const fit = p => {
       const a = p.actor, me = p.side === "me", at = me ? "left" : "right", pad = a.querySelector(".pad");
       a.style[at] = ""; a.style.bottom = ""; pad.style.top = "";
       const v = n => parseFloat(a.style.getPropertyValue(n)), W = a.offsetParent.clientWidth;
@@ -783,18 +813,31 @@ const arena = {
       const hb = p.box.getBoundingClientRect(), o = a.offsetParent.getBoundingClientRect();
       const hud = { left: (hb.left - o.left) / zk, right: (hb.right - o.left) / zk, bottom: (hb.bottom - o.top) / zk };
       const shows = () => ({ top: a.offsetTop + v("--topx") - 2, left: a.offsetLeft + v("--lx") - 2, right: a.offsetLeft + v("--rx") + 2 });
+      const clear = c => c.top >= hud.bottom + 6 || (me ? c.left >= hud.right + 6 : c.right <= hud.left - 6);
       let c = shows();
-      if (c.top >= hud.bottom + 6 || (me ? c.left >= hud.right + 6 : c.right <= hud.left - 6)) continue;
+      if (clear(c)) return true;
       const need = Math.ceil(me ? hud.right + 6 - c.left : c.right - (hud.left - 6)), base = 56;
       const room = Math.floor(me ? W / 2 - 40 - (a.offsetLeft + v("--rx") + 2) : (a.offsetLeft + v("--lx") - 2) - (W / 2 + 40));
       a.style[at] = base + Math.max(0, Math.min(need, room)) + "px";
-      if (need <= room) continue;
+      if (need <= room) return true;
       c = shows();
       const lower = Math.min(RAISE - LEAST, Math.ceil(hud.bottom + 6 - c.top));
-      if (lower <= 0) continue;
-      a.style.bottom = `calc(var(--botx) - var(--side) + ${RAISE - lower}px)`;
-      pad.style.top = `calc(var(--botx) + ${Math.min(-7, RAISE - lower - 15)}px)`;   // its lowest row a pixel over the floor
-    }
+      if (lower > 0) {
+        a.style.bottom = `calc(var(--botx) - var(--side) + ${RAISE - lower}px)`;
+        pad.style.top = `calc(var(--botx) + ${Math.min(-7, RAISE - lower - 15)}px)`;   // its lowest row a pixel over the floor
+      }
+      return clear(shows());
+    };
+    // One that still reaches its plate is drawn a size smaller -- four thirds, one, two thirds: always whole screen
+    // pixels -- until it does not. Nothing of a fighter is ever behind a plate.
+    for (const p of Object.values(this.parts))
+      while (!fit(p) && p.scale > 2 / 3 + .01) this.rescale(p, p.scale > 1 ? 1 : 2 / 3);
+  },
+  rescale(p, S) {
+    const old = p.actor, a = actorOf(p.view, p.side, S);
+    a.className = old.className; old.replaceWith(a);
+    if (this.bubble && old.contains(this.bubble)) a.appendChild(this.bubble);
+    Object.assign(p, { actor: a, scale: S, body: a.querySelector(".body"), shield: a.querySelector(".shield"), badge: a.querySelector(".badge") });
   },
   other: side => side === "me" ? "foe" : "me",
   head(side) { const a = this.parts[side].actor, b = boxOf(a); return [b.x, b.y - b.h / 2 + b.h * a.spanTop - 8]; },
@@ -1066,8 +1109,9 @@ function sizeSteps(inc = STEP_INC) {
     if (band && band.getBoundingClientRect().top - w.getBoundingClientRect().bottom < 9) band.remove(); }
   blocks.forEach((b, i) => paintStep(b, i + 1));
 }
+let LOBBY = null;
 function drawLobby(c, still) {
-  clearStage(); stageEl.classList.add("lobby"); backdrop("lobby");
+  LOBBY = c; clearStage(); stageEl.classList.add("lobby"); backdrop("lobby");
   const steps = el("div", "steps"), made = [];
   c.seats.forEach((seat, i) => {
     const p = el("div", `podium p${i + 1}` + (i === c.next ? " next" : "")), actor = actorOf(seat.card, "");
@@ -1098,7 +1142,9 @@ function drawLobby(c, still) {
   // pointing at it, on the side toward the middle of the stage. The steps keep their heights.
   const arrow = scene.querySelector(".arrow");
   if (arrow) { const zk = stageEl.getBoundingClientRect().width / stageEl.clientWidth;
-    const high = () => arrow.getBoundingClientRect().top < stageEl.getBoundingClientRect().top + 2 * zk - .5;
+    // over a creature only if it stays below the bunting (12 pixels) with two to spare
+    // measured from the layout, which a creature's entrance animation leaves alone
+    const high = () => { let t = 0; for (let n = arrow; n && n !== stageEl; n = n.offsetParent) t += n.offsetTop + (n === arrow ? 0 : n.clientTop); return t < 14; };
     // beside it only if it then keeps six pixels off every other creature
     const free = () => { const r = arrow.getBoundingClientRect(), m = 6 * zk;
       return [...scene.querySelectorAll(".actor")].filter(a => !a.contains(arrow)).every(a => { const c = a.querySelector(".body canvas").getBoundingClientRect();
@@ -1201,7 +1247,7 @@ function soloScene(card) {
 function bigWord(text, cls = "") {
   const box = el("div", "bigword " + cls), t = el("div", "title", text);
   box.appendChild(t);
-  if (HAN.test(text)) document.fonts.load("12px Fusion").then(() => drawTitle(t, text));
+  if (HAN.test(text)) document.fonts.load("12px Fusion").then(() => { drawTitle(t, text); logoRoom(); });
   return box;
 }
 function frameScene(cls) {
@@ -1228,8 +1274,24 @@ function castOf(views, pop) {
     // by share of the stage, so a window that changes size keeps them spread out
     const a = actorOf(view, "solo");
     a.style.left = `calc(${((i + .5) * 100 / views.length).toFixed(3)}% - 48px)`; row.appendChild(a);
+    a.view = view; a.slot = ((i + .5) * 100 / views.length).toFixed(3);
     if (pop) anim(a.querySelector(".body"), [{ transform: "scale(.1)" }, { transform: "scale(1.2, .85)", offset: .6 }, { transform: "scale(1)" }], 420, { delay: i * 90 * tempo });
   });
+  logoRoom();
+}
+// A creature on the title that would reach up into the big name, or come within four pixels of it, is drawn a size
+// smaller (two thirds: still whole screen pixels), as a fighter is beside its plate. The name is never behind one.
+function logoRoom() {
+  const logo = scene.querySelector(".bigword.logo .title"), row = scene.querySelector(".cast");
+  if (!logo || !row) return;
+  const zk = stageEl.getBoundingClientRect().width / stageEl.clientWidth, L = logo.getBoundingClientRect(), m = 4 * zk;
+  for (const a of [...row.children]) {
+    const r = a.getBoundingClientRect(), v = n => parseFloat(a.style.getPropertyValue(n)) * zk;
+    const top = r.top + v("--topx"), left = r.left + v("--lx"), right = r.left + v("--rx");
+    if (top >= L.bottom + m || right + m <= L.left || left - m >= L.right || a.small) continue;
+    const b = actorOf(a.view, "solo", 2 / 3); b.view = a.view; b.slot = a.slot; b.small = true;
+    b.style.left = `calc(${a.slot}% - ${SIDE / 3}px)`; a.replaceWith(b);
+  }
 }
 // How to play, pictured with the game's own pieces.
 function paperOf(bits, view) {

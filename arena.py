@@ -237,7 +237,7 @@ def card_panel(card, fighter, lines=()):
     tagged = [{"tag": name(card["temper"]), "text": say(f"{card['temper']} line")},
               {"tag": name(card["special"]), "text": say(f"{card['special']} line"), "star": True}]
     if fighter.seat_hp:
-        tagged.append({"tag": say("seat tag"), "text": say("seat short", n=fighter.seat_hp)})
+        tagged.append({"tag": say("seat tag"), "text": say("seat short", n=fighter.seat_hp, rank=rank(rules.SEAT_HP.index(fighter.seat_hp)))})
     collectible = {
         "portrait": card_view(card), "name": name_of(card), "element": card["element"],
         "beats": [card["element"], rules.BEATS[card["element"]]], "beats_word": say("beats"),
