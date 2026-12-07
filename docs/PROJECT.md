@@ -574,15 +574,21 @@ with blossoming antlers, a moss dino with leaf spikes, a caterpillar with a
 bud for a hat. Each is drawn by its own code in `creature.py`, with stubby
 limbs, smooth pixel curves with rounded tips, a 2-pixel navy outline and
 1-pixel inner lines in a darker shade of the colour they sit on (all black on
-paper), flat saturated candy colour -- a main colour of the creature's own, a
+paper), flat soft candy colour -- a main colour of the creature's own, a
 second that stands against it, and cream; warm for fire, cool for water, green
 with pink and cream for grass -- one lighter patch on the head, big round
 blush, and a face of its own: sparkle eyes, a
 grin with a fang, a tongue out, sleepy lids, lashes, a grumpy brow. An
-obvious word goes to its creature (dragon, 猫, 兔子…); any other word gets one
-of its element's six from what the model picked, and the word decides which
-of three colourings; the eyes the model picked are worn where they suit the
-species, plus a small coat mark and now and then an accessory.
+obvious word goes to its creature (dragon, 猫, 兔子…), in one of three
+colourings. **Any other word gets a creature of its own**, put together from the
+cast's parts: one of six bodies (round, chubby, long, four-legged, squid,
+bird), something on its head, a tail or a back, something at its sides, one of
+the cast's faces, a coat mark and one of eight colourings for its element. Each
+body has a list of the parts it takes, so no pairing meets badly; the model's
+picks choose among the parts, the element makes its own parts likelier (with
+one from another element now and then, for oddness), and the word settles the
+rest, so the same word is always the same creature and two words are seldom
+alike.
 Printed, the same drawing is black line on white. What the game says comes as small cards: a creature's card, two
 cards facing each other before a fight, the reward and the lost run with your
 creature on them; the end of a run is a banner in the box under the stage, so
@@ -777,4 +783,5 @@ Press Start 2P for the blocky capitals. The rules a test can check are in
 | 2026-12-07 | **Creatures are a drawn cast of 18 nameable characters** (replaces the flat stickers and the round mascots, the same day) | Rachel found the stickers still dowdy, the elements not distinct and some shapes unreadable ("I can't tell what this is"). Shapes assembled from parts were never a thing anyone could name; her references work because each character is a strawberry, a teapot, a ghost, with a tiny face on it. So each character is drawn whole, by hand in code, and the parts kit is gone. The model's picks still decide: an obvious word picks its character, otherwise body and top pick one of the element's six; the word picks the colouring, the eyes stay the model's, coat and extra add a small mark or accessory. The lists and the summoner are unchanged; the same word is still the same creature |
 | 2026-12-07 | **Creatures are a cast of 18 invented little monsters** (replaces the cast of objects, the same day) | Rachel turned the object cast down: too neat, realistic things with faces, "I want monsters, designed living creatures". Each of the eighteen is now a species of its own, with a body, stubby limbs and a personality, built round one clear idea; the element is something it grows or wears (a flame-tipped tail, frilly gills, leaf ears), not what it is. Faces differ by species, some lopsided on purpose, and no creature has one eye. The structure stayed: one function per creature, the word table, three colourings, the same drawing in black and white, and the lists and the summoner unchanged |
 | 2026-12-07 | **The monster cast gets a rendering pass: smooth curves, two line weights, candy colour** (same species, poses and faces) | Rachel accepted the monsters but found the lines and colours stiff. Every shape is now tidied so its pixel steps change evenly, with no one-pixel bumps or notches, and spikes, horns and fins are shorter with round tips; the dragon, imp and fawn lost their small parts. The outline stays 2 px of navy; lines inside (tummy edge, shell plates, mouth) are 1 px in a darker shade of the colour under them, so the inside reads soft. The palette is more saturated, and each creature keeps to one hue in all three colourings, so the six of a row always differ (the water row had been nearly all lilac). One lighter patch on the head and bigger blush are the only shading: no gradients |
+| 2026-12-07 | **Any word but an obvious one gets an invented creature, built from the cast's parts; the colours are softened** | Rachel liked the monster style but wanted almost every word to give a creature that is new, not one of eighteen. Obvious words (dragon, bunny, 龙, 兔子…) still go to their animal. Every other word is assembled from six bodies and the cast's head tops, tails, backs, side parts, faces and coat marks, each body with its own allow-list and anchor points, so a part always meets its body cleanly and never covers the face; tests check that a few hundred words give nearly as many different pictures and that nothing leaves the square. Each element has eight colourings for invented creatures. The round-7 colours were too saturated and round 6's too pale: all colourings now sit between, in softer pairings (coral and butter, sky and pink, mint and strawberry) |
 | 2026-12-07 | **The podium is three toy blocks, drawn**, eight pixels apart. Replaces *one generated tower cut to three heights* | The tower was a picture behind changing names and creatures, and could not grow when a name took two lines. Drawn blocks size themselves to what is on them and still keep first above second above third; only names too long for any plate make them level. The end of a run moved into the box under the stage rather than flattening the steps |

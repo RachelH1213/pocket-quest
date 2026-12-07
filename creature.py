@@ -385,39 +385,38 @@ WORDS = {
 # cream -- and each creature keeps to its own hue in all three, so the six of a
 # row always differ: in water a sky duck, an aqua pup, a lilac squid.
 COLOURS = {
-    "dragon": [("#ff6f61", "#ffd23f", "#fff1cc", "#c93a3a"), ("#ff5a4f", "#ffa3c8", "#ffece6", "#b82a2a"), ("#ff8466", "#7fdcc0", "#fff3dc", "#c94a2f")],
-    "emberkit": [("#ff9a2e", "#ff4f6a", "#fff3dc", "#c9600f"), ("#ffa940", "#ffd23f", "#fff7e0", "#c96a12"), ("#ff8c38", "#ff7eb6", "#fff1e0", "#c25a12")],
-    "imp": [("#ff5c9e", "#ffd23f", "#ffe3ef", "#8c2459"), ("#ff4f8f", "#ff9f1c", "#ffe0ec", "#7a1f4a"), ("#ff70ac", "#8fe0ff", "#ffe8f2", "#8c2a63")],
-    "lion": [("#ffcc2e", "#ff7a2e", "#fff6d6", "#b8641a"), ("#ffd84a", "#ff5c6c", "#fffbe0", "#b8701a"), ("#ffc23a", "#ff8fb8", "#fff3d0", "#b0601a")],
-    "slug": [("#ee3d5c", "#ffd93d", "#fff1a8", "#a8203a"), ("#f5486a", "#ff9f1c", "#ffe8ec", "#a82040"), ("#e8364f", "#ffe14a", "#fff0d0", "#9c1c30")],
-    "firefly": [("#ffb27a", "#ffffff", "#fff36b", "#c9581a"), ("#ffbe8a", "#ffffff", "#d9ff6b", "#c96a2a"), ("#ffa76b", "#ffffff", "#fff36b", "#b8501a")],
-    "axolotl": [("#8f8cff", "#ff7eb6", "#eeeaff", "#4f4fe0"), ("#9b9eff", "#ffb3d1", "#f0f0ff", "#5050d9"), ("#8580ff", "#ffd23f", "#ecebff", "#4a3fd9")],
-    "duck": [("#4fc1ff", "#ffa833", "#dff4ff", "#1a7fcf"), ("#62ccff", "#ff7eb6", "#e4f7ff", "#1a86cc"), ("#45b4f5", "#ffd23f", "#dcf1ff", "#1270c0")],
-    "squid": [("#b88cff", "#ff7eb6", "#f1e9ff", "#7d4fe0"), ("#c49cff", "#ffd23f", "#f4edff", "#8a5ae0"), ("#ad80ff", "#7fe8d4", "#efe6ff", "#7040d9")],
-    "fishpup": [("#2fd4c0", "#ffd23f", "#dcfaf5", "#0f9484"), ("#3fdcc8", "#ff8fb8", "#e0fbf7", "#12907f"), ("#26c9b8", "#ff9f5c", "#d8f8f3", "#0b8576")],
-    "seal": [("#6f97ff", "#ff8fb8", "#eef3ff", "#2f55c9"), ("#7aa4ff", "#ffd23f", "#f0f5ff", "#3a5fc9"), ("#6589f5", "#7fe8d4", "#ebf0ff", "#2a48b8")],
-    "turtle": [("#36cfa3", "#ffd966", "#fff3c9", "#0f8f6a"), ("#3fd6ae", "#ff9fc0", "#fff3c9", "#12906f"), ("#2fc49a", "#8fd0ff", "#fff3c9", "#0c8060")],
-    "bunny": [("#ff9fc0", "#4fcf5f", "#fff3f6", "#e0457a"), ("#ffb0cc", "#3fbf6f", "#fff6f8", "#d93f72"), ("#ff94b8", "#8fd94a", "#fff0f4", "#d03a6c")],
-    "gnome": [("#ff4f6f", "#fff0d9", "#ffc9b0", "#c92a4a"), ("#f43f5f", "#fff0d9", "#ffc9b0", "#b0203e"), ("#ff5f7a", "#fff0d9", "#ffc9b0", "#c9304f")],
-    "seedbird": [("#9be04a", "#2fae5a", "#fffbd6", "#ff8a1f"), ("#a8e85a", "#2fae5a", "#fffde0", "#ff7a1f"), ("#8fd63f", "#ff7aa6", "#fbffe0", "#ff8a1f")],
-    "fawn": [("#ffdca0", "#4fd39a", "#fff8ec", "#c9704a"), ("#ffd28a", "#ff7aa6", "#fff6e6", "#c0602a"), ("#ffe0b0", "#8fd94a", "#fffaf0", "#c9704a")],
-    "dino": [("#4fd06a", "#ff7aa6", "#f1ffd6", "#1f9a3f"), ("#5ad66f", "#ffd23f", "#f3ffe0", "#249a44"), ("#45c862", "#ff9f5c", "#eeffd6", "#1a8f3a")],
-    "caterpillar": [("#5fe3b5", "#3fbf5f", "#effff8", "#159a6a"), ("#6fe8be", "#2fae5a", "#f0fff8", "#18a070"), ("#52d9aa", "#3fbf5f", "#ebfff6", "#109060")],
+    "dragon": [("#ff8578", "#ffd666", "#fff3d6", "#d9534a"), ("#ff9a6b", "#ffb3cf", "#fff0e0", "#d96a3f"), ("#ff8a8a", "#ffd666", "#fff0ee", "#cf5060")],
+    "emberkit": [("#ffab5c", "#ff8f8f", "#fff4e0", "#d9782f"), ("#ffc25c", "#ff9a7a", "#fff8e6", "#d99a2f"), ("#ffa070", "#ffb3cf", "#fff2e8", "#d97a4a")],
+    "imp": [("#ff94b8", "#ffd666", "#ffeaf2", "#a8608f"), ("#ff8f8f", "#ffc266", "#ffeceb", "#a85a6a"), ("#ffa98a", "#ff9ec5", "#fff0e8", "#a86a5a")],
+    "lion": [("#ffd25c", "#ff9a5c", "#fff7dc", "#c07a30"), ("#ffc46b", "#ff8f8f", "#fff3e0", "#b8703a"), ("#ffe07a", "#ffad8f", "#fffbe6", "#c08a3a")],
+    "slug": [("#ff8a7a", "#ffd666", "#fff3c4", "#c95050"), ("#ff9ab8", "#ffc266", "#ffeef4", "#c25a80"), ("#ffa36b", "#ffe07a", "#fff5d6", "#c26a30")],
+    "firefly": [("#ffbf8f", "#ffffff", "#fff59a", "#c9703a"), ("#ff9faf", "#ffffff", "#fff59a", "#c25a6a"), ("#ffd27a", "#ffffff", "#eaff9a", "#c9963a")],
+    "axolotl": [("#a3a0ff", "#ff9ec5", "#f0efff", "#6a66d9"), ("#a9b0ff", "#ffc2d9", "#f2f3ff", "#6870d0"), ("#9c96ff", "#ffe07a", "#efeeff", "#605ad0")],
+    "duck": [("#7fcfff", "#ffbf66", "#e6f6ff", "#3a8fcf"), ("#8fd6ff", "#ff9ec5", "#eaf8ff", "#3a90c9"), ("#75c4f5", "#ffe07a", "#e2f3ff", "#3a80c0")],
+    "squid": [("#c4a3ff", "#ff9ec5", "#f4eeff", "#8a66d9"), ("#ccb0ff", "#ffe07a", "#f6f1ff", "#9070d9"), ("#bd9cff", "#8fe8d4", "#f2ebff", "#7f5ad0")],
+    "fishpup": [("#6fdccc", "#ffe07a", "#e2faf6", "#2f9e8f"), ("#7fe0d2", "#ff9ec5", "#e6fbf8", "#2f9a8c"), ("#66d4c6", "#ffc2a3", "#def8f4", "#2a8f82")],
+    "seal": [("#8fabff", "#ffb3cf", "#eef3ff", "#4a68c9"), ("#99b5ff", "#ffe07a", "#f0f5ff", "#506fc9"), ("#879fff", "#8fe8d4", "#ecf0ff", "#4560c0")],
+    "turtle": [("#5fd6b0", "#ffe07a", "#fff5d6", "#239a77"), ("#6fdcb8", "#ffb3cf", "#fff5d6", "#279a78"), ("#56cfa8", "#99d6ff", "#fff5d6", "#1f8f6c")],
+    "bunny": [("#ffaecb", "#6fd67a", "#fff5f8", "#e0608a"), ("#ffbdd4", "#5fca80", "#fff7fa", "#d9608a"), ("#ffa8c6", "#a3e070", "#fff3f7", "#d65a82")],
+    "gnome": [("#ff7088", "#fff2de", "#ffd2be", "#d04a62"), ("#ff7f8f", "#fff2de", "#ffd2be", "#c9505f"), ("#ff8aa6", "#fff2de", "#ffd2be", "#d0507a")],
+    "seedbird": [("#b0e670", "#3fb86a", "#fffbe0", "#ff9a40"), ("#bdec80", "#45b870", "#fffde8", "#ff8f40"), ("#a6dc66", "#ff94b8", "#fbffe6", "#ff9a40")],
+    "fawn": [("#ffdcaa", "#6fd6a6", "#fff9ee", "#c97a52"), ("#ffd49a", "#ff9ec5", "#fff7ea", "#c06a3a"), ("#ffe2b8", "#a3e070", "#fffbf2", "#c97a52")],
+    "dino": [("#6fd683", "#ff9ec5", "#f3ffe0", "#2f9a4f"), ("#7adc8c", "#ffe07a", "#f5ffe6", "#329a52"), ("#66cf7c", "#ffb38f", "#f0ffdc", "#2a8f48")],
+    "caterpillar": [("#7fe6c2", "#4fbf6a", "#f0fff9", "#2a9e74"), ("#8aeac8", "#45b86a", "#f2fffa", "#2c9e76"), ("#76dfbb", "#ff9ec5", "#eefff8", "#259670")],
 }
 SHINY = {"fire": "#ffb8dc", "water": "#c9bcff", "grass": "#9ff0dd"}
 
 
+INVENTED = "invented"
+
+
 def character_of(card):
-    """Which of the cast a card is: its word if the word is an obvious one,
-    otherwise what the model picked, within the card's element."""
-    cast = CAST[card["element"]]
+    """Which of the cast a card is, if its word is an obvious one in its
+    element; any other word is a creature of its own, put together from parts."""
     word = card["word"].strip().lower()
-    if WORDS.get(word) in cast:
+    if WORDS.get(word) in CAST[card["element"]]:
         return WORDS[word]
-    look = card["look"]
-    bodies, tops = arena_rules.BODIES, arena_rules.TOPS
-    picked = bodies.index(look["body"]) * len(tops) + tops.index(look["top"])
-    return cast[picked % len(cast)]
+    return INVENTED
 
 
 class Face:
@@ -776,6 +775,395 @@ def _caterpillar(s):
     s.head_x = 34
 
 
+# ------------------------------------------------------------ invented creatures
+# A word the table does not know gets a creature of its own, put together from
+# the cast's parts: a body, something on its head, a tail or a back, something
+# at its sides, a face, a coat and a colouring. Each body says where its head
+# top, sides and tail are, and which parts it takes -- a list per body, not
+# every part on every body, so nothing ever meets its body badly. The model's
+# picks choose among the parts, the element makes some likelier (flames for
+# fire, fins for water, leaves for grass, and now and then one from another
+# element, for oddness), and the word settles the rest: the same word is always
+# the same creature, and two words are seldom alike.
+
+# Eight colourings an element: a main colour, a second that goes with it, and cream.
+SCHEMES = {
+    "fire": [("#ff8578", "#ffd666", "#fff3d6", "#d9534a"), ("#ffb08a", "#ff9ec5", "#fff4ea", "#d0704a"),
+             ("#ffc070", "#ff8578", "#fff6e0", "#c98030"), ("#ffd86b", "#ff8f8f", "#fffae6", "#c0903a"),
+             ("#ff94b8", "#ffd666", "#ffeef4", "#c25a80"), ("#ffa45c", "#ffb3cf", "#fff2e0", "#c96a2a"),
+             ("#ff9a8a", "#8fe8c8", "#fff0ec", "#c25a50"), ("#ff7f9a", "#ffc08f", "#ffeef1", "#c04a62")],
+    "water": [("#8fd0ff", "#ffb3cf", "#eaf7ff", "#3a8fcf"), ("#a3a8ff", "#ffe07a", "#f0f1ff", "#5f66d0"),
+              ("#6fdccc", "#ffc2a3", "#e2faf6", "#2f9e8f"), ("#c2a8ff", "#8fe8d4", "#f4efff", "#8a66d9"),
+              ("#8faaff", "#ff9ec5", "#eef2ff", "#4a66c9"), ("#5fd6b0", "#ffe07a", "#e8fbf4", "#239a77"),
+              ("#a3dcff", "#c2a8ff", "#f0faff", "#3f8fc9"), ("#7fe6d0", "#ff9a8a", "#eafcf8", "#2f9a88")],
+    "grass": [("#8fe6b8", "#ff8fa8", "#f0fff6", "#2f9e68"), ("#b8e68a", "#ffb08a", "#fbffee", "#6f9e3a"),
+              ("#7fd68f", "#ffb3cf", "#f3ffe8", "#2f9a4f"), ("#c8ec7a", "#c2a8ff", "#fcffe8", "#7f9e2a"),
+              ("#ff94ae", "#8fe0a8", "#fff1f4", "#d05a78"), ("#ffe6bf", "#6fd68a", "#fffaf0", "#c98a52"),
+              ("#a8d8a0", "#ffe07a", "#f4fff0", "#4f8f4a"), ("#ffb3c2", "#b8e68a", "#fff4f6", "#d0607a")],
+}
+
+# The bodies, from the cast. `top` is the middle of the head's top and `spread`
+# how far apart a pair of ears sits; `sides` where wings, fins or arms go;
+# `tail` where a tail starts; `back` where plates or flames sit along it.
+FRAMES = {
+    "round": dict(head=(48, 62, 21, 22), top=(48, 41), spread=12, sides=((27, 60), (69, 60)), tail=(66, 80),
+                  eyes=[(40, 57), (56, 57)], mouth=(48, 65), belly=(48, 75, 11, 8), patch=(40, 70, 56, 74)),
+    "chubby": dict(head=(48, 50, 22, 17), top=(48, 34), spread=13, sides=((33, 72), (63, 72)), tail=(60, 82),
+                   eyes=[(39, 49), (57, 49)], mouth=(48, 58), belly=(48, 78, 8, 6.5), patch=(42, 70, 54, 73),
+                   neck=(48, 66)),
+    "long": dict(head=(31, 55, 17, 16), top=(31, 39), spread=10, sides=((19, 71), (44, 71)), tail=None,
+                 back=((53, 61), (68, 66), (80, 70)), eyes=[(24, 53), (39, 53)], mouth=(31, 61), belly=None,
+                 patch=(62, 73, 74, 78)),
+    "beast": dict(head=(30, 50, 16, 14), top=(30, 36), spread=9, sides=((58, 52),), tail=(68, 70),
+                  back=((48, 52), (60, 51), (71, 56)), eyes=[(24.5, 49), (36.5, 49)], mouth=(30.5, 57),
+                  belly=(52, 72, 12, 7.5), patch=(58, 62, 70, 66)),
+    "squid": dict(head=(48, 47, 19, 20), top=(48, 29), spread=6, sides=((29, 42), (67, 42)), tail=None,
+                  eyes=[(40, 51), (56, 51)], mouth=(48, 60), belly=None, patch=None),
+    "bird": dict(head=(48, 58, 22, 21), top=(48, 37), spread=12, sides=((26, 56), (70, 60)), tail=(68, 68),
+                 eyes=[(39, 51), (57, 51)], mouth=(48, 58), belly=(48, 69, 13, 10), patch=None),
+}
+
+# Which body each of the model's six body picks may become.
+BODY_FOR = {"round": ("round", "bird"), "tall": ("chubby", "squid", "round"), "wide": ("beast", "long"),
+            "blob": ("round", "long"), "spiky": ("beast", "chubby"), "ghost": ("bird", "squid", "round")}
+# The model's head-top pick and limbs pick, as families of parts.
+TOP_FOR = {"none": ("none", "none", "flame_top", "curl", "sprout"),
+           "horns": ("horns", "curved_horns", "antlers"),
+           "ears": ("cat_ears", "round_ears", "long_ears", "leaf_ears", "flame_ears"),
+           "antennae": ("antennae", "sprout", "bud"),
+           "tuft": ("tuft", "crest", "mane", "cap", "flame_top")}
+SIDES_FOR = {"feet": ("none", "arms"), "wings": ("wings",), "arms": ("arms", "leaf_arms"),
+             "tentacles": ("gills", "fins"), "fins": ("fins", "gills")}
+TAILS = ("flame_tail", "fish_tail", "spade_tail", "hook_tail", "cotton_tail", "leaf_tail", "none")
+BACKS = ("plates", "back_flames", "back_leaves", "none")
+
+# What each body takes. Anything not listed for a body is never drawn on it.
+ALLOWED = {
+    "round": {"none", "flame_top", "curl", "sprout", "horns", "curved_horns", "antlers", "cat_ears", "round_ears",
+              "long_ears", "leaf_ears", "flame_ears", "antennae", "bud", "tuft", "crest", "cap",
+              "wings", "fins", "gills", "arms", "leaf_arms",
+              "flame_tail", "fish_tail", "spade_tail", "hook_tail", "cotton_tail", "leaf_tail"},
+    "chubby": {"none", "flame_top", "curl", "sprout", "horns", "curved_horns", "antlers", "cat_ears", "round_ears",
+               "long_ears", "leaf_ears", "flame_ears", "antennae", "bud", "tuft", "crest", "mane", "cap",
+               "wings", "fins", "gills", "arms", "leaf_arms",
+               "flame_tail", "fish_tail", "spade_tail", "hook_tail", "cotton_tail", "leaf_tail"},
+    "long": {"none", "flame_top", "curl", "sprout", "horns", "curved_horns", "cat_ears", "round_ears", "leaf_ears",
+             "flame_ears", "antennae", "bud", "tuft", "crest", "gills", "arms", "leaf_arms",
+             "plates", "back_flames", "back_leaves"},
+    "beast": {"none", "flame_top", "curl", "sprout", "horns", "curved_horns", "antlers", "cat_ears", "round_ears",
+              "leaf_ears", "flame_ears", "antennae", "bud", "tuft", "crest", "wings", "fins",
+              "flame_tail", "fish_tail", "spade_tail", "leaf_tail", "plates", "back_flames", "back_leaves"},
+    "squid": {"none", "flame_top", "curl", "sprout", "antennae", "bud", "tuft", "crest", "fins", "arms"},
+    "bird": {"none", "flame_top", "curl", "sprout", "horns", "antlers", "cat_ears", "round_ears", "leaf_ears",
+             "flame_ears", "antennae", "bud", "tuft", "crest", "cap", "wings", "leaf_arms",
+             "flame_tail", "fish_tail", "leaf_tail", "cotton_tail"},
+}
+# Parts that belong to an element; the rest belong to none.
+KIN = {"fire": {"flame_top", "horns", "curved_horns", "flame_ears", "mane", "flame_tail", "spade_tail",
+                "hook_tail", "back_flames", "cat_ears"},
+       "water": {"curl", "crest", "fins", "gills", "fish_tail", "round_ears", "plates"},
+       "grass": {"sprout", "bud", "antlers", "leaf_ears", "leaf_arms", "leaf_tail", "back_leaves", "cap",
+                 "long_ears", "cotton_tail"}}
+# A body each element leans to, a little.
+BODY_KIN = {"fire": {"chubby", "beast"}, "water": {"squid", "round"}, "grass": {"long", "bird"}}
+EYE_STYLES = ("dot", "big", "sleepy", "lash", "angry", "uneven")
+MOUTHS = (("smile",), ("wide",), ("w",), ("teeth",), ("cat",), ("smirk",), ("smirk", "fang"), ("o",),
+          ("tongue",), ("grin",), ("grin", "fang"), ("grin", "teeth"))
+
+
+def _weigh(rng, options, element, kin):
+    """One of `options`: those of the element's own five times as likely,
+    those of no element three, another element's one -- the odd one out."""
+    def weight(o):
+        if o in kin[element]:
+            return 5
+        return 1 if any(o in parts for parts in kin.values()) else 3
+    total = sum(weight(o) for o in options)
+    at = rng.random() * total
+    for o in options:
+        at -= weight(o)
+        if at < 0:
+            return o
+    return options[-1]
+
+
+def plan_of(card):
+    """The parts an invented creature is made of, settled by the model's picks
+    and the word."""
+    look, element = card["look"], card["element"]
+    seed = hashlib.sha256(("invent:" + card["word"]).encode("utf-8")).digest()
+    rng = random.Random(int.from_bytes(seed[:8], "big"))
+    body = _weigh(rng, BODY_FOR[look["body"]], element, BODY_KIN)
+    allowed = ALLOWED[body]
+
+    def choose(options):
+        ok = tuple(o for o in options if o in allowed) or ("none",)
+        return _weigh(rng, ok, element, KIN)
+    top = choose(TOP_FOR[look["top"]])
+    sides = choose(SIDES_FOR[look["limbs"]])
+    tail = choose(TAILS) if FRAMES[body]["tail"] else "none"
+    back = choose(BACKS) if FRAMES[body].get("back") else "none"
+    if tail != "none" and back != "none" and rng.random() < 0.5:
+        back = "none"                            # not both, mostly: one idea at the back
+    eyes = EYE_STYLES[int(rng.random() * len(EYE_STYLES))]
+    mouth = MOUTHS[int(rng.random() * len(MOUTHS))]
+    if body == "bird" and rng.random() < 0.6:
+        mouth = ("beak",)
+    belly = FRAMES[body]["belly"] is not None and rng.random() < 0.75
+    scheme = int(rng.random() * len(SCHEMES[element]))
+    return dict(body=body, top=top, sides=sides, tail=tail, back=back, eyes=eyes, mouth=mouth,
+                belly=belly, scheme=scheme, raise_arm=rng.random() < 0.4)
+
+
+def _ear_pair(s, f, draw_one):
+    x, y = f["top"]
+    for d in (-1, 1):
+        draw_one(x + d * f["spread"], y, d)
+
+
+def _top(s, f, top):
+    """What sits on the head, behind it, so the head's own line runs in front."""
+    x, y = f["top"]
+    sp = f["spread"]
+    if top == "flame_top":
+        _flame(s, x, y + 6, 16, 6, curl=-3)
+    elif top == "curl":
+        s.put(s.profile(x, y - 9, y + 5, lambda u: 6 * _drop_width(u), lean=lambda u: -5 * (1 - u) ** 2), TRIM, soft=1.4)
+    elif top == "sprout":
+        s.put(s.thick([(x, y + 4), (x, y - 7)], 1.6), TRIM)
+        s.put(s.oval(x - 7, y - 10, 7, 3.6, 0.5), TRIM, soft=1)
+        s.put(s.oval(x + 7, y - 12, 7.5, 3.6, -0.6), TRIM, soft=1)
+    elif top == "bud":
+        s.put(s.thick([(x, y + 4), (x, y - 6)], 1.6), TRIM)
+        s.put(s.profile(x, y - 20, y - 4, lambda u: 5.5 * _drop_width(u)), ACCENT, soft=1)
+        s.put(s.oval(x - 4.5, y - 5, 4.5, 2.4, 0.5), TRIM)
+        s.put(s.oval(x + 4.5, y - 5, 4.5, 2.4, -0.5), TRIM)
+    elif top == "horns":
+        nubs = blank()
+        for d in (-1, 1):
+            s.oval(x + d * (sp - 2), y + 1, 4, 6.5, d * 0.35, into=nubs)
+        s.put(nubs, BELLY, soft=1.5)
+    elif top == "curved_horns":
+        horns = blank()
+        for d in (-1, 1):
+            s.profile(x + d * (sp - 2), y - 12, y + 6, lambda u: 5.5 * _drop_width(u),
+                      lean=lambda u, d=d: d * 5 * (1 - u) ** 2, into=horns)
+        s.put(horns, PATTERN, soft=1.8)
+    elif top == "antlers":
+        for d in (-1, 1):
+            s.put(s.thick([(x + d * (sp - 4), y + 4), (x + d * (sp - 1), y - 5), (x + d * (sp + 2), y - 10)], 3.6), TRIM)
+        blooms = blank()
+        centres = blank()
+        for d in (-1, 1):
+            bx, by = x + d * (sp + 3), y - 13
+            for k in range(5):
+                a = -math.pi / 2 + k * 2 * math.pi / 5
+                s.oval(bx + 3.8 * math.cos(a), by + 3.8 * math.sin(a), 3.3, 3.3, into=blooms)
+            s.oval(bx, by, 2, 2, into=centres)
+        s.put(blooms, ACCENT, soft=1)
+        s.put(centres, BELLY)
+    elif top == "cat_ears":
+        def ear(ex, ey, d):
+            s.put(s.profile(ex, ey - 13, ey + 7, lambda u: 7.5 * _drop_width(u) ** 0.8,
+                            lean=lambda u: d * 3 * (1 - u) ** 2), BODY, soft=1.8)
+            s.put(s.profile(ex + d * 0.5, ey - 7, ey + 4, lambda u: 3.8 * _drop_width(u)), BELLY, soft=1)
+        _ear_pair(s, f, ear)
+    elif top == "round_ears":
+        _ear_pair(s, f, lambda ex, ey, d: (s.put(s.oval(ex + d, ey, 6.5, 6.5), BODY),
+                                           s.put(s.oval(ex + d, ey + 0.5, 3.4, 3.4), BELLY)))
+    elif top == "long_ears":
+        _ear_pair(s, f, lambda ex, ey, d: s.put(s.oval(ex + d * 2, ey - 7, 5.5, 12.5, d * 0.3), BODY, soft=1.5))
+    elif top == "leaf_ears":
+        def leaf(ex, ey, d):
+            s.put(s.profile(ex, ey - 17, ey + 6, lambda u: 7 * math.sin(math.pi * min(1.0, u)) ** 0.7,
+                            lean=lambda u: d * 5 * (1 - u)), TRIM, soft=1.5)
+            s.line([(ex + d * 4, ey - 12), (ex + d * 2, ey - 4), (ex, ey + 3)], bend=2)
+        _ear_pair(s, f, leaf)
+    elif top == "flame_ears":
+        _ear_pair(s, f, lambda ex, ey, d: _flame(s, ex + d, ey + 7, 21, 8, curl=d * 5))
+    elif top == "antennae":
+        for d in (-1, 1):
+            s.line([(x + d * 4, y + 3), (x + d * (sp - 1), y - 12)], bend=0)
+            s.put(s.oval(x + d * (sp - 0.5), y - 14, 3.4, 3.4), BODY)
+    elif top == "tuft":
+        tufts = blank()
+        for dx, dy, r in ((-5, -1, 4.5), (0, -4, 5), (5, -1, 4.5)):
+            s.oval(x + dx, y + dy, r, r, into=tufts)
+        s.put(tufts, TRIM, soft=1.2)
+    elif top == "crest":
+        crest = blank()
+        for dx, dy, rx, ry, t in ((-8, 0, 5, 7.5, -0.35), (0, -4, 5.5, 8.5, 0.0), (8, 0, 5, 7.5, 0.35)):
+            s.oval(x + dx, y + dy, rx, ry, t, into=crest)
+        s.put(crest, TRIM, soft=1.5)
+    elif top == "mane":
+        hx, hy, hrx, hry = f["head"]
+        mane = s.oval(hx, hy - 2, hrx + 1, hry + 3)
+        for k in range(10):
+            a = -math.pi / 2 + k * 2 * math.pi / 10
+            s.oval(hx + (hrx + 1) * math.cos(a), hy - 2 + (hry + 3) * math.sin(a), 6.5, 6.5, into=mane)
+        s.put(mane, TRIM, soft=1.5)
+
+
+def _cap(s, f):
+    """A mushroom cap, laid on the head after it, its rim well above the eyes."""
+    x, _ = f["top"]
+    hx, hy, hrx, hry = f["head"]
+    rim = min(y for _, y in f["eyes"]) - 7
+    width = hrx + 8
+    s.put(s.profile(x, rim - 18, rim, lambda u: width * math.sqrt(max(0.0, 1 - (1 - u) ** 2)) ** 0.9), TRIM)
+    spots = blank()
+    for dx, dy, r in ((-width * 0.45, -6, 3.2), (width * 0.15, -11, 3.6), (width * 0.6, -4, 2.6)):
+        s.oval(x + dx, rim + dy, r, r, into=spots)
+    s.put(spots, WHITE)
+
+
+def _sides_behind(s, f, sides):
+    pts = f["sides"]
+    if sides == "wings":
+        for sx, sy in pts:
+            d = -1 if sx < f["head"][0] else 1
+            if len(pts) == 1:
+                d = 1
+            s.put(s.oval(sx + d * 8, sy - 9, 11, 7, -d * 0.7), TRIM, soft=2)
+    elif sides == "fins":
+        for sx, sy in pts:
+            d = -1 if sx < f["head"][0] else 1
+            if len(pts) == 1:
+                d = 1
+            s.put(s.oval(sx + d * 5, sy - 3, 8.5, 5, -d * 0.45), TRIM, soft=1.5)
+    elif sides == "gills":
+        hx, hy, hrx, _ = f["head"]
+        frills = blank()
+        for d in (-1, 1):
+            for dy, t in ((-7, 0.8), (0, 0.15), (7, -0.6)):
+                s.oval(hx + d * (hrx - 1), hy + dy - 2, 7.5, 3.4, d * t, into=frills)
+        s.put(frills, TRIM, soft=1)
+
+
+def _sides_front(s, f, sides, raise_arm):
+    for n, (sx, sy) in enumerate(f["sides"]):
+        d = -1 if sx < f["head"][0] else 1
+        if sides == "arms":
+            if raise_arm and n == 0:
+                _limb(s, sx + 1, sy - 6, 4.2, 7, 0.55)
+            else:
+                _limb(s, sx, sy, 4.2, 6, -d * 0.35)
+        elif sides == "leaf_arms":
+            s.put(s.oval(sx + d * 2, sy, 7, 3.6, d * 0.5), TRIM, soft=1.2)
+
+
+def _tail(s, f, tail):
+    if not f["tail"] or tail == "none":
+        return
+    x, y = f["tail"]
+    if tail == "flame_tail":
+        s.put(s.thick([(x - 6, y), (x + 6, y), (x + 13, y - 7), (x + 14, y - 15)], 3.4), BODY)
+        _flame(s, x + 14, y - 15, 13, 6, curl=3)
+    elif tail == "fish_tail":
+        lobes = s.oval(x + 8, y - 6, 8.5, 5, -0.55)
+        s.oval(x + 9, y + 3, 8.5, 5, 0.55, into=lobes)
+        s.put(lobes, TRIM, soft=2.5)
+    elif tail == "spade_tail":
+        s.put(s.thick([(x - 6, y), (x + 8, y + 1), (x + 15, y - 5)], 2.2), BODY)
+        s.put(s.profile(x + 17, y - 18, y - 4, lambda u: 5.5 * _drop_width(u), lean=lambda u: 2 * (1 - u) ** 2), PATTERN, soft=1.5)
+    elif tail == "hook_tail":
+        s.put(s.thick([(x - 6, y), (x + 9, y - 1), (x + 16, y - 10), (x + 11, y - 21)], 3), BODY)
+    elif tail == "cotton_tail":
+        s.put(s.oval(x + 2, y - 5, 7, 7), BELLY, soft=1)
+    elif tail == "leaf_tail":
+        s.put(s.thick([(x - 6, y), (x + 4, y - 2)], 2.8), TRIM)
+        s.put(s.profile(x + 8, y - 17, y + 1, lambda u: 6.5 * math.sin(math.pi * min(1.0, u)) ** 0.7,
+                        lean=lambda u: 5 * (1 - u)), TRIM, soft=1.5)
+
+
+def _back(s, f, back):
+    if not f.get("back") or back == "none":
+        return
+    if back == "plates":
+        plates = blank()
+        for x, y in f["back"]:
+            s.oval(x, y - 2, 5, 5, into=plates)
+        s.put(plates, TRIM, soft=1.5)
+    elif back == "back_flames":
+        for x, y in f["back"]:
+            _flame(s, x, y + 3, 12, 4.5, curl=2)
+    elif back == "back_leaves":
+        for k, (x, y) in enumerate(f["back"]):
+            d = 1 if k % 2 else -1
+            s.put(s.profile(x, y - 11, y + 3, lambda u: 4.5 * math.sin(math.pi * min(1.0, u)) ** 0.7,
+                            lean=lambda u, d=d: d * 3 * (1 - u)), TRIM, soft=1.2)
+
+
+def _frame_body(s, f, kind, belly):
+    """The body itself, and its feet."""
+    hx, hy, hrx, hry = f["head"]
+    if kind == "round":
+        head = s.put(s.oval(hx, hy, hrx, hry), BODY)
+        if belly:
+            s.put(s.oval(*f["belly"]), BELLY)
+        both(lambda d: _limb(s, 48 + d * 10, 85, 6.5, 3.5))
+    elif kind == "chubby":
+        s.put(s.oval(48, 74, 15, 12), BODY)
+        if belly:
+            s.put(s.oval(*f["belly"]), BELLY)
+        both(lambda d: _limb(s, 48 + d * 8, 85, 5, 3))
+        head = s.put(s.oval(hx, hy, hrx, hry), BODY)
+    elif kind == "long":
+        for x, y, r in ((80, 77, 7.5), (67, 75, 9.5)):
+            s.put(s.oval(x, y, r, r - 0.5), BODY)
+            both(lambda d, x=x: _limb(s, x + d * 3.5, 85, 2.6, 2.2))
+        s.put(s.oval(52, 72, 11, 11), BODY)
+        both(lambda d: _limb(s, 52 + d * 4, 85, 2.6, 2.2))
+        head = s.put(s.oval(hx, hy, hrx, hry), BODY)
+    elif kind == "beast":
+        both(lambda d: s.put(s.box(56 + d * 11 - 6, 74, 56 + d * 11 + 6, 87, 4), BODY))
+        shape = s.oval(56, 66, 22, 15)
+        s.oval(hx, hy, hrx, hry, into=shape)
+        s.poly([(36, 52), (48, 54), (46, 70), (34, 62)], into=shape)
+        head = s.put(shape, BODY, soft=2)
+        if belly:
+            s.put(s.oval(*f["belly"]), BELLY)
+    elif kind == "squid":
+        for x in (36, 44, 52, 60):
+            d = -1 if x < 48 else 1
+            s.put(s.thick([(x, 64), (x + d * 1, 75), (x + d * 4, 81), (x + d * 7, 79)], 3.0), BODY)
+        head = s.put(s.profile(48, 28, 69, lambda u: 19 * (math.sin(math.pi / 2 * u / 0.4) ** 0.8 if u < 0.4 else 1.0)
+                               * (1 - 0.15 * max(0, u - 0.75) / 0.25)), BODY)
+    else:                                         # a bird, on thin legs
+        for d in (-1, 1):
+            s.line([(48 + d * 7, 78), (48 + d * 7, 86)])
+            s.line([(48 + d * 7 - 3, 86), (48 + d * 7 + 3, 86)])
+        head = s.put(s.oval(hx, hy, hrx, hry), BODY)
+        if belly:
+            s.put(s.oval(*f["belly"]), BELLY)
+    return head
+
+
+def _invented(s, plan):
+    """An invented creature, in the order its parts lie: back to front."""
+    f = FRAMES[plan["body"]]
+    _tail(s, f, plan["tail"])
+    _back(s, f, plan["back"])
+    if plan["top"] != "cap":
+        _top(s, f, plan["top"])
+    _sides_behind(s, f, plan["sides"])
+    head = _frame_body(s, f, plan["body"], plan["belly"])
+    if plan["top"] == "cap":
+        _cap(s, f)
+    _sides_front(s, f, plan["sides"], plan["raise_arm"])
+    if plan["mouth"] == ("beak",):
+        mx, my = f["mouth"]
+        s.put(s.poly([(mx - 5.5, my - 2), (mx + 6.5, my - 2), (mx + 0.5, my + 5)]), PATTERN, soft=1.2)
+        mouth = (mx, my, "none")
+    else:
+        mouth = f["mouth"] + plan["mouth"]
+    takes = set(EYE_STYLES) | {"three"}
+    _face(s, head, f["eyes"], plan["eyes"], mouth, takes=takes)
+    s.patch = f["patch"]
+    s.neck = f.get("neck")
+    s.head_x = f["top"][0]
+
+
 DRAW = {name: globals()["_" + name] for names in CAST.values() for name in names}
 
 
@@ -972,7 +1360,12 @@ def _draw(card):
     if extra in ("glasses", "bowtie") and side.random() >= 0.3:
         extra = "none"
     character = character_of(card)
-    body_hex, trim_hex, tummy_hex, pattern_hex = COLOURS[character][hue]
+    plan = plan_of(card) if character == INVENTED else None
+    if plan:
+        hue = plan["scheme"]
+        body_hex, trim_hex, tummy_hex, pattern_hex = SCHEMES[element][hue]
+    else:
+        body_hex, trim_hex, tummy_hex, pattern_hex = COLOURS[character][hue]
     if card.get("shiny"):
         body_hex = SHINY[element]
     palette = {BODY: body_hex, TRIM: trim_hex, BELLY: tummy_hex, PATTERN: pattern_hex}
@@ -982,7 +1375,10 @@ def _draw(card):
 
     s = Sketch(scale)
     s.head_x, s.dots, s.gloss = CX, [], None
-    DRAW[character](s)
+    if plan:
+        _invented(s, plan)
+    else:
+        DRAW[character](s)
     face = s.face
 
     if crowned:                                  # the crown sits on top of its head, whatever it is
@@ -996,6 +1392,9 @@ def _draw(card):
 
     piece = s.piece
     _settle(piece)
+    # nothing may lie over the face: the eyes and the mouth sit on the face's own piece
+    marks = list(face.eyes) + ([face.mouth[:2]] if face.mouth[2] != "none" else [])
+    face_clear = all(piece[math.floor(y) * W + math.floor(x)] == face.piece for x, y in marks)
     sil = bytearray(1 if piece[i] or s.lines[i] else 0 for i in range(W * H))
     outer = outline(sil, 2)                     # the outside: two pixels of ink
     ink = bytearray(outer)
@@ -1270,6 +1669,7 @@ def _draw(card):
     tones = ({i: c for i, c in tone.items() if not seen[i]}, {i: c for i, c in tone.items() if not shut_eyes[i]})
     drawn = Drawing(base, ink, blink, element, character, hue, palette, shut, tones)
     drawn.topper = "crown" if crowned else character
+    drawn.face_clear = face_clear
     return drawn
 
 

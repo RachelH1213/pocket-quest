@@ -536,13 +536,58 @@ class Creature(unittest.TestCase):
         for names in creature.CAST.values():         # every creature's own name finds it
             for name in names:
                 self.assertEqual(creature.WORDS[name], name)
-        # a word the table knows, but the model put in another element, stays in that element
-        self.assertIn(creature.character_of(rules.new_card("turtle", {"element": "fire"})), creature.CAST["fire"])
+        # a word the table knows, but the model put in another element, is a creature of its own
+        self.assertEqual(creature.character_of(rules.new_card("turtle", {"element": "fire"})), creature.INVENTED)
         for n in range(60):
             for element in rules.ELEMENTS:
                 card = rules.new_card("word%d" % n, {"element": element})
-                self.assertIn(creature.character_of(card), creature.CAST[element])
-                self.assertEqual(creature.character_of(card), creature.character_of(dict(card)))
+                self.assertEqual(creature.character_of(card), creature.INVENTED)
+
+    # Any other word, since round 8: a creature invented from the cast's parts.
+
+    def test_the_same_word_is_always_the_same_invented_creature(self):
+        for word in ("chair", "月亮", "a long sentence", "Chair"):
+            card = rules.new_card(word)
+            first = creature._draw(card)
+            again = creature._draw(json.loads(json.dumps(card)))
+            self.assertEqual(first.pixels(), again.pixels(), word)
+            self.assertEqual(first.palette, again.palette, word)
+            self.assertEqual(creature.plan_of(card), creature.plan_of(dict(card)))
+
+    def test_ordinary_words_give_many_different_creatures(self):
+        seen = set()
+        for n in range(300):
+            drawing = creature.draw(rules.new_card("thing %d" % n))
+            self.assertEqual(drawing.character, creature.INVENTED)
+            seen.add((drawing.pixels(), tuple(sorted(drawing.palette.items()))))
+        self.assertGreater(len(seen), 280)
+
+    def test_an_invented_creature_stays_in_its_square_and_off_its_face(self):
+        W, H = creature.W, creature.H
+        for n in range(120):
+            for size in rules.SIZES:
+                card = rules.new_card("odd %d" % n, {"size": size})
+                card["crowned"] = n % 7 == 0
+                drawing = creature.draw(card)
+                px = drawing.pixels()
+                self.assertTrue(drawing.face_clear, card["word"])
+                edge = [px[y * W + x] for y in range(H) for x in range(W) if min(x, y, W - 1 - x, H - 1 - y) < 2]
+                self.assertTrue(all(c == creature.NOTHING for c in edge), (card["word"], size))
+                self.assertGreater(sum(drawing.bits()), 200, card["word"])
+
+    def test_invented_colourings_stay_in_their_elements_family(self):
+        import colorsys
+        for element, schemes in creature.SCHEMES.items():
+            self.assertEqual(len(schemes), 8, element)
+            for body, *_ in schemes:
+                h, l, s = colorsys.rgb_to_hls(*(int(body[i:i + 2], 16) / 255 for i in (1, 3, 5)))
+                deg = h * 360
+                if element == "fire":
+                    self.assertTrue(deg <= 60 or deg >= 330, body)
+                elif element == "water":
+                    self.assertTrue(160 <= deg <= 290, body)
+                else:
+                    self.assertTrue(60 <= deg <= 170 or deg >= 330 or (deg <= 50 and l >= 0.75), body)
 
     def test_the_cast_is_eighteen_and_every_outline_is_its_own(self):
         names = [name for el in rules.ELEMENTS for name in creature.CAST[el]]
