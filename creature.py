@@ -28,6 +28,8 @@ CX = 48
 
 # What each pixel is, for the page. Order is priority: the first that applies.
 NOTHING, INK, GOLD, ACCENT, WHITE, BLUSH, PATTERN, BELLY, BODY = ".kgawrplb"
+# Two more tones of the body, a shade at the lower right and a highlight at the upper left.
+SHADE, LIGHT = "sh"
 
 
 def blank():
@@ -111,8 +113,9 @@ def both(draw):
 class Drawing:
     """A creature, drawn. Ink for the paper, labelled pixels for the page."""
 
-    def __init__(self, layers, element):
+    def __init__(self, layers, element, hue=0):
         self._layers = layers
+        self.hue = hue           # which of the element's three colours the page paints it in
         self._pixels = {}
         self.element = element
         rows = [
@@ -157,6 +160,10 @@ class Drawing:
                 out.append(PATTERN)
             elif layers["belly"][i]:
                 out.append(BELLY)
+            elif layers["light"][i]:
+                out.append(LIGHT)
+            elif layers["shade"][i]:
+                out.append(SHADE)
             else:
                 out.append(BODY)
         return "".join(out)
@@ -221,15 +228,47 @@ def draw(card):
     return _drawn[key]
 
 
+def superellipse(m, cx, cy, rx, ry, n=2.0, v=1):
+    for y in range(max(0, math.floor(cy - ry - 1)), min(H, math.ceil(cy + ry + 2))):
+        for x in range(max(0, math.floor(cx - rx - 1)), min(W, math.ceil(cx + rx + 2))):
+            a, b = abs((x + 0.5 - cx) / rx), abs((y + 0.5 - cy) / ry)
+            if a ** n + b ** n <= 1:
+                m[y * W + x] = v
+
+
 def _draw(card):
+    """A chubby, rounded mascot. The card's choices still decide
+    everything and the word still settles the small things, so the same word
+    is the same creature; only the way each choice is drawn has changed.
+
+    body   round: a round bun / tall: a bean / wide: a low wide bun /
+           blob: a drop, wider below / spiky: a rounded square / ghost: a pear
+    eyes   two small dark ovals set wide in the lower half, one light pixel;
+           sleepy gives a half lid and angry a small tilted brow; the rest
+           only change their size
+    top    the element's soft topper always (flame tuft; drop or fin; sprout
+           or flower); ears or horns add small round ears or nubs
+    limbs  stubby feet, and nubs for arms, wings or fins; tentacles are
+           three round toes
+    coat   spots, a stripe band, a star mark, or a bigger belly
+    """
     look, element = card["look"], card["element"]
     body, eyes, limbs, coat = look["body"], look["eyes"], look["limbs"], look["coat"]
     extra = look.get("extra", "none")
-    top = "crown" if card["crowned"] else look["top"]
-    scale = 1.15 if card["crowned"] else {"small": 0.8, "medium": 1.0, "large": 1.12}[card["size"]]
+    top = look["top"]
+    crowned = card["crowned"]
+    scale = 1.10 if crowned else {"small": 0.90, "medium": 1.0, "large": 1.08}[card["size"]]
     seed = hashlib.sha256(("draw:" + card["word"]).encode("utf-8")).digest()
     rnd = random.Random(int.from_bytes(seed[:8], "big"))
+    # A second, separate draw from the word for the colour and the rarer things, so they do not move
+    # every other choice: which of the element's three hues, and whether an accessory is worn.
+    side = random.Random(int.from_bytes(seed[8:16], "big"))
+    hue = int(side.random() * 3)
+    # glasses or a bow on about one creature in eight; whiskers are a face, not an accessory
+    if extra in ("glasses", "bowtie") and side.random() >= 0.3:
+        extra = "none"
     cx = CX
+    ground = 86                      # the feet stand here, whatever the body
 
     def j(a, b):
         return a + (b - a) * rnd.random()
@@ -237,51 +276,38 @@ def _draw(card):
     def one_of(options):
         return options[int(rnd.random() * len(options))]
 
-    # ---- the body, and where its face and its edges are
+    # ---- the body: the head is the body, wide and low
     bm = blank()
-
-    def mirror():
-        for y in range(H):
-            for x in range(cx):
-                bm[y * W + (W - 1 - x)] = bm[y * W + x]
-
     if body == "round":
-        rx, ry, cy = 25 * scale, 23 * scale, 54
-        ellipse(bm, cx, cy, rx, ry)
+        rx, ry = 34 * scale, 28 * scale
+        cy = ground - 4 - ry
+        superellipse(bm, cx, cy, rx, ry, 2.2)
     elif body == "tall":
-        rx, ry, cy = 18 * scale, 30 * scale, 52
-        ellipse(bm, cx, cy, rx, ry)
+        rx, ry = 28 * scale, 29 * scale
+        cy = ground - 4 - ry
+        polar(bm, cx, cy, lambda a: 1 / math.sqrt((math.cos(a) / (rx * (1 + 0.10 * math.sin(a)))) ** 2
+                                                  + (math.sin(a) / ry) ** 2))
     elif body == "wide":
-        rx, ry, cy = 33 * scale, 17 * scale, 60
-        ellipse(bm, cx, cy, rx, ry)
+        rx, ry = 36 * scale, 22 * scale
+        cy = ground - 3 - ry
+        superellipse(bm, cx, cy, rx, ry, 2.6)
     elif body == "blob":
-        rx = ry = 24 * scale
-        cy = 56
-        k, ph = one_of([3, 4, 5]), j(0, 6)
-        polar(bm, cx, cy, lambda a: rx * (1 + 0.10 * math.sin(k * a + ph)
-                                          + 0.05 * math.sin(2 * k * a)))
-        mirror()
+        rx, ry = 30 * scale, 28 * scale
+        cy = ground - 4 - ry
+        polar(bm, cx, cy, lambda a: 1 / math.sqrt((math.cos(a) / (rx * (1 + 0.16 * math.sin(a)))) ** 2
+                                                  + (math.sin(a) / (ry * (1 + 0.06 * math.sin(a)))) ** 2))
     elif body == "spiky":
-        rx = ry = 23 * scale
-        cy = 54
-        k = one_of([9, 11, 13])
-        polar(bm, cx, cy, lambda a: rx * (0.82 + 0.3 * abs(
-            ((k * (a + math.pi / 2) / (2 * math.pi)) % 1) * 2 - 1)))
-        mirror()
-    else:  # ghost
-        rx, ry, cy = 22 * scale, 24 * scale, 46
-        ellipse(bm, cx, cy, rx, ry)
-        bottom = math.floor(cy + ry * 1.25)
-        for y in range(math.floor(cy), bottom):
-            for x in range(math.floor(cx - rx), math.floor(cx + rx) + 1):
-                wave = 4 * math.sin((x - cx) * math.pi / (rx / 2))
-                if y < bottom - 5 + wave and inside(x, y):
-                    bm[y * W + x] = 1
-        ry = ry * 1.1
+        rx, ry = 31 * scale, 26 * scale
+        cy = ground - 4 - ry
+        superellipse(bm, cx, cy, rx, ry, 3.6)
+    else:  # ghost: a pear, a smaller head part on a wide bottom
+        rx, ry = 33 * scale, 29 * scale
+        cy = ground - 4 - ry
+        ellipse(bm, cx, cy + ry * 0.22, rx, ry * 0.78)
+        ellipse(bm, cx, cy - ry * 0.18, rx * 0.74, ry * 0.72)
 
     filled = [y for y in range(H) if any(bm[y * W:(y + 1) * W])]
     top_y, bot_y = min(filled), max(filled)
-    face_y = cy - ry * 0.18
 
     def half_width(y):
         yy = max(0, min(H - 1, math.floor(y)))
@@ -290,96 +316,211 @@ def _draw(card):
                 return x - cx
         return 0
 
-    # ---- everything that sticks out goes into one silhouette with the body
-    sil, gold = bytearray(bm), blank()
+    sil, gold, pat, white, blush, accent = blank(), blank(), blank(), blank(), blank(), blank()
+    sil[:] = bm
+    extra_ink = blank()        # lines drawn inside the shape: a leaf's vein, an ear's inside
 
-    if top == "horns":
-        hl = j(11, 17)
+    # ---- small round ears, or nubs where horns would be
+    if top in ("ears", "horns"):
+        kind = one_of(["bear", "cat"]) if top == "ears" else "nub"
 
-        def horn(s):
-            x0, y0 = cx + s * rx * 0.45, top_y + ry * 0.22
-            poly(sil, [(x0 - s * 5, y0 + 4), (x0 + s * 5, y0 + 2),
-                       (x0 + s * (7 + hl * 0.3), y0 - hl)])
-        both(horn)
-    elif top == "ears":
-        tall = j(10, 13)
-        both(lambda s: ellipse(sil, cx + s * rx * 0.62, top_y + ry * 0.12, 8, tall))
-    elif top == "antennae":
-        rise = j(10, 14)
+        def ear(s):
+            ex, ey = cx + s * rx * (0.58 if kind != "nub" else 0.40), top_y + (4 if kind != "nub" else 2)
+            e = scale * 1.2              # ears grow with the body
+            if kind == "bear":
+                ellipse(sil, ex, ey, 6.5 * e, 6 * e)
+                ellipse(blush, ex, ey + 0.5, 3 * e, 2.6 * e)
+            elif kind == "cat":
+                poly(sil, [(ex - s * 7 * e, ey + 5), (ex + s * 6 * e, ey + 4), (ex + s * 1 * e, ey - 9 * e)])
+                ellipse(sil, ex + s * 1 * e, ey - 7 * e, 3 * e, 3 * e)
+                poly(blush, [(ex - s * 3 * e, ey + 4), (ex + s * 3 * e, ey + 3), (ex + s * 0.5 * e, ey - 4 * e)])
+            else:
+                ellipse(sil, ex, ey - 1, 4.4 * e, 5 * e)
+        both(ear)
 
-        def antenna(s):
-            tx, ty = cx + s * (rx * 0.5 + 6), top_y - rise
-            stroke(sil, [(cx + s * rx * 0.3, top_y + 6), (tx - s * 3, ty + 6), (tx, ty)], 1.6)
-            ellipse(sil, tx, ty, 4, 4)
-        both(antenna)
-    elif top == "crown":
-        y0 = top_y + 5
-        pts = [(cx - 14, y0), (cx - 15, y0 - 13), (cx - 7, y0 - 6), (cx, y0 - 15),
-               (cx + 7, y0 - 6), (cx + 15, y0 - 13), (cx + 14, y0)]
-        poly(sil, pts)
-        poly(gold, pts)
+    # ---- the element's topper, or the crown in its place
+    tip = top_y + 2
+    if crowned:
+        y0 = top_y + 4
+        crown = blank()
+        poly(crown, [(cx - 12, y0), (cx + 12, y0), (cx + 12, y0 - 7), (cx - 12, y0 - 7)])
+        for dx in (-9, 0, 9):
+            ellipse(crown, cx + dx, y0 - 9 - (2 if dx == 0 else 0), 3.2, 3.2)
         for i in range(W * H):
-            if bm[i]:
-                gold[i] = 0
-    elif top == "tuft":
-        for dx, lean in ((-6, -7), (0, 0), (6, 7)):
-            poly(sil, [(cx + dx - 4, top_y + 5), (cx + dx + 4, top_y + 5),
-                       (cx + dx + lean, top_y - j(9, 14))])
+            if crown[i]:
+                sil[i] = 1
+                if not bm[i]:
+                    gold[i] = 1
+    else:
+        toppers = ({"fire": ["flame", "embers", "spark", "torch"],
+                         "water": ["drop", "fin", "bubbles", "curl"],
+                         "grass": ["sprout", "flower", "clover", "mushroom"]}[element])
+        topper = toppers[int(side.random() * 4)]     # from the word's second draw, evenly
+        ts = scale * 1.25              # the topper grows with the body
+        part = blank()                 # the topper's shape; its colour is the layer it is copied into
 
+        def put(layer, keep_body=False):
+            for i in range(W * H):
+                if part[i]:
+                    sil[i] = 1
+                    if keep_body and bm[i]:
+                        continue
+                    layer[i] = 1
+
+        def head_top(x):
+            """The first row of the body at this column."""
+            xx = max(0, min(W - 1, round(x)))
+            for y in range(H):
+                if bm[y * W + xx]:
+                    return y
+            return top_y
+
+        if topper == "flame":          # three rounded tongues, the middle one tallest or leaning
+            lean, twin = one_of([-1, 1]), rnd.random() < 0.5
+            ellipse(part, cx - ts * 6.5, tip - ts * 6, ts * 4.2, ts * 5)
+            ellipse(part, cx + ts * 6.5, tip - ts * (6 + (1.5 if twin else 0)), ts * 4.2, ts * 5)
+            ellipse(part, cx + ts * lean * (1.5 if twin else 0), tip - ts * 10.5, ts * 5.4, ts * 7)
+            put(pat, keep_body=True)
+            ellipse(gold, cx + ts * lean * (1.5 if twin else 0), tip - ts * 10, ts * 2.4, ts * 3)   # the hot heart, inside the middle tongue
+        elif topper == "embers":       # three round coals sitting on the head, each with a hot heart
+            for dx, r in ((-8.5, 4.4), (0, 5.4), (8.5, 4.4)):
+                y = head_top(cx + dx)
+                ellipse(part, cx + ts * dx, y - ts * r * 0.8, ts * r, ts * r)
+                ellipse(gold, cx + ts * dx, y - ts * r * 0.8, ts * r * 0.42, ts * r * 0.42)
+            put(pat, keep_body=True)
+        elif topper == "spark":        # a puffy four-point spark, its lower point resting on the head
+            sy = tip - 7 * ts
+            ellipse(part, cx, sy, 3.4 * ts, 7 * ts)
+            ellipse(part, cx, sy, 7 * ts, 3.4 * ts)
+            ellipse(part, cx, sy, 4.6 * ts, 4.6 * ts)
+            put(gold, keep_body=True)
+        elif topper == "torch":        # one big round flame leaning to one side, with a gold heart
+            lean = one_of([-1, 1])
+            ellipse(part, cx, tip - ts * 6, ts * 6.5, ts * 6.5)
+            ellipse(part, cx + lean * ts * 3, tip - ts * 11.5, ts * 4.6, ts * 4.6)
+            put(pat, keep_body=True)
+            ellipse(gold, cx + lean * ts * 0.5, tip - ts * 7, ts * 3, ts * 3.2)
+        elif topper == "drop":
+            ellipse(part, cx + ts * (0), tip + ts * (-6), ts * (7), ts * (7))
+            ellipse(part, cx + ts * (4), tip + ts * (-13), ts * (3.4), ts * (3.4))
+            put(pat, keep_body=True)
+            ellipse(white, cx + ts * (-2.5), tip + ts * (-8), ts * (1.2), ts * (1.5))
+        elif topper == "fin":
+            fin = blank()
+            ellipse(fin, cx + ts * (2), tip + ts * (-3), ts * (9), ts * (7))
+            for i in range(W * H):
+                if fin[i] and i // W < tip + 1 and (i % W) > cx - 6 * ts:
+                    part[i] = 1
+            put(pat, keep_body=True)
+        elif topper == "bubbles":      # two bubbles rising from the head
+            side_ = one_of([-1, 1])
+            ellipse(part, cx + ts * side_ * 2, tip - ts * 6, ts * 5, ts * 5)
+            ellipse(part, cx - ts * side_ * 3.5, tip - ts * 12.5, ts * 3.8, ts * 3.8)     # touching the first
+            put(white, keep_body=True)
+            ellipse(pat, cx + ts * (side_ * 2 + 2), tip - ts * 4.5, ts * 1.4, ts * 1.4)
+        elif topper == "curl":         # a wave cresting over the head, its lip curling forward, with a fleck of foam
+            lean = one_of([-1, 1])
+            crest = blank()
+            ellipse(crest, cx, tip - ts * 4, ts * 9, ts * 7)
+            for k in range(W * H):
+                if crest[k] and k // W < tip + 1:
+                    part[k] = 1
+            ellipse(part, cx + lean * ts * 7, tip - ts * 9, ts * 4, ts * 4)
+            put(pat, keep_body=True)
+            ellipse(white, cx - lean * ts * 3, tip - ts * 7, ts * 2.2, ts * 1.6)
+        elif topper == "sprout":       # a stem and two leaves
+            stroke(sil, [(cx, tip + 2), (cx, tip - 6 * ts)], 2.4)
+            ellipse(part, cx + ts * (-6), tip + ts * (-8), ts * (5.5), ts * (3.2))
+            ellipse(part, cx + ts * (6), tip + ts * (-10), ts * (5.5), ts * (3.2))
+            put(pat)
+            stroke(extra_ink, [(cx - 9 * ts, tip - 8 * ts), (cx - 4 * ts, tip - 8 * ts)], 0.5)
+            stroke(extra_ink, [(cx + 4 * ts, tip - 10 * ts), (cx + 9 * ts, tip - 10 * ts)], 0.5)
+        elif topper == "flower":       # five petals in one of four colours on a short stem
+            fy = tip - 9 * ts
+            stroke(sil, [(cx, tip + 2), (cx, fy + 5 * ts)], 2.4)
+            for k in range(5):
+                a = -math.pi / 2 + k * 2 * math.pi / 5
+                ellipse(part, cx + ts * 5.5 * math.cos(a), fy + ts * 5.5 * math.sin(a), ts * 4, ts * 4)
+            petal = one_of(["pink", "gold", "white", "rose"])
+            put({"pink": blush, "gold": gold, "white": white, "rose": accent}[petal])
+            heart = blank()
+            ellipse(heart, cx, fy, ts * 2.6, ts * 2.6)
+            for i in range(W * H):
+                if heart[i]:
+                    sil[i] = 1
+                    blush[i] = gold[i] = white[i] = accent[i] = 0
+                    (accent if petal == "gold" else gold)[i] = 1
+        elif topper == "clover":       # three round leaves on a stem
+            stroke(sil, [(cx, tip + 2), (cx, tip - 5 * ts)], 2.4)
+            for a in (-90, -5, -175):
+                t = math.radians(a)
+                ellipse(part, cx + ts * (4.6 * math.cos(t)), tip + ts * (-9 + 4.6 * math.sin(t)), ts * (4.2), ts * (4.2))
+            put(pat)
+            for a in (-90, -5, -175):       # a vein from the middle into each leaf
+                t = math.radians(a)
+                stroke(extra_ink, [(cx, tip - 9 * ts), (cx + ts * 3.5 * math.cos(t), tip + ts * (-9 + 3.5 * math.sin(t)))], 0.45)
+        else:                          # mushroom: a round cap worn like a hat, with white spots
+            cap = blank()
+            ellipse(cap, cx + ts * (0), tip + ts * (-1), ts * (13), ts * (9))
+            for i in range(W * H):
+                if cap[i] and i // W <= tip + 1:
+                    part[i] = 1
+            put(blush)
+            for i in range(W * H):         # the cap's lower edge, where it sits on the head
+                if part[i] and i // W == tip + 1 and bm[i]:
+                    extra_ink[i] = 1
+            for dx, dy, r in ((-6, -4, 1.8), (2, -7, 2.0), (7, -3, 1.5)):
+                ellipse(white, cx + ts * (dx), tip + ts * (dy), ts * (r), ts * (r))
+
+    # ---- stubby limbs: nothing thinner than three pixels, all of it round. Arms, wings, fins and the
+    # tail are nubs that grow out of the body: no seam is drawn where they join it.
+    joined = blank()
+    def feet():
+        both(lambda s: ellipse(sil, cx + s * rx * 0.42, bot_y + 1, 6.5, 4))
     if limbs == "feet":
-        both(lambda s: ellipse(sil, cx + s * rx * 0.5, bot_y + 1, 9, 5))
-    elif limbs == "wings":
-        span = j(20, 25)
-
-        def wing(s):
-            y0 = cy - ry * 0.25
-            x0 = cx + s * (half_width(y0) - 4)
-            poly(sil, [(x0, y0 - 5), (x0 + s * span, y0 - 20),
-                       (x0 + s * (span - 3), y0 - 5), (x0 + s * (span - 8), y0 + 2),
-                       (x0 + s * (span - 10), y0 + 9), (x0 + s * (span - 16), y0 + 8),
-                       (x0 + s * 2, y0 + 12)])
-        both(wing)
+        feet()
     elif limbs == "arms":
-        def arm(s):
-            y0 = cy + ry * 0.15
-            x0 = cx + s * (half_width(y0) - 2)
-            stroke(sil, [(x0, y0), (x0 + s * 9, y0 + 5), (x0 + s * 12, y0 - 3)], 3.2)
-            ellipse(sil, x0 + s * 12, y0 - 5, 4.5, 4.5)
-        both(arm)
-        both(lambda s: ellipse(sil, cx + s * rx * 0.45, bot_y + 1, 8, 4.5))
-    elif limbs == "tentacles":
-        ph = j(0, 3)
-        for i, dx in enumerate((-0.6, -0.2, 0.2, 0.6)):
-            x0 = cx + dx * rx
-            stroke(sil, [(x0 + 3 * math.sin(ph + i + t * 0.9), bot_y - 5 + t * 4)
-                         for t in range(5)], 2.6)
+        feet()
+        both(lambda s: ellipse(joined, cx + s * (half_width(cy + ry * 0.25) - 1), cy + ry * 0.25, 5.5, 4.6))
+    elif limbs == "wings":
+        feet()
+        # small wing nubs, raised a little, in the body colour
+        both(lambda s: ellipse(joined, cx + s * (half_width(cy - ry * 0.05) + 1), cy - ry * 0.05 - 2, 6, 4.6))
     elif limbs == "fins":
-        def fin(s):
-            y0 = cy + ry * 0.1
-            x0 = cx + s * (half_width(y0) - 3)
-            poly(sil, [(x0, y0 - 8), (x0 + s * 17, y0 - 2), (x0 + s * 8, y0 + 3),
-                       (x0 + s * 15, y0 + 11), (x0, y0 + 8)])
-        both(fin)
-        poly(sil, [(cx - 4, bot_y - 3), (cx + 4, bot_y - 3), (cx + 9, bot_y + 8),
-                   (cx, bot_y + 4), (cx - 9, bot_y + 8)])
+        feet()
+        both(lambda s: ellipse(joined, cx + s * (half_width(cy + ry * 0.3) + 1), cy + ry * 0.3, 6, 4))
+    else:  # tentacles: three round toes
+        for d in (-1, 0, 1):
+            ellipse(sil, cx + d * rx * 0.42, bot_y + 1, 5, 4)
 
-    # A tail on one side only: a little asymmetry reads as alive. Its tip
-    # says the element, which is how the paper tells fire from grass.
-    if limbs in ("feet", "arms") and body != "ghost":
-        y0 = cy + ry * 0.55
-        x0 = cx + half_width(y0) - 3
-        stroke(sil, [(x0, y0), (x0 + 10, y0 + 3), (x0 + 15, y0 - 4), (x0 + 13, y0 - 10)], 2.4)
-        if element == "fire":
-            poly(sil, [(x0 + 8, y0 - 9), (x0 + 13, y0 - 22), (x0 + 16, y0 - 14),
-                       (x0 + 20, y0 - 18), (x0 + 19, y0 - 8), (x0 + 13, y0 - 5)])
-        elif element == "grass":
-            ellipse(sil, x0 + 15, y0 - 14, 4, 7)
-        else:
-            ellipse(sil, x0 + 13, y0 - 13, 4.5, 4.5)
+    # A small round tail on one side, now and then: a little asymmetry reads as alive.
+    if limbs in ("feet", "arms") and rnd.random() < 0.6:
+        ty = cy + ry * 0.45
+        if cx + half_width(ty) + 7 < W - 3:
+            ellipse(joined, cx + half_width(ty) + 1.5, ty, 4.6, 4.6)
+    for i in range(W * H):
+        if joined[i]:
+            sil[i] = 1
+
+    # ---- no holes: a gap a topper or an ear closes off against the head is filled with the body
+    outside = blank()
+    todo = [i for i in range(W * H) if (i < W or i >= W * (H - 1) or i % W in (0, W - 1)) and not sil[i]]
+    for i in todo:
+        outside[i] = 1
+    while todo:
+        i = todo.pop()
+        x, y = i % W, i // W
+        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if inside(nx, ny) and not sil[ny * W + nx] and not outside[ny * W + nx]:
+                outside[ny * W + nx] = 1
+                todo.append(ny * W + nx)
+    for i in range(W * H):
+        if not sil[i] and not outside[i]:
+            sil[i] = 1
 
     # ---- ink: the outline of the whole thing, and a seam where parts join
     ink = edge(sil, 2)
-    inner = shrink(bm, 4)
+    inner = shrink(bm, 3)
     seam = edge(bm, 1)
     for y in range(H):
         for x in range(W):
@@ -389,173 +530,140 @@ def _draw(card):
             for dx in (-2, 0, 2):
                 for dy in (-2, 0, 2):
                     nx, ny = x + dx, y + dy
-                    if inside(nx, ny) and sil[ny * W + nx] and not bm[ny * W + nx]:
+                    if inside(nx, ny) and sil[ny * W + nx] and not bm[ny * W + nx] and not joined[ny * W + nx]:
                         ink[i] = 1
+    for i in range(W * H):
+        if extra_ink[i] and sil[i]:
+            ink[i] = 1
 
-    face = blank()
-    ellipse(face, cx, face_y + 5, min(rx * 0.66, 19), min(ry * 0.46, 15))
+    # ---- the face, in the lower half, eyes set wide apart
+    face_y = cy + ry * 0.14
+    gap = min(rx * 0.42, 15)
+    er = {"dots": (2.6, 3.2), "big": (3.4, 4.2), "one": (3.0, 3.7), "three": (3.0, 3.7),
+          "sleepy": (3.1, 3.8), "angry": (3.0, 3.6)}[eyes]
+    sockets = [(cx + s * gap, face_y) for s in (-1, 1)]
+    my = face_y + 5
+    mouth = one_of(["smile", "w", "o", "cat"])
 
-    def free(x, y):
-        return inside(x, y) and inner[y * W + x] and not face[y * W + x]
-
-    # ---- the coat is its own layer: black on paper, a darker shade on screen
-    pat, belly = blank(), blank()
-    if coat == "spots":
-        placed = []
-        for _ in range(400):
-            x, y, r = math.floor(j(cx - rx, cx + rx)), math.floor(j(top_y, bot_y)), j(1.8, 3.6)
-            ok = free(x, y) and all(
-                free(math.floor(x + (r + 2) * math.cos(a)), math.floor(y + (r + 2) * math.sin(a)))
-                for a in (0, 0.78, 1.57, 2.36, 3.14, 3.93, 4.71, 5.5))
-            if not ok or any(math.hypot(x - px, y - py) < r + pr + 3 for px, py, pr in placed):
-                continue
-            placed.append((x, y, r))
-            ellipse(pat, x, y, r, r)
-    elif coat == "stripes":
-        for y in range(H):
-            for x in range(W):
-                if free(x, y) and (y - abs(x - cx) * 0.6) % 9 < 2.4:
-                    pat[y * W + x] = 1
-    elif coat == "scales":
-        for y in range(H):
-            for x in range(W):
-                if not free(x, y):
-                    continue
-                xx = (x + (3 if (y // 5) % 2 else 0)) % 7
-                if (y % 5 == 0 and 2 <= xx <= 4) or (y % 5 == 1 and xx in (1, 5)):
-                    pat[y * W + x] = 1
-    elif coat == "belly":
-        bel = blank()
-        ellipse(bel, cx, cy + ry * 0.5, rx * 0.5, ry * 0.4)
-        rim = edge(bel, 1)
-        for y in range(H):
-            for x in range(W):
-                i = y * W + x
-                if not inner[i]:
-                    continue
-                if bel[i]:
-                    belly[i] = 1
-                if rim[i] and y < cy + ry * 0.75:
-                    pat[i] = 1
-                elif not bel[i] and not face[i] and (x + y) % 4 == 0 and y % 2 == 0:
-                    pat[i] = 1
-
-    # ---- the face, twice: eyes open, and the frame where it blinks
-    gap = min(rx * 0.42, 11)
-    my = min(face_y + (15 if eyes in ("one", "big", "sleepy") else 12), bot_y - 7)
-    mouth = one_of(["fangs", "flat", "open"] if eyes == "angry"
-                   else ["smile", "fangs", "flat", "open"])
-    mw = min(rx * 0.35, 8)
-    # Where the eyes are, and how big: (x, y, radius, pupil, lid). Dots have
-    # no white to them and are drawn differently.
-    if eyes == "dots":
-        sockets = [(cx + s * gap, face_y, 3.4, None, None) for s in (1, -1)]
-    elif eyes == "big":
-        sockets = [(cx + s * gap, face_y, 6.5, 0.5, None) for s in (1, -1)]
-    elif eyes == "one":
-        sockets = [(cx, face_y - 1, 9, 0.45, None)]
-    elif eyes == "three":
-        sockets = [(cx + s * (gap + 1), face_y + 1, 4.5, 0.5, None) for s in (1, -1)]
-        sockets.append((cx, face_y - 9, 4.5, 0.5, None))
-    elif eyes == "sleepy":
-        sockets = [(cx + s * gap, face_y, 6, 0.5, "sleepy") for s in (1, -1)]
-    else:  # angry
-        sockets = [(cx + s * gap, face_y + 1, 5.5, 0.5, None) for s in (1, -1)]
-
-    def face_on(img, white, blink):
-        for ex, ey, r, pupil, lid in sockets:
+    def face_on(img, light, blink):
+        for ex, ey in sockets:
             if blink:
-                shut = r + 1 if pupil else r
-                stroke(img, [(ex - shut, ey - 0.5), (ex - shut * 0.45, ey + 1.6),
-                             (ex + shut * 0.45, ey + 1.6), (ex + shut, ey - 0.5)], 0.9)
-            elif pupil is None:
-                ellipse(img, ex, ey, 3, 3.8)
-                ellipse(img, ex - 0.9, ey - 1.4, 0.8, 0.8, 0)
-                ellipse(white, ex - 0.9, ey - 1.4, 0.8, 0.8)
-            else:
-                ellipse(img, ex, ey, r + 1.6, r + 1.6)
-                ellipse(img, ex, ey, r, r, 0)
-                ellipse(white, ex, ey, r, r)
-                p = max(1.3, r * pupil)
-                ellipse(img, ex + 0.6, ey + 0.8, p, p)
-                if r > 4:
-                    ellipse(img, ex - r * 0.25, ey - r * 0.3, 1.1, 1.1, 0)
-                if lid == "sleepy":
-                    for y in range(math.floor(ey - r - 2), math.floor(ey - r * 0.1)):
-                        for x in range(math.floor(ex - r - 2), math.floor(ex + r + 3)):
-                            a, b = (x - ex) / (r + 1.6), (y - ey) / (r + 1.6)
-                            if a * a + b * b <= 1 and inside(x, y):
-                                img[y * W + x] = 1
-            if extra == "glasses" and (ex, ey, r, pupil, lid) in sockets[:2]:
-                # A ring round each eye, wide enough to leave the eye alone.
-                # Two rings at most: a third eye goes without.
-                for y in range(math.floor(ey - r - 6), math.ceil(ey + r + 7)):
-                    for x in range(math.floor(ex - r - 6), math.ceil(ex + r + 7)):
-                        d = math.hypot(x - ex, y - ey)
-                        if r + 2.8 < d <= r + 4.4 and inside(x, y):
+                stroke(img, [(ex - er[0] - 0.5, ey + 0.5), (ex + er[0] + 0.5, ey + 0.5)], 0.7)
+                continue
+            ellipse(img, ex, ey, er[0], er[1])
+            # glossy: a light pixel high on the eye and a smaller one low on the other side
+            glints = [(ex - er[0] * 0.35, ey - er[1] * 0.4), (ex + er[0] * 0.4, ey + er[1] * 0.45)]
+            if eyes == "sleepy":
+                # sly: a lid over the top third, straight across, and the pupil still shows below it
+                lid = ey - er[1] * 0.3
+                for y in range(math.floor(ey - er[1] - 1), math.floor(lid)):
+                    for x in range(math.floor(ex - er[0] - 1), math.ceil(ex + er[0] + 1)):
+                        if inside(x, y):
+                            img[y * W + x] = 0
+                stroke(img, [(ex - er[0] - 1, lid - 0.5), (ex + er[0] + 1, lid - 0.5)], 0.6)
+                glints = [(ex - er[0] * 0.3, lid + 1.2)]
+            for gx, gy in glints:
+                hx, hy = math.floor(gx), math.floor(gy)
+                img[hy * W + hx] = 0
+                light[hy * W + hx] = 1
+            if extra == "glasses":
+                for y in range(math.floor(ey - 9), math.ceil(ey + 10)):
+                    for x in range(math.floor(ex - 9), math.ceil(ex + 10)):
+                        d = math.hypot(x + 0.5 - ex, y + 0.5 - ey)
+                        if er[1] + 2.0 < d <= er[1] + 3.2 and inside(x, y):
                             img[y * W + x] = 1
         if eyes == "angry":
-            both(lambda s: stroke(img, [(cx + s * (gap + 9), face_y - 13),
-                                        (cx + s * (gap - 6), face_y - 7)], 1.6))
-        if extra == "glasses" and len(sockets) >= 2:
-            (ax, ay, ar, _, _), (bx, by, br, _, _) = sockets[0], sockets[1]
-            if abs(ax - bx) > ar + br + 6:
-                stroke(img, [(bx + br + 3.6, by), (ax - ar - 3.6, ay)], 0.8)
-
+            both(lambda s: stroke(img, [(cx + s * (gap + 3.5), face_y - 6), (cx + s * (gap - 2.5), face_y - 4.2)], 0.6))
+        if extra == "glasses":
+            stroke(img, [(cx - gap + er[1] + 3, face_y), (cx + gap - er[1] - 3, face_y)], 0.5)
         if mouth == "smile":
-            stroke(img, [(cx - mw, my - 1), (cx - mw * 0.5, my + 2),
-                         (cx + mw * 0.5, my + 2), (cx + mw, my - 1)], 0.9)
-        elif mouth == "flat":
-            stroke(img, [(cx - mw * 0.7, my), (cx + mw * 0.7, my)], 0.9)
-        elif mouth == "open":
-            ellipse(img, cx, my + 1, mw * 0.6, 3.6)
-            ellipse(img, cx, my + 2.5, mw * 0.3, 1.4, 0)
-        else:
-            stroke(img, [(cx - mw, my), (cx + mw, my)], 0.9)
-            both(lambda s: poly(img, [(cx + s * mw * 0.75 - 2, my), (cx + s * mw * 0.75 + 2, my),
-                                      (cx + s * mw * 0.75, my + 5)]))
+            stroke(img, [(cx - 2.5, my - 0.5), (cx - 1, my + 1), (cx + 1, my + 1), (cx + 2.5, my - 0.5)], 0.55)
+        elif mouth == "w":
+            stroke(img, [(cx - 3.5, my - 0.5), (cx - 2, my + 1), (cx, my - 0.3), (cx + 2, my + 1), (cx + 3.5, my - 0.5)], 0.55)
+        elif mouth == "o":
+            ellipse(img, cx, my + 0.5, 1.6, 2)
+        else:  # cat: a tiny 3 on its side
+            stroke(img, [(cx - 3, my), (cx - 1.5, my + 1.2), (cx, my), (cx + 1.5, my + 1.2), (cx + 3, my)], 0.55)
+            stroke(img, [(cx, my - 1.5), (cx, my)], 0.5)
         if extra == "whiskers":
             reach = half_width(my)
 
             def whisker(s):
-                for n in (-1, 0, 1):
-                    stroke(img, [(cx + s * (reach - 3), my - 1 + n * 2.5),
-                                 (cx + s * (reach + 9), my - 2 + n * 5)], 0.6)
+                for n in (-1, 1):
+                    stroke(img, [(cx + s * (reach - 6), my - 1 + n * 1.5), (cx + s * (reach - 1), my - 1.5 + n * 3)], 0.45)
             both(whisker)
 
-    # A bow tie sits on the creature's lower edge, in front of everything.
-    accent = blank()
+    # ---- a lighter belly patch, and a simple mark
+    belly = blank()
+    bscale = 1.25 if coat == "belly" else 1.0
+    ellipse(belly, cx, cy + ry * 0.62, rx * 0.46 * bscale, ry * 0.30 * bscale)
+    if coat == "spots":
+        n = one_of([2, 3])
+        for k in range(n):
+            a = -math.pi * (0.78 - 0.56 * k / max(1, n - 1)) + j(-0.1, 0.1)
+            r = j(2.4, 3.4)
+            ellipse(pat, cx + rx * 0.62 * math.cos(a) * 1.05, cy + ry * 0.62 * math.sin(a), r, r)
+    elif coat == "stripes":
+        for k in (-1, 0, 1):
+            stroke(pat, [(cx + k * 6, top_y + 2), (cx + k * 6.5, top_y + 7)], 1.3)
+    elif coat == "scales":
+        sx, sy = cx + rx * 0.5, cy - ry * 0.45
+        pts = []
+        for k in range(10):
+            a = -math.pi / 2 + k * math.pi / 5
+            rr = 4.2 if k % 2 == 0 else 2.0
+            pts.append((sx + rr * math.cos(a), sy + rr * math.sin(a)))
+        poly(pat, pts)
+
     if extra == "bowtie":
-        by = bot_y - 3
+        by = bot_y - 2
         bow = blank()
-        poly(bow, [(cx - 1, by), (cx - 10, by - 6), (cx - 10, by + 6)])
-        poly(bow, [(cx + 1, by), (cx + 10, by - 6), (cx + 10, by + 6)])
-        ellipse(bow, cx, by, 2.6, 2.6)
+        poly(bow, [(cx - 1, by), (cx - 8, by - 5), (cx - 8, by + 5)])
+        poly(bow, [(cx + 1, by), (cx + 8, by - 5), (cx + 8, by + 5)])
+        ellipse(bow, cx, by, 2.4, 2.4)
         rim = edge(bow, 1)
         for i in range(W * H):
             if bow[i]:
                 sil[i] = 1
                 ink[i] = rim[i]
-                pat[i] = belly[i] = gold[i] = 0
                 accent[i] = 0 if rim[i] else 1
 
-    blink, white = bytearray(ink), blank()
-    face_on(ink, white, False)
+    blink, light_px = bytearray(ink), blank()
+    face_on(ink, light_px, False)
     face_on(blink, blank(), True)
+    for i in range(W * H):
+        if light_px[i]:
+            white[i] = 1
 
-    blush = blank()
-    cheek = (gap + 8) if eyes != "one" else 13
-    both(lambda s: ellipse(blush, cx + s * cheek, my - (3 if eyes != "one" else 2), 3.4, 2))
+    both(lambda s: ellipse(blush, cx + s * (gap + 5.5), my - 1, 3.4, 2))
+
+    # ---- three flat tones: a shade along the lower right, a highlight at the upper left
+    shade, light = blank(), blank()
+    for y in range(H):
+        for x in range(W):
+            i = y * W + x
+            if not sil[i] or ink[i]:
+                continue
+            if not (inside(x + 4, y + 3) and sil[(y + 3) * W + x + 4]):
+                shade[i] = 1
+            elif not (inside(x - 4, y - 4) and sil[(y - 4) * W + x - 4]):
+                light[i] = 1
+    ellipse(white, cx - rx * 0.55, cy - ry * 0.45, 1.6, 1.1)
 
     for i in range(W * H):
-        white[i] = 1 if white[i] and not ink[i] else 0
-        pat[i] = 1 if pat[i] and not ink[i] and not white[i] else 0
-        blush[i] = 1 if blush[i] and inner[i] and not ink[i] and not white[i] else 0
-    return Drawing(
+        white[i] = 1 if white[i] and sil[i] and not ink[i] else 0
+        pat[i] = 1 if pat[i] and sil[i] and not ink[i] else 0
+        blush[i] = 1 if blush[i] and sil[i] and not ink[i] else 0
+        belly[i] = 1 if belly[i] and inner[i] else 0
+    drawn = Drawing(
         {"ink": ink, "blink": blink, "sil": sil, "pat": pat, "white": white,
-         "belly": belly, "blush": blush, "gold": gold, "accent": accent},
+         "belly": belly, "blush": blush, "gold": gold, "accent": accent,
+         "shade": shade, "light": light},
         element,
+        hue,
     )
+    drawn.topper = "crown" if crowned else topper
+    return drawn
 
 
 def knows(look):
