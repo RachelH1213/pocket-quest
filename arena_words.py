@@ -1,0 +1,561 @@
+"""Everything the arena says, in each language it has.
+
+`arena_rules.py` knows `fire` and `burst` and `sly` as identifiers and never
+shows one to a player. This file is where an identifier becomes a word, and
+where a round that has been settled becomes a sentence about it.
+
+It follows `language.py`: one table, both languages side by side, and
+`language.chosen` deciding which is read. Keeping both in one row is what
+makes a missing translation visible -- a test walks the table and fails on a
+row with only one language in it.
+
+Nothing here decides anything. A sentence about a round is written from what
+the rules already did.
+"""
+
+import arena_rules as rules
+import language
+
+# ------------------------------------------------------------------ names
+
+NAMES = {
+    "fire": {"zh": "火", "en": "FIRE"},
+    "water": {"zh": "水", "en": "WATER"},
+    "grass": {"zh": "草", "en": "GRASS"},
+    "small": {"zh": "小", "en": "SMALL"},
+    "medium": {"zh": "中", "en": "MEDIUM"},
+    "large": {"zh": "大", "en": "LARGE"},
+    "hot": {"zh": "暴躁", "en": "HOT-HEADED"},
+    "steady": {"zh": "沉稳", "en": "STEADY"},
+    "sly": {"zh": "狡猾", "en": "SLY"},
+    "burst": {"zh": "爆发", "en": "BURST"},
+    "drain": {"zh": "吸取", "en": "DRAIN"},
+    "pierce": {"zh": "穿刺", "en": "PIERCE"},
+    "venom": {"zh": "剧毒", "en": "VENOM"},
+    "heal": {"zh": "治愈", "en": "HEAL"},
+    "mirror": {"zh": "反射", "en": "MIRROR"},
+    "charge": {"zh": "聚气", "en": "CHARGE"},
+    "guard": {"zh": "防御", "en": "GUARD"},
+    "strike": {"zh": "攻击", "en": "STRIKE"},
+    "special": {"zh": "绝招", "en": "SPECIAL"},
+    # the station's own three, which have a name in each language
+    "last train": {"zh": "末班列车", "en": "LAST TRAIN"},
+    "night guard": {"zh": "夜班保安", "en": "NIGHT GUARD"},
+    "training dummy": {"zh": "训练木桩", "en": "TRAINING DUMMY"},
+}
+
+SAYS = {
+    # ---- what a temper and a special do, as printed on a card
+    "hot does": {"zh": "攻击多 1 点伤害", "en": "strikes hit 1 harder"},
+    "steady does": {"zh": "挡住攻击时反震 1 点", "en": "blocking a strike hits back for 1"},
+    "sly does": {"zh": "攻击被挡住时不扣气", "en": "a blocked strike costs no energy"},
+    "burst does": {"zh": "8 点伤害，对方防御则减半", "en": "8 damage, halved by a guard"},
+    "drain does": {"zh": "4 点伤害，自己回同样多的血", "en": "4 damage, and heals you as much"},
+    "pierce does": {"zh": "5 点伤害，无视防御", "en": "5 damage, straight through a guard"},
+    "venom does": {"zh": "之后每回合对方掉 2 点血", "en": "they lose 2 HP every round after"},
+    "heal does": {"zh": "回 6 点血", "en": "heals 6 HP"},
+    "mirror does": {"zh": "这回合打向你的伤害全部弹回去",
+                    "en": "sends this round's damage back"},
+    "examples fire": {"zh": "火锅、太阳、辣椒", "en": "hotpot, sun, chili"},
+    "examples water": {"zh": "台风、冰块、鲸鱼", "en": "typhoon, ice, whale"},
+    "examples grass": {"zh": "仙人掌、西瓜、竹子", "en": "cactus, melon, bamboo"},
+
+    # ---- places and people
+    "arena": {"zh": "擂 台", "en": "THE ARENA"},
+    "rank 0": {"zh": "第一名", "en": "1ST PLACE"},
+    "rank 1": {"zh": "第二名", "en": "2ND PLACE"},
+    "rank 2": {"zh": "第三名", "en": "3RD PLACE"},
+    "you": {"zh": "你", "en": "YOU"},
+    "champion": {"zh": "擂主", "en": "CHAMP"},
+    "beats": {"zh": "克", "en": "beats"},
+    "fight it first": {"zh": "先打它", "en": "FIGHT THIS ONE"},
+    "held": {"zh": "守{n}", "en": "held {n}"},
+    "hp": {"zh": "血", "en": "HP"},
+    "atk": {"zh": "攻击", "en": "STRIKE"},
+    "open qi": {"zh": "开场气", "en": "START ENERGY"},
+    "size": {"zh": "体型", "en": "SIZE"},
+    "temper": {"zh": "性格", "en": "TEMPER"},
+    "special": {"zh": "绝招", "en": "SPECIAL"},
+    "shiny": {"zh": "✦ 闪亮", "en": "✦ SHINY"},
+    "poisoned": {"zh": "中毒", "en": "POISONED"},
+    "close": {"zh": "关闭", "en": "CLOSE"},
+    "start over": {"zh": "从头再来", "en": "START OVER"},
+    "sound on": {"zh": "声音 开", "en": "SOUND ON"},
+    "sound off": {"zh": "声音 关", "en": "SOUND OFF"},
+    "other language": {"zh": "English", "en": "中文"},
+    "printing": {"zh": "纸正在出来，在打印机那边", "en": "PAPER IS COMING OUT OF THE PRINTER"},
+    "sure": {"zh": "确定从头再来？", "en": "REALLY START OVER?"},
+    "look at": {"zh": "看卡片", "en": "LOOK AT THE CARD OF"},
+    "waiting": {"zh": "连不上游戏，正在重连…", "en": "LOST THE GAME. TRYING AGAIN…"},
+
+    # ---- before a fight
+    "lobby hint": {
+        "zh": "{rank}是{its}，{want}克{its}。想一个像「{want}」的词，比如{examples}。",
+        "en": "{rank} is {its}. {want} beats {its}. Type a word that feels like "
+              "{want}: {examples}.",
+    },
+    "type a word": {"zh": "打一个词，什么都行", "en": "type a word, any word"},
+    "summon": {"zh": "召唤", "en": "SUMMON"},
+    "no word": {"zh": "先打一个词。贝果、台风、你室友的名字，都行。",
+                "en": "Type a word first. Bagel, typhoon, your roommate's name."},
+    "word used": {"zh": "「{word}」已经被召唤过了，换一个词。",
+                  "en": "\"{word}\" has been summoned already. Try another word."},
+    "hatching": {"zh": "「{word}」正在孵化…", "en": "\"{word}\" is hatching…"},
+    "it is shiny": {"zh": "是闪亮的！大约八只里才有一只。",
+                    "en": "A shiny one! About one word in eight."},
+    "shiny does": {"zh": "闪亮的怪兽多 {n} 点血。", "en": "A shiny creature has {n} more HP."},
+    "seat does": {"zh": "它坐在擂台上，比挑战者多 {n} 点血。",
+                  "en": "Sitting on a seat gives it {n} more HP."},
+    "the model chose": {"zh": "模型觉得「{word}」是{element}属性。",
+                        "en": "The model read \"{word}\" as {element}."},
+    "the program chose": {"zh": "模型没有回答，这一只是程序自己拼的。",
+                          "en": "The model did not answer; the program made this one."},
+    "go": {"zh": "出发", "en": "GO"},
+    "go note": {"zh": "去打{rank}", "en": "to {rank}"},
+    "challenge": {"zh": "挑战{rank}", "en": "CHALLENGE {rank}"},
+    "you beat it": {"zh": "你的{mine}克它的{its}：你每一下多打 {n} 点。",
+                    "en": "Your {mine} beats its {its}: every hit of yours does {n} more."},
+    "it beats you": {"zh": "它的{its}克你的{mine}：它每一下多打 {n} 点，小心。",
+                     "en": "Its {its} beats your {mine}: every hit of its does {n} more."},
+    "no edge": {"zh": "{mine}和{its}互不相克。", "en": "{mine} and {its}: no advantage."},
+    "its numbers": {"zh": "血 {hp} · 攻 {atk} · {temper}（{does}）",
+                    "en": "HP {hp} · STRIKE {atk} · {temper} ({does})"},
+    "its special": {"zh": "它的绝招 {special}", "en": "ITS SPECIAL, {special}"},
+    "it is sly": {"zh": "它很狡猾：每隔一回合，你看不到它要出什么。",
+                  "en": "It is sly: every other round you cannot see its move."},
+    "you now": {"zh": "你现在 血 {hp}/{max}，开场气 {qi}。",
+                "en": "You have HP {hp}/{max} and start with {qi} energy."},
+    "fight": {"zh": "开打", "en": "FIGHT"},
+
+    # ---- a round, before it is played
+    "will strike": {"zh": "要攻击 {n}", "en": "STRIKE {n}"},
+    "will strike long": {"zh": "{name} 要攻击你（{n} 点）", "en": "{name} will strike you for {n}"},
+    "will charge": {"zh": "要聚气", "en": "CHARGE"},
+    "will charge long": {"zh": "{name} 要聚气，这回合不打你",
+                         "en": "{name} will charge, and not hit you this round"},
+    "will guard": {"zh": "要防御", "en": "GUARD"},
+    "will guard long": {"zh": "{name} 要防御", "en": "{name} will guard"},
+    "will special": {"zh": "要放【{special}】", "en": "{special}!"},
+    "will special long": {"zh": "{name} 要放绝招【{special}】：{does}",
+                          "en": "{name} will use {special}: {does}"},
+    "hidden": {"zh": "？？？", "en": "? ? ?"},
+    "hidden long": {"zh": "{name} 很狡猾，这回合看不出它要干什么",
+                    "en": "{name} is sly. You cannot see its move this round"},
+    "warn first": {"zh": "看它头上的气泡，再选你的招。",
+                   "en": "Read the bubble over its head, then pick your move."},
+    "warn sudden": {"zh": "这回合打完，擂台开始缩小！",
+                    "en": "After this round the ring starts to shrink!"},
+    "warn shrinking": {"zh": "擂台在缩小：每回合双方各掉 {n} 点血。",
+                       "en": "The ring is shrinking: both lose {n} HP a round."},
+    "needs 1": {"zh": "要有 1 点气", "en": "needs 1 energy"},
+    "needs 3": {"zh": "要攒满 3 点气", "en": "needs 3 energy"},
+    "note charge": {"zh": "攒 1 点气", "en": "+1 energy"},
+    "note guard": {"zh": "挡住攻击", "en": "blocks a strike"},
+    "note strike": {"zh": "花 1 点气", "en": "costs 1 energy"},
+    "note special": {"zh": "花 3 点气", "en": "costs 3 energy"},
+
+    # ---- what pressing a button now would do, under each button
+    "take n": {"zh": "会挨 {n} 点", "en": "you take {n}"},
+    "block gain": {"zh": "挡住，气 +1", "en": "blocked, +1 energy"},
+    "block": {"zh": "挡住，不掉血", "en": "blocked, no damage"},
+    "and recoil": {"zh": "，反震 1", "en": ", hits back 1"},
+    "trade": {"zh": "对打：你 -{its}，它 -{mine}", "en": "trade: you -{its}, it -{mine}"},
+    "bounce strike": {"zh": "把它的攻击弹回去", "en": "sends its strike back"},
+    "and take n": {"zh": "{go}，同时挨 {n} 点", "en": "{go}, and you take {n}"},
+    "safe charge": {"zh": "它不打你，安全攒气", "en": "it will not hit: safe"},
+    "wasted guard": {"zh": "它不打你，白防", "en": "it will not hit: wasted"},
+    "open hit": {"zh": "它没防，打中 {n} 点", "en": "no guard: hits for {n}"},
+    "wasted mirror": {"zh": "它不打你，白放", "en": "nothing to send back"},
+    "and open": {"zh": "{go}，它没防", "en": "{go}, no guard"},
+    "guarding charge": {"zh": "它在防，安全攒气", "en": "it guards: safe"},
+    "both guard": {"zh": "都在防，没事发生", "en": "both guard: nothing"},
+    "blocked sly": {"zh": "会被挡住（你狡猾，不扣气）", "en": "blocked (sly: no cost)"},
+    "blocked": {"zh": "会被挡住，白花 1 点气", "en": "blocked: 1 energy wasted"},
+    "and recoiled": {"zh": "，还被反震 1", "en": ", and hit back 1"},
+    "through guard": {"zh": "无视它的防御", "en": "goes through its guard"},
+    "halved": {"zh": "会被挡掉一半", "en": "its guard halves it"},
+    "cannot block": {"zh": "{go}，它挡不了", "en": "{go}, it cannot block"},
+    "take special": {"zh": "会挨它的绝招 {n} 点", "en": "its special hits for {n}"},
+    "pierce beats guard": {"zh": "防不住穿刺", "en": "a guard will not stop it"},
+    "halve its special": {"zh": "它的绝招伤害减半", "en": "halves its special"},
+    "strike mirrored": {"zh": "会被弹回来，你 -{n}", "en": "sent back: you -{n}"},
+    "hit n": {"zh": "打中它 {n} 点", "en": "hits for {n}"},
+    "bounce special": {"zh": "把它的绝招弹回去", "en": "sends its special back"},
+    "mirrored": {"zh": "会被它弹回来", "en": "it will send it back"},
+    "go burst": {"zh": "全力一击", "en": "one big hit"},
+    "go drain": {"zh": "打它并回血", "en": "hit and heal"},
+    "go pierce": {"zh": "一枪扎过去", "en": "a hit no guard stops"},
+    "go venom": {"zh": "让它中毒", "en": "poison it"},
+    "go heal": {"zh": "回 6 点血", "en": "heal 6"},
+    "go mirror": {"zh": "弹回打向你的伤害", "en": "send damage back"},
+
+    # ---- a round, as it is played: one line per thing that happened
+    "did charge": {"zh": "{name} 聚气", "en": "{name} charges"},
+    "did guard": {"zh": "{name} 防御", "en": "{name} guards"},
+    "did strike": {"zh": "{name} 攻击 -{n}", "en": "{name} strikes -{n}"},
+    "strike blocked": {"zh": "{name} 攻击，被挡住了", "en": "{name} strikes, and is blocked"},
+    "strike reflected": {"zh": "{name} 攻击，被弹了回来 -{n}",
+                         "en": "{name} strikes, and it comes back -{n}"},
+    "gained qi": {"zh": "{name} 借力 气+1", "en": "{name} takes +1 energy from the block"},
+    "recoiled": {"zh": "{name} 反震 -{n}", "en": "{name} hits back -{n}"},
+    "did heal": {"zh": "{name} 使出【{special}】+{n}", "en": "{name} uses {special} +{n}"},
+    "heal wasted": {"zh": "{name} 使出【{special}】，血本来就是满的",
+                    "en": "{name} uses {special}, but was at full HP"},
+    "did mirror": {"zh": "{name} 使出【{special}】", "en": "{name} uses {special}"},
+    "mirror wasted": {"zh": "{name} 使出【{special}】，没东西可弹",
+                      "en": "{name} uses {special}, with nothing to send back"},
+    "did venom": {"zh": "{name} 使出【{special}】，{victim} 中毒",
+                  "en": "{name} uses {special}: {victim} is poisoned"},
+    "venom mirrored": {"zh": "{name} 使出【{special}】，毒到了自己",
+                       "en": "{name} uses {special}, and poisons itself"},
+    "did special": {"zh": "{name} 使出【{special}】-{n}", "en": "{name} uses {special} -{n}"},
+    "special mirrored": {"zh": "{name} 使出【{special}】-{n}，被弹了回来",
+                         "en": "{name} uses {special} -{n}, and it comes back"},
+    "drained": {"zh": "{name} 回血 +{n}", "en": "{name} heals +{n}"},
+    "poison ticks": {"zh": "{name} 毒发 -{n}", "en": "{name} takes poison -{n}"},
+    "ring shrinks": {"zh": "擂台缩小，双方各掉 {n} 点血",
+                     "en": "The ring shrinks: both lose {n} HP"},
+    "both down": {"zh": "同时倒下。平手算擂主赢。",
+                  "en": "Both down. A tie goes to the champion."},
+
+    # ---- what the round meant for the player
+    "you blocked": {"zh": "✓ 你挡住了", "en": "✓ You blocked it"},
+    "you bounced strike": {"zh": "✓ 你把它的攻击弹了回去", "en": "✓ You sent its strike back"},
+    "you traded": {"zh": "· 对打：你掉了 {its} 点，它掉了 {mine} 点",
+                   "en": "· A trade: you lost {its}, it lost {mine}"},
+    "you were open": {"zh": "✗ 它打你的时候你没防，掉了 {n} 点血",
+                      "en": "✗ It struck and you had no guard up: -{n} HP"},
+    "you bounced special": {"zh": "✓ 你把它的绝招弹了回去", "en": "✓ You sent its special back"},
+    "you were poisoned": {"zh": "✗ 你中毒了，之后每回合掉 {n} 点血",
+                          "en": "✗ You are poisoned: -{n} HP every round"},
+    "you took special": {"zh": "✗ 挨了它的绝招，掉了 {n} 点血",
+                         "en": "✗ Its special hit you: -{n} HP"},
+    "you were blocked": {"zh": "✗ 你的攻击被它挡住了", "en": "✗ It blocked your strike"},
+    "you hit open": {"zh": "✓ 趁它聚气，你打中了", "en": "✓ You hit it while it charged"},
+    "you guarded nothing": {"zh": "· 它没打你，这回合白防了",
+                            "en": "· It did not strike; your guard was wasted"},
+
+    # ---- words that fly off a creature, and the big ones across the stage
+    "float edge": {"zh": "克制！", "en": "SUPER!"},
+    "float blocked": {"zh": "挡住！", "en": "BLOCKED!"},
+    "float bounced": {"zh": "弹回！", "en": "SENT BACK!"},
+    "float pierced": {"zh": "防不住！", "en": "NO GUARD!"},
+    "float halved": {"zh": "挡掉一半", "en": "HALVED"},
+    "float qi": {"zh": "气 +1", "en": "+1 ENERGY"},
+    "float poisoned": {"zh": "中毒", "en": "POISONED"},
+    "float no target": {"zh": "没东西可弹", "en": "NOTHING TO SEND BACK"},
+    "float full": {"zh": "血是满的", "en": "FULL HP"},
+    "banner won": {"zh": "胜利！", "en": "YOU WIN!"},
+    "banner lost": {"zh": "倒下了…", "en": "DOWN…"},
+    "banner shrink": {"zh": "擂台缩小！", "en": "THE RING SHRINKS!"},
+
+    # ---- after a win
+    "you beat rank": {"zh": "打赢了{rank}！", "en": "YOU BEAT {rank}!"},
+    "rested": {"zh": "歇了一口气，回了 {n} 点血。现在 血 {hp}/{max}。",
+               "en": "A breath: +{n} HP. You are at HP {hp}/{max}."},
+    "pick a reward": {"zh": "选一个奖励，这一趟都带着：",
+                      "en": "Pick a reward. It lasts this run:"},
+    "reward mend": {"zh": "回 5 点血", "en": "HEAL 5"},
+    "reward mend note": {"zh": "血 {a} → {b}", "en": "HP {a} → {b}"},
+    "reward sharpen": {"zh": "攻击 +1", "en": "STRIKE +1"},
+    "reward sharpen note": {"zh": "攻击 {a} → {b}", "en": "strike {a} → {b}"},
+    "reward toughen": {"zh": "血量上限 +3", "en": "MAX HP +3"},
+    "reward toughen note": {"zh": "上限 {a} → {b}", "en": "max {a} → {b}"},
+    "reward focus": {"zh": "开场多 1 点气", "en": "START ENERGY +1"},
+    "reward focus note": {"zh": "开场气 {a} → {b}", "en": "start {a} → {b}"},
+    "stop or go": {"zh": "收手，还是继续？", "en": "STOP HERE, OR GO ON?"},
+    "above is": {"zh": "上面是{rank}", "en": "ABOVE YOU: {rank}"},
+    "your element beats": {"zh": "你的属性克它。", "en": "Your element beats it."},
+    "its element beats": {"zh": "它的属性克你，会比较难打。",
+                          "en": "Its element beats yours. This will be harder."},
+    "neither beats": {"zh": "你和它互不相克。", "en": "Neither element has the advantage."},
+    "you have": {"zh": "你现在 血 {hp}/{max}，攻击 {atk}。",
+                 "en": "You have HP {hp}/{max} and strike for {atk}."},
+    "stop": {"zh": "收手，占住{rank}", "en": "STOP: TAKE {rank}"},
+    "stop note": {"zh": "名次到手", "en": "the seat is yours"},
+    "go on": {"zh": "继续打{rank}", "en": "GO ON: FIGHT {rank}"},
+    "go on note": {"zh": "输了就什么都没有", "en": "lose, and you keep nothing"},
+
+    # ---- endings
+    "took the top": {"zh": "登顶！", "en": "TO THE TOP!"},
+    "took rank": {"zh": "占住了{rank}！", "en": "YOU TOOK {rank}!"},
+    "title": {"zh": "称号：{title}", "en": "TITLE: {title}"},
+    "on the stage now": {"zh": "「{name}」现在站在台上，下一个人要来打它。{out} 掉出了擂台。",
+                         "en": "\"{name}\" stands on the stage now, and the next visitor "
+                               "has to beat it. {out} is off the ladder."},
+    "grew a crown": {"zh": "它长出了一顶王冠。", "en": "It has grown a crown."},
+    "lost to": {"zh": "输给了{rank}", "en": "LOST TO {rank}"},
+    "why": {"zh": "为什么输了", "en": "WHY"},
+    "again": {"zh": "再召唤一只", "en": "SUMMON ANOTHER"},
+    "again note": {"zh": "用过的词不能再用", "en": "a word works only once"},
+    "title champion": {"zh": "擂主", "en": "CHAMPION"},
+    "title untouched": {"zh": "滴水不漏", "en": "UNTOUCHED"},
+    "title wall": {"zh": "铁壁", "en": "THE WALL"},
+    "title showoff": {"zh": "大招狂魔", "en": "SHOW-OFF"},
+    "title reckless": {"zh": "莽夫", "en": "RECKLESS"},
+    "title one round": {"zh": "一轮游", "en": "ONE AND DONE"},
+    "title enough": {"zh": "见好就收", "en": "QUIT WHILE AHEAD"},
+
+    # ---- why a run was lost
+    "why its element": {
+        "zh": "它是{its}，正好克你的{mine}，它每一下多打 {n} 点。"
+              "下次打一个像「{want}」的词（{examples}）。",
+        "en": "It is {its}, which beats your {mine}: every hit did {n} more. "
+              "Next time type a word that feels like {want} ({examples}).",
+    },
+    "why no edge": {
+        "zh": "你和它互不相克。打一个像「{want}」的词（{examples}），你每一下能多打 {n} 点。",
+        "en": "Neither element had the advantage. A word that feels like {want} "
+              "({examples}) would hit {n} harder every time.",
+    },
+    "why open": {
+        "zh": "它攻击的时候你有 {times} 次没防，一共掉了 {lost} 点血。"
+              "看到「要攻击」就按防御，还能白赚 1 点气。",
+        "en": "{times} of its strikes found you without a guard, for {lost} HP. "
+              "When the bubble says STRIKE, press GUARD: it even earns 1 energy.",
+    },
+    "why special": {
+        "zh": "它的绝招【{special}】打掉了你 {lost} 点血。它攒满 3 点气就会放，{advice}。",
+        "en": "Its special, {special}, cost you {lost} HP. It comes at 3 energy: {advice}.",
+    },
+    "advice pierce": {"zh": "穿刺防不住，只能抢在它攒满之前多打它",
+                      "en": "no guard stops PIERCE, so hit it before it gets there"},
+    "advice guard": {"zh": "看到「要放」就按防御，伤害减半",
+                     "en": "guard when you see it coming and it is halved"},
+    "why poison": {"zh": "你中了毒，每回合掉 {n} 点血。中毒以后拖得越久越亏，要抢着打。",
+                   "en": "You were poisoned, {n} HP a round. Once poisoned, a long "
+                         "fight is a lost one: hit fast."},
+    "why blocked": {
+        "zh": "你有 {times} 次攻击打在它的防御上，白花了气，还送了它 1 点气。"
+              "看到「要防御」时，聚气更划算。",
+        "en": "{times} of your strikes hit its guard: energy spent, and 1 handed "
+              "to it. When the bubble says GUARD, charge instead.",
+    },
+    "why sudden": {
+        "zh": "拖到了第 {round} 回合，擂台开始缩小，每回合双方各掉 {n} 点血，"
+              "同时倒下算擂主赢。别拖，趁它聚气的时候打它。",
+        "en": "It ran to round {round}, when the ring shrinks and both lose {n} HP "
+              "a round, and a tie goes to the champion. Do not wait: hit it while "
+              "it charges.",
+    },
+    "why seat": {"zh": "擂主坐在台上，比挑战者多 {n} 点血。",
+                 "en": "A champion on its seat has {n} more HP than a challenger."},
+
+    # ---- on paper
+    "paper by model": {"zh": "由这台机器里的模型想出来", "en": "IMAGINED BY THE MODEL IN THIS BOX"},
+    "paper by program": {"zh": "模型没回答，程序拼的", "en": "MODEL SILENT. MADE BY PROGRAM"},
+    "paper element": {"zh": "属性 {element}（克{beats}）", "en": "{element}  beats {beats}"},
+    "paper size": {"zh": "体型 {size}", "en": "SIZE {size}"},
+    "paper numbers": {"zh": "血 {hp}  攻 {atk}  开场气 {qi}", "en": "HP {hp}  STRIKE {atk}  ENERGY {qi}"},
+    "paper temper": {"zh": "性格 {temper}：{does}", "en": "{temper}: {does}"},
+    "paper special": {"zh": "绝招 {special}：{does}", "en": "{special}: {does}"},
+    "paper shiny": {"zh": "闪亮：多 {n} 点血", "en": "SHINY: {n} MORE HP"},
+    "paper result": {"zh": "结 果", "en": "RESULT"},
+    "paper took top": {"zh": "登  顶", "en": "TO THE TOP"},
+    "paper took rank": {"zh": "占住了{rank}", "en": "TOOK {rank}"},
+    "paper no seat": {"zh": "没有名次", "en": "NO SEAT THIS TIME"},
+    "paper lost to": {"zh": "输给了{rank}的 {name}", "en": "LOST TO {name}, {rank}"},
+    "paper next": {"zh": "你的怪兽现在在台上，下一个人要来打它。",
+                   "en": "Your creature is on the stage now. The next visitor has to beat it."},
+    "paper out": {"zh": "{name} 掉出了擂台。", "en": "{name} is off the ladder."},
+    "paper keep": {"zh": "这张纸是你的了。", "en": "This paper is yours to keep."},
+}
+
+
+def name(identifier):
+    """The word for one of the rules' identifiers."""
+    return NAMES[identifier][language.chosen]
+
+
+def say(key, **fill):
+    """One of the arena's own lines, in the language in force."""
+    return SAYS[key][language.chosen].format(**fill)
+
+
+def name_of(card):
+    """What a creature is called: its word, or the station's name for its own."""
+    if card.get("station"):
+        return name(card["word"])
+    return card["name"]
+
+
+def rank(seat):
+    return say(f"rank {seat}")
+
+
+def does(identifier):
+    return say(f"{identifier} does")
+
+
+def for_the_page():
+    """The words the page draws without being told, as a dict it can be handed.
+
+    The page is JavaScript and cannot call `say`. Almost everything it shows
+    arrives already written, inside the message that asks for it; these are
+    the few it has to produce on its own, in the middle of an animation.
+    """
+    keys = ("float edge", "float blocked", "float bounced", "float pierced",
+            "float halved", "float qi", "float poisoned", "float no target",
+            "float full", "hp", "poisoned", "you", "champion", "close",
+            "start over", "sound on", "sound off", "other language", "arena",
+            "beats", "fight it first", "printing", "sure", "look at", "waiting")
+    words = {key.replace(" ", "_"): say(key) for key in keys}
+    words["elements"] = {element: name(element) for element in rules.ELEMENTS}
+    words["ranks"] = [rank(seat) for seat in range(3)]
+    words["language"] = language.chosen
+    return words
+
+
+# ------------------------------------------------------------ before a round
+
+def intent(me, foe, theirs):
+    """What the champion is about to do: a few words for the bubble over its
+    head, and a sentence for the line under the stage."""
+    its, who = foe.atk + rules.edge(foe, me), name_of(foe.card)
+    if theirs == "strike":
+        return say("will strike", n=its), say("will strike long", name=who, n=its)
+    if theirs == "charge":
+        return say("will charge"), say("will charge long", name=who)
+    if theirs == "guard":
+        return say("will guard"), say("will guard long", name=who)
+    special = foe.card["special"]
+    return (say("will special", special=name(special)),
+            say("will special long", name=who, special=name(special), does=does(special)))
+
+
+def note(act):
+    return say(f"note {act}")
+
+
+def foresee(me, foe, theirs, act):
+    """Under each button: press this now, and here is what the round does.
+
+    This is the game being honest about its own rules. The champion's move is
+    already on the screen, so what a button will do is knowable, and making a
+    player work it out from a rules card was the difference between somebody
+    playing and somebody pressing.
+    """
+    mine, its = me.atk + rules.edge(me, foe), foe.atk + rules.edge(foe, me)
+    my_sp, its_sp = me.card["special"], foe.card["special"]
+    its_big = rules.HURTS[its_sp] + rules.edge(foe, me) if its_sp in rules.HURTS else 0
+    go = say(f"go {my_sp}")
+    if theirs == "strike":
+        if act == "charge":
+            return say("take n", n=its)
+        if act == "guard":
+            return say("block gain" if me.qi < rules.MAX_QI else "block") + (
+                say("and recoil") if me.card["temper"] == "steady" else "")
+        if act == "strike":
+            return say("trade", its=its, mine=mine)
+        return say("bounce strike") if my_sp == "mirror" else say("and take n", go=go, n=its)
+    if theirs == "charge":
+        if act == "charge":
+            return say("safe charge")
+        if act == "guard":
+            return say("wasted guard")
+        if act == "strike":
+            return say("open hit", n=mine)
+        return say("wasted mirror") if my_sp == "mirror" else say("and open", go=go)
+    if theirs == "guard":
+        if act == "charge":
+            return say("guarding charge")
+        if act == "guard":
+            return say("both guard")
+        if act == "strike":
+            return say("blocked sly" if me.card["temper"] == "sly" else "blocked") + (
+                say("and recoiled") if foe.card["temper"] == "steady" else "")
+        if my_sp == "pierce":
+            return say("through guard")
+        if my_sp in ("burst", "drain"):
+            return say("halved")
+        if my_sp == "mirror":
+            return say("wasted mirror")
+        return say("cannot block", go=go)
+    # the champion is using its special
+    if act == "charge":
+        return say("take special", n=its_big) if its_big else note(act)
+    if act == "guard":
+        if its_sp == "pierce":
+            return say("pierce beats guard")
+        return say("halve its special") if its_big else say("wasted guard")
+    if act == "strike":
+        return say("strike mirrored", n=mine) if its_sp == "mirror" else say("hit n", n=mine)
+    if my_sp == "mirror" and (its_big or its_sp == "venom"):
+        return say("bounce special")
+    if its_sp == "mirror" and my_sp in ("burst", "drain", "pierce", "venom"):
+        return say("mirrored")
+    return go
+
+
+# -------------------------------------------------------------- after a round
+
+def lines_for(step):
+    """The lines a step of a round is told in. The first is the step itself."""
+    who = name_of(step["who"].card)
+    kind = step["kind"]
+    if kind == "charge":
+        return [say("did charge", name=who)]
+    if kind == "guard":
+        return [say("did guard", name=who)]
+    if kind == "poison":
+        return [say("poison ticks", name=who, n=step["dmg"])]
+    if kind == "strike":
+        other = step["foe"]
+        if step.get("blocked"):
+            out = [say("strike blocked", name=who)]
+            if step["gain"]:
+                out.append(say("gained qi", name=name_of(other.card)))
+            if step["back"]:
+                out.append(say("recoiled", name=name_of(other.card), n=step["back"]))
+            return out
+        if step.get("reflected"):
+            return [say("strike reflected", name=who, n=step["dmg"])]
+        return [say("did strike", name=who, n=step["dmg"])]
+    special = name(step["special"])
+    if step["special"] == "heal":
+        if step["heal"]:
+            return [say("did heal", name=who, special=special, n=step["heal"])]
+        return [say("heal wasted", name=who, special=special)]
+    if step["special"] == "mirror":
+        return [say("mirror wasted" if step["wasted"] else "did mirror", name=who, special=special)]
+    if step["special"] == "venom":
+        if step["mirrored"]:
+            return [say("venom mirrored", name=who, special=special)]
+        return [say("did venom", name=who, special=special,
+                    victim=name_of(step["poison"].card))]
+    out = [say("special mirrored" if step["mirrored"] else "did special",
+               name=who, special=special, n=step["dmg"])]
+    if step["heal"]:
+        out.append(say("drained", name=who, n=step["heal"]))
+    return out
+
+
+def explain(me, foe, tally):
+    """Why a run was lost, as the things the player could do differently.
+
+    A loss with no reason attached was the first complaint anybody made about
+    this game. Every line here is counted from the fight that was just lost.
+    """
+    out, mine, its = [], me.card["element"], foe.card["element"]
+    want = rules.counter_of(its)
+    if rules.edge(foe, me):
+        out.append(say("why its element", its=name(its), mine=name(mine), n=rules.EDGE,
+                       want=name(want), examples=say(f"examples {want}")))
+    elif not rules.edge(me, foe):
+        out.append(say("why no edge", want=name(want), n=rules.EDGE,
+                       examples=say(f"examples {want}")))
+    if tally["hits"]:
+        out.append(say("why open", times=tally["hits"], lost=tally["lost"]))
+    if tally["big"]:
+        special = foe.card["special"]
+        out.append(say("why special", special=name(special), lost=tally["big"],
+                       advice=say("advice pierce" if special == "pierce" else "advice guard")))
+    if tally["poisoned"]:
+        out.append(say("why poison", n=rules.VENOM))
+    if tally["wasted"]:
+        out.append(say("why blocked", times=tally["wasted"]))
+    if tally["sudden"]:
+        out.append(say("why sudden", round=rules.SUDDEN, n=rules.SQUEEZE))
+    if foe.seat_hp:
+        out.append(say("why seat", n=foe.seat_hp))
+    return out
