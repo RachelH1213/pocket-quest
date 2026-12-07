@@ -382,19 +382,26 @@ def title_of(stats, seat):
     return "enough"
 
 
+# The station's three were once called these; a ladder saved then still loads,
+# each renamed to the one that now holds its seat.
+RENAMED = {"last train": "blaze", "night guard": "old shell", "training dummy": "clover"}
+
+
 def default_thrones():
-    """The three creatures the station keeps until somebody takes a seat."""
+    """The three creatures the station keeps until somebody takes a seat: a
+    fire dragon, a water turtle and a grass bunny, each a word that draws as
+    exactly that creature, never a mix of parts."""
     def station(word, **picks):
         return new_card(word, picks, station=True, by="station")
 
     return [
-        station("last train", element="fire", size="large", temper="hot",
+        station("blaze", element="fire", size="large", temper="hot",
                 special="burst", body="wide", eyes="angry", top="horns",
                 limbs="feet", coat="stripes", extra="none"),
-        station("night guard", element="water", size="medium", temper="sly",
+        station("old shell", element="water", size="medium", temper="sly",
                 special="pierce", body="tall", eyes="sleepy", top="antennae",
                 limbs="arms", coat="belly", extra="none"),
-        station("training dummy", element="grass", size="small", temper="steady",
+        station("clover", element="grass", size="small", temper="steady",
                 special="heal", body="round", eyes="dots", top="tuft",
                 limbs="feet", coat="plain", extra="none"),
     ]

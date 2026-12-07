@@ -230,7 +230,7 @@ html[lang=zh] .title { margin: 0; padding-left: 4px; text-shadow: none; line-hei
 .dim { position: absolute; inset: 0; background: var(--veil); opacity: 0; z-index: 3; pointer-events: none; }
 .banner { position: absolute; left: 50%; top: 50%; z-index: 8; opacity: 0; pointer-events: none; }
 .confetti { position: absolute; top: -6px; width: 4px; height: 4px; z-index: 9; pointer-events: none; }
-.egg { position: absolute; left: calc(50% - 30px); bottom: 22px; width: 60px; height: 78px; }
+.egg { position: absolute; left: calc(50% - 30px); bottom: 22px; width: 60px; height: 78px; transform-origin: 50% 100%; }
 .egg canvas { width: 100%; height: 100%; }
 .egg.wobble { animation: wobble 1.1s steps(6) infinite; transform-origin: 50% 100%; }
 @keyframes wobble { 0%, 100% { transform: rotate(0deg); } 20% { transform: rotate(-7deg); } 40% { transform: rotate(7deg); } 60% { transform: rotate(-4deg); } 80% { transform: rotate(4deg); } }
@@ -557,3 +557,93 @@ html[lang=zh] .bigword .title { padding: 0; }
 .vedge { width: 100%; height: 19px; padding: 2px 8px 0; display: flex; gap: 6px; justify-content: center; align-items: flex-start; clip-path: var(--round1); white-space: nowrap; }
 .vedge.me { background: var(--mint); } .vedge.foe { background: var(--coral); } .vedge.even { background: var(--off); }
 .vedge .beats .el { margin-top: 0; } .vedge .beats i.to { margin-top: 2px; }
+
+/* ---- round 12: every key the same plainly visible toy button */
+/* A 2px dark outline with stepped corners; inside it a lighter band two pixels deep along the top, the face, and a darker
+ * lip three pixels deep along the bottom; the icon and the word on the face, a second line (if any) in thinner letters. */
+.key { --lip: 3px; padding: 4px 7px 0; background: var(--line); clip-path: var(--round3); color: var(--text);
+  --band: color-mix(in srgb, var(--fill) 40%, white); --deep: color-mix(in srgb, var(--fill) 58%, var(--line)); }
+.key::before { inset: 2px; clip-path: var(--round2); box-shadow: none; background: var(--fill); }
+.key::after, .key:not(.solo):not(:disabled)::after { inset: 2px; clip-path: var(--round2); background:
+    linear-gradient(var(--white), var(--white)) 2px 3px / 2px 1px no-repeat,
+    linear-gradient(var(--band) 0 2px, transparent 2px calc(100% - var(--lip)), var(--deep) calc(100% - var(--lip))); }
+.key.solo { justify-content: center; padding: 2px 7px 5px; }
+.key small { height: 13px; line-height: 13px; letter-spacing: 0; text-shadow: none; color: var(--text); }
+.key b svg { color: var(--text); }
+/* pressed: down by the lip, which is gone */
+.key:active:not(:disabled), .key.picked { transform: translateY(2px); }
+.key:active:not(:disabled)::after, .key.picked::after { --lip: 1px; }
+/* off: pressed in and grey, a shadow along the top instead of the light, no lip, the words a pixel lower */
+.key:disabled:not(.picked) { --fill: var(--grey); color: var(--soft); }
+.key:disabled:not(.picked)::after { background: linear-gradient(color-mix(in srgb, var(--grey) 55%, var(--line)) 0 2px, transparent 2px); }
+.key:disabled:not(.picked) > * { transform: translateY(1px); }
+.key:disabled:not(.picked) b svg { color: var(--soft); }
+.key.wait::after { background: linear-gradient(var(--band) 0 2px, transparent 2px calc(100% - var(--lip)), var(--deep) calc(100% - var(--lip))); }
+
+/* ---- round 12: a creature's name looks the same everywhere: capitals, on a name plate */
+.name2, .fname, .pname, .vname, .nm { text-transform: uppercase; }
+.ribbon, .vs2 > .ribbon, .brow .ribbon { text-transform: uppercase; }
+.howto .pname { text-transform: uppercase; }
+/* the fight's plates read the same way on both sides; the champion's sits against the right edge as a block */
+.hudbox.foe .r, .hudbox.foe .sp, .fcol.foe .facts { flex-direction: row; }
+.hudbox.foe { justify-items: start; }
+.hudbox .hudname { padding: 1px 6px 1px; --lip: 1px; display: inline-block; vertical-align: top; }
+.hudbox .hudname .name2 { display: inline; }
+.hudbox .elabel, .fact .flabel { color: var(--soft); letter-spacing: 0; text-shadow: none; }
+.hudbox .r3 { align-items: flex-start; }
+/* the element strip means something only from the lobby to the result */
+#app:has(#stage.framed) #wheel, #app:has(.still) #wheel { visibility: hidden; }
+/* the card's numbers, each with its label */
+.facts { gap: 7px; }
+.fact .flabel { margin-right: 1px; }
+/* ---- round 12: the challenge cards: a tag, name and element across the top; the creature at three quarters beside
+ * four rows of label and value; what the special and the temper do under them */
+.vcard { padding: 3px 4px 3px; gap: 2px; }
+.vcard > .vhead { display: flex; gap: 3px; align-items: flex-start; height: 19px; min-width: 0; }
+.vcard > .vhead .tagchip { margin-top: 0; }
+.vcard > .vhead .el { margin-top: 3px; }
+.vcard .vname { padding: 2px 7px 0; height: 19px; flex: 0 1 auto; min-width: 0; }
+.vbody { display: flex; gap: 6px; align-items: stretch; }
+.vport { width: 66px; height: 61px; padding-bottom: 3px; }
+.vstats { display: grid; grid-template-columns: max-content minmax(0, 1fr); grid-auto-rows: 15px; column-gap: 8px; row-gap: 0;
+  align-content: center; flex: 1 1 auto; min-width: 0; padding: 0 4px; height: 61px; }
+.vstats .vval svg { margin-top: 4px; }
+.vnote { height: 14px; }
+.vedge { height: 18px; }
+.vport { width: 64px; height: 55px; }
+.vstats { height: 55px; grid-auto-rows: 13px; column-gap: 5px; padding: 0 3px; }
+.vlabel, .vval { height: 13px; line-height: 13px; }
+.vstats .vval svg { margin-top: 3px; }
+.vnote { height: 13px; line-height: 13px; }
+.vmark { margin-top: 3px; } .vmark.temper { margin-top: 5px; }
+/* the fighters a third larger: the box, the picture and where the feet are all follow --side */
+.actor { width: var(--side, 96px); height: var(--side, 96px); }
+.actor canvas { width: var(--side, 96px); height: var(--side, 96px); image-rendering: pixelated; }
+.actor .shadow.pad { width: auto; height: auto; }
+.actor.me, .actor.foe { bottom: calc(var(--botx) - var(--side, 96px) + 9px); }
+/* how to play, page 4: the champion with its bubble, and the four keys two by two */
+.howto .hpic.k-fight { gap: 12px; align-items: flex-end; padding-bottom: 2px; }
+.howto .hchamp { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; flex: none; }
+.howto .hbub { position: relative; height: 19px; padding: 2px 6px 0; color: var(--text); background: var(--white); box-shadow: var(--frame); white-space: nowrap; }
+.howto .hbub::after { content: ""; position: absolute; left: calc(50% - 3px); top: calc(100% + 1px); width: 7px; height: 4px; background: var(--line);
+  clip-path: polygon(0 0, 100% 0, 100% 1px, calc(100% - 1px) 1px, calc(100% - 1px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 4px, 3px 4px, 3px 3px, 2px 3px, 2px 2px, 1px 2px, 1px 1px, 0 1px); }
+.howto .hkeys { display: grid; grid-template-columns: 82px 82px; gap: 3px; flex: none; align-self: center; }
+.howto .hkeys .key { height: 34px; padding: 4px 4px 0; cursor: default; }
+.howto .hkeys .key b span { overflow: visible; }
+/* the goodbye: the creature in the middle says where the paper is, in a speech bubble beside its head */
+.thanked .atprinter { left: calc(50% + 34px); right: auto; bottom: auto; top: 58px; width: 172px; padding: 3px 7px 4px; --fill: var(--white); --lip: 0px;
+  clip-path: none; background: none; box-shadow: var(--frame); background-color: var(--white); overflow: visible; }
+.thanked .atprinter::before, .thanked .atprinter::after { clip-path: none; }
+.thanked .atprinter::after { content: ""; position: absolute; inset: auto; left: -6px; top: 16px; width: 6px; height: 7px; z-index: 1; background: var(--line);
+  clip-path: polygon(0 100%, 0 calc(100% - 1px), 1px calc(100% - 1px), 1px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 5px), 5px calc(100% - 5px), 5px 0, 100% 0, 100% 100%); }
+.thanked .atprinter::before { content: ""; position: absolute; inset: auto; left: -4px; top: 17px; width: 5px; height: 5px; z-index: 2; background: var(--white);
+  clip-path: polygon(0 100%, 1px calc(100% - 1px), 2px calc(100% - 1px), 2px calc(100% - 2px), 3px calc(100% - 2px), 3px calc(100% - 3px), 4px calc(100% - 3px), 4px 0, 100% 0, 100% 100%); }
+.howto .hkeycol { display: flex; flex-direction: column; align-items: center; gap: 3px; flex: none; }
+.howto .henergy { margin: 0; color: var(--soft); white-space: nowrap; }
+.howto .hfight { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.howto .hfrow { display: flex; align-items: flex-end; gap: 14px; }
+.howto .hkeys { grid-template-columns: 78px 78px; align-self: flex-end; margin-bottom: 2px; }
+.howto .hkeys .key { height: 25px; padding: 2px 4px 5px; }
+/* the lost card: the creature whole inside the card, clear of the edge and of the words beside it */
+.card.lost .field2 { gap: 8px; padding-left: 4px; }
+.card.lost .stander { width: auto; } .card.lost .stander canvas { margin: 0; }

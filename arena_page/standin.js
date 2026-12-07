@@ -1,6 +1,6 @@
 // How the page sets the game's words. Two things the page does to what the game sends:
 //  1. sentences in sentence case: the game's own capitalised names (FIRE, 3RD PLACE,
-//     LAST TRAIN, DRAIN ...) are written as names inside a sentence, and an element
+//     OLD SHELL, DRAIN ...) are written as names inside a sentence, and an element
 //     is shown in its own colour instead of in capitals;
 //  2. the note under a move button cut to a few words, so it fits a toy key.
 // The second one is wording, and wording belongs in arena_words.py: when the game
@@ -9,13 +9,18 @@
 const STANDIN = (() => {
   const ELEMENTS = { FIRE: "fire", WATER: "water", GRASS: "grass" };
   const NAMES = ["SMALL", "MEDIUM", "LARGE", "HOT-HEADED", "STEADY", "SLY", "BURST", "DRAIN", "PIERCE", "VENOM", "HEAL", "MIRROR",
-    "LAST TRAIN", "NIGHT GUARD", "TRAINING DUMMY"];
+    "BLAZE", "OLD SHELL", "CLOVER"];
   const title = w => w.toLowerCase().replace(/(^|[\s-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
   const pattern = new RegExp("\\b(" + ["[123](?:ST|ND|RD) PLACE", ...Object.keys(ELEMENTS), ...NAMES.map(n => n.replace("-", "\\-"))].join("|") + ")\\b", "g");
   // A sentence as nodes: plain text, with each element name in a coloured span.
+  // The player's own creature is a name too: in a sentence it is written like the champions', first letters capital.
+  const own = new Set();
+  const mine = name => { if (/[A-Za-z]/.test(name || "") && !NAMES.includes(String(name).toUpperCase())) own.add(String(name)); };
+  const esc = t => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   function sentence(text) {
     const out = document.createDocumentFragment();
     if (!text) return out;
+    for (const name of own) text = text.replace(new RegExp("(^|[^A-Za-z])" + esc(name) + "(?![A-Za-z])", "g"), (m, a) => a + title(name));
     if (/[A-Z]/.test(text) && !/[a-z]/.test(text) && !/[㐀-鿿]/.test(text)) text = text[0] + text.slice(1).toLowerCase();   // a whole line in capitals
     let at = 0;
     text.replace(pattern, (word, _, i) => {
@@ -49,5 +54,5 @@ const STANDIN = (() => {
   ];
   const place = t => t.replace(/\b[123](?:ST|ND|RD) PLACE\b/g, m => m.toLowerCase());
   const note = text => { for (const [from, to] of SHORT) if (from.test(text)) return place(text.replace(from, to)); return place(text); };
-  return { sentence, note };
+  return { sentence, note, mine };
 })();

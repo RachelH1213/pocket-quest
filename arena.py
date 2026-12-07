@@ -125,6 +125,9 @@ class Ladder:
             with open(path, encoding="utf-8") as file:
                 saved = json.load(file)
             cards = saved["cards"]
+            for card in cards:      # the station's three under their old names
+                if card.get("station") and card.get("word") in rules.RENAMED:
+                    card["word"] = card["name"] = rules.RENAMED[card["word"]]
             if len(cards) == 3 and all(self._sound(card) for card in cards):
                 self.cards = cards
         except Exception:
@@ -239,7 +242,8 @@ def card_panel(card, fighter, lines=()):
         "portrait": card_view(card), "name": name_of(card), "element": card["element"],
         "beats": [card["element"], rules.BEATS[card["element"]]], "beats_word": say("beats"),
         "facts": [["hp", blood], ["atk", str(fighter.atk)], ["qi", str(fighter.open_qi)]],
-        "size": name(card["size"]), "shiny": say("shiny") if card["shiny"] else "",
+        "labels": {"hp": say("stat hp"), "atk": say("stat strike"), "qi": say("energy")},
+        "size": f"{say('size')} {name(card['size'])}", "shiny": say("shiny") if card["shiny"] else "",
         "held": card["defended"], "lines": tagged,
         # the place it holds, for the medal on its portrait when somebody looks at it
         "place": None if fighter.seat_hp == 0 else rules.SEAT_HP.index(fighter.seat_hp),
@@ -277,6 +281,7 @@ def step_view(step, me):
         view["poison"] = side(step["poison"])
     if "special" in step:
         view["label"] = name(step["special"])
+        view["shout"] = say("shout special", special=name(step["special"]))
     view["qi"] = {side(step["who"]): step["who_qi"], side(step["foe"]): step["foe_qi"]}
     view["lines"] = words.lines_for(step)
     return view
@@ -548,7 +553,7 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
     stage.hatched(card_view(card), panel,
                   say("it is shiny") if card["shiny"] else "")
     stage.printing(printer.print_lines(card_slip(card, me)))
-    stage.choose([{"label": say("go"), "note": say("go note", rank=rank(2)), "kind": "go"}])
+    stage.choose([{"label": say("go"), "note": say("go note", rank=rank(2)), "kind": "go", "icon": "play"}])
     stage.panel(None)
 
     stats = {"wins": 0, "blocks": 0, "hits_taken": 0, "specials": 0, "guards": 0, "rounds": 0}
@@ -602,7 +607,7 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
                      "edge": edge, "labels": {key: say("stat " + key) for key in ("hp", "strike", "special", "temper")},
                      "say": say("you now short", hp=me.hp, max=me.max_hp, qi=me.open_qi)},
                     say("you now", hp=me.hp, max=me.max_hp, qi=me.open_qi))
-        stage.choose([{"label": say("fight"), "kind": "go"}])
+        stage.choose([{"label": say("fight"), "kind": "go", "icon": "play"}])
         stage.panel(None)
 
         won, tally = fight(stage, me, foe, k, stats, rng)
@@ -632,7 +637,7 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
             "lines": [{"text": say("rested short", n=rules.REST, hp=me.hp, max=me.max_hp)}],
             "say": say("pick short"), "celebrate": 18})
         picked = offered[stage.choose([
-            {"label": say(f"reward {key}"), "kind": "calm",
+            {"label": say(f"reward {key}"), "kind": "calm", "icon": "plus",
              "note": say(f"reward {key} note short", a=notes[key][0], b=notes[key][1])}
             for key, _, _ in offered])]
         picked[2](me)
@@ -662,8 +667,8 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
             "say": say("stop or go short", odds=odds, hp=me.hp, max=me.max_hp, atk=me.atk),
         })
         stop = stage.choose([
-            {"label": say("stop", rank=rank(k)), "note": say("stop note"), "kind": "calm"},
-            {"label": say("go on", rank=rank(k - 1)), "note": say("go on note"), "kind": "go"},
+            {"label": say("stop", rank=rank(k)), "note": say("stop note"), "kind": "calm", "icon": "stop"},
+            {"label": say("go on", rank=rank(k - 1)), "note": say("go on note"), "kind": "go", "icon": "play"},
         ]) == 0
         stage.panel(None)
         if stop:
@@ -691,10 +696,11 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
                      "paras": [{"bold": say("why"), "text": ""}],
                      "list": words.explain(me, foe, tally),
                      "kind": "lost", "portrait": card_view(card), "name": name_of(card), "badge": title,
+                     "hp": f"{max(0, me.hp)}/{me.max_hp}", "hp_label": say("stat hp"),
                      "tips": words.tips(me, foe, tally), "say": say("after a loss")})
         slip = result_slip(card, None, title, lost=lost)
     stage.printing(printer.print_lines(slip))
-    stage.choose([{"label": say("the end"), "kind": "go"}])
+    stage.choose([{"label": say("the end"), "kind": "go", "icon": "play"}])
     stage.panel(None)
     return card
 
@@ -725,9 +731,9 @@ def title_spec(rng=random):
 
 
 def howto_specs(ladder):
-    """How to play, in three panels of one idea each, each pictured with the
-    game's own pieces: a real hatching and its card, the element ring, and
-    the three who are on the podium right now."""
+    """How to play, in four panels of one idea each, each pictured with the
+    game's own pieces: a real hatching and its card, the element ring, the
+    three who are on the podium right now, and a fight's bubble and keys."""
     example = rules.new_card(say("howto example"), {"element": "fire"})
     drawing = creature.draw(example)
     a = "fire"
@@ -741,6 +747,11 @@ def howto_specs(ladder):
         {"kind": "podium", "text": say("howto podium"),
          "seats": [card_view(card) for card in ladder.cards], "ranks": [rank(seat) for seat in range(3)],
          "plain": [f"{rank(seat)}  {name_of(card)}" for seat, card in enumerate(ladder.cards)]},
+        # the fight as it looks: the champion it starts with, its bubble, and the four keys with their notes
+        {"kind": "fight", "text": say("howto fight"), "energy": say("howto energy"), "card": card_view(ladder.cards[2]),
+         "bubble": say("will strike", n=rules.Fighter(ladder.cards[2], 2).atk),
+         "keys": [{"act": act, "label": name(act), "note": words.note(act)} for act in rules.ACTS],
+         "plain": [say("howto plain fight"), "  ".join(name(act) for act in rules.ACTS), say("howto energy")]},
     ]
     for n, page in enumerate(pages, 1):
         page.update(title=say("how to play", n=n, of=len(pages)), step=n, of=len(pages),

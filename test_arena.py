@@ -838,7 +838,7 @@ class Run(unittest.TestCase):
         else:
             self.fail("forty careful runs and nobody reached the top")
         self.assertTrue(ladder.cards[0]["crowned"])
-        self.assertEqual([c["word"] for c in ladder.cards[1:]], ["last train", "night guard"])
+        self.assertEqual([c["word"] for c in ladder.cards[1:]], ["blaze", "old shell"])
         self.assertEqual(len(roll.sheets), 2)   # a card and a result, and nothing else
 
     def test_stopping_on_the_third_seat_takes_it_and_pushes_the_dummy_off(self):
@@ -868,7 +868,7 @@ class Run(unittest.TestCase):
             self.fail("could not win the first fight in forty tries")
         self.assertFalse(stage.won)
         self.assertEqual([c["word"] for c in ladder.cards],
-                         ["last train", "night guard", "training dummy"])
+                         ["blaze", "old shell", "clover"])
         self.assertEqual(ladder.cards[1]["defended"], 1)
         self.assertIn("NO SEAT", " ".join(l for l in roll.sheets[-1] if isinstance(l, str)))
 
@@ -904,7 +904,7 @@ class Run(unittest.TestCase):
         stage, roll, ladder = run("ocean", 5, moves=lambda bubble, options: "charge")
         self.assertFalse(stage.won)
         self.assertEqual([c["word"] for c in ladder.cards],
-                         ["last train", "night guard", "training dummy"])
+                         ["blaze", "old shell", "clover"])
         self.assertEqual(ladder.cards[2]["defended"], 1)
         reasons = stage.panels[-1]["list"]
         self.assertTrue(any("GRASS" in reason for reason in reasons))   # the element
@@ -956,7 +956,7 @@ class Run(unittest.TestCase):
         self.assertLess(stage.calls.index("hatched"), stage.calls.index("open"))
 
     def test_an_empty_word_and_a_word_on_the_ladder_are_both_refused(self):
-        stage = Script(["   ", "LAST TRAIN", "hotpot"])
+        stage = Script(["   ", "OLD SHELL", "hotpot"])
         run(stage=stage)
         self.assertEqual(stage.asked, 3)
 
@@ -982,9 +982,9 @@ class Run(unittest.TestCase):
             path = os.path.join(folder, "ladder.json")
             ladder = arena.Ladder(path)
             out = ladder.take(1, rules.new_card("bagel"))
-            self.assertEqual(out["word"], "training dummy")
+            self.assertEqual(out["word"], "clover")
             again = arena.Ladder(path)
-            self.assertEqual([c["word"] for c in again.cards], ["last train", "bagel", "night guard"])
+            self.assertEqual([c["word"] for c in again.cards], ["blaze", "bagel", "old shell"])
             self.assertTrue(again.taken("BAGEL"))
             with open(path, "w") as file:
                 file.write("{ not json")
@@ -1058,9 +1058,10 @@ class Stages(unittest.TestCase):
         said = out.getvalue()
         for key in ("tagline", "press start", "thanks", "at the printer", "play again"):
             self.assertIn(words.say(key), said, key)
-        self.assertIn(words.say("how to play", n=3, of=3), said)
-        self.assertLess(said.index(words.say("press start")), said.index(words.say("how to play", n=1, of=3)))
-        self.assertLess(said.index(words.say("how to play", n=3, of=3)), said.index(words.say("thanks")))
+        self.assertIn(words.say("how to play", n=4, of=4), said)
+        self.assertIn(words.say("howto energy"), said)
+        self.assertLess(said.index(words.say("press start")), said.index(words.say("how to play", n=1, of=4)))
+        self.assertLess(said.index(words.say("how to play", n=4, of=4)), said.index(words.say("thanks")))
 
 
 def visit(stage, seed=1):
@@ -1100,7 +1101,7 @@ class Visit(unittest.TestCase):
         roll, ladder, _, ended = visit(stage)
         self.assertIsNone(ended)
         calls = [c for c in stage.calls if c in ("title", "howto", "lobby", "thanks")]
-        self.assertEqual(calls, ["title", "howto", "howto", "howto", "lobby", "thanks"])
+        self.assertEqual(calls, ["title", "howto", "howto", "howto", "howto", "lobby", "thanks"])
         self.assertEqual(stage.calls[-1], "thanks")
         self.assertEqual(stage.goodbye["name"], "hotpot")
         self.assertEqual(stage.goodbye["printer"], words.say("at the printer"))
@@ -1119,10 +1120,16 @@ class Visit(unittest.TestCase):
             self.assertEqual(len(spec["creatures"]), arena.ON_THE_TITLE)
         self.assertEqual(stage.waits["title"], arena.ATTRACT_EVERY)
 
-    def test_how_to_play_is_three_panels_of_a_few_words_and_one_press_skips_it(self):
+    def test_how_to_play_is_four_panels_of_a_few_words_and_one_press_skips_it(self):
         stage = Script("hotpot")
         visit(stage)
-        self.assertEqual([spec["kind"] for spec in stage.howtos], ["hatch", "ring", "podium"])
+        self.assertEqual([spec["kind"] for spec in stage.howtos], ["hatch", "ring", "podium", "fight"])
+        self.assertEqual(stage.howtos[2]["text"], "Beat a champion to take its seat. Climb to 1st!")
+        fight = stage.howtos[3]
+        self.assertEqual(fight["text"], "Read the bubble, then pick: Charge, Guard, Strike or Special.")
+        self.assertEqual([key["act"] for key in fight["keys"]], list(rules.ACTS))
+        self.assertEqual(fight["bubble"], words.say("will strike", n=rules.Fighter(rules.default_thrones()[2], 2).atk))
+        self.assertIn("1 energy", fight["energy"])
         for spec in stage.howtos:
             self.assertLessEqual(len(spec["text"].split()), 10, spec["text"])
         self.assertEqual(stage.howtos[1]["text"], "FIRE beats GRASS. GRASS beats WATER. WATER beats FIRE.")
@@ -1139,10 +1146,10 @@ class Visit(unittest.TestCase):
         stage = Script("hotpot", pages=[arena.NEXT, arena.BACK, arena.BACK, arena.NEXT, arena.NEXT, arena.BACK, arena.NEXT, arena.NEXT])
         visit(stage)
         self.assertEqual([spec["kind"] for spec in stage.howtos],
-                         ["hatch", "ring", "hatch", "hatch", "ring", "podium", "ring", "podium"])
-        self.assertEqual(stage.calls.count("howto"), 8)                # then on to the run
+                         ["hatch", "ring", "hatch", "hatch", "ring", "podium", "ring", "podium", "fight"])
+        self.assertEqual(stage.calls.count("howto"), 9)                # then on to the run
         specs = arena.howto_specs(arena.Ladder(os.path.join(tempfile.gettempdir(), "no", "l.json")))
-        self.assertEqual([spec["can_back"] for spec in specs], [False, True, True])
+        self.assertEqual([spec["can_back"] for spec in specs], [False, True, True, True])
         self.assertTrue(all(spec["back"] == words.say("back") for spec in specs))
         # the page takes BACK only where it is allowed; the terminal offers it as a third choice there
         page = arena_web.Browser.__new__(arena_web.Browser)
@@ -1374,7 +1381,7 @@ class Look(unittest.TestCase):
             self.assertRegex(colour.replace(" ", ""), r"rgba\((255,255,255|0,0,0),\.\d+\)", colour)
         given = self.sheet
         # a few lengths are set from game.js, one creature or one screen at a time
-        for name in ("--k", "--topx", "--botx", "--lx", "--rx"):
+        for name in ("--k", "--topx", "--botx", "--lx", "--rx", "--side"):
             self.assertIn(f'setProperty("{name}"', self.game, name)
             given += name + ":"
         for name in set(re.findall(r"var\((--[\w-]+)", self.sheet)):
@@ -1432,3 +1439,88 @@ class Look(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RoundTwelve(unittest.TestCase):
+    """The audit of the whole visit: names, champions, the fight's words, keys, labels and line colours."""
+
+    def setUp(self):
+        language.choose("en")
+
+    def test_the_house_champions_are_three_cast_creatures_with_names_that_fit(self):
+        thrones = rules.default_thrones()
+        self.assertEqual([c["word"] for c in thrones], ["blaze", "old shell", "clover"])
+        self.assertEqual([creature.character_of(c) for c in thrones], ["dragon", "turtle", "bunny"])
+        self.assertEqual([c["element"] for c in thrones], ["fire", "water", "grass"])
+        # the stats and tempers they had before
+        self.assertEqual([(c["size"], c["temper"], c["special"]) for c in thrones],
+                         [("large", "hot", "burst"), ("medium", "sly", "pierce"), ("small", "steady", "heal")])
+        self.assertEqual([words.name_of(c) for c in thrones], ["BLAZE", "OLD SHELL", "CLOVER"])
+        language.choose("zh")
+        self.assertEqual([words.name_of(c) for c in thrones], ["烈焰", "老壳", "三叶"])
+
+    def test_a_ladder_saved_with_the_old_house_names_still_loads_renamed(self):
+        old = rules.default_thrones()
+        for card, was in zip(old, ["last train", "night guard", "training dummy"]):
+            card["word"] = card["name"] = was
+        old[1] = dict(rules.new_card("bagel"), defended=2)          # somebody's own creature stays as it is
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "ladder.json")
+            with open(path, "w", encoding="utf-8") as file:
+                json.dump({"cards": old}, file)
+            ladder = arena.Ladder(path)
+        self.assertEqual([c["word"] for c in ladder.cards], ["blaze", "bagel", "clover"])
+        self.assertEqual(ladder.cards[1]["defended"], 2)
+        self.assertEqual(creature.character_of(ladder.cards[0]), "dragon")
+
+    def test_a_round_is_told_in_sentences_and_a_special_is_shouted_in_the_languages_own_marks(self):
+        me, foe = rules.Fighter(rules.new_card("hotpot", {"special": "heal"}), None), rules.Fighter(rules.default_thrones()[2], 2)
+        me.qi, me.hp = rules.MAX_QI, 1
+        steps = [arena.step_view(step, me) for step in rules.resolve(me, foe, "special", "guard")]
+        special = next(step for step in steps if step["kind"] == "special")
+        self.assertEqual(special["shout"], "HEAL!")
+        for step in steps:
+            for line in step["lines"]:
+                self.assertNotIn("【", line)
+                self.assertTrue(line.endswith("."), line)
+        language.choose("zh")
+        me.qi = rules.MAX_QI
+        steps = [arena.step_view(step, me) for step in rules.resolve(me, foe, "special", "guard")]
+        self.assertEqual(next(s for s in steps if s["kind"] == "special")["shout"], "【治愈】")
+
+    def test_every_key_the_run_offers_has_an_icon(self):
+        stage = Script("hotpot", stop_at=2)
+        offered = []
+        choose = stage.choose
+        stage.choose = lambda options, wait=None: (offered.extend(options), choose(options, wait))[1]
+        run(stage=stage)
+        self.assertTrue(offered)
+        for option in offered:
+            self.assertIn(option.get("icon"), ("play", "stop", "plus"), option["label"])
+
+    def test_the_card_and_the_lost_screen_label_their_numbers(self):
+        card = rules.new_card("hotpot", {"size": "large"})
+        shown = arena.card_panel(card, rules.Fighter(card, None))["card"]
+        self.assertEqual(shown["labels"], {"hp": "HP", "atk": "STRIKE", "qi": "ENERGY"})
+        self.assertEqual(shown["size"], "SIZE LARGE")
+        self.assertEqual(words.for_the_page()["energy"], "ENERGY")
+        stage, _, _ = run("ocean", 5, moves=lambda bubble, options: "charge")
+        lost = next(spec for spec in stage.panels if spec.get("kind") == "lost")
+        self.assertEqual(lost["hp_label"], "HP")
+        self.assertRegex(lost["hp"], r"^0/\d+$")
+
+    def test_inner_lines_are_a_darker_shade_of_the_colour_under_them(self):
+        import colorsys
+        for card in [rules.new_card(word, {"element": element, "size": "medium"}) for word, element in arena.TITLE_CAST] + rules.default_thrones():
+            palette = creature.draw(card).palette
+            for letter in "btlp":
+                if letter not in palette:
+                    continue
+                under, line = palette[letter], palette[creature.SHADE[letter]]
+                rgb = lambda hex_: [int(hex_[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+                (h1, s1, v1), (h2, s2, v2) = colorsys.rgb_to_hsv(*rgb(under)), colorsys.rgb_to_hsv(*rgb(line))
+                self.assertLess(v2, v1, (card["word"], letter))
+                if max(rgb(under)) - min(rgb(under)) >= 0.08:      # a colour: the same hue
+                    self.assertLess(min(abs(h1 - h2), 1 - abs(h1 - h2)), 0.03, (card["word"], letter, under, line))
+                else:                                               # white or grey: no colour of its own either
+                    self.assertLess(max(rgb(line)) - min(rgb(line)), 0.3, (card["word"], letter, line))

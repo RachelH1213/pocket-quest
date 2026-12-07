@@ -375,6 +375,7 @@ WORDS = {
     "小鹿": "fawn", "花": "fawn", "春天": "fawn",
     "dino": "dino", "dinosaur": "dino", "moss": "dino", "t-rex": "dino", "苔藓": "dino",
     "emberkit": "emberkit", "fishpup": "fishpup", "seedbird": "seedbird",
+    "blaze": "dragon", "old shell": "turtle", "clover": "bunny",     # the station's own three
     "caterpillar": "caterpillar", "worm": "caterpillar", "bud": "caterpillar", "garden": "caterpillar",
     "毛毛虫": "caterpillar", "虫": "caterpillar", "花苞": "caterpillar", "花园": "caterpillar",
 }
@@ -1555,11 +1556,19 @@ def _hex(h, l, s):
 
 
 def _darker(hex_):
-    """The shade an inner line is drawn in on this colour."""
-    h, l, s = _hls(hex_)
-    if s < 0.1:                                  # on white: a soft lilac grey
-        return "#a49dd0"
-    return _hex(h, min(l * 0.55, 0.45), min(1.0, s * 0.6 + 0.1))
+    """The shade an inner line is drawn in on this colour: the same hue, darker
+    by about a third and a little richer, so a line on pink is a deeper pink and
+    never red, and a line on white or near-white (by how much colour it really
+    has, not by HLS saturation, which calls #fbfbff fully blue) a soft lilac grey."""
+    r, g, b = (int(hex_[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    if max(r, g, b) - min(r, g, b) < 0.08:
+        return "#a49dd0" if max(r, g, b) > 0.8 else _hsv_hex(0, 0, max(r, g, b) * 0.6)
+    h, s, v = colorsys.rgb_to_hsv(r, g, b)
+    return _hsv_hex(h, min(1.0, s * 1.3 + 0.05), v * 0.68)
+
+
+def _hsv_hex(h, s, v):
+    return "#" + "".join("%02x" % round(c * 255) for c in colorsys.hsv_to_rgb(h, s, v))
 
 
 def _lighter(hex_):

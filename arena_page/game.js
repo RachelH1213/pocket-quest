@@ -204,8 +204,9 @@ function padOf(cls, lx, rx) {
   c.setAttribute("aria-hidden", "true");
   return c;
 }
-function actorOf(view, cls) {
+function actorOf(view, cls, S = 1) {
   const a = el("div", "actor " + cls), bob = el("div", "bob"), body = el("div", "body");
+  a.style.setProperty("--side", SIDE * S + "px");
   const open = spriteOf(view, false), shut = spriteOf(view, true);
   shut.className = "shut"; shut.setAttribute("aria-hidden", "true"); shut.removeAttribute("role");
   shut.style.animationDelay = -rand(0, 4) + "s"; bob.style.animationDelay = -rand(0, 2) + "s";
@@ -217,12 +218,12 @@ function actorOf(view, cls) {
   a.spanTop = view.span[0]; a.spanBot = view.span[1];
   a.style.setProperty("--top", a.spanTop * 100 + "%");
   a.style.setProperty("--mid", (a.spanTop + a.spanBot) * 50 + "%");
-  a.style.setProperty("--topx", Math.round(a.spanTop * SIDE) + "px"); a.style.setProperty("--botx", Math.round(a.spanBot * SIDE) + "px");
+  a.style.setProperty("--topx", Math.round(a.spanTop * SIDE * S) + "px"); a.style.setProperty("--botx", Math.round(a.spanBot * SIDE * S) + "px");
   // and from side to side: the first and last column with a pixel in it
   let lx = SIDE, rx = 0;
   for (let x = 0; x < SIDE; x++) for (let y = 0; y < SIDE; y++) if (view.pixels[y * SIDE + x] !== ".") { lx = Math.min(lx, x); rx = Math.max(rx, x + 1); break; }
-  a.style.setProperty("--lx", lx + "px"); a.style.setProperty("--rx", rx + "px");
-  a.prepend(padOf(cls, lx, rx));   // first, so it is drawn behind the creature
+  a.style.setProperty("--lx", Math.round(lx * S) + "px"); a.style.setProperty("--rx", Math.round(rx * S) + "px");
+  a.prepend(padOf(cls, Math.round(lx * S), Math.round(rx * S)));   // first, so it is drawn behind the creature
   return a;
 }
 const elementChip = (element, text) => { const chip = el("span", "el " + element); chip.appendChild(pix(element)); chip.title = text == null ? W.elements[element] : text; return chip; };
@@ -338,6 +339,8 @@ const ICON = {
   // go on: a play triangle; skip: two of them
   play: [".#......", ".##.....", ".###....", ".####...", ".####...", ".###....", ".##.....", ".#......"],
   back: ["......#.", ".....##.", "....###.", "...####.", "...####.", "....###.", ".....##.", "......#."],
+  stop: ["........", ".######.", ".######.", ".######.", ".######.", ".######.", ".######.", "........"],
+  plus: ["...##...", "...##...", "...##...", "########", "########", "...##...", "...##...", "...##..."],
   skip: ["#...#...", "##..##..", "###.###.", "########", "########", "###.###.", "##..##..", "#...#..."],
 };
 function icon(name) {
@@ -534,7 +537,8 @@ function tline(line) {
   const words = el("span", "t"); words.append(rich(line.text)); row.appendChild(words);
   return row;
 }
-const fact = (kind, value) => { const f = el("span", "fact " + kind); f.append(kind === "hp" ? pix("heart") : kind === "qi" ? pix("energy") : icon(kind === "atk" ? "strike" : "special"), el("b", "", value)); return f; };
+const fact = (kind, value, label) => { const f = el("span", "fact " + kind); if (label) f.appendChild(el("span", "flabel", label));
+  f.append(kind === "hp" ? pix("heart") : kind === "qi" ? pix("energy") : icon(kind === "atk" ? "strike" : "special"), el("b", "", value)); return f; };
 // One small collectible card: the hatched creature, any creature looked at, the one above at stop-or-go.
 function cardNode(spec, fresh) {
   const d = spec.card, c = el("div", "card pill collect");
@@ -547,11 +551,11 @@ function cardNode(spec, fresh) {
   // The pink tag beside the name plate, clear of the creature: NEW when it has just hatched, its place when it holds one.
   if (fresh) top.appendChild(el("span", "ptag pill", d.new_word));
   else if (d.place != null) { const t = el("span", "ptag pill medal-tag"); t.appendChild(pix("d" + (d.place + 1))); top.appendChild(t); }
-  // one row: what beats what, then the numbers, then the size (and shiny) as tags
+  // the size (and shiny) as tags after the name; then one row: what beats what, and the numbers, each with its label
+  top.appendChild(chip("size", d.size));
+  if (d.shiny) top.appendChild(chip("gold", d.shiny.replace(/^✦\s*/, "")));
   const facts = el("div", "crow facts"); facts.appendChild(beats(d.beats, d.beats_word));
-  for (const [kind, value] of d.facts) facts.appendChild(fact(kind, value));
-  facts.appendChild(chip("size", d.size));
-  if (d.shiny) facts.appendChild(chip("gold", d.shiny.replace(/^✦\s*/, "")));
+  for (const [kind, value] of d.facts) facts.appendChild(fact(kind, value, (d.labels || {})[kind]));
   side.append(top, facts, ...d.lines.map(tline));
   if (d.flavour) side.appendChild(el("p", "flavour", /[\u3400-\u9fff]/.test(d.flavour) ? d.flavour.replace(/^"(.*)"$/, "「$1」") : d.flavour));   // the model's own line, as a card's flavour text
   pic.classList.add(d.element);
@@ -559,20 +563,21 @@ function cardNode(spec, fresh) {
   body.append(pic, side); c.appendChild(body);
   return c;
 }
-// A creature at half size for a small portrait: each two-by-two block becomes one pixel, the outline wins
-// wherever it touches the block so the shape stays closed, otherwise the colour the block has most of.
-function halfSprite(view) {
-  const H = SIDE / 2, out = [];
+// A creature at a smaller size for a portrait (`f` of its own, under 1): each new pixel covers one or two of the old
+// ones each way; the outline wins wherever it touches, so the shape stays closed, otherwise the colour it has most of.
+function smallSprite(view, f) {
+  const H = Math.round(SIDE * f), out = [], from = i => Math.floor(i / f), to = i => Math.max(from(i) + 1, Math.floor((i + 1) / f));
   for (let y = 0; y < H; y++) for (let x = 0; x < H; x++) {
-    const block = [0, 1, SIDE, SIDE + 1].map(d => view.pixels[(2 * y) * SIDE + 2 * x + d]);
+    const block = [];
+    for (let v = from(y); v < Math.min(SIDE, to(y)); v++) for (let u = from(x); u < Math.min(SIDE, to(x)); u++) block.push(view.pixels[v * SIDE + u]);
     if (block.includes("k")) { out.push("k"); continue; }
     const counts = {}; for (const ch of block) if (ch !== ".") counts[ch] = (counts[ch] || 0) + 1;
     const best = Object.entries(counts).sort((p, q) => q[1] - p[1])[0];
-    out.push(best && best[1] >= 2 ? best[0] : ".");
+    out.push(best && best[1] * 2 >= block.length ? best[0] : ".");
   }
   const colour = { k: rgb(themed("--creature-ink") || "#2b2320"), g: [255, 201, 60], a: [255, 93, 143], w: [255, 255, 255], r: [255, 150, 172] };
   for (const [letter, hex] of Object.entries(view.palette || {})) colour[letter] = rgb(hex);
-  const top = Math.max(0, Math.floor(H * view.span[0]) - 2), bot = Math.min(H, Math.ceil(H * view.span[1]) + 1);
+  const top = Math.max(0, Math.floor(H * view.span[0]) - 1), bot = Math.min(H, Math.ceil(H * view.span[1]) + 1);
   const c = document.createElement("canvas"); c.width = H; c.height = bot - top;
   const g = c.getContext("2d");
   for (let y = top; y < bot; y++) for (let x = 0; x < H; x++) {
@@ -583,27 +588,32 @@ function halfSprite(view) {
   c.style.width = H + "px"; c.style.height = (bot - top) + "px"; c.setAttribute("role", "img"); c.setAttribute("aria-label", view.name);
   return c;
 }
+// The largest of three quarters and two thirds at which the creature stands whole in a box `room` pixels high.
+const portraitOf = (view, room) => { for (const f of [3 / 4, 2 / 3, 1 / 2]) if (Math.ceil(SIDE * f * view.span[1]) - Math.floor(SIDE * f * view.span[0]) + 2 <= room) return smallSprite(view, f); return smallSprite(view, 1 / 2); };
 // The challenge: two cards built the same way, you on the left and the champion on the right, VS between them,
 // and under them one line saying who the elements favour, coloured for whoever it helps.
+// A card, top to bottom: its tag, name plate and element; the creature beside four rows of label and value;
+// then what its special and its temper do.
 function versusNode(spec) {
   const box = el("div", "vs2"), row = el("div", "vsrow"), L = spec.labels || {};
   box.appendChild(el("h2", "ribbon", (spec.title || "").toUpperCase()));
   spec.sides.forEach((s, i) => {
     if (i) row.appendChild(el("b", "vsbadge", "VS"));
-    const card = el("div", "vcard pill " + (i ? "foe" : "me")), top = el("div", "vtop"), who = el("div", "vwho");
-    const portrait = el("div", "vport " + s.element); portrait.appendChild(halfSprite(s.portrait));
-    const head = el("div", "vhead"); head.append(el("span", "tagchip" + (i ? "" : " mine"), s.tag), elementChip(s.element));
+    const card = el("div", "vcard pill " + (i ? "foe" : "me")), head = el("div", "vhead"), body = el("div", "vbody");
     const plate = el("div", "nm pill vname"); plate.appendChild(el("b", "", (s.name || "").toUpperCase())); plate.title = s.name;
-    who.append(head, plate); top.append(portrait, who);
+    head.append(el("span", "tagchip" + (i ? "" : " mine"), s.tag), plate, elementChip(s.element));
+    const portrait = el("div", "vport " + s.element); portrait.appendChild(portraitOf(s.portrait, 53));
     const table = el("div", "vstats");
-    const cellsOf = [[L.hp, "heart", s.hp], [L.strike, null, s.atk], [L.special, null, s.special], [L.temper, null, s.temper]];
-    for (const [label] of cellsOf) table.appendChild(el("span", "vlabel", label || ""));
-    for (const [, pic, value] of cellsOf) { const v = el("b", "vval"); if (pic) v.appendChild(pic === "heart" ? pix("heart") : icon("special")); v.append(value); table.appendChild(v); }
+    for (const [label, pic, value] of [[L.hp, "heart", s.hp], [L.strike, null, s.atk], [L.special, "special", s.special], [L.temper, null, s.temper]]) {
+      const v = el("b", "vval"); if (pic) v.appendChild(pic === "heart" ? pix("heart") : icon("special")); v.append(value);
+      table.append(el("span", "vlabel", label || ""), v);
+    }
+    body.append(portrait, table);
     const notes = el("div", "vnotes");
     for (const [pic, text] of [["special", s.special_does], ["temper", s.temper_does]]) {
       const line = el("div", "vnote"); const mark = el("span", "vmark " + pic);
       if (pic === "special") mark.appendChild(icon("special")); line.append(mark, el("span", "", text || "")); notes.appendChild(line); }
-    card.append(top, table, notes); row.appendChild(card);
+    card.append(head, body, notes); row.appendChild(card);
   });
   box.appendChild(row);
   const edge = spec.edge || { text: "" }, banner = el("div", "vedge " + (edge.who || "even"));
@@ -623,8 +633,8 @@ function noteNode(spec) {
 function lostNode(spec) {
   const c = el("div", "card pill lost"); c.appendChild(ribbon(spec.title));
   const field = el("div", "field2"), col = el("div", "fcol"), name = el("div", "crow"), hearts = el("div", "hearts");
-  for (let i = 0; i < 3; i++) hearts.appendChild(pix("heart"));
-  name.append(el("b", "fname", spec.name), chip("gold", spec.badge));
+  hearts.appendChild(fact("hp", spec.hp || "0", spec.hp_label));
+  const plate = el("div", "nm pill"); plate.appendChild(el("b", "name2", spec.name)); name.append(plate, chip("gold", spec.badge));
   const lines = el("div", "lines left"); lines.append(...spec.tips.map(tline));
   col.append(name, hearts, lines);
   field.append(stander(spec.portrait), col); c.appendChild(field);
@@ -724,7 +734,7 @@ const MAX_QI = 3;
 const arena = {
   parts: {}, state: {},
   open(me, foe, still) {
-    clearStage(); backdrop("fight");
+    clearStage(); backdrop("fight"); STANDIN.mine(me.name);
     tunes.hurry(false); tunes.play(SEAT === 0 ? "boss" : "battle");
     this.dimmer = el("div", "dim"); this.banner = el("div", "banner"); fx.append(this.dimmer, this.banner);
     const make = (view, side) => {
@@ -732,17 +742,20 @@ const arena = {
       const box = el("div", "hudbox pill " + side), r1 = el("div", "r r1"), life = el("div", "r r2 life"), segs = el("span", "segs"), r3 = el("div", "r r3");
       const hp = el("span", "hp"), pips = el("span", "pips"), tag = el("span", "tag", W.poisoned);
       // The name and its element chip are one run of words: a long name breaks into two even lines and the chip rides on the last.
-      const line = el("span", "nmline"); const nm = el("b", "name2"); nm.append(nameParts(view.name)); line.append(nm, elementChip(view.card.element));
+      const line = el("span", "nmline"); const nm = el("span", "nm pill hudname"); const nb = el("b", "name2"); nb.append(nameParts(view.name)); nm.appendChild(nb); line.append(nm, elementChip(view.card.element));
       r1.append(el("span", "tagchip" + (side === "me" ? " mine" : ""), side === "me" ? W.you : W.champion), line);
       const [temper, special] = String(view.traits).split(/\s*·\s*/);
       life.append(pix("heart"), segs, hp, tag); tag.hidden = true;
       // The special by its name and the star; the word "special" is what the star says.
-      r3.append(pips, el("span", "", temper));
+      r3.append(el("span", "elabel", W.energy || ""), pips, el("span", "temper", temper));
       if (special) { const sp = el("span", "sp"); sp.append(icon("special"), el("span", "", special.replace(/^(SPECIAL|绝招)\s*/, ""))); r3.append(sp); }
       box.append(r1, life, r3);
       peekable(box, view);
       hud.appendChild(box);
-      const actor = actorOf(view.card, side); scene.appendChild(actor);
+      // A fighter is drawn a third larger (four screen pixels to each of its own) when it then still stands clear of
+      // its plate, feet on the pad; a tall one that would not stays at its usual size.
+      const room = stageEl.clientHeight - 9 + 8 - (box.offsetTop + box.offsetHeight + 6), tall = (view.card.span[1] - view.card.span[0]) * SIDE * 4 / 3;
+      const actor = actorOf(view.card, side, tall + 2 <= room ? 4 / 3 : 1); scene.appendChild(actor);
       return { side, box, life, r3, segs, hp, pips, tag, actor, body: actor.querySelector(".body"), shield: actor.querySelector(".shield"), badge: actor.querySelector(".badge"), dir: side === "me" ? 1 : -1, element: view.card.element };
     };
     this.parts = { me: make(me, "me"), foe: make(foe, "foe") };
@@ -779,7 +792,7 @@ const arena = {
       c = shows();
       const lower = Math.min(RAISE - LEAST, Math.ceil(hud.bottom + 6 - c.top));
       if (lower <= 0) continue;
-      a.style.bottom = `calc(var(--botx) - 96px + ${RAISE - lower}px)`;
+      a.style.bottom = `calc(var(--botx) - var(--side) + ${RAISE - lower}px)`;
       pad.style.top = `calc(var(--botx) + ${Math.min(-7, RAISE - lower - 15)}px)`;   // its lowest row a pixel over the floor
     }
   },
@@ -887,7 +900,7 @@ const arena = {
       return this.qi(me, step);
     }
     this.qi(me, step); sfx.special();
-    await this.shout(`【${step.label}】`);
+    await this.shout(step.shout || step.label);
     if (step.special === "mirror") { if (step.wasted) { this.say(me, W.float_no_target, "note"); await sleep(420); } return; }
     if (step.special === "heal") { if (step.heal) return this.mend(me, step.heal); this.say(me, W.float_full, "note"); return sleep(420); }
     if (step.special === "venom") {
@@ -927,16 +940,19 @@ const arena = {
       if (act.mirror) p.shield.classList.add("on", "mirror");
     }
     sfx.tick(); await sleep(520);
-    const show = step => step.lines.forEach(text => tick(text));
+    // What happened, said in the box under the stage, each step long enough to read.
+    let shown = 0;
+    const show = step => { step.lines.forEach(text => tick(text)); say(step.lines.join(" ")); shown = Date.now(); };
+    const held = async () => { const left = 1300 * tempo - (Date.now() - shown); if (left > 0) await pause(left); };
     const plain = c.steps.filter(step => step.kind === "strike" && !step.blocked && !step.reflected);
-    if (plain.length === 2) { plain.forEach(show); await this.clash(plain[0], plain[1]); }
+    if (plain.length === 2) { say(plain.map(step => step.lines.join(" ")).join(" ")); shown = Date.now(); plain.forEach(step => step.lines.forEach(text => tick(text))); await this.clash(plain[0], plain[1]); await held(); }
     for (const step of c.steps) {
       if (plain.length === 2 && plain.includes(step)) continue;
-      show(step); await this.play(step); await sleep(140);
+      show(step); await this.play(step); await held(); await sleep(140);
     }
     for (const p of Object.values(this.parts)) { p.badge.classList.remove("on"); p.shield.classList.remove("on", "mirror"); }
     this.sync(c.me, c.foe);
-    if (c.verdict.text) tick(c.verdict.text, c.verdict.mood);
+    if (c.verdict.text) { tick(c.verdict.text, c.verdict.mood); say(c.verdict.text, c.verdict.mood === "bad"); shown = Date.now(); await held(); }
   },
   async squeeze(c) {
     if (c.first) { sfx.alarm(); await this.shout(c.banner, false); }
@@ -1145,11 +1161,32 @@ function eggPicture() {
   }
   return c;
 }
+// A crack across the egg's shoulders, drawn in the outline's ink a pixel at a time: the first part, then the rest.
+const CRACK = [[[13, 31], [18, 27], [22, 33], [27, 28]], [[27, 28], [32, 34], [37, 29], [42, 33], [47, 30]]];
+function crackEgg(canvas, part) {
+  const g = canvas.getContext("2d"); g.fillStyle = themed("--creature-ink") || "#2b2320";
+  const pts = CRACK[part];
+  for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+    for (let k = 0; k <= n; k++) g.fillRect(Math.round(x0 + (x1 - x0) * k / n), Math.round(y0 + (y1 - y0) * k / n), 1, 1); }
+}
+// While the model reads the word the egg rocks in bursts that grow wider and come closer together, and cracks:
+// a first crack after the second burst, the rest of it after the fourth. Something is plainly about to happen.
 function eggScene() {
   clearStage(); stageEl.classList.add("lobby"); backdrop("lobby");
-  const egg = el("div", "egg wobble");
-  egg.appendChild(eggPicture());
+  const egg = el("div", "egg"), pic = eggPicture();
+  egg.appendChild(pic);
   scene.appendChild(egg);
+  let alive = true, n = 0; egg.stop = () => { alive = false; };
+  (async () => {
+    await sleep(300);
+    while (alive && egg.isConnected) {
+      const deg = Math.min(3 + n * 2.5, 15);
+      await anim(egg, [0, -deg, deg, -deg * .6, deg * .6, 0].map(d => ({ transform: `rotate(${d}deg)` })), 560, { easing: "steps(6)" });
+      if (!alive) break;
+      n += 1; if (n === 2 || n === 4) { crackEgg(pic, n / 2 - 1); sfx.crack(); }
+      await sleep(Math.max(220, 950 - n * 150));
+    }
+  })();
   return egg;
 }
 function soloScene(card) {
@@ -1251,6 +1288,16 @@ function howtoPicture(s) {
   const cell = (node, cls) => { const box = el("div", "hcell " + cls); box.appendChild(node); return box; };
   if (s.kind === "hatch") return [cell(eggPicture(), "c-egg"), arrow(), cell(stander(s.card), "c-born"), arrow(), cell(paperOf(s.paper, s.card), "c-printed")];
   if (s.kind === "ring") return [ringOf(s.ring)];
+  if (s.kind === "fight") {
+    // the champion the ladder starts with and its bubble saying what it will do, the four keys as a fight shows them,
+    // and under both, what energy each costs or gives
+    const champ = el("div", "hchamp"), bub = el("div", "hbub", s.bubble); champ.append(bub, portraitOf(s.card, 56));
+    const pad = el("div", "hkeys");
+    for (const k of s.keys) { const b = el("div", "key pill solo " + ACT_CLS[k.act]), top = el("b"); top.append(icon(k.act), el("span", "", k.label)); b.title = k.note; b.appendChild(top); pad.appendChild(b); }
+    const row = el("div", "hfrow"); row.append(champ, pad);
+    const wrap = el("div", "hfight"); wrap.append(row, el("p", "henergy", s.energy || ""));
+    return [wrap];
+  }
   return [podiumOf(s.seats)];
 }
 
@@ -1335,8 +1382,10 @@ const handlers = {
   egg(c) { hidePanel(); keys.className = ""; keys.replaceChildren(waitKey()); eggScene(); say(c.message); sfx.crack(); tunes.play("hatch"); },
   // The egg has been wobbling for as long as the model took to read the word.
   async hatched(c) {
+    STANDIN.mine(c.card.name);
     const egg = scene.querySelector(".egg") || eggScene();
-    egg.classList.remove("wobble");
+    egg.stop?.(); egg.getAnimations().forEach(a => a.cancel());
+    const pic = egg.querySelector("canvas"); crackEgg(pic, 0); crackEgg(pic, 1);
     for (const [deg, ms] of [[11, 440], [18, 380]]) {
       sfx.crack();
       await anim(egg, [0, -deg, deg, -deg, deg, 0].map(d => ({ transform: `rotate(${d}deg)` })), ms, { easing: "ease-in-out" });
@@ -1367,13 +1416,12 @@ const handlers = {
     say(was, hot);
   },
   async choose(c) {
-    await question(c, choose(c.options.map(o => ({ label: o.label, note: o.note, cls: o.kind }))));
+    await question(c, choose(c.options.map(o => ({ label: o.label, note: o.note, cls: o.kind, icon: o.icon }))));
   },
   async open(c) { hidePanel(); keys.className = "four"; keys.replaceChildren(); say(""); await arena.open(c.me, c.foe, false); },
   async turn(c) {
     arena.intent(c.bubble); say(c.message, true);
     await question(c, choose(c.options.map(o => ({ label: o.label, note: o.note, off: o.off, icon: o.act, cls: ACT_CLS[o.act] })), "four"));
-    say("");
   },
   round: c => arena.round(c),
   squeeze: c => arena.squeeze(c),
@@ -1469,7 +1517,7 @@ async function start() {
   else if (s.solo) soloScene(s.solo);
   else backdrop("lobby");
   if (!s.fight) tunes.play(s.egg ? "hatch" : s.lobby ? "lobby" : "calm");
-  if (s.panel) { const sp = s.panel.spec; showPanel(panelNode(sp), panelPlace(sp), sp.kind !== "versus"); if (sp.kind === "crowned") markNew(sp); if (/note|crowned|lost/.test(sp.kind || "")) sprinkle(sp.kind); }
+  if (s.panel) { const sp = s.panel.spec; showPanel(panelNode(sp), panelPlace(sp), false); if (sp.kind === "crowned") markNew(sp); if (/note|crowned|lost/.test(sp.kind || "")) sprinkle(sp.kind); }
   say(s.panel && s.panel.spec.say || s.say);
   if (s.pending) inbox.push(s.pending);
   listen(); perform();
