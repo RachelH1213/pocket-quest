@@ -337,6 +337,7 @@ const ICON = {
   special: ["...##...", "...##...", "########", ".######.", "..####..", ".######.", ".##..##.", "##....##"],
   // go on: a play triangle; skip: two of them
   play: [".#......", ".##.....", ".###....", ".####...", ".####...", ".###....", ".##.....", ".#......"],
+  back: ["......#.", ".....##.", "....###.", "...####.", "...####.", "....###.", ".....##.", "......#."],
   skip: ["#...#...", "##..##..", "###.###.", "########", "########", "###.###.", "##..##..", "#...#..."],
 };
 function icon(name) {
@@ -360,7 +361,8 @@ function choose(options, layout = "") {
       if (note) { const small = el("small"); small.append(rich(note)); b.appendChild(small); } else b.classList.add("solo");
       b.title = [o.label, o.note].filter(Boolean).join(": ");   // the whole of both, if either has to be cut
       // A pressed button stays where it is and goes grey, so the stage above it does not jump.
-      b.addEventListener("click", () => { closePeek(); sfx.tick(); for (const k of keys.children) k.disabled = true; b.classList.add("picked"); done({ pick: i }); });
+      if (o.role) b.dataset.role = o.role;
+      b.addEventListener("click", () => { closePeek(); sfx.tick(); for (const k of keys.children) k.disabled = true; b.classList.add("picked"); done({ pick: o.pick ?? i }); });
       keys.appendChild(b);
     });
     // Centred once all the keys are in, when each has its final width.
@@ -427,8 +429,10 @@ document.addEventListener("keydown", e => {
   const live = [...keys.querySelectorAll("button.key")];
   const n = "1234".indexOf(e.key);
   if (n >= 0 && live[n] && !live[n].disabled) { live[n].click(); return; }
-  if (e.key === "Enter" && (live.length === 1 || keys.dataset.enter) && live[0] && !live[0].disabled) { e.preventDefault(); live[0].click(); }
-  if (e.key === "Escape" && keys.dataset.enter && live[1] && !live[1].disabled) live[1].click();   // how to play: Esc skips
+  // how to play: Enter goes on, Esc skips, the left arrow goes back a page
+  const role = keys.dataset.enter && { Enter: "next", Escape: "skip", ArrowLeft: "back" }[e.key];
+  if (role) { const b = keys.querySelector(`button.key[data-role=${role}]`); if (b && !b.disabled) { e.preventDefault(); b.click(); } return; }
+  if (e.key === "Enter" && live.length === 1 && !live[0].disabled) { e.preventDefault(); live[0].click(); }
 });
 // Any key or click tells the game somebody is there; it keeps the clock (arena.py, IDLE_AFTER).
 let touched = 0;
@@ -1262,7 +1266,9 @@ const handlers = {
     card.appendChild(dots);
     showPanel(card, "", false); say(s.text, true);
     card.querySelectorAll(".rname").forEach(even);
-    const asking = choose([{ label: s.next, cls: "go", icon: "play" }, { label: s.skip, cls: "calm", icon: "skip" }]);
+    // three slots that never move: BACK (small, left; greyed on the first page), NEXT (large), SKIP (small, right)
+    const asking = choose([{ label: s.back, cls: "calm", icon: "back", off: !s.can_back, pick: 2, role: "back" },
+      { label: s.next, cls: "go", icon: "play", pick: 0, role: "next" }, { label: s.skip, cls: "calm", icon: "skip", pick: 1, role: "skip" }], "three");
     keys.dataset.enter = "1";
     await question(c, asking);
   },

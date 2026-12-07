@@ -304,7 +304,8 @@ class Browser:
                          switch=True, wait=wait, any_id=True, **CLEAR)
 
     def howto(self, spec, wait=None):
-        return self._ask("howto", {"spec": spec}, self._pick(2), wait=wait, **CLEAR)
+        # NEXT 0, SKIP 1, BACK 2; no BACK on the first page
+        return self._ask("howto", {"spec": spec}, self._pick(3, None if spec.get("can_back") else {0, 1}), wait=wait, **CLEAR)
 
     def still_there(self, spec, wait=None):
         try:

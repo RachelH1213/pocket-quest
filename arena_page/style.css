@@ -520,3 +520,5 @@ html[lang=zh] .bigword .title { padding: 0; }
     linear-gradient(var(--white), var(--white)) 3px 3px / 3px 1px no-repeat,
     linear-gradient(var(--white), var(--white)) 3px 4px / 1px 2px no-repeat,
     linear-gradient(rgba(255, 255, 255, .8) 0 1px, rgba(255, 255, 255, .35) 1px 2px, transparent 2px calc(100% - var(--lip)), var(--lip-colour) calc(100% - var(--lip))); }
+/* how to play: BACK and SKIP small at the sides, NEXT large between them, in the same places on every page */
+#keys.three { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); }

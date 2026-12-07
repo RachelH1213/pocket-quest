@@ -734,8 +734,12 @@ def howto_specs(ladder):
     ]
     for n, page in enumerate(pages, 1):
         page.update(title=say("how to play", n=n, of=len(pages)), step=n, of=len(pages),
-                    next=say("lets go") if n == len(pages) else say("next"), skip=say("skip"))
+                    next=say("lets go") if n == len(pages) else say("next"), skip=say("skip"),
+                    back=say("back"), can_back=n > 1)
     return pages
+
+
+NEXT, SKIP, BACK = 0, 1, 2      # what a how-to page can answer
 
 
 def thanks_spec(card):
@@ -767,9 +771,13 @@ def one_visit(printer, stage, ladder, summon=summoner.summon, rng=random, note=l
             break
         except Switch:
             _other_language()
-    for spec in howto_specs(ladder):
-        if stage.howto(spec) == 1:
+    # How to play: NEXT, SKIP the rest, or BACK a page (not from the first).
+    pages, at = howto_specs(ladder), 0
+    while at < len(pages):
+        answer = stage.howto(pages[at])
+        if answer == SKIP:
             break
+        at = max(0, at - 1) if answer == BACK else at + 1
     while True:
         try:
             card = one_run(printer, stage, ladder, summon=summon, rng=rng, note=note)

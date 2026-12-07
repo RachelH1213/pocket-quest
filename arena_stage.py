@@ -125,7 +125,11 @@ class Terminal:
         for line in spec["plain"]:
             self._line("    " + line)
         self._line("  " + spec["text"])
-        return self.choose([{"label": spec["next"]}, {"label": spec["skip"]}], wait)
+        # NEXT is 1, SKIP 2, and BACK 3 from the second page on; the game reads 0, 1, 2
+        options = [{"label": spec["next"]}, {"label": spec["skip"]}]
+        if spec.get("can_back"):
+            options.append({"label": spec["back"]})
+        return self.choose(options, wait)
 
     def still_there(self, spec, wait=None):
         self._line()

@@ -61,7 +61,7 @@ class Script:
     champion and the buttons on offer. `stop_at` is the seat to stop on.
     """
 
-    def __init__(self, word="hotpot", moves=None, stop_at=0, skip=False, quiet=None, there=True, idle_titles=0):
+    def __init__(self, word="hotpot", moves=None, stop_at=0, skip=False, quiet=None, there=True, idle_titles=0, pages=None):
         self.word, self.moves, self.stop_at = word, moves or self.read_the_bubble, stop_at
         self.calls, self.panels, self.asked, self.seen_turns = [], [], 0, []
         self._seat = None
@@ -69,6 +69,7 @@ class Script:
         # (each raises Idle once); be there or not when asked; let the title wait.
         self.skip, self.quiet, self.there, self.idle_titles = skip, set(quiet or ()), there, idle_titles
         self.waits, self.titles, self.howtos, self.goodbye = {}, [], [], None
+        self.pages = list(pages or ())      # answers to how to play, in turn: 0 NEXT, 1 SKIP, 2 BACK
 
     def _clock(self, name, wait):
         self.waits.setdefault(name, wait)
@@ -89,6 +90,8 @@ class Script:
         self.calls.append("howto")
         self.howtos.append(spec)
         self._clock("howto", wait)
+        if self.pages:
+            return self.pages.pop(0)
         return 1 if self.skip else 0
 
     def still_there(self, spec, wait=None):
@@ -1103,6 +1106,33 @@ class Visit(unittest.TestCase):
         language.choose("zh")
         for spec in arena.howto_specs(arena.Ladder(os.path.join(tempfile.gettempdir(), "no", "l.json"))):
             self.assertLessEqual(len(spec["text"]), 20, spec["text"])
+
+    def test_how_to_play_goes_back_a_page_from_the_second_on_and_never_from_the_first(self):
+        stage = Script("hotpot", pages=[arena.NEXT, arena.BACK, arena.BACK, arena.NEXT, arena.NEXT, arena.BACK, arena.NEXT, arena.NEXT])
+        visit(stage)
+        self.assertEqual([spec["kind"] for spec in stage.howtos],
+                         ["hatch", "ring", "hatch", "hatch", "ring", "podium", "ring", "podium"])
+        self.assertEqual(stage.calls.count("howto"), 8)                # then on to the run
+        specs = arena.howto_specs(arena.Ladder(os.path.join(tempfile.gettempdir(), "no", "l.json")))
+        self.assertEqual([spec["can_back"] for spec in specs], [False, True, True])
+        self.assertTrue(all(spec["back"] == words.say("back") for spec in specs))
+        # the page takes BACK only where it is allowed; the terminal offers it as a third choice there
+        page = arena_web.Browser.__new__(arena_web.Browser)
+        read_first, read_second = page._pick(3, {0, 1}), page._pick(3)
+        self.assertIsNone(read_first({"pick": 2}))
+        self.assertEqual(read_second({"pick": 2}), 2)
+        offered = []
+
+        class Keys:
+            def wait_for_choice(self, labels, letters=None, say=None):
+                offered.append(labels)
+                return len(labels) - 1
+
+        terminal = arena_stage.Terminal(Keys())
+        terminal._line = lambda *a: None
+        self.assertEqual(terminal.howto(specs[0]), arena.SKIP)
+        self.assertEqual(terminal.howto(specs[1]), arena.BACK)
+        self.assertEqual(offered, [[specs[0]["next"], specs[0]["skip"]], [specs[1]["next"], specs[1]["skip"], specs[1]["back"]]])
 
     def test_nobody_there_mid_fight_goes_back_to_the_title_and_prints_and_saves_nothing(self):
         stage = Script("hotpot", quiet={"turn"}, there=False)

@@ -104,6 +104,7 @@ SAYS = {
     "howto plain hatch": {"zh": "词 → 蛋 → 怪兽 → 打印的卡片", "en": "word -> egg -> monster -> printed card"},
     "next": {"zh": "下一步", "en": "NEXT"},
     "skip": {"zh": "跳过", "en": "SKIP"},
+    "back": {"zh": "上一步", "en": "BACK"},
     "lets go": {"zh": "开始！", "en": "LET'S GO!"},
     "still there": {"zh": "还在吗？", "en": "STILL THERE?"},
     "still note": {"zh": "按任意键继续，不然就回到开头", "en": "Press anything to keep playing, or it starts over"},
