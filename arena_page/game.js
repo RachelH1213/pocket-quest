@@ -603,16 +603,19 @@ function cardNode(spec, fresh) {
 }
 // A square portrait as tall as `beside`, redrawn whenever that changes size: the creature filling it (fillPortrait)
 // on its element's sky and floor, a few sparkles behind it.
+// `beside` may instead be a number: the portrait's own fixed side.
 function squarePortrait(view, beside) {
   const pic = el("div", "ccpic " + view.element);
   for (const [x, y] of [[10, 14], [80, 10], [86, 46], [8, 52]]) { const s = el("i", "spark"); s.style.left = x + "%"; s.style.top = y + "%"; pic.appendChild(s); }
-  new ResizeObserver(() => fillPortrait(pic, view, beside.offsetHeight)).observe(beside);
+  if (typeof beside === "number") fillPortrait(pic, view, beside);
+  else new ResizeObserver(() => fillPortrait(pic, view, beside.offsetHeight)).observe(beside);
   return pic;
 }
 // A creature filling a square portrait `side` pixels high: cropped to its own pixels and the white edge round them,
 // its longer side about 85% of the box, centred across, its feet on a ground line a tenth of the box above the bottom.
-// At a page pixel or more to one of its pixels it is drawn at a whole number of screen pixels a pixel; smaller, it is
-// redrawn at the smaller size (smallSprite), one of the page's pixels to each, as the portraits always were.
+// Each of its pixels is a whole number of screen pixels: at a page pixel or more a pixel, the smallest whole number
+// that reaches the size, the creature redrawn a little smaller (smallSprite) to land on it; under that, one page pixel
+// to each of the redrawn creature's, as the portraits always were.
 function fillPortrait(pic, view, side) {
   const zk = parseFloat(app.style.getPropertyValue("--k")) || 1;        // screen pixels to one of the page's
   if (!side || pic.dataset.side === side + "/" + zk) return;
@@ -629,18 +632,14 @@ function fillPortrait(pic, view, side) {
     c.getContext("2d").drawImage(canvas, b.x0, b.y0, b.w, b.h, 0, 0, b.w, b.h); return c; };
   const full = spriteOf(view, false), ink = bounds(full, true);
   if (ink.w < 1) return;
-  const want = 0.85 * inner / Math.max(ink.w, ink.h);
-  let sprite, u, edge;            // the drawing cropped to the creature and its white edge; page pixels a pixel; edge width
-  if (want >= 1) {
-    let p = Math.max(1, Math.round(want * zk));
-    while (p > 1 && (ink.h * p / zk > ground - 2 || (ink.w + 4) * p / zk > inner)) p--;
-    sprite = cut(full, bounds(full, false)); u = p / zk; edge = 2;
-  } else {
-    for (let f = want; ; f -= 0.02) {
-      const small = smallSprite(view, f), b = bounds(small, false);
-      if ((b.h - 1 <= ground - 2 && b.w <= inner) || f < 0.3) { sprite = cut(small, b); break; }
-    }
-    u = 1; edge = 1;
+  const want = 0.85 * inner / Math.max(ink.w, ink.h);       // page pixels to one of the creature's
+  // p: screen pixels to each drawn pixel; f: the creature's own size, redrawn (1 = as it is)
+  const p = want >= 1 ? Math.ceil(want * zk - 0.05) : zk;
+  let f = Math.min(1, want * zk / p), sprite, edge, u = p / zk;
+  for (;; f -= 0.02) {
+    const whole = f > 0.97, src = whole ? full : smallSprite(view, f);
+    sprite = cut(src, bounds(src, false)); edge = whole ? 2 : 1;
+    if (((sprite.height - 2 * edge) * u <= ground - 2 && sprite.width * u <= inner) || f < 0.3) break;
   }
   const snap = v => Math.round(v * zk) / zk;
   sprite.className = "ccsprite";
@@ -722,21 +721,25 @@ function noteNode(spec) {
   const c = el("div", "card pill note"); c.appendChild(ribbon(spec.title));
   const lines = el("div", "lines"); lines.append(...spec.lines.map(tline)); c.appendChild(lines);
   if (spec.portrait) {
-    const box = portraitBox(spec.portrait, 170, "party", 86);
-    [[22, 14, "p"], [40, 40, "y"], [130, 12, "y"], [146, 44, "p"], [28, 62, "y"], [140, 66, "p"], [60, 10, "p"], [112, 30, "p"]].forEach(([x, y, k]) => {
-      const f = el("b", "bit " + k); f.style.left = x + "px"; f.style.top = y + "px"; box.appendChild(f); });
+    // square, as large as the stage leaves under the title and the lines (each line beyond the first takes 22px)
+    const box = squarePortrait(spec.portrait, Math.max(48, 80 - 22 * (spec.lines.length - 1))); box.classList.add("party");
+    [[8, 10, "p"], [24, 34, "y"], [84, 8, "y"], [88, 40, "p"], [6, 58, "y"], [90, 70, "p"], [44, 6, "p"], [70, 24, "p"]].forEach(([x, y, k]) => {
+      const f = el("b", "bit " + k); f.style.left = x + "%"; f.style.top = y + "%"; box.insertBefore(f, box.querySelector(".ccsprite")); });
     c.appendChild(box);
   }
   return c;
 }
+// The lost card, built like the creature card: the title, then the square portrait beside a column of the name
+// (with what it was called) at one height, what blood it had left, and what to try next time.
 function lostNode(spec) {
-  const c = el("div", "card pill lost"); c.appendChild(ribbon(spec.title));
-  const field = el("div", "field2"), col = el("div", "fcol"), name = el("div", "crow"), hearts = el("div", "hearts");
-  hearts.appendChild(fact("hp", spec.hp || "0", spec.hp_label));
-  const plate = el("div", "nm pill"); plate.appendChild(el("b", "name2", spec.name)); name.append(plate, chip("gold", spec.badge));
-  const lines = el("div", "lines left"); lines.append(...spec.tips.map(tline));
-  col.append(name, hearts, lines);
-  field.append(portraitBox(spec.portrait), col); c.appendChild(field);
+  const c = el("div", "card pill lost cc " + spec.portrait.element); c.appendChild(ribbon(spec.title));
+  const body = el("div", "ccbody"), col = el("div", "cccol"), head = el("div", "cchead"), plate = el("div", "ccname");
+  plate.appendChild(el("b", "", spec.name)); head.append(plate, el("span", "cchip ccgold", spec.badge));
+  const stats = el("div", "ccstats"), hp = el("span", "ccstat hp");
+  hp.append(pix("heart"), el("span", "cclabel", spec.hp_label || ""), el("b", "", spec.hp || "0")); stats.appendChild(hp);
+  const lines = el("div", "cclines"); lines.append(...spec.tips.map(tline));
+  col.append(head, stats, lines);
+  body.append(squarePortrait(spec.portrait, col), col); c.appendChild(body);
   return c;
 }
 // The end of a run that took a step: the podium whole, and the words on a banner in the sky above it.
