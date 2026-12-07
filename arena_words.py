@@ -288,6 +288,45 @@ SAYS = {
     "why": {"zh": "为什么输了", "en": "WHY"},
     "again": {"zh": "再召唤一只", "en": "SUMMON ANOTHER"},
     "again note": {"zh": "用过的词不能再用", "en": "a word works only once"},
+
+    # ---- the panels as cards, each line short enough for one row.
+    # "♥" is drawn as the pixel heart and "→" as the pixel arrow by the page.
+    "seat tag": {"zh": "守擂", "en": "SEAT"},
+    # what a temper or a special does, as one whole short thought on one row of a card
+    "hot line": {"zh": "攻击多打 1 点", "en": "strikes hit 1 harder"},
+    "steady line": {"zh": "挡住攻击时反震 1 点", "en": "blocking a strike hits back 1"},
+    "sly line": {"zh": "攻击被挡住也不扣气", "en": "a blocked strike costs no energy"},
+    "burst line": {"zh": "打 8 点，被防御时打 4 点", "en": "deals 8, or 4 through a guard"},
+    "drain line": {"zh": "打 4 点，自己回 4 点血", "en": "deals 4 and heals you 4"},
+    "pierce line": {"zh": "打 5 点，防御挡不住", "en": "deals 5, straight through a guard"},
+    "venom line": {"zh": "对方之后每回合掉 2 点血", "en": "the foe loses 2 HP each round"},
+    "heal line": {"zh": "回 6 点血", "en": "heals you 6 HP"},
+    "mirror line": {"zh": "把这回合的伤害弹回去", "en": "sends the round's damage back"},
+    "seat short": {"zh": "坐在台上多 {n} 点血", "en": "{n} more HP while it holds a step"},
+    "vs its hits": {"zh": "它每一下多打 {n} 点", "en": "its hits do {n} more"},
+    "vs your hits": {"zh": "你每一下多打 {n} 点", "en": "your hits do {n} more"},
+    "vs no edge": {"zh": "互不相克", "en": "no advantage either way"},
+    "sly short": {"zh": "每隔一回合藏起它的招", "en": "every other round its move is hidden"},
+    "you now short": {"zh": "你现在 ♥{hp}/{max}，开场有 {qi} 点气。", "en": "You have ♥{hp}/{max} and start with {qi} energy."},
+    "rested short": {"zh": "歇了口气：♥+{n}，现在 ♥{hp}/{max}。", "en": "A breath: ♥+{n}. You are at ♥{hp}/{max}."},
+    "pick short": {"zh": "选一个奖励，这一趟都带着。", "en": "Pick a reward. It lasts this run."},
+    "reward mend note short": {"zh": "♥{a} → {b}", "en": "♥{a} → {b}"},
+    "reward sharpen note short": {"zh": "攻击 {a} → {b}", "en": "strike {a} → {b}"},
+    "reward toughen note short": {"zh": "上限 {a} → {b}", "en": "max {a} → {b}"},
+    "reward focus note short": {"zh": "开场气 {a} → {b}", "en": "start {a} → {b}"},
+    "stop or go short": {"zh": "{odds}你现在 ♥{hp}/{max}，攻击 {atk}。", "en": "{odds} You have ♥{hp}/{max} and strike for {atk}."},
+    "on the stage short": {"zh": "「{name}」守在台上了。{out} 掉了下去。", "en": "\"{name}\" holds the step now. {out} is off the ladder."},
+    "after a seat": {"zh": "它会一直守着，直到有人打败它。", "en": "It holds the step until someone beats it."},
+    "after a loss": {"zh": "每个词都是一只新怪兽，再试一个吧。", "en": "Every word makes a new creature. Try another one."},
+    "you tag": {"zh": "新", "en": "NEW"},
+    "tip element": {"zh": "试试{want}属性的词：{examples}。", "en": "Try a {want} word: {examples}."},
+    "tip no edge": {"zh": "{want}属性的词打它更狠：{examples}。", "en": "A {want} word hits it harder: {examples}."},
+    "tip open": {"zh": "气泡写着攻击时，按防御。", "en": "When the bubble says Strike, press Guard."},
+    "tip special": {"zh": "它放【{special}】时按防御。", "en": "When it uses {special}, press Guard."},
+    "tip pierce": {"zh": "【{special}】无视防御：抢先打它。", "en": "{special} goes through a guard: hit it first."},
+    "tip poison": {"zh": "中了毒：要速战速决。", "en": "Poisoned: end the fight fast."},
+    "tip blocked": {"zh": "它防御时别攻击。", "en": "Do not strike when it guards."},
+    "tip sudden": {"zh": "擂台会缩小：早点出手。", "en": "The ring shrinks: hit hard early."},
     "title champion": {"zh": "擂主", "en": "CHAMPION"},
     "title untouched": {"zh": "滴水不漏", "en": "UNTOUCHED"},
     "title wall": {"zh": "铁壁", "en": "THE WALL"},
@@ -559,3 +598,26 @@ def explain(me, foe, tally):
     if foe.seat_hp:
         out.append(say("why seat", n=foe.seat_hp))
     return out
+
+
+def tips(me, foe, tally):
+    """The two things that matter most about a lost run, each one
+    short line with the picture that leads it: what beats what, or an icon."""
+    out, mine, its = [], me.card["element"], foe.card["element"]
+    want = rules.counter_of(its)
+    if rules.edge(foe, me):
+        out.append({"beats": [its, mine], "text": say("tip element", want=name(want), examples=say(f"examples {want}"))})
+    elif not rules.edge(me, foe):
+        out.append({"beats": [want, its], "text": say("tip no edge", want=name(want), examples=say(f"examples {want}"))})
+    if tally["hits"]:
+        out.append({"icon": "guard", "text": say("tip open")})
+    if tally["big"]:
+        special = foe.card["special"]
+        out.append({"icon": "special", "text": say("tip pierce" if special == "pierce" else "tip special", special=name(special))})
+    if tally["poisoned"]:
+        out.append({"icon": "heart", "text": say("tip poison")})
+    if tally["wasted"]:
+        out.append({"icon": "strike", "text": say("tip blocked")})
+    if tally["sudden"]:
+        out.append({"icon": "charge", "text": say("tip sudden")})
+    return out[:2]

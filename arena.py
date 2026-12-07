@@ -133,6 +133,7 @@ def card_view(card):
         "defended": card["defended"],
         "pixels": drawing.pixels(),
         "blink": drawing.pixels(blink=True),
+        "hue": drawing.hue,
         "span": drawing.span,
     }
 
@@ -174,7 +175,24 @@ def card_panel(card, fighter, lines=()):
     if fighter.seat_hp:
         paras.append({"text": say("seat does", n=fighter.seat_hp), "soft": True})
     blood = f"{max(0, fighter.hp)}/{fighter.max_hp}" if fighter.hp < fighter.max_hp else str(fighter.max_hp)
+    # The same card for the page as one small collectible card:
+    # portrait, name, what beats what, one row of numbers, then one tagged line each.
+    tagged = [{"tag": name(card["temper"]), "text": say(f"{card['temper']} line")},
+              {"tag": name(card["special"]), "text": say(f"{card['special']} line"), "star": True}]
+    if fighter.seat_hp:
+        tagged.append({"tag": say("seat tag"), "text": say("seat short", n=fighter.seat_hp)})
+    collectible = {
+        "portrait": card_view(card), "name": name_of(card), "element": card["element"],
+        "beats": [card["element"], rules.BEATS[card["element"]]], "beats_word": say("beats"),
+        "facts": [["hp", blood], ["atk", str(fighter.atk)], ["qi", str(fighter.open_qi)]],
+        "size": name(card["size"]), "shiny": say("shiny") if card["shiny"] else "",
+        "held": card["defended"], "lines": tagged,
+        # the place it holds, for the medal on its portrait when somebody looks at it
+        "place": None if fighter.seat_hp == 0 else rules.SEAT_HP.index(fighter.seat_hp),
+        "new_word": say("you tag"),
+    }
     return {
+        "kind": "card", "card": collectible, "say": " ".join(lines),
         "portrait": card_view(card),
         "name": name_of(card),
         "chips": chips,
@@ -469,9 +487,10 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
     me = rules.Fighter(card)
     lines = [say("the model chose", word=word, element=name(card["element"]))
              if card["by"] == "model" else say("the program chose")]
-    if card["line"]:
-        lines.insert(0, f"“{card['line']}”")
-    stage.hatched(card_view(card), card_panel(card, me, lines),
+    panel = dict(card_panel(card, me, lines), fresh=True)
+    if card["line"]:     # the model's line is the card's flavour text; the bubble keeps the reading
+        panel["card"] = dict(panel["card"], flavour=f'"{card['line']}"')
+    stage.hatched(card_view(card), panel,
                   say("it is shiny") if card["shiny"] else "")
     stage.printing(printer.print_lines(card_slip(card, me)))
     stage.choose([{"label": say("go"), "note": say("go note", rank=rank(2)), "kind": "go"}])
@@ -501,8 +520,22 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
         ]
         if foe.card["temper"] == "sly":
             paras.append({"text": say("it is sly"), "soft": True})
+        # The same facts as two cards facing each other, and two short lines.
+        def side(f, tag):
+            return {"tag": tag, "name": name_of(f.card), "portrait": card_view(f.card), "element": f.card["element"],
+                    "hp": str(f.max_hp), "atk": str(f.atk), "special": name(f.card["special"])}
+        if rules.edge(foe, me):
+            first = {"beats": [foe.card["element"], me.card["element"]], "text": say("vs its hits", n=rules.EDGE)}
+        elif rules.edge(me, foe):
+            first = {"beats": [me.card["element"], foe.card["element"]], "text": say("vs your hits", n=rules.EDGE)}
+        else:
+            first = {"beats": [me.card["element"], foe.card["element"]], "even": True, "text": say("vs no edge")}
+        temper = foe.card["temper"]
+        second = {"tag": name(temper), "text": say("sly short") if temper == "sly" else say(f"{temper} line")}
         stage.panel({"title": say("challenge", rank=rank(k)),
-                     "versus": [card_view(me.card), card_view(foe.card)], "paras": paras},
+                     "versus": [card_view(me.card), card_view(foe.card)], "paras": paras,
+                     "kind": "versus", "sides": [side(me, say("you")), side(foe, rank(k))], "lines": [first, second],
+                     "say": say("you now short", hp=me.hp, max=me.max_hp, qi=me.open_qi)},
                     say("you now", hp=me.hp, max=me.max_hp, qi=me.open_qi))
         stage.choose([{"label": say("fight"), "kind": "go"}])
         stage.panel(None)
@@ -529,10 +562,13 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
         }
         stage.panel({"title": say("you beat rank", rank=rank(k)), "paras": [
             {"text": say("rested", n=rules.REST, hp=me.hp, max=me.max_hp)},
-            {"text": say("pick a reward")}]})
+            {"text": say("pick a reward")}],
+            "kind": "note", "portrait": card_view(me.card),
+            "lines": [{"text": say("rested short", n=rules.REST, hp=me.hp, max=me.max_hp)}],
+            "say": say("pick short"), "celebrate": 18})
         picked = offered[stage.choose([
             {"label": say(f"reward {key}"), "kind": "calm",
-             "note": say(f"reward {key} note", a=notes[key][0], b=notes[key][1])}
+             "note": say(f"reward {key} note short", a=notes[key][0], b=notes[key][1])}
             for key, _, _ in offered])]
         picked[2](me)
 
@@ -556,6 +592,9 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
             ],
             "paras": [{"text": odds},
                       {"text": say("you have", hp=me.hp, max=me.max_hp, atk=me.atk)}],
+            "kind": "card", "ribbon": say("stop or go"),
+            "card": dict(card_panel(above.card, above)["card"], tag=rank(k - 1)),
+            "say": say("stop or go short", odds=odds, hp=me.hp, max=me.max_hp, atk=me.atk),
         })
         stop = stage.choose([
             {"label": say("stop", rank=rank(k)), "note": say("stop note"), "kind": "calm"},
@@ -576,13 +615,18 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
             paras.append({"text": say("grew a crown"), "soft": True})
         stage.panel({"title": say("took the top") if seat == 0 else say("took rank", rank=rank(seat)),
                      "chips": chips, "paras": paras, "where": "top",
-                     "celebrate": 70 if seat == 0 else 34})
+                     "celebrate": 70 if seat == 0 else 34,
+                     "kind": "crowned", "badge": say("title", title=title), "seat": seat, "mark": say("you tag"),
+                     "text": say("on the stage short", name=name_of(card), out=name_of(out)),
+                     "say": say("after a seat")})
         slip = result_slip(card, seat, title, out=out)
     else:
         me, foe, tally, k = lost
         stage.panel({"title": say("lost to", rank=rank(k)), "chips": chips,
                      "paras": [{"bold": say("why"), "text": ""}],
-                     "list": words.explain(me, foe, tally)})
+                     "list": words.explain(me, foe, tally),
+                     "kind": "lost", "portrait": card_view(card), "name": name_of(card), "badge": title,
+                     "tips": words.tips(me, foe, tally), "say": say("after a loss")})
         slip = result_slip(card, None, title, lost=lost)
     stage.printing(printer.print_lines(slip))
     stage.choose([{"label": say("again"), "note": say("again note"), "kind": "go"}])
