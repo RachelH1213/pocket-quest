@@ -1,0 +1,400 @@
+"""The arena's rules, and nothing else.
+
+A player types a word, the word becomes a creature, and the creature climbs a
+ladder of three champions. This file is the part of that a model is never
+allowed near: how much blood a creature has, what a move does, who is still
+standing. It prints nothing, draws nothing and speaks no language -- every
+name in here is an identifier, and `arena_words.py` is what turns one into a
+word a player reads.
+
+The numbers were not guessed. They were played in a browser prototype and then
+run through a simulation of several thousand ladders per setting, looking for
+two things: a fight that lasts about six rounds, and a ladder that somebody
+who reads the champion's next move wins about two times in three while
+somebody pressing at random almost never does.
+"""
+
+import hashlib
+import random
+
+ELEMENTS = ("fire", "water", "grass")
+BEATS = {"fire": "grass", "grass": "water", "water": "fire"}
+SIZES = ("small", "medium", "large")
+TEMPERS = ("hot", "steady", "sly")
+SPECIALS = ("burst", "drain", "pierce", "venom", "heal", "mirror")
+ACTS = ("charge", "guard", "strike", "special")
+
+# What a creature is drawn from. `creature.py` knows how to draw each of
+# these and a test holds the two lists together.
+BODIES = ("round", "tall", "wide", "blob", "spiky", "ghost")
+EYES = ("dots", "big", "one", "three", "sleepy", "angry")
+TOPS = ("none", "horns", "ears", "antennae", "tuft")  # a crown is earned
+LIMBS = ("feet", "wings", "arms", "tentacles", "fins")
+COATS = ("plain", "spots", "stripes", "scales", "belly")
+EXTRAS = ("none", "glasses", "whiskers", "bowtie")
+LOOK = {
+    "body": BODIES, "eyes": EYES, "top": TOPS,
+    "limbs": LIMBS, "coat": COATS, "extra": EXTRAS,
+}
+# Every choice a card is made of, and the closed list each one comes from.
+# This is the whole of what a model may decide.
+CHOICES = dict(
+    {"element": ELEMENTS, "size": SIZES, "temper": TEMPERS, "special": SPECIALS},
+    **LOOK,
+)
+
+#                 blood, strike, qi at the start of a fight
+SIZE_STATS = {"small": (8, 5, 2), "medium": (10, 5, 1), "large": (12, 4, 1)}
+MAX_QI = 3
+EDGE = 2          # extra damage when your element beats theirs
+HURTS = {"burst": 8, "drain": 4, "pierce": 5}
+HEAL = 6
+VENOM = 2         # a round, for the rest of the fight
+RECOIL = 1        # what a steady creature gives back when it blocks
+SUDDEN = 7        # from this round on the ring shrinks
+SQUEEZE = 2       # and takes this much from both, every round
+SEAT_HP = (5, 3, 1)   # what sitting on the first, second, third seat is worth
+REST = 4          # blood back after a win
+SHINY_HP = 2
+SHINY_ODDS = 8    # about one word in this many
+
+
+def _number(text):
+    """A whole number that depends on nothing but the text."""
+    return int.from_bytes(hashlib.sha256(text.encode("utf-8")).digest()[:8], "big")
+
+
+# The program's own guess at what a word is like, for when no model answers.
+# It is a short table on purpose: this is the fallback, and what it cannot
+# recognise it settles by the word's own digits rather than by pretending.
+HINT_CHARS = {
+    "fire": "火炎烧烤辣热阳日灯电雷爆炸烟岩熔龙红怒暖焰炉煮炒烫光夏椒锅",
+    "water": "水雨海河湖冰雪雾云泪汗奶酒汤洗浪潮鱼虾蟹鲸船蓝冷冬泳湿露泉溪风饮",
+    "grass": "草树木花叶林森果菜瓜豆米麦茶竹藤苗芽根春绿菇蘑仙掌田园桃莓",
+}
+HINT_WORDS = {
+    "fire": ("fire", "sun", "hot", "lava", "volcano", "spic", "flame", "burn",
+             "pepper", "chili", "dragon", "lamp", "toast", "coffee"),
+    "water": ("water", "rain", "sea", "ocean", "ice", "snow", "typhoon", "fish",
+              "milk", "wave", "river", "soup", "whale", "tea", "cloud", "tear"),
+    "grass": ("grass", "tree", "leaf", "flower", "cactus", "plant", "matcha",
+              "bagel", "wood", "forest", "melon", "bean", "moss", "salad"),
+}
+
+
+def guess_element(word):
+    """Which element the word resembles, or None when the table has no idea."""
+    low, best, top = word.lower(), None, 0
+    for element in ELEMENTS:
+        score = sum(ch in HINT_CHARS[element] for ch in word)
+        score += 2 * sum(hint in low for hint in HINT_WORDS[element])
+        if score > top:
+            best, top = element, score
+    return best
+
+
+def counter_of(element):
+    """The element that beats this one."""
+    return next(e for e in ELEMENTS if BEATS[e] == element)
+
+
+def picks_for(word):
+    """A full set of choices for a word, with no model involved.
+
+    The same word always gives the same creature. This is what the game runs
+    on when the model is switched off, unreachable, or has had its reply
+    thrown away, and it is why the game is playable before any AI exists.
+    """
+    picks = {
+        name: options[_number(f"{name}:{word}") % len(options)]
+        for name, options in CHOICES.items()
+    }
+    picks["element"] = guess_element(word) or picks["element"]
+    return picks
+
+
+def is_shiny(word):
+    return _number("shiny:" + word) % SHINY_ODDS == 0
+
+
+def new_card(word, picks=None, line="", by="program", station=False):
+    """A creature, as the plain record that is saved, sent and printed.
+
+    `picks` is one value for every key of CHOICES; anything missing is filled
+    in from the word. `by` says who chose them, and is printed on the card.
+    A station's own creature is never shiny: that is the players' luck.
+    """
+    chosen = picks_for(word)
+    chosen.update(picks or {})
+    for name, options in CHOICES.items():
+        if chosen[name] not in options:
+            raise ValueError(f"{name} cannot be {chosen[name]!r}")
+    return {
+        "word": word,
+        "name": word,
+        "element": chosen["element"],
+        "size": chosen["size"],
+        "temper": chosen["temper"],
+        "special": chosen["special"],
+        "look": {name: chosen[name] for name in LOOK},
+        "line": line,
+        "by": by,
+        "shiny": (not station) and is_shiny(word),
+        "station": station,
+        "crowned": False,   # has stood on the first seat
+        "defended": 0,      # challengers turned away while on a seat
+    }
+
+
+class Fighter:
+    """A card in one run: its blood, its qi, and what it has won so far.
+
+    Rewards live here and not on the card. A creature that takes a seat keeps
+    its word, its looks and its temper, and leaves its winnings behind, so
+    the next challenger meets the creature and not somebody's lucky streak.
+    """
+
+    def __init__(self, card, seat=None):
+        blood, strike, qi = SIZE_STATS[card["size"]]
+        self.card = card
+        self.seat_hp = 0 if seat is None else SEAT_HP[seat]
+        self.max_hp = blood + (SHINY_HP if card["shiny"] else 0) + self.seat_hp
+        self.hp = self.max_hp
+        self.atk = strike + (1 if card["temper"] == "hot" else 0)
+        self.base_qi = qi
+        self.bonus_qi = 0
+        self.qi = qi
+        self.poisoned = False
+
+    @property
+    def open_qi(self):
+        return min(MAX_QI, self.base_qi + self.bonus_qi)
+
+    def ready(self):
+        """The start of a fight: qi back to its opening, any poison gone."""
+        self.qi = self.open_qi
+        self.poisoned = False
+
+    def can(self):
+        acts = ["charge", "guard"]
+        if self.qi >= 1:
+            acts.append("strike")
+        if self.qi >= MAX_QI:
+            acts.append("special")
+        return acts
+
+
+def edge(a, b):
+    """The extra damage `a` does to `b` for having the element that beats it."""
+    return EDGE if BEATS[a.card["element"]] == b.card["element"] else 0
+
+
+def _speed(fighter, act):
+    special = fighter.card["special"]
+    if act == "guard" or (act == "special" and special == "mirror"):
+        return 0
+    if act == "charge":
+        return 1
+    if act == "special":
+        return 2 if special == "heal" else 3
+    return 4
+
+
+def resolve(a, b, act_a, act_b):
+    """One round. Both moves were chosen before either was seen.
+
+    The round is settled in a fixed order -- guards and mirrors, charging,
+    healing, the specials that hurt, plain strikes, then poison -- and blood
+    changes one step at a time in that order. What comes back is the list of
+    those steps. Anything showing the round plays them in the order given, so
+    a blood bar on a screen is right at every moment and not only at the end.
+    Nobody falls until the whole round is counted.
+
+    This order is a rule and not a convenience. An earlier version added up
+    all the healing and all the damage and applied them at the end, and a
+    creature that drained while being struck showed nine on the screen and
+    then five.
+    """
+    steps = []
+
+    def hurt(fighter, amount):
+        fighter.hp -= amount
+
+    def mend(fighter, amount):
+        got = max(0, min(amount, fighter.max_hp - fighter.hp))
+        fighter.hp += got
+        return got
+
+    def move(me, foe, mine, theirs):
+        special, extra = me.card["special"], edge(me, foe)
+        if mine == "charge":
+            me.qi = min(MAX_QI, me.qi + 1)
+            steps.append({"kind": "charge", "who": me, "foe": foe})
+        elif mine == "guard":
+            steps.append({"kind": "guard", "who": me, "foe": foe})
+        elif mine == "strike":
+            damage = me.atk + extra
+            if theirs == "guard":
+                if me.card["temper"] != "sly":
+                    me.qi -= 1
+                back = RECOIL if foe.card["temper"] == "steady" else 0
+                gain = 1 if foe.qi < MAX_QI else 0
+                foe.qi += gain          # blocking a strike is worth a qi
+                hurt(me, back)
+                steps.append({"kind": "strike", "who": me, "foe": foe, "blocked": True,
+                              "back": back, "gain": gain})
+            elif theirs == "special" and foe.card["special"] == "mirror":
+                me.qi -= 1
+                hurt(me, damage)
+                steps.append({"kind": "strike", "who": me, "foe": foe, "reflected": True,
+                              "dmg": damage})
+            else:
+                me.qi -= 1
+                hurt(foe, damage)
+                steps.append({"kind": "strike", "who": me, "foe": foe, "dmg": damage,
+                              "edge": extra})
+        elif mine == "special":
+            me.qi = 0
+            mirrored = theirs == "special" and foe.card["special"] == "mirror"
+            step = {"kind": "special", "who": me, "foe": foe, "special": special}
+            if special == "heal":
+                step["heal"] = mend(me, HEAL)
+            elif special == "mirror":
+                step["wasted"] = not (
+                    theirs == "strike"
+                    or (theirs == "special"
+                        and foe.card["special"] in ("burst", "drain", "pierce", "venom"))
+                )
+            elif special == "venom":
+                victim = me if mirrored else foe
+                victim.poisoned = True
+                step.update(poison=victim, mirrored=mirrored)
+            else:
+                damage = HURTS[special] + extra
+                guarded = theirs == "guard"
+                if guarded and special != "pierce":
+                    damage //= 2
+                hurt(me if mirrored else foe, damage)
+                got = mend(me, damage) if special == "drain" and not mirrored else 0
+                step.update(dmg=damage, mirrored=mirrored, guarded=guarded,
+                            heal=got, edge=extra)
+            steps.append(step)
+
+    turns = sorted(
+        [(a, b, act_a, act_b), (b, a, act_b, act_a)],
+        key=lambda turn: _speed(turn[0], turn[2]),
+    )
+    for turn in turns:
+        move(*turn)
+    for fighter, other in ((a, b), (b, a)):
+        if fighter.poisoned:
+            hurt(fighter, VENOM)
+            steps.append({"kind": "poison", "who": fighter, "foe": other, "dmg": VENOM})
+    # Qi does not change one step at a time the way blood does: a move spends
+    # or earns it once. Each step carries what both have when the round is
+    # over, which is what a display should settle on as the step plays.
+    for step in steps:
+        step["who_qi"], step["foe_qi"] = step["who"].qi, step["foe"].qi
+    return steps
+
+
+def champion_move(me, foe, rng=random):
+    """What a champion does next: its temper, both qi counts, and some chance.
+
+    This is not a model and is not meant to be. A champion that thought for
+    eight seconds a round would cost two minutes a ladder, and a small model
+    choosing moves is hard to tell from chance. What a model does decide is
+    the temper, once, when the creature is made -- so a word somebody typed
+    this afternoon fights tonight's challenger the way the model read it.
+    """
+    temper, foe_can_hit, weights = me.card["temper"], foe.qi >= 1, {}
+    if me.qi >= MAX_QI:
+        special, want = me.card["special"], 6.0
+        if special == "heal" and me.hp > me.max_hp - 4:
+            want = 0.5
+        if special == "mirror" and not foe_can_hit:
+            want = 0
+        if special == "venom" and foe.poisoned:
+            want = 0
+        weights["special"] = want
+    if me.qi >= 1:
+        weights["strike"] = {"hot": 5, "steady": 2, "sly": 3}[temper]
+        if foe.hp <= me.atk + edge(me, foe):
+            weights["strike"] += 3
+    if me.qi < MAX_QI:
+        weights["charge"] = {"hot": 2, "steady": 2, "sly": 3}[temper] + (
+            0 if foe_can_hit else 4
+        )
+    if foe_can_hit:
+        weights["guard"] = {"hot": 1.5, "steady": 4, "sly": 2.5}[temper] + (
+            2 if foe.qi >= MAX_QI else 0
+        )
+    acts = [act for act in ACTS if weights.get(act, 0) > 0]
+    if not acts:
+        return "charge"
+    roll = rng.random() * sum(weights[act] for act in acts)
+    for act in acts:
+        roll -= weights[act]
+        if roll <= 0:
+            return act
+    return acts[-1]
+
+
+def hidden(foe, round_number):
+    """A sly champion shows its move on odd rounds only."""
+    return foe.card["temper"] == "sly" and round_number % 2 == 0
+
+
+# What a win can be spent on. Each is (id, may it be offered, what it does).
+REWARDS = (
+    ("mend", lambda f: f.max_hp - f.hp >= 3,
+     lambda f: setattr(f, "hp", min(f.max_hp, f.hp + 5))),
+    ("sharpen", lambda f: True,
+     lambda f: setattr(f, "atk", f.atk + 1)),
+    ("toughen", lambda f: True,
+     lambda f: (setattr(f, "max_hp", f.max_hp + 3), setattr(f, "hp", f.hp + 3))),
+    ("focus", lambda f: f.open_qi < MAX_QI,
+     lambda f: setattr(f, "bonus_qi", f.bonus_qi + 1)),
+)
+
+
+def rewards_for(fighter, rng=random):
+    """Two rewards to choose between, never one that would do nothing."""
+    offered = [reward for reward in REWARDS if reward[1](fighter)]
+    rng.shuffle(offered)
+    return offered[:2]
+
+
+def title_of(stats, seat):
+    """What kind of run that was, from what the player actually did."""
+    if seat == 0:
+        return "champion"
+    if stats["wins"] >= 1 and stats["hits_taken"] == 0:
+        return "untouched"
+    if stats["blocks"] >= 4:
+        return "wall"
+    if stats["specials"] >= 3:
+        return "showoff"
+    if stats["guards"] == 0 and stats["rounds"] >= 3:
+        return "reckless"
+    if stats["wins"] == 0:
+        return "one round"
+    return "enough"
+
+
+def default_thrones():
+    """The three creatures the station keeps until somebody takes a seat."""
+    def station(word, **picks):
+        return new_card(word, picks, station=True, by="station")
+
+    return [
+        station("last train", element="fire", size="large", temper="hot",
+                special="burst", body="wide", eyes="angry", top="horns",
+                limbs="feet", coat="stripes", extra="none"),
+        station("night guard", element="water", size="medium", temper="sly",
+                special="pierce", body="tall", eyes="sleepy", top="antennae",
+                limbs="arms", coat="belly", extra="none"),
+        station("training dummy", element="grass", size="small", temper="steady",
+                special="heal", body="round", eyes="dots", top="tuft",
+                limbs="feet", coat="plain", extra="none"),
+    ]
