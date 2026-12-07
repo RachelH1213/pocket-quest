@@ -334,6 +334,14 @@ settings, the seeds and what the checkpoint's terms say are in
 program draws each one. The music is not a recording either: it is written
 out as notes in `arena_page/music.js` and played by the browser.
 
+The arena's page is set in [Fusion Pixel
+Font](https://github.com/TakWolf/fusion-pixel-font), the 12-pixel proportional
+face for simplified Chinese, by TakWolf, release 2026.11.10. It is not part of
+this project and is not under this project's licence: it is used under the
+SIL Open Font License 1.1, and its licence and those of the fonts it is built
+from are beside it in [`arena_page/font/`](arena_page/font/). The page falls
+back to the system's fonts if the file is missing.
+
 Known rough: the prose is a first draft, and the arcade buttons were dropped in
 favour of a keyboard because two buttons cannot take a typed name.
 
@@ -347,8 +355,10 @@ that. It has not been played again by anyone since.
 
 ## Licence, and why this one
 
-Everything here — the code, the chapter, the receipt typography — is under
-[**CC BY-NC-SA 4.0**](LICENSE). Use it, change it, teach from it. Three
+Everything here that was made for this project — the code, the chapter, the
+receipt typography — is under [**CC BY-NC-SA 4.0**](LICENSE). The one thing
+here that was not is the font in `arena_page/font/`, which keeps its own
+licence (above). Use it, change it, teach from it. Three
 conditions: credit the original, **don't sell it or anything made from it**, and
 release your changes under the same terms.
 

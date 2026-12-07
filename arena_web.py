@@ -54,6 +54,10 @@ FILES = {
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/game.js": ("game.js", "text/javascript; charset=utf-8"),
     "/music.js": ("music.js", "text/javascript; charset=utf-8"),
+    # The pixel font the page is set in: Fusion Pixel, under the Open Font
+    # License that sits beside it. Without the file the page falls back to
+    # whatever round font the device has.
+    "/pixel.woff2": (os.path.join("font", "fusion-pixel-12px-proportional-zh_hans.otf.woff2"), "font/woff2"),
 }
 PICTURES = {".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp"}
 
@@ -127,8 +131,11 @@ class Browser:
                     self._json(stage._after(asked.get("run", [""])[0], after))
                 elif url.path in FILES:
                     name, kind = FILES[url.path]
-                    with open(os.path.join(PAGE, name), "rb") as file:
-                        self._send(file.read(), kind)
+                    try:
+                        with open(os.path.join(PAGE, name), "rb") as file:
+                            self._send(file.read(), kind)
+                    except OSError:
+                        self._send(b"", "text/plain", 404)
                 elif url.path.startswith("/art/"):
                     # Only a file that is really in that folder, by its own
                     # name: the name is looked up in the listing and never
