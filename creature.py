@@ -416,7 +416,7 @@ def character_of(card):
     word = card["word"].strip().lower()
     if WORDS.get(word) in CAST[card["element"]]:
         return WORDS[word]
-    return INVENTED
+    return ANIMAL_WORDS.get(word, INVENTED)
 
 
 class Face:
@@ -821,11 +821,16 @@ FRAMES = {
                   eyes=[(40, 51), (56, 51)], mouth=(48, 60), belly=None, patch=None),
     "bird": dict(head=(48, 58, 22, 21), top=(48, 37), spread=12, sides=((26, 56), (70, 60)), tail=(68, 68),
                  eyes=[(39, 51), (57, 51)], mouth=(48, 58), belly=(48, 69, 13, 10), patch=None),
+    # two bodies only the animals below use
+    "ghost": dict(head=(48, 54, 19, 26), top=(48, 29), spread=8, sides=((28, 62), (68, 62)), tail=None,
+                  eyes=[(40, 52), (56, 52)], mouth=(48, 61), belly=None, patch=(42, 72, 54, 76)),
+    "snake": dict(head=(31, 55, 15, 14), top=(31, 41), spread=9, sides=(), tail=None,
+                  eyes=[(25, 53), (37, 53)], mouth=(31, 60), belly=None, patch=None),
 }
 
 # Which body each of the model's six body picks may become.
-BODY_FOR = {"round": ("round", "bird"), "tall": ("chubby", "squid", "round"), "wide": ("beast", "long"),
-            "blob": ("round", "long"), "spiky": ("beast", "chubby"), "ghost": ("bird", "squid", "round")}
+BODY_FOR = {"round": ("round", "bird"), "tall": ("chubby", "squid", "round"), "wide": ("beast", "long", "round"),
+            "blob": ("round", "chubby", "long"), "spiky": ("beast", "chubby"), "ghost": ("bird", "squid", "round")}
 # The model's head-top pick and limbs pick, as families of parts.
 TOP_FOR = {"none": ("none", "none", "flame_top", "curl", "sprout"),
            "horns": ("horns", "curved_horns", "antlers"),
@@ -848,7 +853,7 @@ ALLOWED = {
                "wings", "fins", "gills", "arms", "leaf_arms",
                "flame_tail", "fish_tail", "spade_tail", "hook_tail", "cotton_tail", "leaf_tail"},
     "long": {"none", "flame_top", "curl", "sprout", "horns", "curved_horns", "cat_ears", "round_ears", "leaf_ears",
-             "flame_ears", "antennae", "bud", "tuft", "crest", "gills", "arms", "leaf_arms",
+             "flame_ears", "antennae", "bud", "tuft", "crest", "arms",
              "plates", "back_flames", "back_leaves"},
     "beast": {"none", "flame_top", "curl", "sprout", "horns", "curved_horns", "antlers", "cat_ears", "round_ears",
               "leaf_ears", "flame_ears", "antennae", "bud", "tuft", "crest", "wings", "fins",
@@ -921,7 +926,7 @@ def _ear_pair(s, f, draw_one):
         draw_one(x + d * f["spread"], y, d)
 
 
-def _top(s, f, top):
+def _top(s, f, top, top_letter=None):
     """What sits on the head, behind it, so the head's own line runs in front."""
     x, y = f["top"]
     sp = f["spread"]
@@ -969,8 +974,8 @@ def _top(s, f, top):
             s.put(s.profile(ex + d * 0.5, ey - 7, ey + 4, lambda u: 3.8 * _drop_width(u)), BELLY, soft=1)
         _ear_pair(s, f, ear)
     elif top == "round_ears":
-        _ear_pair(s, f, lambda ex, ey, d: (s.put(s.oval(ex + d, ey, 6.5, 6.5), BODY),
-                                           s.put(s.oval(ex + d, ey + 0.5, 3.4, 3.4), BELLY)))
+        _ear_pair(s, f, lambda ex, ey, d: (s.put(s.oval(ex + d, ey, 6.5, 6.5), top_letter or BODY),
+                                           None if top_letter else s.put(s.oval(ex + d, ey + 0.5, 3.4, 3.4), BELLY)))
     elif top == "long_ears":
         _ear_pair(s, f, lambda ex, ey, d: s.put(s.oval(ex + d * 2, ey - 7, 5.5, 12.5, d * 0.3), BODY, soft=1.5))
     elif top == "leaf_ears":
@@ -995,6 +1000,39 @@ def _top(s, f, top):
         for dx, dy, rx, ry, t in ((-8, 0, 5, 7.5, -0.35), (0, -4, 5.5, 8.5, 0.0), (8, 0, 5, 7.5, 0.35)):
             s.oval(x + dx, y + dy, rx, ry, t, into=crest)
         s.put(crest, TRIM, soft=1.5)
+    elif top == "big_ears":
+        _ear_pair(s, f, lambda ex, ey, d: (s.put(s.oval(ex + d * 3, ey - 1, 9, 9), BODY),
+                                           s.put(s.oval(ex + d * 3, ey - 0.5, 5, 5), BELLY)))
+    elif top == "side_ears":
+        hx, hy, hrx, _ = f["head"]
+        for d in (-1, 1):
+            s.put(s.oval(hx + d * (hrx + 2), hy - 1, 6.5, 7), BODY)
+            s.put(s.oval(hx + d * (hrx + 2.5), hy - 1, 3.5, 4), BELLY)
+    elif top == "unihorn":
+        s.put(s.profile(x + 1, y - 17, y + 4, lambda u: 4.2 * _drop_width(u), lean=lambda u: 2 * (1 - u)), BELLY, soft=1)
+        for k in (0, 1):
+            s.line([(x - 2, y - 2 - 5 * k), (x + 3, y - 4 - 5 * k)])
+        tufts = blank()
+        for dx, dy, r in ((7, 1, 4.5), (11, 5, 4.5)):
+            s.oval(x + dx, y + dy, r, r, into=tufts)
+        s.put(tufts, TRIM, soft=1)
+    elif top == "wool":
+        hx, hy, hrx, hry = f["head"]
+        wool = blank()
+        for k in range(12):
+            a = -math.pi / 2 + k * 2 * math.pi / 12
+            s.oval(hx + (hrx + 1) * math.cos(a), hy + (hry + 1) * math.sin(a), 6.5, 6.5, into=wool)
+        s.put(wool, TRIM, soft=1.2)
+    elif top == "comb":
+        comb = blank()
+        for dx, dy, r in ((-4, 1, 3.8), (0, -3, 4.5), (4, 1, 3.8)):
+            s.oval(x + dx, y + dy, r, r + 1, into=comb)
+        s.put(comb, TRIM, soft=1)
+    elif top == "spout":
+        for d in (-1, 1):
+            s.put(s.profile(x + d * 5, y - 12, y + 3, lambda u: 3.5 * _drop_width(u), lean=lambda u, d=d: d * 3 * (1 - u) ** 2), TRIM, soft=1)
+    elif top == "dorsal":
+        s.put(s.profile(x + 2, y - 13, y + 5, lambda u: 8 * _drop_width(u) ** 1.2, lean=lambda u: 6 * (1 - u) ** 2), BODY, soft=1.5)
     elif top == "mane":
         hx, hy, hrx, hry = f["head"]
         mane = s.oval(hx, hy - 2, hrx + 1, hry + 3)
@@ -1031,6 +1069,19 @@ def _sides_behind(s, f, sides):
             if len(pts) == 1:
                 d = 1
             s.put(s.oval(sx + d * 5, sy - 3, 8.5, 5, -d * 0.45), TRIM, soft=1.5)
+    elif sides == "big_wings":                   # a butterfly's: two wings a side, spotted
+        spots = blank()
+        for sx, sy in pts:
+            d = -1 if sx < f["head"][0] else 1
+            s.put(s.oval(sx + d * 9, sy - 15, 11, 9, -d * 0.5), TRIM, soft=1.5)
+            s.put(s.oval(sx + d * 8, sy + 3, 8, 6.5, d * 0.5), TRIM, soft=1.5)
+            s.oval(sx + d * 11, sy - 17, 3, 3, into=spots)
+            s.oval(sx + d * 10, sy + 4, 2.4, 2.4, into=spots)
+        s.paint.append((spots, WHITE, {TRIM}))
+    elif sides == "small_wings":
+        for sx, sy in pts:
+            d = -1 if sx < f["head"][0] else 1
+            s.put(s.oval(sx + d * 6, sy - 14, 8, 5.5, -d * 0.8), WHITE, soft=1.5)
     elif sides == "gills":
         hx, hy, hrx, _ = f["head"]
         frills = blank()
@@ -1050,6 +1101,15 @@ def _sides_front(s, f, sides, raise_arm):
                 _limb(s, sx, sy, 4.2, 6, -d * 0.35)
         elif sides == "leaf_arms":
             s.put(s.oval(sx + d * 2, sy, 7, 3.6, d * 0.5), TRIM, soft=1.2)
+        elif sides == "dark_arms":
+            _limb(s, sx, sy, 4.5, 6.5, -d * 0.35, letter=TRIM)
+        elif sides == "flippers":
+            _limb(s, sx + d * 1, sy + 2, 3.8, 9, -d * 0.45)
+        elif sides == "claws":                       # a crab's: an arm up and a pincer
+            s.put(s.thick([(sx, sy + 2), (sx + d * 5, sy - 6)], 2.6), BODY)
+            claw = s.oval(sx + d * 7, sy - 13, 6.5, 7.5, d * 0.3)
+            s.put(claw, BODY, soft=1)
+            s.cut(s.poly([(sx + d * 7, sy - 13), (sx + d * 5, sy - 22), (sx + d * 11, sy - 21)]))
 
 
 def _tail(s, f, tail):
@@ -1068,6 +1128,16 @@ def _tail(s, f, tail):
         s.put(s.profile(x + 17, y - 18, y - 4, lambda u: 5.5 * _drop_width(u), lean=lambda u: 2 * (1 - u) ** 2), PATTERN, soft=1.5)
     elif tail == "hook_tail":
         s.put(s.thick([(x - 6, y), (x + 9, y - 1), (x + 16, y - 10), (x + 11, y - 21)], 3), BODY)
+    elif tail == "bushy_tail":
+        s.put(s.profile(x + 9, y - 24, y + 2, lambda u: 7.5 * _drop_width(u), lean=lambda u: 4 * (1 - u) ** 2), BODY, soft=1.5)
+        s.put(s.profile(x + 12, y - 25, y - 15, lambda u: 5 * _drop_width(u), lean=lambda u: 1.5 * (1 - u) ** 2), BELLY, soft=1)
+    elif tail == "thin_tail":
+        s.put(s.thick([(x - 6, y), (x + 8, y - 1), (x + 14, y - 8), (x + 11, y - 15)], 1.5), BODY)
+    elif tail == "curly_tail":
+        s.put(s.thick([(x - 6, y - 2), (x + 4, y - 4), (x + 8, y - 9), (x + 4, y - 12), (x + 2, y - 8)], 1.8), BODY)
+    elif tail == "flow_tail":
+        s.put(s.profile(x + 6, y - 8, y + 12, lambda u: 6 * math.sin(math.pi * min(1.0, u * 0.9 + 0.1)) ** 0.6,
+                        lean=lambda u: 5 * u), TRIM, soft=1.5)
     elif tail == "cotton_tail":
         s.put(s.oval(x + 2, y - 5, 7, 7), BELLY, soft=1)
     elif tail == "leaf_tail":
@@ -1129,6 +1199,15 @@ def _frame_body(s, f, kind, belly):
             s.put(s.thick([(x, 64), (x + d * 1, 75), (x + d * 4, 81), (x + d * 7, 79)], 3.0), BODY)
         head = s.put(s.profile(48, 28, 69, lambda u: 19 * (math.sin(math.pi / 2 * u / 0.4) ** 0.8 if u < 0.4 else 1.0)
                                * (1 - 0.15 * max(0, u - 0.75) / 0.25)), BODY)
+    elif kind == "ghost":                        # a sheet with a wavy hem, floating
+        shape = s.profile(hx, 28, 76, lambda u: hrx * (math.sin(math.pi / 2 * u / 0.45) ** 0.7 if u < 0.45 else 1.0))
+        for dx in (-12.5, 0, 12.5):
+            s.oval(hx + dx, 77, 6.5, 5, into=shape)
+        head = s.put(shape, BODY, soft=1.5)
+    elif kind == "snake":
+        for x, y, rx, ry in ((84, 80, 6, 5.5), (74, 79, 8, 7.5), (61, 75, 10, 9.5), (46, 69, 11, 10.5)):
+            s.put(s.oval(x, y, rx, ry), BODY)
+        head = s.put(s.oval(hx, hy, hrx, hry), BODY)
     else:                                         # a bird, on thin legs
         for d in (-1, 1):
             s.line([(48 + d * 7, 78), (48 + d * 7, 86)])
@@ -1139,17 +1218,74 @@ def _frame_body(s, f, kind, belly):
     return head
 
 
+def _animal_face(s, f, plan, head):
+    """What an animal's face needs and an invented one's does not: a nose, a
+    muzzle, a snout, and the marks of its coat."""
+    mx, my = f["mouth"]
+    (lx, ly), (rx, ry) = f["eyes"]
+    kind = plan.get("face")
+    if kind == "nose":
+        s.put(s.poly([(mx - 2.6, my - 4), (mx + 2.6, my - 4), (mx, my - 1.5)]), PATTERN, soft=0.6)
+    elif kind == "muzzle":
+        s.put(s.oval(mx, my - 1, 7.5, 5.5), BELLY)
+        s.put(s.oval(mx, my - 4.2, 2.6, 1.8), PATTERN)
+    elif kind == "snout":
+        s.put(s.oval(mx, my - 3, 6.5, 4.3), TRIM)
+        nostrils = blank()
+        for d in (-1, 1):
+            s.oval(mx + d * 2.3, my - 3, 1.2, 1.5, into=nostrils)
+        s.paint.append((nostrils, PATTERN, {TRIM}))
+    marks = plan.get("marks")
+    if not marks:
+        return
+    zone = (s.x(min(lx, rx) - 7), s.y(min(ly, ry) - 7), s.x(max(lx, rx) + 7), s.y(my + 6))
+    paint = blank()
+    if marks == "patches":                        # a panda's: dark round each eye
+        for (ex, ey), d in zip(f["eyes"], (-1, 1)):
+            s.oval(ex + d * 0.5, ey + 0.5, 5, 6.2, -d * 0.5, into=paint)
+        s.paint.append((paint, PATTERN, {BODY}))
+        return
+    if marks == "stripes":                        # a tiger's: short bands across
+        for k in range(-6, 8):
+            x0 = 48 + k * 8
+            _pen(paint, [(s.x(x0), s.y(20)), (s.x(x0 + 5), s.y(52)), (s.x(x0), s.y(88))], 1.2 * s.sc)
+    elif marks == "bands":                        # a bee's: wide bands round it
+        for y0 in range(30, 90, 9):
+            _pen(paint, [(s.x(10), s.y(y0)), (s.x(90), s.y(y0 + 2))], 1.8 * s.sc)
+    else:                                         # spots, here and there
+        for gy, row in enumerate(range(34, 86, 11)):
+            for gx, col in enumerate(range(22, 88, 13)):
+                s.oval(col + (6 if gy % 2 else 0), row, 3.2, 2.8, 0.3, into=paint)
+    x0, y0, x1, y1 = zone
+    for i in range(W * H):
+        if paint[i] and x0 <= i % W <= x1 and y0 <= i // W <= y1:
+            paint[i] = 0
+    s.paint.append((paint, PATTERN, {BODY}))
+
+
 def _invented(s, plan):
     """An invented creature, in the order its parts lie: back to front."""
     f = FRAMES[plan["body"]]
     _tail(s, f, plan["tail"])
     _back(s, f, plan["back"])
-    if plan["top"] != "cap":
-        _top(s, f, plan["top"])
+    if plan["top"] not in ("cap", "floppy_ears", "bumps"):
+        _top(s, f, plan["top"], plan.get("top_letter"))
     _sides_behind(s, f, plan["sides"])
     head = _frame_body(s, f, plan["body"], plan["belly"])
     if plan["top"] == "cap":
         _cap(s, f)
+    elif plan["top"] == "bumps":                  # one piece with the head: no line where they meet
+        x, y = f["top"]
+        for d in (-1, 1):
+            s.put(s.oval(x + d * f["spread"], y + 2, 7, 6.5), BODY, join=head)
+    elif plan["top"] == "floppy_ears":            # hanging beside the face, clear of the eyes
+        hx, hy, hrx, _ = f["head"]
+        for d in (-1, 1):
+            s.put(s.oval(hx + d * (hrx - 1), hy - 2, 5.5, 11, d * 0.25), TRIM, soft=1.2)
+    if plan["back"] == "shell":                   # a snail's shell, on its back
+        shell = s.put(s.oval(64, 62, 14, 13.5), TRIM)
+        s.line([(64, 62), (67, 61), (67, 65), (61, 66), (58, 60), (63, 54), (71, 56), (74, 64)], bend=2)
+        del shell
     _sides_front(s, f, plan["sides"], plan["raise_arm"])
     if plan["mouth"] == ("beak",):
         mx, my = f["mouth"]
@@ -1157,11 +1293,145 @@ def _invented(s, plan):
         mouth = (mx, my, "none")
     else:
         mouth = f["mouth"] + plan["mouth"]
-    takes = set(EYE_STYLES) | {"three"}
-    _face(s, head, f["eyes"], plan["eyes"], mouth, takes=takes)
+    if plan.get("animal"):
+        takes = {"big", "sleepy", "angry"}
+    else:
+        takes = set(EYE_STYLES) | ({"three"} if plan["body"] in ("round", "chubby", "squid") else set())
+    eyes = f["eyes"]
+    if plan["top"] == "bumps":                    # a frog's eyes sit up on its head
+        eyes = [(f["top"][0] + d * f["spread"], f["top"][1] + 2) for d in (-1, 1)]
+    _face(s, head, eyes, plan["eyes"], mouth, takes=takes)
+    _animal_face(s, f, plan, head)
     s.patch = f["patch"]
     s.neck = f.get("neck")
     s.head_x = f["top"][0]
+
+
+# ------------------------------------------------------------ animals people type
+# A common animal outside the cast is not left to chance: "tiger" is a tiger.
+# Each is a fixed recipe of the same parts, plus the few small ones an animal
+# cannot be read without -- a snout, stripes, claws, a shell. Its colouring is
+# its own when that sits in the card's element; otherwise it keeps its shape
+# and takes one of the element's colourings.
+
+RECIPES = {
+    "tiger": dict(body="chubby", top="cat_ears", tail="hook_tail", sides="arms", eyes="dot", mouth=("cat",),
+                  belly=True, marks="stripes", face="nose", colour=("#ffab5c", "#ffd666", "#fff4e0", "#7a4a3a")),
+    "cat": dict(body="chubby", top="cat_ears", tail="hook_tail", sides="arms", eyes="big", mouth=("cat",),
+                belly=True, face="nose", colour=("#ffd49a", "#ffb3cf", "#fff8ec", "#c97a52")),
+    "dog": dict(body="chubby", top="floppy_ears", tail="curly_tail", sides="arms", eyes="big", mouth=("tongue",),
+                belly=True, face="muzzle", colour=("#e8c39e", "#b07a52", "#fff6ea", "#7a4a32")),
+    "bear": dict(body="round", top="round_ears", sides="arms", eyes="dot", mouth=("smile",), belly=True,
+                 face="muzzle", colour=("#c9956b", "#e8c39e", "#fbe6cf", "#6b4a32")),
+    "fox": dict(body="chubby", top="cat_ears", tail="bushy_tail", sides="arms", eyes="sleepy", mouth=("smirk",),
+                belly=True, face="muzzle", colour=("#ff9a52", "#fff4e6", "#fff4e6", "#7a4a32")),
+    "wolf": dict(body="chubby", top="cat_ears", tail="bushy_tail", sides="arms", eyes="angry", mouth=("grin", "fang"),
+                 belly=True, face="muzzle", colour=("#a9b4d6", "#e8ecf8", "#eef1fb", "#4a5680")),
+    "pig": dict(body="round", top="cat_ears", tail="curly_tail", sides="arms", eyes="dot", mouth=("smile",),
+                face="snout", colour=("#ffb3c7", "#ff94b0", "#fff0f4", "#d0607a")),
+    "mouse": dict(body="round", top="big_ears", tail="thin_tail", sides="arms", eyes="big", mouth=("teeth",),
+                  belly=True, face="nose", colour=("#cfcbdc", "#ffb3c7", "#f6f4fa", "#6a6680")),
+    "cow": dict(body="round", top="horns", tail="thin_tail", sides="arms", eyes="dot", mouth=("smile",),
+                marks="spots", face="snout", colour=("#f8f6f2", "#ffb3c7", "#ffffff", "#4a4a5a")),
+    "horse": dict(body="beast", top="tuft", tail="flow_tail", eyes="lash", mouth=("smile",), belly=True,
+                  colour=("#d9a678", "#8a5a3a", "#fbead6", "#6b4a32")),
+    "unicorn": dict(body="beast", top="unihorn", tail="flow_tail", eyes="lash", mouth=("smile",), belly=True,
+                    colour=("#fbf8ff", "#ff9ec5", "#ffffff", "#c2a8ff")),
+    "sheep": dict(body="chubby", top="wool", sides="arms", eyes="sleepy", mouth=("smile",), belly=False,
+                  colour=("#aaa6c9", "#fffaf0", "#fffaf0", "#5a5680")),
+    "monkey": dict(body="chubby", top="side_ears", tail="hook_tail", sides="arms", raise_arm=True, eyes="big",
+                   mouth=("smile",), belly=True, face="muzzle", colour=("#c98a5c", "#ffd2a8", "#ffe6cc", "#6b4a32")),
+    "panda": dict(body="round", top="round_ears", sides="dark_arms", eyes="big", mouth=("smile",), belly=False,
+                  marks="patches", top_letter=TRIM, colour=("#fbfbff", "#4a4a5e", "#ffffff", "#3a3a4a")),
+    "chicken": dict(body="bird", top="comb", sides="flippers", mouth=("beak",), eyes="dot", belly=True,
+                    colour=("#fffaf0", "#ff7088", "#fff4d6", "#ffab40")),
+    "penguin": dict(body="bird", sides="flippers", mouth=("beak",), eyes="dot", belly=True,
+                    colour=("#5a6a9c", "#ffbf66", "#fbfbff", "#ffab40")),
+    "owl": dict(body="bird", top="cat_ears", sides="flippers", mouth=("beak",), eyes="big", belly=True,
+                colour=("#c9a37a", "#8a6a4a", "#fbead6", "#ffab40")),
+    "whale": dict(body="round", top="spout", tail="fish_tail", sides="fins", eyes="dot", mouth=("wide",), belly=True,
+                  colour=("#7fa8ff", "#c2dcff", "#eef4ff", "#3a5fc9")),
+    "shark": dict(body="round", top="dorsal", tail="fish_tail", sides="fins", eyes="angry", mouth=("grin", "teeth"),
+                  belly=True, colour=("#a3adbf", "#c9d0dc", "#f4f8ff", "#3a4f80")),
+    "octopus": dict(body="squid", eyes="big", mouth=("o",), marks="spots",
+                    colour=("#ff9ec5", "#ffc2a8", "#fff0f6", "#d0607a")),
+    "crab": dict(body="round", top="antennae", sides="claws", eyes="dot", mouth=("smile",), belly=True,
+                 colour=("#ff8a7a", "#ffb38f", "#fff0e6", "#c9503f")),
+    "frog": dict(body="round", top="bumps", sides="arms", eyes="dot", mouth=("wide",), belly=True,
+                 colour=("#7fd68f", "#ffb3cf", "#f3ffe8", "#2f9a4f")),
+    "snake": dict(body="snake", eyes="dot", mouth=("tongue",), marks="spots",
+                  colour=("#a6dc66", "#e0f58a", "#fbffe6", "#5f8f2a")),
+    "bee": dict(body="round", top="antennae", sides="small_wings", eyes="big", mouth=("smile",), marks="bands",
+                colour=("#ffd666", "#ffffff", "#fff6d6", "#5a4a3a")),
+    "butterfly": dict(body="round", top="antennae", sides="big_wings", eyes="lash", mouth=("smile",), belly=True,
+                      colour=("#ffb3d9", "#ffd0a0", "#fff0f6", "#d0607a")),
+    "snail": dict(body="snake", top="antennae", back="shell", eyes="dot", mouth=("smile",),
+                  colour=("#ffdcaa", "#ff9ec5", "#fff9ee", "#c97a52")),
+    "ghost": dict(body="ghost", sides="arms", eyes="dot", mouth=("o",), colour=("#f4f2ff", "#c2a8ff", "#ffffff", "#8a66d9")),
+    "monster": dict(body="round", top="horns", tail="spade_tail", sides="arms", raise_arm=True, eyes="uneven",
+                    mouth=("grin", "fang"), belly=True, marks="spots", colour=("#b89cff", "#9ce0ff", "#f2ecff", "#6a4ad0")),
+    "alien": dict(body="chubby", top="antennae", sides="arms", eyes="big", mouth=("o",), belly=True,
+                  colour=("#a6e68a", "#e8f59a", "#f0ffe6", "#4f9a3a")),
+}
+
+# The words for them, in English and Chinese.
+ANIMAL_WORDS = {
+    "tiger": "tiger", "老虎": "tiger", "虎": "tiger",
+    "cat": "cat", "kitten": "cat", "kitty": "cat", "猫": "cat", "小猫": "cat", "猫咪": "cat",
+    "dog": "dog", "puppy": "dog", "doggy": "dog", "狗": "dog", "小狗": "dog",
+    "bear": "bear", "teddy": "bear", "熊": "bear", "小熊": "bear",
+    "fox": "fox", "狐狸": "fox", "wolf": "wolf", "狼": "wolf",
+    "pig": "pig", "piggy": "pig", "猪": "pig", "小猪": "pig",
+    "mouse": "mouse", "rat": "mouse", "hamster": "mouse", "老鼠": "mouse", "鼠": "mouse", "仓鼠": "mouse",
+    "cow": "cow", "牛": "cow", "奶牛": "cow",
+    "horse": "horse", "pony": "horse", "马": "horse", "小马": "horse",
+    "unicorn": "unicorn", "独角兽": "unicorn",
+    "sheep": "sheep", "lamb": "sheep", "羊": "sheep", "绵羊": "sheep", "小羊": "sheep",
+    "monkey": "monkey", "ape": "monkey", "猴子": "monkey", "猴": "monkey",
+    "panda": "panda", "熊猫": "panda",
+    "chicken": "chicken", "hen": "chicken", "rooster": "chicken", "鸡": "chicken", "小鸡": "chicken",
+    "penguin": "penguin", "企鹅": "penguin", "owl": "owl", "猫头鹰": "owl",
+    "whale": "whale", "鲸": "whale", "鲸鱼": "whale", "shark": "shark", "鲨鱼": "shark",
+    "octopus": "octopus", "章鱼": "octopus", "crab": "crab", "螃蟹": "crab", "蟹": "crab",
+    "frog": "frog", "toad": "frog", "青蛙": "frog", "蛤蟆": "frog",
+    "snake": "snake", "serpent": "snake", "蛇": "snake",
+    "bee": "bee", "bumblebee": "bee", "蜜蜂": "bee", "蜂": "bee",
+    "butterfly": "butterfly", "moth": "butterfly", "蝴蝶": "butterfly",
+    "snail": "snail", "蜗牛": "snail",
+    "ghost": "ghost", "鬼": "ghost", "幽灵": "ghost",
+    "monster": "monster", "怪兽": "monster", "怪物": "monster",
+    "alien": "alien", "ufo": "alien", "外星人": "alien",
+}
+
+
+def _in_family(hex_, element):
+    """Whether a colour belongs to the element: fire warm, water cool, grass
+    green or pink or cream. A colour hardly coloured at all -- white, grey --
+    goes with any."""
+    h, l, s = _hls(hex_)
+    deg = h * 360
+    if s < 0.3 or l > 0.95:
+        return True
+    if element == "fire":
+        return deg <= 60 or deg >= 330
+    if element == "water":
+        return 160 <= deg <= 290
+    return 60 <= deg <= 170 or deg >= 330 or (deg <= 50 and l >= 0.75)
+
+
+def recipe_plan(name, card):
+    """An animal's plan: its recipe, with the parts not named left out."""
+    r = RECIPES[name]
+    plan = dict(body=r["body"], top=r.get("top", "none"), sides=r.get("sides", "none"), tail=r.get("tail", "none"),
+                back=r.get("back", "none"), eyes=r["eyes"], mouth=r["mouth"], belly=r.get("belly", False),
+                raise_arm=r.get("raise_arm", False), marks=r.get("marks"), face=r.get("face"),
+                top_letter=r.get("top_letter"), animal=name)
+    if all(_in_family(hex_, card["element"]) for hex_ in r["colour"][:2]):
+        plan["colours"] = r["colour"]
+    else:                                        # the animal's shape, in the element's colours
+        seed = hashlib.sha256(("animal:" + card["word"]).encode("utf-8")).digest()
+        plan["colours"] = SCHEMES[card["element"]][seed[0] % len(SCHEMES[card["element"]])]
+    return plan
 
 
 DRAW = {name: globals()["_" + name] for names in CAST.values() for name in names}
@@ -1169,6 +1439,8 @@ DRAW = {name: globals()["_" + name] for names in CAST.values() for name in names
 
 class Drawing:
     """A creature, drawn. Ink for the paper, labelled pixels for the page."""
+
+    third_eye = False                            # whether it wears the rare third eye
 
     def __init__(self, base, ink, blink, element, character, hue, palette, shut=None, tone=None):
         self._base, self._ink, self._blink = base, ink, blink
@@ -1360,8 +1632,11 @@ def _draw(card):
     if extra in ("glasses", "bowtie") and side.random() >= 0.3:
         extra = "none"
     character = character_of(card)
-    plan = plan_of(card) if character == INVENTED else None
-    if plan:
+    plan = plan_of(card) if character == INVENTED else recipe_plan(character, card) if character in RECIPES else None
+    if plan and plan.get("animal"):
+        hue = 0
+        body_hex, trim_hex, tummy_hex, pattern_hex = plan["colours"]
+    elif plan:
         hue = plan["scheme"]
         body_hex, trim_hex, tummy_hex, pattern_hex = SCHEMES[element][hue]
     else:
@@ -1374,7 +1649,7 @@ def _draw(card):
         palette[SHADE[letter]] = _darker(hex_)
 
     s = Sketch(scale)
-    s.head_x, s.dots, s.gloss = CX, [], None
+    s.head_x, s.dots, s.gloss, s.paint = CX, [], None, []
     if plan:
         _invented(s, plan)
     else:
@@ -1424,6 +1699,10 @@ def _draw(card):
         for i in (y0 * W + x0, y0 * W + x0 + 1, (y0 + 1) * W + x0, (y0 + 1) * W + x0 + 1):
             if piece[i] and not ink[i]:
                 base[i] = PATTERN
+    for mask, letter, under in s.paint:           # marks laid flat on pieces of the named colours
+        for i in range(W * H):
+            if mask[i] and piece[i] and s.kind[piece[i]] in under and not ink[i]:
+                base[i] = letter
     for sx, sy, letter in s.dots:
         dot = blank()
         _oval(dot, s.x(sx), s.y(sy), 2.2 * scale, 2.2 * scale)
@@ -1434,7 +1713,8 @@ def _draw(card):
     # ---- the eyes: the creature's own, unless the card picked eyes it can wear
     pick = look["eyes"]
     style = {"big": "big", "sleepy": "sleepy", "angry": "angry"}.get(pick, face.look) if pick in face.takes else face.look
-    third = pick == "three" and "three" in face.takes
+    # a third eye is a rare thing: one "three" in twenty, and only where it suits
+    third = pick == "three" and "three" in face.takes and seed[20] < 13
     k = face.size
     (lx, ly), (rx_, ry_) = face.eyes
     mid = (lx + rx_) / 2
@@ -1668,6 +1948,7 @@ def _draw(card):
 
     tones = ({i: c for i, c in tone.items() if not seen[i]}, {i: c for i, c in tone.items() if not shut_eyes[i]})
     drawn = Drawing(base, ink, blink, element, character, hue, palette, shut, tones)
+    drawn.third_eye = third
     drawn.topper = "crown" if crowned else character
     drawn.face_clear = face_clear
     return drawn

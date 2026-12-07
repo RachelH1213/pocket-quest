@@ -11,6 +11,7 @@ cannot put anything on a card that is not on a list, the paper never runs
 past its edge, the two stages take the same calls.
 """
 
+import collections
 import inspect
 import itertools
 import json
@@ -588,6 +589,57 @@ class Creature(unittest.TestCase):
                     self.assertTrue(160 <= deg <= 290, body)
                 else:
                     self.assertTrue(60 <= deg <= 170 or deg >= 330 or (deg <= 50 and l >= 0.75), body)
+
+    # Common animals, since round 9: a fixed recipe of parts, so a tiger reads as a tiger.
+
+    def test_common_animals_in_english_and_chinese_have_their_recipe(self):
+        for word, animal in (("tiger", "tiger"), ("老虎", "tiger"), ("Panda", "panda"), ("熊猫", "panda"),
+                             ("penguin", "penguin"), ("企鹅", "penguin"), ("octopus", "octopus"),
+                             ("章鱼", "octopus"), ("ghost", "ghost"), ("幽灵", "ghost"), ("unicorn", "unicorn")):
+            for element in rules.ELEMENTS:
+                card = rules.new_card(word, {"element": element, "size": "medium"})
+                drawing = creature.draw(card)
+                if creature.WORDS.get(word.lower()) in creature.CAST[element]:
+                    continue                     # its own element's cast creature comes first
+                self.assertEqual(drawing.character, animal, (word, element))
+                self.assertEqual(creature.recipe_plan(animal, card)["body"], creature.RECIPES[animal]["body"])
+        # the cast still wins in its own element: a fire cat is the ember kit
+        self.assertEqual(creature.character_of(rules.new_card("cat", {"element": "fire"})), "emberkit")
+        self.assertEqual(creature.character_of(rules.new_card("cat", {"element": "grass"})), "cat")
+        for name in ("tiger", "cat", "dog", "bear", "fox", "wolf", "pig", "mouse", "cow", "horse", "sheep",
+                     "monkey", "panda", "chicken", "penguin", "owl", "whale", "shark", "octopus", "crab", "frog",
+                     "snake", "bee", "butterfly", "snail", "ghost", "monster", "alien", "unicorn"):
+            self.assertIn(name, creature.RECIPES)
+
+    def test_an_animal_keeps_its_shape_and_takes_the_elements_colour_when_its_own_clashes(self):
+        fire = rules.new_card("tiger", {"element": "fire"})
+        water = rules.new_card("tiger", {"element": "water"})
+        self.assertEqual(creature.recipe_plan("tiger", fire)["colours"], creature.RECIPES["tiger"]["colour"])
+        self.assertIn(creature.recipe_plan("tiger", water)["colours"], creature.SCHEMES["water"])
+        for animal, recipe in creature.RECIPES.items():   # every animal has an element its colours suit
+            self.assertTrue(any(all(creature._in_family(c, el) for c in recipe["colour"][:2])
+                                for el in rules.ELEMENTS), animal)
+
+    def test_every_animal_stays_in_its_square_and_draws_the_same_each_time(self):
+        W, H = creature.W, creature.H
+        for animal in creature.RECIPES:
+            for element in rules.ELEMENTS:
+                for size in rules.SIZES:
+                    card = rules.new_card(animal, {"element": element, "size": size})
+                    px = creature.draw(card).pixels()
+                    edge = [px[y * W + x] for y in range(H) for x in range(W) if min(x, y, W - 1 - x, H - 1 - y) < 2]
+                    self.assertTrue(all(c == creature.NOTHING for c in edge), (animal, element, size))
+            card = rules.new_card(animal, {"element": "grass"})
+            self.assertEqual(creature._draw(card).pixels(), creature._draw(dict(card)).pixels(), animal)
+
+    def test_the_third_eye_is_rare_and_the_long_body_no_more_common_than_the_rest(self):
+        bodies, thirds = collections.Counter(), 0
+        for n in range(400):
+            card = rules.new_card("odd %d" % n, {"element": rules.ELEMENTS[n % 3], "eyes": "three"})
+            bodies[creature.plan_of(card)["body"]] += 1
+            thirds += creature.draw(card).third_eye
+        self.assertLess(thirds, 400 / 10)        # about one "three" in twenty, not every one
+        self.assertLessEqual(bodies["long"], max(n for b, n in bodies.items() if b != "long") * 1.1)
 
     def test_the_cast_is_eighteen_and_every_outline_is_its_own(self):
         names = [name for el in rules.ELEMENTS for name in creature.CAST[el]]
