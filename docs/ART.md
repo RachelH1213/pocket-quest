@@ -3,17 +3,18 @@
 擂台里的怪兽不是生成的图。每一只都由程序按零件画出来，零件是派上的文字模型
 替那个词挑的，所以打什么词都有怪兽，印在纸上也是干净的黑白。
 
-ComfyUI 做的是**舞台和包装**：屏幕上的两张背景，纸上的两张小图。它们是提前
+ComfyUI 做的是**舞台和包装**：屏幕上的两张背景和领奖台的塔，纸上的两张小图。它们是提前
 生成、由作者挑好、放进仓库的，游戏运行时不联网、不调用任何出图模型。
 
 这个文件做两件事：告诉作者每张图怎么生成，生成以后记下它是怎么来的。
 
-## 要生成的四张图
+## 要生成的五张图
 
 | 文件 | 用在哪里 | 生成尺寸 | 颜色 |
 |---|---|---|---|
 | `arena_page/art/stage-lobby.png` | 屏幕：三位擂主站着的领奖台后面 | 1344 × 768 | 彩色 |
 | `arena_page/art/stage-fight.png` | 屏幕：两只怪兽打架的台子 | 1344 × 768 | 彩色 |
+| `arena_page/art/podium-1.png`、`-2`、`-3` | 屏幕：三位擂主脚下的塔，同一张图切成三种高度 | 1024 × 1024，再缩小 | 彩色 |
 | `arena_page/art/print-header.pbm` | 纸：每张怪兽卡最上面的横幅 | 1536 × 640，再缩成 384 点宽 | 只有黑白 |
 | `arena_page/art/print-trophy.pbm` | 纸：占住擂台时印的奖杯 | 1024 × 1024，再缩成 256 点宽 | 只有黑白 |
 
@@ -33,7 +34,7 @@ Mac 上一张图大约两分钟。
 
 ### 在 ComfyUI 里怎么做
 
-`docs/comfyui/` 里有四个工作流文件，一张图一个。提示词、尺寸、设置和保存的文
+`docs/comfyui/` 里有五个工作流文件，一张图一个。提示词、尺寸、设置和保存的文
 件名都已经填好，打开以后只要点 Run：
 
 1. 打开 Comfy Desktop。把 `docs/comfyui/` 里的一个 `.json` 文件拖到中间的画布
@@ -44,10 +45,10 @@ Mac 上一张图大约两分钟。
 4. 点 Run，等大约八分钟。
 5. 图在 `文稿/ComfyUI/output/arena/` 里，名字以这张图的名字开头。
 
-四个文件都这样做一遍。
+五个文件都这样做一遍。
 
-没有图的时候游戏照样能跑：屏幕用程序画的天空和地板，纸上不印横幅。所以这四
-张图哪张先做好就先放哪张。
+没有图的时候游戏照样能跑：屏幕用程序画的天空和地板，纸上不印横幅。领奖台用程序画的
+三个方块。所以这几张图哪张先做好就先放哪张。
 
 ### 每张图都要守的三条
 
@@ -108,6 +109,57 @@ color, gray, grey, shading, gradient, halftone, dithering, texture, photo, reali
 1-bit pixel art, black and white only, monochrome retro handheld game sprite, chunky crisp pixels, thick black outlines, pure white background, flat, no shading, no gray, no dithering, centered, cute, simple bold shapes, a chunky trophy cup with two big round handles, a five-pointed star on the front, standing on a small square base, a few sparkles around it, high quality
 ```
 
+### 5. `podium-1.png`、`podium-2.png`、`podium-3.png` 领奖台的塔
+
+领奖台原来是程序画的三个平的方块，作者玩了一遍说丑，要像素风的。
+
+让模型直接画「三个并排、中间最高」的领奖台，试了四次都不听话：画出来不是三
+个一样高，就是一整座城堡。所以换了做法：只让它画**一座**砖塔，画在纯绿色的
+底上，再由 `tools/art.py` 把绿色去掉、把同一座塔切成三种高度。这样三块的砖
+和颜色一定是一套，也和后面那座粉色城堡是一套。
+
+```text
+pixel art game asset sprite, 16-bit retro game, chunky crisp pixels, bold dark outlines, flat colors, simple shapes, flat front view, straight on, orthographic, centered, isolated on a plain solid bright green background, one single wide square castle wall block used as a pedestal, pink and cream stone bricks in even rows, a flat top with a red carpet edge and gold trim, a wider base step at the bottom, nothing on top of it, high quality
+```
+
+反向提示词：
+
+```text
+text, letters, numbers, logo, watermark, people, person, animal, creature, character, face, trophy, cup, medal, statue, photo, realistic, 3d render, blurry, smooth gradients, perspective, isometric, shadow on the ground, scenery, sky, grass, floor, two, three, many, several
+```
+
+### 从生成的图到屏幕上的像素图
+
+模型画的「像素风」只是看起来像：放大了看，边缘是糊的，颜色有成千上万种。作
+者说背景「不够像素」，所以每张彩色的图放进游戏之前都要真的变成像素图。这一步
+由 `tools/art.py` 做，它只用 Python 自带的东西（读 PNG 借了 Mac 自带的
+`sips`）：
+
+1. 把图分成小方块，每一块变成一个点，颜色取这一块的平均。
+2. 把所有颜色归并成几十种（背景 48 种，塔 32 种），画面才是平的，不是糊的。
+3. 存成很小的 PNG（两张背景加起来 60 KB，原来是 4 MB）。网页把它放大显示，并
+   且告诉浏览器不要抹平边缘（`image-rendering: pixelated`）。
+
+两张背景缩到 448 × 256，这样背景的一个点和怪兽的一个点在屏幕上差不多大：
+
+```
+python3 tools/art.py pixel 生成的图.png arena_page/art/stage-fight.png --width 448 --colours 48
+python3 tools/art.py pixel 生成的图.png arena_page/art/stage-lobby.png --width 448 --colours 48
+```
+
+塔多两步：先从四个角认出底色，从图的边缘往里把底色去掉（塔身上碰巧一样的颜
+色不会被去掉）；再只留塔顶、几层砖和塔脚。`--box` 是塔在原图里的位置，缩小以
+后最上面 19 行是城垛，最下面 14 行是塔脚，中间是 8 层砖，`--keep` 是留几层：
+
+```
+python3 tools/art.py tower 生成的图.png arena_page/art/podium-1.png --box 360,202,652,528 --cap 19 --base 14 --courses 8 --keep 7
+python3 tools/art.py tower 生成的图.png arena_page/art/podium-2.png --box 360,202,652,528 --cap 19 --base 14 --courses 8 --keep 5
+python3 tools/art.py tower 生成的图.png arena_page/art/podium-3.png --box 360,202,652,528 --cap 19 --base 14 --courses 8 --keep 3
+```
+
+没有这三张图的时候，游戏照样画原来那三个方块；没有背景的时候也照样有画出来
+的天和地。美术是加上去的，不是少了就不能玩的。
+
 ### 从生成的图到打印机能印的图
 
 生成出来的是 PNG，打印机要的是只有黑白两种点的 PBM，所以中间要换算一次：
@@ -116,6 +168,10 @@ color, gray, grey, shading, gradient, halftone, dithering, texture, photo, reali
 2. 每个点比中间灰度深就算黑，否则算白。
 3. 去掉上下全白的行，纸不印空白。
 4. 存成 `P4` 格式的 `.pbm`，放进 `arena_page/art/`。
+
+`python3 tools/art.py paper 生成的图.png 输出.pbm --width 384` 做的就是这四步。
+仓库里现在这两张是写这个工具之前做的，步骤一样，缩小用的是 `sips`，所以用工
+具重做一遍会是同一张图，只有边缘上少数几个点不同。
 
 ### 挑图的办法
 
@@ -129,8 +185,9 @@ color, gray, grey, shading, gradient, halftone, dithering, texture, photo, reali
 
 | 文件 | 模型文件（checkpoint） | 生成日期 | 种子 | 改过什么 |
 |---|---|---|---|---|
-| `arena_page/art/stage-lobby.png` | `juggernautXL_ragnarokBy.safetensors` | 2026-12-06 | 36 | 没改，原样放进来 |
-| `arena_page/art/stage-fight.png` | `juggernautXL_ragnarokBy.safetensors` | 2026-12-06 | 31 | 没改，原样放进来 |
+| `arena_page/art/stage-lobby.png` | `juggernautXL_ragnarokBy.safetensors` | 2026-12-06 | 36 | 缩成 448 × 256 的像素图，48 种颜色 |
+| `arena_page/art/stage-fight.png` | `juggernautXL_ragnarokBy.safetensors` | 2026-12-06 | 31 | 缩成 448 × 256 的像素图，48 种颜色 |
+| `arena_page/art/podium-1.png`、`-2`、`-3` | `juggernautXL_ragnarokBy.safetensors` | 2026-12-06 | 82 | 去掉绿色的底，缩成 102 点宽、32 种颜色，同一座塔留 7、5、3 层砖 |
 | `arena_page/art/print-header.pbm` | `juggernautXL_ragnarokBy.safetensors` | 2026-12-06 | 61 | 缩到 384 点宽，变成纯黑白，去掉上下的空行 |
 | `arena_page/art/print-trophy.pbm` | `juggernautXL_ragnarokBy.safetensors` | 2026-12-06 | 60 | 缩到 256 点宽，变成纯黑白，去掉上下的空行 |
 
@@ -139,6 +196,13 @@ color, gray, grey, shading, gradient, halftone, dithering, texture, photo, reali
 像素风的候选图（城堡、天空岛、海边、蘑菇森林、小街、城堡大门），作者从里面挑
 了城堡做打架的背景、城堡大门做领奖台的背景。候选图和挑选过程的截图在
 `docs/screenshots/` 里。
+
+两张背景一开始是原样放进去的（1344 × 768）。作者在树莓派上完整玩了一遍以后
+说背景不够像素，才用上面的办法缩成了真正的像素图；画的内容没有变。
+
+塔是 1024 × 1024，设置相同。先试了四张「三个并排的领奖台」（种子 71 到 74），
+都不能用；又试了四张「一座底座」（种子 81 到 84：大理石、城堡砖、玩具积木、马
+戏鼓），用的是城堡砖那一张。
 
 纸上的两张也是同样的做法：28 步、CFG 5、`dpmpp_2m`、`karras`。横幅有三张候
 选（城堡、双剑框、星星串），奖杯有三张（奖杯、皇冠、奖章），作者挑了城堡和奖

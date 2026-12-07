@@ -24,6 +24,7 @@ os.environ["POCKETQUEST_SUMMONER"] = "off"
 import arena
 import arena_rules as rules
 import arena_stage
+import arena_web
 import arena_words as words
 import creature
 import language
@@ -763,7 +764,7 @@ class Art(unittest.TestCase):
             written = re.findall(r"```text\n(.*?)\n```", file.read(), re.S)
         allowed = set(written) | {a + ", " + b for a in written for b in written}
         workflows = sorted(glob.glob(os.path.join(here, "docs", "comfyui", "*.json")))
-        self.assertEqual(len(workflows), 4)
+        self.assertEqual(len(workflows), 5)
         for path in workflows:
             with open(path, encoding="utf-8") as file:
                 nodes = json.load(file)["nodes"]
@@ -774,6 +775,22 @@ class Art(unittest.TestCase):
             saved = [n["widgets_values"][0] for n in nodes if n["type"] == "SaveImage"]
             name = os.path.splitext(os.path.basename(path))[0]
             self.assertEqual(saved, ["arena/" + name], path)
+
+    def test_the_podium_is_one_tower_at_three_heights(self):
+        """First place stands highest, and the three are plainly one set.
+
+        The three pictures are cut from one generated tower, so they are the
+        same width; what tells the places apart is only how tall each is.
+        """
+        import struct
+
+        sizes = []
+        for place in (1, 2, 3):
+            with open(os.path.join(arena_web.PAGE, "art", f"podium-{place}.png"), "rb") as file:
+                sizes.append(struct.unpack(">II", file.read(24)[16:]))
+        self.assertEqual(len({width for width, _ in sizes}), 1)
+        self.assertGreater(sizes[0][1], sizes[1][1])
+        self.assertGreater(sizes[1][1], sizes[2][1])
 
 
 if __name__ == "__main__":

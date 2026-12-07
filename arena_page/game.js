@@ -507,11 +507,22 @@ function drawLobby(c, still) {
   const spots = [[50, "p1", .38], [19, "p2", .29], [81, "p3", .2]];
   c.seats.forEach((seat, i) => {
     const [left, cls, tall] = spots[i], p = el("div", `podium ${cls}` + (i === c.next ? " next" : "")), block = el("div", "block"), sub = el("div", "sub");
-    const actor = actorOf(seat.card, "");
+    const actor = actorOf(seat.card, ""), sign = el("div", "sign"), head = el("div", "head");
     p.style.left = left + "%";
-    block.style.minHeight = Math.max(78, stageEl.clientHeight * tall) + "px";
     sub.append(elementChip(seat.card.element), " " + seat.sub);
-    block.append(el("div", "rank", String(i + 1)), el("div", "nm", seat.card.name), sub);
+    head.append(el("div", "rank", String(i + 1)), el("div", "nm", seat.card.name));
+    sign.append(head, sub);
+    // Each place stands on a tower if there is a picture of one (art/podium-1,
+    // -2, -3: see docs/ART.md), and on a plain drawn block if there is not.
+    const tower = ART.find(file => file.startsWith(`podium-${i + 1}.`));
+    if (tower) {
+      const picture = el("img"); picture.src = "art/" + tower; picture.alt = "";
+      block.classList.add("tower"); block.appendChild(picture);
+      // Its feet go down between the battlements: a creature does not fill
+      // its square, so the empty part under it is taken off.
+      actor.style.marginBottom = `calc(var(--s) * ${-(1 - actor.spanBot + .045).toFixed(3)})`;
+    } else block.style.minHeight = Math.max(78, stageEl.clientHeight * tall) + "px";
+    block.appendChild(sign);
     p.append(actor, block);
     if (i === c.next) p.appendChild(el("div", "arrow", W.fight_it_first));
     peekable(p, { name: seat.card.name, panel: seat.panel });
@@ -519,9 +530,31 @@ function drawLobby(c, still) {
     if (i === c.drop && !still) anim(actor, [{ transform: "translateY(-260%)" }, { transform: "translateY(0)", offset: .55 }, { transform: "translateY(-18%)", offset: .75 }, { transform: "none" }], 900, { easing: "ease-in" });
   });
 }
+// The egg is drawn the way the creatures are: a few big square pixels, an
+// outline, three spots and a shadow down one side.
+function eggPicture() {
+  const across = 20, down = 26, middle = 15.5, c = document.createElement("canvas");
+  c.width = across; c.height = down;
+  const ctx = c.getContext("2d");
+  const inside = (x, y) => {
+    const dy = y + .5 - middle, t = dy / (dy < 0 ? middle - .5 : down - middle - .5);
+    if (x < 0 || x >= across || Math.abs(t) > 1) return false;
+    return Math.abs(x + .5 - across / 2) <= (across / 2 - .5) * Math.sqrt(1 - t * t) * (dy < 0 ? 1 - .28 * t * t : 1);
+  };
+  const spots = [[6.5, 9, 2.4, "#ff9ab5"], [13, 14.5, 2.9, "#8fdcc0"], [7.5, 20, 2.1, "#ffc93c"]];
+  for (let y = 0; y < down; y++) for (let x = 0; x < across; x++) {
+    if (!inside(x, y)) continue;
+    const edge = !(inside(x - 1, y) && inside(x + 1, y) && inside(x, y - 1) && inside(x, y + 1));
+    const spot = spots.find(([sx, sy, r]) => (x + .5 - sx) ** 2 + (y + .5 - sy) ** 2 <= r * r);
+    ctx.fillStyle = edge ? "#2b2320" : spot ? spot[3] : !inside(x + 2, y + 1) || !inside(x + 1, y + 3) ? "#e4dccb" : x < 7 && y < 8 && inside(x - 2, y - 2) && !inside(x - 4, y - 3) ? "#fff" : "#fffdf6";
+    ctx.fillRect(x, y, 1, 1);
+  }
+  return c;
+}
 function eggScene() {
   clearStage(); stageEl.classList.add("lobby"); backdrop("lobby");
   const egg = el("div", "egg wobble");
+  egg.appendChild(eggPicture());
   scene.appendChild(egg);
   return egg;
 }
