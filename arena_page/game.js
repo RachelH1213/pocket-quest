@@ -158,7 +158,8 @@ const sfx = (() => {
 // and a pale edge goes round the outside so it reads as a sticker.
 const SIDE = 96;
 // Each character comes with its own colours (creature.py picks one of three colourings by the word):
-// view.palette gives body, trim, tummy and pattern; the line, white, gold, pink and blush are the page's.
+// view.palette gives body, trim, tummy, pattern, the shade of each that inner lines are drawn in, and the
+// lighter patch on the head; the outer line, white, gold, pink and blush are the page's.
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 const HALO = [255, 253, 246];
 function spriteOf(view, blink) {

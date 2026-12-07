@@ -555,7 +555,8 @@ class Creature(unittest.TestCase):
     def test_the_colour_is_flat_and_the_line_even(self):
         W, H = creature.W, creature.H
         letters = set(creature.NOTHING + creature.INK + creature.GOLD + creature.ACCENT + creature.WHITE
-                      + creature.TRIM + creature.BLUSH + creature.PATTERN + creature.BELLY + creature.BODY)
+                      + creature.TRIM + creature.BLUSH + creature.PATTERN + creature.BELLY + creature.BODY
+                      + "".join(creature.SHADE.values()) + creature.GLOSS)
         for names in creature.CAST.values():
             for name in names:
                 px = self.of(name).pixels()
@@ -587,7 +588,25 @@ class Creature(unittest.TestCase):
                     else:                        # green, or pink and cream
                         self.assertTrue(60 <= deg <= 170 or deg >= 330 or (deg <= 50 and l >= 0.75), (name, body))
         drawing = self.of("axolotl")
-        self.assertEqual(set(drawing.palette), {creature.BODY, creature.TRIM, creature.BELLY, creature.PATTERN})
+        self.assertLessEqual({creature.BODY, creature.TRIM, creature.BELLY, creature.PATTERN}, set(drawing.palette))
+        # every letter the page is sent has its colour, its own or the creature's
+        own = set(creature.NOTHING + creature.INK + creature.GOLD + creature.ACCENT + creature.WHITE + creature.BLUSH)
+        for names in creature.CAST.values():
+            for name in names:
+                d = self.of(name)
+                self.assertLessEqual(set(d.pixels()) | set(d.pixels(blink=True)), own | set(d.palette), name)
+
+    def test_inner_lines_are_one_pixel_in_a_shade_and_on_paper_black(self):
+        shades = set(creature.SHADE.values())
+        for names in creature.CAST.values():
+            for name in names:
+                d = self.of(name)
+                px, bits = d.pixels(), d.bits()
+                inner = [i for i, c in enumerate(px) if c in shades]
+                self.assertGreater(len(inner), 20, name)
+                self.assertTrue(all(bits[i] for i in inner), name)
+                self.assertIn(creature.GLOSS, px, name)
+                self.assertFalse(any(bits[i] for i, c in enumerate(px) if c == creature.GLOSS), name)
 
     def test_the_face_is_solid_eyes_and_on_paper_the_blush_is_dots(self):
         W = creature.W
@@ -615,7 +634,7 @@ class Creature(unittest.TestCase):
         self.assertIn("view.palette", game)
         view = arena.card_view(rules.new_card("seal", {"element": "water"}))
         self.assertEqual(view["character"], "seal")
-        self.assertEqual(set(view["palette"]), {creature.BODY, creature.TRIM, creature.BELLY, creature.PATTERN})
+        self.assertLessEqual({creature.BODY, creature.TRIM, creature.BELLY, creature.PATTERN}, set(view["palette"]))
 
     def test_a_crown_is_drawn_only_on_a_creature_that_has_stood_first(self):
         plain = rules.new_card("king")
