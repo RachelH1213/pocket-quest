@@ -317,6 +317,14 @@ and ninety-nine tests over it.
 - [x] 7. Harness validating the narrator
 - [ ] 8. The Pi reaching the model host on its own
 
+**On this branch there is a second game, The Arena.** A visitor types a word,
+a model on the Pi reads it into a creature, the creature's card is printed,
+and it fights its way up a ladder of creatures left by earlier visitors.
+`python3 arena.py`, or `POCKETQUEST_SCREEN=web python3 arena.py` for the page;
+`python3 test_arena.py` for its tests. It has not yet run on the Pi or been
+played by a visitor. What it is, what was measured and what is not done are in
+[`docs/PROJECT.md`](docs/PROJECT.md), under *The arena*.
+
 Known rough: the prose is a first draft, and the arcade buttons were dropped in
 favour of a keyboard because two buttons cannot take a typed name.
 
