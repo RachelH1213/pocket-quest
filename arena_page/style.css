@@ -746,3 +746,12 @@ html[lang=zh] .credits { word-break: keep-all; }
 .cclines { display: flex; flex-direction: column; gap: 4px; }
 .cclines .tline { min-height: 16px; gap: 4px; }
 .cclines .tline > .t { text-shadow: none; padding-top: 1px; }
+/* ---- how to play (round 15): 6px inside the frame on every side */
+.card.howto { padding: 7px; }
+.howto .hdots { margin: 3px 0 0; }
+/* ---- the lobby's plates (round 15): the element chip as high as the temper beside it, tops level */
+.block .tags > .el { width: 15px; height: 15px; padding: 3px 3px 4px 4px; margin-top: 0; }
+.block .plate > .nm, .block .plate > .held, .block .plate > .newtag { height: 19px; margin-top: 0; } .block .plate > .held, .block .plate > .newtag { padding-top: 2px; }
+/* ---- still there? (round 15): 8px inside the frame on every side, 4px between rows */
+.card.stillcard { padding: 9px; gap: 4px; }
+.stillcard .bigword { margin: 6px 0 2px; }

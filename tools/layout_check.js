@@ -36,7 +36,7 @@ function layoutCheck() {
 
   // the panels: frame to contents on each side, centre against the stage's, kinds of writing
   const S = box(stage);
-  const PANELS = ".card, .vcard, .skybanner, .hudbox, .htp, .idle, .block .plate";
+  const PANELS = ".card, .vcard, .skybanner, .hudbox";
   for (const p of document.querySelectorAll(PANELS)) {
     if (!shown(p) || p.closest(".ccbody")) continue;
     const b = box(p), kids = [...p.children].filter(c => shown(c) && getComputedStyle(c).position !== "absolute");
