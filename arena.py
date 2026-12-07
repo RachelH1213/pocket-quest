@@ -240,6 +240,31 @@ def on_paper(text):
     return text.replace("✦", "*")
 
 
+def fact_lines(fact):
+    """One fact about a creature, on as many lines as it needs.
+
+    A fact that fits is one line. One that does not is broken after its
+    colon, and what it does goes underneath and a little in. Folded
+    wherever the paper ran out, "之后每回合对方掉 2 点血" left the last
+    character on a line by itself.
+
+    The two columns it is moved in are given up when they cost a line:
+    "4 damage, and heals you as much" fits the paper and does not fit two
+    columns in from its edge, and "much" alone is the same fault again.
+    """
+    if receipts.columns(fact) <= receipts.WIDTH:
+        return [fact]
+    for colon in ("：", ": "):
+        head, found, rest = fact.partition(colon)
+        if found:
+            in_a_little = receipts.fold(rest.strip(), receipts.WIDTH - 2)
+            at_the_edge = receipts.fold(rest.strip(), receipts.WIDTH)
+            if len(at_the_edge) < len(in_a_little):
+                return [head + colon.rstrip()] + at_the_edge
+            return [head + colon.rstrip()] + ["  " + line for line in in_a_little]
+    return receipts.wrap([fact])
+
+
 def card_slip(card, fighter):
     """The creature's card. Printed once, when it hatches, and kept."""
     element = card["element"]
@@ -259,7 +284,8 @@ def card_slip(card, fighter):
     ]
     if card["shiny"]:
         facts.append(say("paper shiny", n=rules.SHINY_HP))
-    lines += receipts.wrap(facts)
+    for fact in facts:
+        lines += fact_lines(fact)
     if card["line"]:
         lines += [receipts.rule(receipts.LIGHT)] + receipts.wrap([f"\"{card['line']}\""])
     lines.append(receipts.rule())

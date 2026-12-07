@@ -513,6 +513,24 @@ class Creature(unittest.TestCase):
         self.assertEqual([c == creature.NOTHING for c in open_],
                          [c == creature.NOTHING for c in shut])
 
+    def test_the_elements_mark_is_pinned_beside_the_creature_and_costs_no_paper(self):
+        """The mark never makes the printed picture taller than the creature.
+
+        In the corner of the square it floated a centimetre above a small
+        creature, and the blank rows between the two were printed.
+        """
+        W, H = creature.W, creature.H
+        for size in rules.SIZES:
+            for element in rules.ELEMENTS:
+                drawing = creature.draw(card(element, size, word=size + element))
+                ink = drawing._layers["ink"]
+                own = [y for y in range(H) if any(ink[y * W:(y + 1) * W])]
+                bits = drawing.bits()
+                printed = [y for y in range(H) if any(bits[y * W:(y + 1) * W])]
+                self.assertGreaterEqual(min(printed), min(own) - 1, (size, element))
+                self.assertLessEqual(max(printed), max(own), (size, element))
+                self.assertGreater(sum(bits), sum(1 for v in ink if v) // 2)
+
     def test_the_picture_fits_the_paper_and_the_terminal(self):
         picture = creature.Picture.of(rules.new_card("paper"))
         raster = picture.raster()
@@ -606,6 +624,22 @@ class Run(unittest.TestCase):
                 for sheet in roll.sheets:
                     for line in sheet:
                         if isinstance(line, str):
+                            self.assertLessEqual(receipts.columns(line), receipts.WIDTH, line)
+
+    def test_no_line_on_a_card_is_one_character_left_over(self):
+        """A fact too long for the paper breaks after its colon, not mid-word.
+
+        "绝招 剧毒：之后每回合对方掉 2 点" and then "血" on a line of its
+        own is what the plain fold printed.
+        """
+        for code in ("zh", "en"):
+            language.choose(code)
+            for temper in rules.TEMPERS:
+                for special in rules.SPECIALS:
+                    made = card(temper=temper, special=special)
+                    for line in arena.card_slip(made, rules.Fighter(made)):
+                        if isinstance(line, str) and line.strip():
+                            self.assertGreater(receipts.columns(line.strip()), 2, line)
                             self.assertLessEqual(receipts.columns(line), receipts.WIDTH, line)
 
     def test_the_card_is_printed_when_it_hatches_and_carries_the_creature(self):

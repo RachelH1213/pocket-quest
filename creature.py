@@ -164,21 +164,34 @@ class Drawing:
     def bits(self):
         """What the printer burns: outline and pattern, and the element's mark.
 
-        Paper has no colour to say fire, water or grass with, so the mark in
-        the corner is the paper's way of saying it. The screen has colour and
-        leaves it off.
+        Paper has no colour to say fire, water or grass with, so the mark is
+        the paper's way of saying it. The screen has colour and leaves it off.
+
+        The mark sits beside the creature's head, like a badge pinned to it.
+        It used to sit in the corner of the square, and a small creature
+        stands low in the square: on the card the flame floated a
+        centimetre above and to the right of a creature it seemed to have
+        nothing to do with, and the blank paper between them was printed too.
         """
         layers = self._layers
         out = bytearray(
             1 if layers["ink"][i] or (layers["pat"][i] and not layers["white"][i]) else 0
             for i in range(W * H)
         )
-        _mark(out, self.element)
+        rows = [y for y in range(H) if any(out[y * W:(y + 1) * W])]
+        across = [x for x in range(W) if any(out[y * W + x] for y in rows)]
+        if rows:
+            ex, ey = min(max(across) + 10, W - 9), max(min(rows) + 11, 11)
+        else:
+            ex, ey = 82, 13
+        # A wide creature leaves no room beside it; the badge then sits on
+        # its shoulder, on a patch of white so it still reads as a badge.
+        ellipse(out, ex, ey + 1, 10, 13, 0)
+        _mark(out, self.element, ex, ey)
         return out
 
 
-def _mark(m, element):
-    ex, ey = 82, 13
+def _mark(m, element, ex, ey):
     if element == "fire":
         poly(m, [(ex - 6, ey + 6), (ex - 5, ey - 2), (ex - 2, ey + 1), (ex, ey - 9),
                  (ex + 3, ey - 1), (ex + 6, ey - 4), (ex + 6, ey + 6), (ex, ey + 10)])
