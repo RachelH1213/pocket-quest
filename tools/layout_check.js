@@ -1,0 +1,78 @@
+// Layout check for the arena page (development only; the game never loads it).
+// Paste into the browser console on a screen of the game, then run layoutCheck().
+// It measures, in the page's own pixels (1 = one game pixel, whatever the window size):
+//   rows      - each row of chips: every piece's top and height, and whether they are level
+//   panels    - each panel: the gap from its 1px frame to its contents on four sides, its centre's offset
+//               from the centre of the stage, and how many kinds of writing it holds (size + weight)
+//   portraits - each creature in a box: its drawn pixels (white edge left out) as a share of the box,
+//               how far its middle is from the box's middle, and how high its feet are over the box's bottom
+// The rules it reports against: rows level, padding equal, panels centred, at most three kinds of writing,
+// creature about 85% of its box, centred, feet about 10% up.
+function layoutCheck() {
+  const stage = document.getElementById("stage");
+  const k = stage.getBoundingClientRect().width / stage.clientWidth;
+  const box = e => { const r = e.getBoundingClientRect(); return { x: r.left / k, y: r.top / k, w: r.width / k, h: r.height / k }; };
+  const n = v => Math.round(v * 10) / 10;
+  const shown = e => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden";
+  const label = e => (e.className.baseVal ?? e.className).toString().split(" ")[0] + (e.textContent.trim() ? " '" + e.textContent.trim().slice(0, 10) + "'" : "");
+  const report = { screen: document.body.dataset.screen || "", rows: [], panels: [], portraits: [] };
+
+  // the rows of chips: pieces laid side by side in one container
+  const ROWS = ".cchead, .ccstats, .crow, .brow, .r1, .r3, .nmline, .htags, .plate, .tags, .vhead, .vstats, .row";
+  for (const row of document.querySelectorAll(ROWS)) {
+    if (!shown(row)) continue;
+    const kids = [...row.children].filter(c => shown(c) && getComputedStyle(c).position !== "absolute");
+    if (kids.length < 2) continue;
+    const parts = kids.map(c => ({ what: label(c), top: n(box(c).y), h: n(box(c).h) }));
+    const tops = new Set(parts.map(p => p.top)), hs = new Set(parts.map(p => p.h));
+    report.rows.push({ row: label(row), level: tops.size === 1 && hs.size === 1, parts });
+  }
+  // the ability grid: every tag the same width and height, every description starting on one x
+  for (const grid of document.querySelectorAll(".ccabil")) {
+    const tags = [...grid.querySelectorAll(".cctag")].map(box), words = [...grid.querySelectorAll(".ccdesc")].map(box);
+    report.rows.push({ row: "ccabil", level: new Set(tags.map(t => n(t.w) + "x" + n(t.h))).size === 1 && new Set(words.map(w => n(w.x))).size === 1,
+      tags: tags.map(t => n(t.w) + "x" + n(t.h)), wordsX: words.map(w => n(w.x)), wordsH: words.map(w => n(w.h)) });
+  }
+
+  // the panels: frame to contents on each side, centre against the stage's, kinds of writing
+  const S = box(stage);
+  const PANELS = ".card, .vcard, .skybanner, .hudbox, .htp, .idle, .block .plate";
+  for (const p of document.querySelectorAll(PANELS)) {
+    if (!shown(p) || p.closest(".ccbody")) continue;
+    const b = box(p), kids = [...p.children].filter(c => shown(c) && getComputedStyle(c).position !== "absolute");
+    if (!kids.length) continue;
+    const r = kids.map(box), L = Math.min(...r.map(q => q.x)), T = Math.min(...r.map(q => q.y));
+    const R = Math.max(...r.map(q => q.x + q.w)), B = Math.max(...r.map(q => q.y + q.h));
+    const kinds = new Set();
+    const walk = node => { for (const c of node.childNodes) {
+      if (c.nodeType === 3 && c.textContent.trim()) { const host = c.parentElement.classList.contains("cjk") ? c.parentElement.parentElement : c.parentElement;   // Chinese is drawn single-stroke inside its own span
+        const s = getComputedStyle(host); kinds.add(s.fontSize + (s.textShadow === "none" ? " thin" : " thick")); }
+      else if (c.nodeType === 1 && shown(c)) walk(c); } };
+    walk(p);
+    report.panels.push({ panel: label(p), size: n(b.w) + "x" + n(b.h),
+      pad: { top: n(T - b.y - 1), right: n(b.x + b.w - 1 - R), bottom: n(b.y + b.h - 1 - B), left: n(L - b.x - 1) },
+      centre: { dx: n(b.x + b.w / 2 - (S.x + S.w / 2)), dy: n(b.y + b.h / 2 - (S.y + S.h / 2)) },
+      writing: [...kinds].sort() });
+  }
+
+  // the portraits: the creature's own pixels against its box
+  for (const pic of document.querySelectorAll(".ccpic, .card .pic, .vcard .pic, .vpic")) {
+    const cv = pic.querySelector("canvas"); if (!cv || !shown(pic)) continue;
+    const g = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data;
+    let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+    for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) {
+      const i = (y * cv.width + x) * 4;
+      if (g[i + 3] && !(g[i] === 255 && g[i + 1] === 253 && g[i + 2] === 246)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    }
+    if (x1 < 0) continue;
+    const c = box(cv), bx = box(pic), sx = c.w / cv.width, sy = c.h / cv.height;
+    const inner = { x: bx.x + 1, y: bx.y + 1, w: bx.w - 2, h: bx.h - 2 };
+    const ink = { x: c.x + x0 * sx, y: c.y + y0 * sy, w: (x1 - x0 + 1) * sx, h: (y1 - y0 + 1) * sy };
+    report.portraits.push({ portrait: label(pic), box: n(inner.w) + "x" + n(inner.h), creature: n(ink.w) + "x" + n(ink.h),
+      longer: Math.round(100 * Math.max(ink.w / inner.w, ink.h / inner.h)) + "%",
+      dx: n(ink.x + ink.w / 2 - (inner.x + inner.w / 2)),
+      feet: Math.round(100 * (inner.y + inner.h - (ink.y + ink.h)) / inner.h) + "%",
+      clipped: ink.x < inner.x - .1 || ink.y < inner.y - .1 || ink.x + ink.w > inner.x + inner.w + .1 || ink.y + ink.h > inner.y + inner.h + .1 });
+  }
+  return report;
+}

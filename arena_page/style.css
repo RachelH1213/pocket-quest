@@ -675,3 +675,44 @@ html[lang=zh] .credits { word-break: keep-all; }
 .hudbox .r3 { flex-wrap: wrap; row-gap: 1px; max-width: 100%; min-width: 0; }
 .hudbox .r3 .htags { margin-left: auto; }
 .block .tags > .heldbadge { position: static; flex: none; }
+
+/* ---- the creature card (round 15): one 4px grid, three kinds of writing, rows on one left edge.
+ * 1px frame and 8px inside it on all four sides. Rows: header 24px, numbers 16, each tagged line 16 (31 when its
+ * words take two lines), a 1px rule, the quote 15; 4px between rows.
+ * Writing: the name 24px (the font at twice its size); numbers and tags 12px thick; descriptions and quote 12px thin. */
+.card.cc { width: auto; max-width: 100%; display: flex; flex-direction: column; align-items: center; flex-wrap: nowrap; gap: 4px; padding: 9px; overflow: visible; }
+.card.cc.fire { --band: var(--fire); } .card.cc.water { --band: var(--water); } .card.cc.grass { --band: var(--grass); }
+.ccbody { display: flex; gap: 8px; align-items: flex-start; }
+.cccol { flex: none; max-width: 320px; display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+.ccpic { --floor-at: 90%; position: relative; flex: none; width: 96px; height: 96px; border: 1px solid var(--line); clip-path: var(--round1); overflow: hidden; }
+.ccpic.fire { background: linear-gradient(var(--pic-fire) 0 calc(var(--floor-at) + 1px), var(--pic-fire-floor) 0); }
+.ccpic.water { background: linear-gradient(var(--pic-water) 0 calc(var(--floor-at) + 1px), var(--pic-water-floor) 0); }
+.ccpic.grass { background: linear-gradient(var(--pic-grass) 0 calc(var(--floor-at) + 1px), var(--pic-grass-floor) 0); }
+.ccpic > .spark { position: absolute; width: 5px; height: 5px; background: linear-gradient(var(--cloud), var(--cloud)) 2px 0 / 1px 5px no-repeat, linear-gradient(var(--cloud), var(--cloud)) 0 2px / 5px 1px no-repeat; }
+.ccpic > .spark:nth-of-type(2n) { width: 3px; height: 3px; background: var(--cloud); clip-path: polygon(1px 0, 2px 0, 2px 1px, 3px 1px, 3px 2px, 2px 2px, 2px 3px, 1px 3px, 1px 2px, 0 2px, 0 1px, 1px 1px); }
+.ccpic > .ccsprite { position: absolute; }
+/* 1: the header, every piece 24px high with the same top: the name on its element's colour, then chips */
+.cchead { display: flex; gap: 4px; align-items: flex-start; height: 24px; }
+.ccname { height: 24px; padding: 0 6px; flex: none; max-width: 200px; background: var(--band); clip-path: var(--round1); }
+.ccname b { display: block; font: 24px/24px "Fusion", monospace; letter-spacing: 2px; text-shadow: 2px 0 0 currentColor; white-space: nowrap; overflow: hidden; text-transform: uppercase; }
+.cchip { height: 24px; padding: 4px 6px 0; display: flex; gap: 3px; align-items: flex-start; flex: none; white-space: nowrap; background: var(--off); clip-path: var(--round1); text-transform: uppercase; }
+.cchip.ccel { padding: 6px 5px 0; } .cchip.ccel .beats { display: flex; gap: 2px; align-items: center; } .cchip.ccel .beats .el { margin: 0; }
+.cchip.ccnew { background: var(--rose); } .cchip.ccnew svg { margin-top: 3px; }
+.cchip.ccgold { background: var(--yellow); }
+.cchip.ccrank { background: var(--line); color: var(--white); }
+.cchead > .close.key { position: static; height: 24px; margin-left: auto; padding: 4px 6px 0; flex: none; }
+/* 2: four numbers in equal cells */
+.ccstats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+.ccstat { height: 16px; padding: 1px 5px 0; display: flex; gap: 3px; align-items: flex-start; white-space: nowrap; background: var(--sky2); clip-path: var(--round1); }
+.ccstat > svg { flex: none; margin-top: 3px; color: var(--line); } .ccstat > svg:not(.pix) { width: 8px; height: 8px; }
+.ccstat.hp > svg { --fill: var(--rose); } .ccstat.qi > svg { --fill: var(--yellow); }
+.ccstat .cclabel { color: var(--soft); text-shadow: none; text-transform: uppercase; }
+.ccstat b { margin-left: auto; }
+/* 3: the tagged lines; the tags one width and height, the words starting on one edge */
+.ccabil { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 6px; row-gap: 4px; align-items: start; }
+.cctag { height: 16px; padding: 1px 6px 0; display: flex; gap: 3px; justify-content: center; white-space: nowrap; background: var(--lilac); clip-path: var(--round1); text-transform: uppercase; }
+.cctag svg { width: 8px; height: 8px; margin-top: 3px; color: var(--line); }
+.ccdesc { padding-top: 1px; text-shadow: none; line-height: 15px; }
+/* 4: a rule, then the model's own line, lightest and on one line */
+.ccrule { display: block; height: 1px; background: var(--off); }
+.ccquote { height: 15px; color: var(--soft); text-shadow: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -243,7 +243,8 @@ def card_panel(card, fighter, lines=()):
         "beats": [card["element"], rules.BEATS[card["element"]]], "beats_word": say("beats"),
         "facts": [["hp", blood], ["atk", str(fighter.atk)], ["qi", str(fighter.open_qi)]],
         "labels": {"hp": say("stat hp"), "atk": say("stat strike"), "qi": say("energy")},
-        "size": f"{say('size')} {name(card['size'])}", "shiny": say("shiny") if card["shiny"] else "",
+        "size": f"{say('size')} {name(card['size'])}", "size_parts": [say("size"), name(card["size"])],
+        "shiny": say("shiny") if card["shiny"] else "",
         "held": card["defended"], "lines": tagged,
         # the place it holds, for the medal on its portrait when somebody looks at it
         "place": None if fighter.seat_hp == 0 else rules.SEAT_HP.index(fighter.seat_hp),

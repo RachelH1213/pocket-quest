@@ -39,6 +39,7 @@ function fit() {
   const k = Math.max(1, Math.floor(Math.min(innerWidth / 480, innerHeight / 270)));
   app.style.setProperty("--k", k);
   app.style.width = Math.floor(innerWidth / k) + "px"; app.style.height = Math.floor(innerHeight / k) + "px";
+  document.querySelectorAll(".ccpic").forEach(pic => pic.redraw?.());
 }
 // A window that takes its size only after the first drawing (a browser starting full screen) gets the stage laid out
 // again: the lobby's bubble and bunting, and the fighters against their plates, are placed by measuring.
@@ -63,6 +64,7 @@ const BITS = {
   crown: ["#..#..#", "#.###.#", "#######", "#######"],
   again: ["..####.#", ".#....##", "#....###", "#.......", "#.......", "#......#", ".#....#.", "..####.."],
   sound: ["...#..#.", "..##...#", "####.#.#", "####.#.#", "####.#.#", "####.#.#", "..##...#", "...#..#."],
+  size: ["...#...", "..###..", ".#####.", "...#...", "...#...", ".#####.", "..###..", "...#..."],
   energy: ["..###..", ".#ooo#.", "#oowoo#", "#ooooo#", "#ooooo#", ".#ooo#.", "..###.."],
   // the three places, as pictures so a medal stays twelve pixels and holds no writing
   d1: ["..##..", ".###..", "..##..", "..##..", "..##..", "..##..", "..##..", ".####."],
@@ -564,30 +566,70 @@ function tline(line) {
 }
 const fact = (kind, value, label) => { const f = el("span", "fact " + kind); if (label) f.appendChild(el("span", "flabel", label));
   f.append(kind === "hp" ? pix("heart") : kind === "qi" ? pix("energy") : icon(kind === "atk" ? "strike" : "special"), el("b", "", value)); return f; };
-// One small collectible card: the hatched creature, any creature looked at, the one above at stop-or-go.
+// One collectible card: the hatched creature, any creature looked at, the one above at stop-or-go.
+// A square portrait as tall as the column beside it; the column is rows on one left edge: the name with its element
+// and tags, the four numbers, the tagged lines as a two-column grid, then a rule and the model's own line.
+// Three kinds of writing only: the name, the numbers and tags, the descriptions and the quote.
 function cardNode(spec, fresh) {
-  const d = spec.card, c = el("div", "card pill collect");
+  const d = spec.card, c = el("div", "card pill cc " + d.element);
   if (spec.ribbon) c.appendChild(ribbon(spec.ribbon));
-  const body = el("div", "cbody"), pic = el("div", "pic"), side = el("div", "cside");
-  pic.appendChild(spriteOf(d.portrait, false));
-  const top = el("div", "crow"), plate = el("div", "nm pill");
-  if (d.tag) top.appendChild(el("span", "tagchip", d.tag));
-  plate.appendChild(el("b", "name2", d.name)); top.appendChild(plate);
-  // The pink tag beside the name plate, clear of the creature: NEW when it has just hatched, its place when it holds one.
-  if (fresh) top.appendChild(el("span", "ptag pill", d.new_word));
-  // with a tag that already names the place, no second badge saying it again
-  else if (d.place != null && !d.tag) { const t = el("span", "ptag pill medal-tag"); t.appendChild(pix("d" + (d.place + 1))); top.appendChild(t); }
-  // the size (and shiny) as tags after the name; then one row: what beats what, and the numbers, each with its label
-  top.appendChild(chip("size", d.size));
-  if (d.shiny) top.appendChild(chip("gold", d.shiny.replace(/^✦\s*/, "")));
-  const facts = el("div", "crow facts"); facts.appendChild(beats(d.beats, d.beats_word));
-  for (const [kind, value] of d.facts) facts.appendChild(fact(kind, value, (d.labels || {})[kind]));
-  side.append(top, facts, ...d.lines.map(tline));
-  if (d.flavour) side.appendChild(el("p", "flavour", /[\u3400-\u9fff]/.test(d.flavour) ? d.flavour.replace(/^"(.*)"$/, "「$1」") : d.flavour));   // the model's own line, as a card's flavour text
-  pic.classList.add(d.element);
-  for (const [x, y] of [[8, 70], [84, 30], [78, 80], [14, 22]]) { const s = el("i", "spark"); s.style.left = x + "px"; s.style.top = y + "px"; pic.appendChild(s); }
-  body.append(pic, side); c.appendChild(body);
+  const body = el("div", "ccbody"), pic = el("div", "ccpic " + d.element), col = el("div", "cccol");
+  const head = el("div", "cchead"), plate = el("div", "ccname");
+  plate.appendChild(el("b", "", d.name)); head.appendChild(plate);
+  const kin = el("span", "cchip ccel"); kin.appendChild(beats(d.beats, d.beats_word)); head.appendChild(kin);
+  if (d.tag) head.appendChild(el("span", "cchip ccrank", d.tag));
+  // NEW when it has just hatched; its place when it holds one (unless a tag already names the place)
+  if (fresh) head.appendChild(el("span", "cchip ccnew", d.new_word));
+  else if (d.place != null && !d.tag) { const t = el("span", "cchip ccnew"); t.appendChild(pix("d" + (d.place + 1))); head.appendChild(t); }
+  if (d.shiny) head.appendChild(el("span", "cchip ccgold", d.shiny.replace(/^✦\s*/, "")));
+  const stats = el("div", "ccstats"), labels = d.labels || {};
+  const cell = (kind, picture, label, value) => { const s = el("span", "ccstat " + kind); s.append(picture, el("span", "cclabel", label), el("b", "", value)); stats.appendChild(s); };
+  for (const [kind, value] of d.facts) cell(kind, kind === "hp" ? pix("heart") : kind === "qi" ? pix("energy") : icon("strike"), labels[kind] || "", value);
+  const [sizeLabel, sizeValue] = d.size_parts || ["", d.size];
+  cell("size", pix("size"), sizeLabel, sizeValue);
+  const lines = el("div", "ccabil");
+  for (const line of d.lines) {
+    const t = el("span", "cctag" + (line.star ? " star" : "")); if (line.star) t.appendChild(icon("special")); t.append(line.tag);
+    const words = el("span", "ccdesc"); words.append(rich(line.text));
+    lines.append(t, words);
+  }
+  col.append(head, stats, lines);
+  if (d.flavour) {
+    const q = el("p", "ccquote", /[\u3400-\u9fff]/.test(d.flavour) ? d.flavour.replace(/^"(.*)"$/, "「$1」") : d.flavour);
+    q.title = q.textContent; col.append(el("i", "ccrule"), q);
+  }
+  for (const [x, y] of [[10, 14], [80, 10], [86, 46], [8, 52]]) { const s = el("i", "spark"); s.style.left = x + "%"; s.style.top = y + "%"; pic.appendChild(s); }
+  body.append(pic, col); c.appendChild(body);
+  // the portrait is square and as tall as the column, the creature drawn to fit it, whenever the column changes size
+  new ResizeObserver(() => fillPortrait(pic, d.portrait, col.offsetHeight)).observe(col);
   return c;
+}
+// A creature filling a square portrait `side` pixels high: cropped to its own pixels and the white edge round them,
+// each of its pixels a whole number of screen pixels, its longer side about 85% of the box, centred across, and
+// its feet on a ground line a tenth of the box above the bottom.
+function fillPortrait(pic, view, side) {
+  const zk = parseFloat(app.style.getPropertyValue("--k")) || 1;        // screen pixels to one of the page's
+  if (!side || pic.dataset.side === side + "/" + zk) return;
+  pic.dataset.side = side + "/" + zk; pic.style.width = pic.style.height = side + "px";
+  pic.redraw = () => fillPortrait(pic, view, side);     // again when the page is shown at another size
+  let x0 = SIDE, y0 = SIDE, x1 = -1, y1 = -1;
+  for (let i = 0; i < SIDE * SIDE; i++) if (view.pixels[i] !== ".") { const x = i % SIDE, y = (i - x) / SIDE; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 < 0) return;
+  const E = 2, w = x1 - x0 + 1, h = y1 - y0 + 1;          // the creature itself; E is its white edge on each side
+  const full = spriteOf(view, false), crop = document.createElement("canvas");
+  crop.width = w + 2 * E; crop.height = h + 2 * E;
+  crop.getContext("2d").drawImage(full, x0 - E, y0 - E, w + 2 * E, h + 2 * E, 0, 0, w + 2 * E, h + 2 * E);
+  const inner = side - 2, ground = Math.round(inner * 0.9);
+  let p = Math.max(1, Math.round(0.85 * inner * zk / Math.max(w, h)));
+  while (p > 1 && (h * p / zk > ground - 2 || (w + 2 * E) * p / zk > inner)) p--;
+  const u = p / zk, snap = v => Math.round(v * zk) / zk;
+  crop.className = "ccsprite";
+  crop.style.width = (w + 2 * E) * u + "px"; crop.style.height = (h + 2 * E) * u + "px";
+  crop.style.left = snap((inner - (w + 2 * E) * u) / 2) + "px";
+  crop.style.top = snap(ground - (h + E) * u) + "px";
+  crop.dataset.ink = [w, h, p].join(",");
+  pic.style.setProperty("--floor-at", ground + "px");
+  pic.querySelector(".ccsprite")?.remove(); pic.appendChild(crop);
 }
 // A creature at a smaller size for a portrait (`f` of its own, under 1): each new pixel covers one or two of the old
 // ones each way; the outline wins wherever it touches, so the shape stays closed, otherwise the colour it has most of.
@@ -750,7 +792,7 @@ function inspect(spec) {
   if (!panel.hidden || !spec) return;
   const node = panelNode(spec), close = el("button", "key pill close solo"); close.appendChild(el("b", "", W.close));
   close.type = "button";
-  const row = node.querySelector(".cside > .crow"); if (row) { row.appendChild(close); } else node.prepend(close);
+  const row = node.querySelector(".cchead, .cside > .crow"); if (row) { row.appendChild(close); } else node.prepend(close);
   showPanel(node); panel.dataset.peek = "1";
   close.addEventListener("click", hidePanel);
   panel.onclick = e => { if (e.target === panel) hidePanel(); };
