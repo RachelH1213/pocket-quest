@@ -58,6 +58,12 @@ FILES = {
     # License that sits beside it. Without the file the page falls back to
     # whatever round font the device has.
     "/pixel.woff2": (os.path.join("font", "fusion-pixel-12px-proportional-zh_hans.otf.woff2"), "font/woff2"),
+    # The blocky capitals of the names, keys and title: Press Start 2P, also
+    # under the Open Font License (PressStart2P-OFL.txt beside it).
+    "/font/PressStart2P-Regular.ttf": (os.path.join("font", "PressStart2P-Regular.ttf"), "font/ttf"),
+    # How the page sets the game's words: names inside a sentence, elements
+    # in their colour, the short note under a key.
+    "/standin.js": ("standin.js", "text/javascript; charset=utf-8"),
 }
 PICTURES = {".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp"}
 

@@ -32,6 +32,86 @@ const STAR = "polygon(" + Array.from({ length: 20 }, (_, i) => {
   return `${(50 + r * Math.sin(t)).toFixed(1)}% ${(50 - r * Math.cos(t)).toFixed(1)}%`;
 }).join(",") + ")";
 
+// The game is drawn on a small screen and shown a whole number of times as
+// large, so one of its pixels is the same size everywhere on the page.
+const app = $("app");
+function fit() {
+  const k = Math.max(1, Math.floor(Math.min(innerWidth / 480, innerHeight / 270)));
+  app.style.setProperty("--k", k);
+  app.style.width = Math.floor(innerWidth / k) + "px"; app.style.height = Math.floor(innerHeight / k) + "px";
+}
+fit(); addEventListener("resize", fit);
+document.documentElement.className = new URLSearchParams(location.search).get("look") || localStorage.look || "soda";
+const themed = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+// Something centred on a point has to be an even number of pixels wide, or it sits half a pixel off.
+const even = node => { if (node.offsetWidth % 2) node.style.paddingRight = parseFloat(getComputedStyle(node).paddingRight) + 1 + "px"; return node; };
+// Something centred in a box: the room left over has to be an even number of pixels.
+const centred = node => { if ((node.parentElement.clientWidth - node.offsetWidth) % 2) node.style.paddingRight = parseFloat(getComputedStyle(node).paddingRight) + 1 + "px"; return node; };
+// Small drawings, one letter to a pixel: # is the outline, o the filling, w a white glint.
+const BITS = {
+  fire: ["...#....", "..##....", "..###.#.", ".####.##", ".#######", "########", ".######.", "..####.."],
+  water: ["...#....", "...##...", "..###...", "..####..", ".######.", ".######.", ".######.", "..####.."],
+  grass: [".....###", "...#####", "..######", ".######.", ".#####..", ".####...", "#.#.....", "#......."],
+  heart: [".##...##.", "#oo#.#oo#", "#owo#ooo#", "#ooooooo#", ".#ooooo#.", "..#ooo#..", "...#o#...", "....#...."],
+  star: ["....#....", "...#o#...", "####o####", "#ooooooo#", ".#ooooo#.", "..#ooo#..", ".#oo#oo#.", ".#o#.#o#.", ".##...##."],
+  crown: ["#..#..#", "#.###.#", "#######", "#######"],
+  again: ["..####.#", ".#....##", "#....###", "#.......", "#.......", "#......#", ".#....#.", "..####.."],
+  sound: ["...#..#.", "..##...#", "####.#.#", "####.#.#", "####.#.#", "####.#.#", "..##...#", "...#..#."],
+  energy: ["..###..", ".#ooo#.", "#oowoo#", "#ooooo#", "#ooooo#", ".#ooo#.", "..###.."],
+  // the three places, as pictures so a medal stays twelve pixels and holds no writing
+  d1: ["..##..", ".###..", "..##..", "..##..", "..##..", "..##..", "..##..", ".####."],
+  d2: [".####.", "##..##", "....##", "...##.", "..##..", ".##...", "##....", "######"],
+  d3: [".####.", "##..##", "....##", "..###.", "....##", "....##", "##..##", ".####."],
+  mute: ["...#....", "..##....", "####.#.#", "####..#.", "####..#.", "####.#.#", "..##....", "...#...."],
+};
+function pix(name) {
+  const rows = BITS[name], paint = { "#": "currentColor", o: "var(--fill, #fff)", w: "#fff" };
+  const dots = rows.flatMap((row, y) => [...row].map((dot, x) => paint[dot] ? `<rect x="${x}" y="${y}" width="1" height="1" fill="${paint[dot]}"/>` : ""));
+  const holder = el("span");
+  holder.innerHTML = `<svg class="pix ${name}" viewBox="0 0 ${rows[0].length} ${rows.length}" width="${rows[0].length}" height="${rows.length}" shape-rendering="crispEdges" aria-hidden="true">${dots.join("")}</svg>`;
+  return holder.firstChild;
+}
+const crown = () => pix("crown");
+// A place medal: a gold, silver or bronze disc with its number, hung on two ribbon tails. Drawn pixel by pixel.
+function medalPic(place) {
+  const face = ["#ffd54a", "#dfe6f0", "#f2b07a"][place - 1], rim = ["#f0a91e", "#aab7c9", "#d9844a"][place - 1], shine = "#ffffff";
+  const ink = "var(--line)", W2 = 18, H2 = 23, dots = [], put = (x, y, c) => dots.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`);
+  // the tails first, under the disc: pink on the left, sky on the right, each cut in a V at the bottom
+  for (const [x0, c] of [[3, "#ff7fa8"], [10, "#7cc8f0"]]) for (let y = 12; y < H2; y++) for (let x = x0; x < x0 + 5; x++) {
+    if (y === H2 - 1 && x > x0 && x < x0 + 4) continue;          // the V cut
+    if (y === H2 - 2 && x === x0 + 2) { put(x, y, ink); continue; }
+    put(x, y, x === x0 || x === x0 + 4 || y === H2 - 1 || (y === H2 - 2 && (x === x0 + 1 || x === x0 + 3) && false) ? ink : c);
+  }
+  const cx = 8.5, cy = 8.5;
+  for (let y = 0; y < 17; y++) for (let x = 0; x < W2; x++) {
+    const d = Math.hypot(x + .5 - cx, y + .5 - cy);
+    if (d > 8.4) continue;
+    put(x, y, d > 7.1 ? ink : d > 5.9 ? rim : face);
+  }
+  put(4, 4, shine); put(5, 3, shine); put(4, 5, shine);
+  BITS["d" + place].forEach((row, y) => [...row].forEach((c, x) => { if (c === "#") put(6 + x, 5 + y, ink); }));
+  const holder = el("span", "medalpic");
+  holder.innerHTML = `<svg viewBox="0 0 ${W2} ${H2}" width="${W2}" height="${H2}" shape-rendering="crispEdges" aria-hidden="true">${dots.join("")}</svg>`;
+  return holder;
+}
+// Bunting across the top of the lobby: a string that dips between pins, and small flags in the palette.
+function bunting(width, skip = []) {
+  const c = document.createElement("canvas"), h = 12; c.width = width; c.height = h; c.className = "bunting";
+  const g = c.getContext("2d"), css = getComputedStyle(document.documentElement), ink = css.getPropertyValue("--line").trim() || "#263f8c";
+  const colours = ["#ff8fb3", "#ffe07a", "#9fe3c4", "#9fd6f5"], span = 62, sag = 4;
+  const yAt = x => { const t = (x % span) / span; return 1 + Math.round(sag * 4 * t * (1 - t)); };
+  for (let x = 0; x < width; x++) { g.fillStyle = ink; g.fillRect(x, yAt(x), 1, 1); }
+  let n = 0;
+  for (let x0 = 8; x0 + 7 < width; x0 += 14, n++) {
+    if (x0 % span < 4 || x0 % span > span - 10 || skip.some(([a, b]) => x0 + 7 + 3 > a && x0 - 3 < b)) continue;
+    const top = yAt(x0 + 3) + 1;
+    for (let y = 0; y < 7; y++) { const half = Math.floor((7 - y) * 3.5 / 7); for (let x = 3 - half; x <= 3 + half; x++) {
+      const edge = x === 3 - half || x === 3 + half || y === 0; g.fillStyle = edge ? ink : colours[n % 4]; g.fillRect(x0 + x, top + y, 1, 1); } }
+  }
+  c.style.width = width + "px"; c.style.height = h + "px"; c.setAttribute("aria-hidden", "true");
+  return c;
+}
+
 let W = { elements: {}, ranks: [] };      // the few words the page says on its own; the game sends them
 let RUN = "", LAST = 0, ART = [];
 
@@ -77,15 +157,23 @@ const sfx = (() => {
 // 96-by-96 square, saying what that pixel is. The element picks the colours,
 // and a pale edge goes round the outside so it reads as a sticker.
 const SIDE = 96;
-const TINT = { fire: ["#ffa07f", "#ec6a45", "#ffdccd"], water: ["#93d2f6", "#4f9fd8", "#d9effc"], grass: ["#a9df8c", "#5fb04a", "#def4d2"] };
-const SHINY = { fire: ["#ffa3d3", "#e0559c", "#ffe2f1"], water: ["#bcaaff", "#7d63e0", "#e9e2ff"], grass: ["#84e5d2", "#2fae98", "#d5f8f0"] };
+// Five flat tones for each element: body, mark (and topper), belly, shade (lower right), highlight (upper left).
+// Three hues for each element, picked by the word, so two of one element are not the same colour:
+// [body, mark, belly, shade, light]. Fire: coral, peach, rose. Water: sky, aqua, periwinkle. Grass: mint, pistachio, lime-cream.
+const TINT = {
+  fire: [["#ffb39a", "#ff8e8a", "#ffe9df", "#f4927c", "#ffd2c2"], ["#ffc79c", "#ff9f70", "#fff0e1", "#f3a679", "#ffdcbd"], ["#ffaabb", "#ff7f9b", "#ffe9ef", "#ef8ea4", "#ffd1dc"]],
+  water: [["#9fd9f6", "#6ec2ec", "#e4f6ff", "#7fc1e6", "#cdeefc"], ["#98e5e1", "#5fcdcc", "#e2fbf9", "#74cdc8", "#c8f5f2"], ["#b5c3fb", "#8a9ff0", "#edf0fe", "#98a7ea", "#d7dffd"]],
+  grass: [["#a9ebc7", "#78d4a8", "#e6fbef", "#86d6b0", "#d0f6e1"], ["#c3e7a5", "#99d07b", "#f1fae6", "#a7d28d", "#dff4cc"], ["#e1efaa", "#c2da78", "#fafce9", "#c8da8b", "#f0f8d0"]],
+};
+const SHINY = { fire: ["#ffb8dc", "#f58cc4", "#ffeaf5", "#ec98c6", "#ffd9ee"], water: ["#c9bcff", "#a593f2", "#efeaff", "#ab9cec", "#e1d9ff"],
+  grass: ["#9ff0dd", "#6fd9c2", "#e2fcf6", "#7fd8c4", "#ccf7ee"] };
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 const HALO = [255, 253, 246];
 function spriteOf(view, blink) {
   const letters = blink ? view.blink : view.pixels;
-  const [body, pattern, belly] = (view.shiny ? SHINY : TINT)[view.element].map(rgb);
+  const [body, pattern, belly, shade, light] = (view.shiny ? SHINY[view.element] : TINT[view.element][view.hue || 0]).map(rgb);
   //              ink             gold             accent           white            blush
-  const colour = { k: [43, 35, 32], g: [255, 201, 60], a: [255, 93, 143], w: [255, 255, 255], r: [255, 122, 150], p: pattern, l: belly, b: body };
+  const colour = { k: rgb(themed("--creature-ink") || "#2b2320"), g: [255, 201, 60], a: [255, 93, 143], w: [255, 255, 255], r: [255, 150, 172], p: pattern, l: belly, b: body, s: shade, h: light };
   const c = document.createElement("canvas");
   c.width = SIDE; c.height = SIDE;
   const ctx = c.getContext("2d"), data = ctx.createImageData(SIDE, SIDE), d = data.data;
@@ -106,26 +194,64 @@ function spriteOf(view, blink) {
   c.setAttribute("role", "img"); c.setAttribute("aria-label", view.name);
   return c;
 }
+// What a fighter stands on: one solid pastel oval, about a third wider than the creature, a navy edge all round
+// and a lighter band along its top. The feet rest on its middle.
+function padOf(cls, lx, rx) {
+  const w = Math.max(40, 2 * Math.round((rx - lx) * 1.3 / 2)), h = 14, cx = w / 2, cy = h / 2;
+  const c = document.createElement("canvas"); c.width = w; c.height = h; c.className = "shadow pad";
+  c.style.width = w + "px"; c.style.height = h + "px"; c.style.left = Math.round((lx + rx) / 2 - w / 2) + "px";
+  const g = c.getContext("2d"), css = getComputedStyle(document.documentElement);
+  const fill = cls === "foe" ? "#ddd0ff" : "#ffd0e2", band = cls === "foe" ? "#efe8ff" : "#ffe8f1", ink = css.getPropertyValue("--line").trim() || "#263f8c";
+  const inside = (x, y) => x >= 0 && y >= 0 && x < w && y < h && ((x + .5 - cx) / cx) ** 2 + ((y + .5 - cy) / cy) ** 2 <= 1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!inside(x, y)) continue;
+    const edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
+    g.fillStyle = edge ? ink : !inside(x, y - 2) || y < cy - 2 ? band : fill; g.fillRect(x, y, 1, 1);
+  }
+  c.setAttribute("aria-hidden", "true");
+  return c;
+}
 function actorOf(view, cls) {
   const a = el("div", "actor " + cls), bob = el("div", "bob"), body = el("div", "body");
   const open = spriteOf(view, false), shut = spriteOf(view, true);
   shut.className = "shut"; shut.setAttribute("aria-hidden", "true"); shut.removeAttribute("role");
   shut.style.animationDelay = -rand(0, 4) + "s"; bob.style.animationDelay = -rand(0, 2) + "s";
   body.append(open, shut); bob.appendChild(body);
-  a.append(el("div", "shadow"), el("div", "aura"), bob, el("div", "shield"), el("div", "badge"));
+  a.append(el("div", "aura"), bob, el("div", "shield"), el("div", "badge"));
   if (view.shiny) a.classList.add("shiny");
   // Where the creature starts and stops inside its square. A bubble or a
   // floating number has to sit on its head, and a small one's head is low.
   a.spanTop = view.span[0]; a.spanBot = view.span[1];
   a.style.setProperty("--top", a.spanTop * 100 + "%");
   a.style.setProperty("--mid", (a.spanTop + a.spanBot) * 50 + "%");
+  a.style.setProperty("--topx", Math.round(a.spanTop * SIDE) + "px"); a.style.setProperty("--botx", Math.round(a.spanBot * SIDE) + "px");
+  // and from side to side: the first and last column with a pixel in it
+  let lx = SIDE, rx = 0;
+  for (let x = 0; x < SIDE; x++) for (let y = 0; y < SIDE; y++) if (view.pixels[y * SIDE + x] !== ".") { lx = Math.min(lx, x); rx = Math.max(rx, x + 1); break; }
+  a.style.setProperty("--lx", lx + "px"); a.style.setProperty("--rx", rx + "px");
+  a.prepend(padOf(cls, lx, rx));   // first, so it is drawn behind the creature
   return a;
 }
-const elementChip = (element, text) => el("span", "el " + element, text == null ? W.elements[element] : text);
+const elementChip = (element, text) => { const chip = el("span", "el " + element); chip.appendChild(pix(element)); chip.title = text == null ? W.elements[element] : text; return chip; };
 
 // ------------------------------------------------------------ the small things laid over the stage
 function tick(text, cls = "") { ticker.appendChild(el("div", cls, text)); while (ticker.children.length > 3) ticker.firstChild.remove(); }
-function say(text, hot) { sayBox.textContent = text || ""; sayBox.classList.toggle("hot", !!hot && !!text); }
+// A sentence with its pictures: element names in colour, "♥" as the pixel heart, "→" as the pixel arrow.
+function rich(text) {
+  const out = STANDIN.sentence(text || ""), walk = document.createTreeWalker(out, NodeFilter.SHOW_TEXT), found = [];
+  while (walk.nextNode()) if (/[♥→]/.test(walk.currentNode.nodeValue)) found.push(walk.currentNode);
+  for (const t of found) {
+    const parts = t.nodeValue.split(/([♥→])/).map(part => part === "♥" ? inlinePix("heart") : part === "→" ? el("i", "to inline") : document.createTextNode(part));
+    t.replaceWith(...parts);
+  }
+  return out;
+}
+function inlinePix(name) { const holder = el("span", "inpix"); holder.appendChild(pix(name)); return holder; }
+let sayBanner = null;
+function say(text, hot) { const lines = el("span", "lines"); lines.append(rich(text)); sayBox.replaceChildren(lines);
+  sayBox.classList.toggle("held", !!sayBanner); if (sayBanner) { sayBox.prepend(sayBanner); sayBanner = null; }
+  // One line in a box for two sits in the middle; an odd leftover goes below it so the line stays on whole pixels.
+  if ((sayBox.clientHeight - lines.offsetHeight) % 2) lines.style.marginBottom = "1px"; sayBox.dataset.text = text || ""; sayBox.classList.toggle("hot", !!hot && !!text); }
 function float(x, y, text, cls = "") {
   const n = el("div", "float " + cls, text);
   n.style.left = x + rand(-10, 10) + "px"; n.style.top = y + "px"; fx.appendChild(n);
@@ -165,9 +291,42 @@ function confetti(count) {
 }
 // The picture behind the stage, if somebody has made one (docs/ART.md).
 function backdrop(which) {
-  const name = ART.find(file => file.startsWith("stage-" + which + "."));
-  stageEl.classList.toggle("art", !!name);
-  stageEl.style.backgroundImage = name ? `url("art/${name}")` : "";
+  stageEl.dataset.bg = which;
+  let c = $("sky");
+  if (!c) { c = document.createElement("canvas"); c.id = "sky"; stageEl.prepend(c); }
+  const w = stageEl.clientWidth, h = stageEl.clientHeight, x = c.getContext("2d");
+  c.width = w; c.height = h;
+  const band = (y0, y1, colour) => { x.fillStyle = colour; x.fillRect(0, y0, w, y1 - y0); };
+  // Where two bands meet, four rows in which the lower colour thins out upwards.
+  const edge = (y, lower, upper) => {
+    for (let i = 0; i < w; i++) {
+      x.fillStyle = lower; if (i % 4 === 0) x.fillRect(i, y - 2, 1, 1); if (i % 2 === 0) x.fillRect(i, y - 1, 1, 1);
+      x.fillStyle = upper; if (i % 2 === 1) x.fillRect(i, y, 1, 1); if (i % 4 === 2) x.fillRect(i, y + 1, 1, 1);
+    }
+  };
+  const cloud = (cx, cy, k) => { x.fillStyle = themed("--cloud"); [[6, 0, 12, 3], [16, 2, 10, 3], [2, 3, 28, 3], [0, 6, 34, 4], [3, 10, 28, 1]].forEach(([a, b, cw, ch]) => x.fillRect(cx + a * k, cy + b * k, cw * k, ch * k)); };
+  const spark = (sx, sy, big, colour) => { x.fillStyle = colour; const r = big ? 3 : 1; x.fillRect(sx - r, sy, 2 * r + 1, 1); x.fillRect(sx, sy - r, 1, 2 * r + 1); if (big) x.fillRect(sx - 1, sy - 1, 3, 3); };
+  const ground = h - (which === "fight" ? 38 : 30), mid = Math.round(ground * .45);
+  band(0, mid, themed("--sky1")); band(mid, ground, themed("--sky2"));
+  // clouds of three sizes: the usual puff, a small one and a long low one
+  const puff = (cx, cy) => { x.fillStyle = themed("--cloud"); [[3, 0, 6, 2], [1, 2, 12, 2], [0, 4, 17, 2]].forEach(([a, b, cw, ch]) => x.fillRect(cx + a, cy + b, cw, ch)); };
+  const long = (cx, cy) => { x.fillStyle = themed("--cloud"); [[10, 0, 14, 2], [30, 1, 10, 2], [4, 2, 44, 2], [0, 4, 56, 3]].forEach(([a, b, cw, ch]) => x.fillRect(cx + a, cy + b, cw, ch)); };
+  cloud(34, 18, 1); cloud(w - 96, 30, 1); cloud(Math.round(w * .52), 10, 1); if (which === "fight") cloud(150, 52, 1);
+  puff(Math.round(w * .34), 36); puff(w - 30, 8); long(Math.round(w * .7), 48 + (which === "fight" ? 8 : 0));
+  // Two soft hills behind a fight: a column of the hill colour for each pixel across, tall in the middle of each hill.
+  x.fillStyle = themed("--hill");
+  for (const [cx, rx, ry] of which === "fight" ? [[Math.round(w * .22), 150, 44], [Math.round(w * .8), 170, 58]] : [[Math.round(w * .5), 260, 34]])
+    for (let i = -rx; i <= rx; i++) { const t = Math.round(ry * Math.sqrt(1 - (i * i) / (rx * rx))); x.fillRect(cx + i, ground - t, 1, t); }
+  band(ground, h, themed("--ground")); band(h - 10, h, themed("--ground2"));
+  // the horizon: a navy line under the open stage, a soft one where the fight's hills meet the ground
+  x.fillStyle = themed(which === "fight" ? "--ground2" : "--line"); x.fillRect(0, ground, w, 1);
+  // tufts and tiny flowers on the ground, in the colours already there
+  const tuft = (tx, ty) => { x.fillStyle = themed("--ground2"); x.fillRect(tx, ty, 1, 2); x.fillRect(tx + 2, ty - 1, 1, 3); x.fillRect(tx + 4, ty, 1, 2); };
+  const bloom = (fx2, fy, colour) => { x.fillStyle = colour; x.fillRect(fx2 - 1, fy, 3, 1); x.fillRect(fx2, fy - 1, 1, 3); x.fillStyle = themed("--yellow"); x.fillRect(fx2, fy, 1, 1); };
+  const gy = ground + 5;
+  [[12, 0], [96, 4], [Math.round(w * .45), 2], [w - 70, 5], [w - 18, 1]].forEach(([tx, dy]) => tuft(tx, gy + dy));
+  [[40, 6, "--rose"], [Math.round(w * .3), 3, "--white"], [Math.round(w * .62), 7, "--rose"], [w - 44, 2, "--white"]].forEach(([fx2, dy, c]) => bloom(fx2, gy + dy, themed(c)));
+  [[70, 58, 1], [w - 150, 16, 1], [200, 30, 0], [w - 40, 74, 0], [118, 20, 0], [Math.round(w * .64), 52, 1], [18, 80, 0], [w - 210, 64, 0]].forEach(([sx, sy, big], i) => spark(sx, sy, big, themed(i % 2 ? "--yellow" : "--white")));
 }
 function clearStage() {
   scene.replaceChildren(); hud.replaceChildren(); fx.replaceChildren(); ticker.replaceChildren();
@@ -195,32 +354,73 @@ function choose(options, layout = "") {
   return new Promise(done => {
     keys.className = layout; keys.replaceChildren();
     options.forEach((o, i) => {
-      const b = el("button", "key " + (o.cls || "")), top = el("b");
+      const b = el("button", "key pill " + (o.cls || "")), top = el("b");
       b.type = "button"; b.disabled = !!o.off;
       if (o.icon) top.appendChild(icon(o.icon));
-      top.append(o.label); b.appendChild(top);
-      if (o.note) b.appendChild(el("small", "", o.note));
+      // A special's key says which special; the star and the colour already say it is the special.
+      const label = o.icon === "special" && o.label.includes("·") ? o.label.split(/\s*·\s*/).pop() : o.label;
+      top.appendChild(el("span", "", label)); b.appendChild(top);
+      const note = o.note ? STANDIN.note(o.note) : "";
+      if (note) { const small = el("small"); small.append(rich(note)); b.appendChild(small); } else b.classList.add("solo");
+      b.title = [o.label, o.note].filter(Boolean).join(": ");   // the whole of both, if either has to be cut
       // A pressed button stays where it is and goes grey, so the stage above it does not jump.
       b.addEventListener("click", () => { closePeek(); sfx.tick(); for (const k of keys.children) k.disabled = true; b.classList.add("picked"); done({ pick: i }); });
       keys.appendChild(b);
     });
+    // Centred once all the keys are in, when each has its final width.
+    for (const b of keys.children) for (const part of b.children) centred(part);
   });
 }
 function askWord(placeholder, button) {
   return new Promise(done => {
     keys.className = "ask"; keys.replaceChildren();
-    const box = el("input"), b = el("button", "key go");
+    const field = el("label", "field pill"), box = el("input"), b = el("button", "key pill go solo");
     box.id = "word"; box.type = "text"; box.maxLength = 16; box.autocomplete = "off"; box.spellcheck = false;
-    box.placeholder = placeholder; box.setAttribute("aria-label", placeholder);
-    b.type = "button"; b.appendChild(el("b", "", button));
+    box.placeholder = placeholder; box.setAttribute("aria-label", placeholder); thinBox(box);
+    b.type = "button"; b.appendChild(el("b", "", button)); field.appendChild(box);
     const go = () => { closePeek(); sfx.tick(); box.disabled = true; b.disabled = true; done({ text: box.value }); };
     b.addEventListener("click", go);
     // With a Chinese input method, Enter is choosing a character, not sending the word.
     box.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) go(); });
-    keys.append(box, b);
+    keys.append(field, b); centred(b.firstChild);
     box.focus({ preventScroll: true });
   });
 }
+function waitKey() {
+  const k = el("button", "key pill wait solo"), dots = el("b", "dots"); k.type = "button"; k.disabled = true;
+  for (let i = 0; i < 3; i++) dots.appendChild(el("i"));
+  k.appendChild(dots); return k;
+}
+// The player's new step: a pink NEW beside its name plate.
+function markNew(spec) {
+  const step = scene.querySelector(`.podium.p${spec.seat + 1} .plate`);
+  if (step && !step.querySelector(".newtag")) { step.prepend(el("span", "newtag pill", spec.mark)); sizeSteps(); fitBanner();
+    document.fonts.ready.then(() => { sizeSteps(); fitBanner(); }); }   // again once the letters are in, since they set the plates' heights
+}
+// A few pieces of confetti that stay: pink and yellow squares on whole pixels, around the card.
+function sprinkle(kind) {
+  const spots = kind === "crowned" ? [[14, 40], [60, 70], [430, 30], [470, 64], [250, 58], [120, 28], [380, 76], [172, 36], [330, 40], [190, 84], [312, 88], [10, 96], [28, 14], [470, 14]] : [[16, 18], [40, 120], [452, 22], [470, 110], [30, 70], [462, 70]];
+  // a piece that would land on a creature, a plate or the banner is left out: confetti is never on a face
+  const busy = [...stageEl.querySelectorAll(".actor .body canvas, .actor .pad, .podium .block, .skybanner, #panel > .card")].map(n => n.getBoundingClientRect());
+  spots.forEach(([x, y], i) => {
+    const b = el("i", "flake " + (i % 3 === 2 ? "y" : "p")); b.style.left = x + "px"; b.style.top = y + "px"; panel.appendChild(b);
+    const r = b.getBoundingClientRect(), m = 6;
+    if (busy.some(q => r.right + m > q.left && r.left - m < q.right && r.bottom + m > q.top && r.top - m < q.bottom)) b.remove();
+  });
+}
+// Chinese is drawn at the font's own one-pixel strokes; Latin letters and digits are drawn thick.
+// Decided by script for each run of text, whatever language the page is in, as the page writes it.
+const HAN = /[\u3000-\u9fff\uff00-\uffef]+/;
+function thin(root) {
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), found = [];
+  while (walk.nextNode()) { const t = walk.currentNode; if (HAN.test(t.nodeValue) && !t.parentElement.closest(".cjk, .title, script")) found.push(t); }
+  for (const t of found) t.replaceWith(...t.nodeValue.split(/([\u3000-\u9fff\uff00-\uffef]+)/).filter(Boolean).map(part => HAN.test(part) ? el("span", "cjk", part) : document.createTextNode(part)));
+}
+const watcher = new MutationObserver(() => { watcher.disconnect(); thin(app); watcher.observe(app, { childList: true, subtree: true, characterData: true }); });
+watcher.observe(app, { childList: true, subtree: true, characterData: true });
+// a box is drawn thin when what shows in it, its word or else its hint, is Chinese
+const thinBox = i => i.classList.toggle("cjk", HAN.test(i.value || i.placeholder));
+document.addEventListener("input", e => { if (e.target.tagName === "INPUT") thinBox(e.target); });
 // The stand has a keyboard and may have no mouse: 1 to 4 are the buttons,
 // Enter is the button when there is only one, and ! starts over.
 document.addEventListener("keydown", e => {
@@ -237,15 +437,191 @@ document.addEventListener("keydown", e => {
 // ------------------------------------------------------------ cards and the panels that pop up
 function showPanel(node, where = "") {
   panel.replaceChildren(node); panel.hidden = false; panel.onclick = null; panel.className = where; delete panel.dataset.peek;
+  // While a card is up the stage behind it is either whole or not drawn: the creatures and plates go, the sky stays.
+  stageEl.classList.toggle("carded", where !== "sky");
+  // The end screen's banner goes in the box under the screen: the sky above a real staircase has no room for it.
+  if (where === "sky") { panel.replaceChildren(); scene.querySelector(".steps")?.classList.remove("tight"); sayBanner = node; return; }
+  // The two sides of a challenge are one even width, so they mirror and VS sits on a whole pixel.
+  const cols = [...node.querySelectorAll(".duel > .fcol")];
+  if (cols.length) { const k = node.getBoundingClientRect().width / node.offsetWidth;
+    let w = Math.ceil(Math.max(...cols.map(c => c.getBoundingClientRect().width / k)) - .01); w += w % 2; cols.forEach(c => c.style.width = w + "px"); }
+  // the words beside a creature sit in the middle of its height, on a whole pixel
+  for (const col of node.querySelectorAll(".card.note .field2 > .fcol")) if ((col.parentElement.clientHeight - col.offsetHeight) % 2) col.style.paddingTop = "1px";
+  // Centred top to bottom: the room left over has to be an even number of pixels.
+  node.style.paddingBottom = ""; if ((panel.clientHeight - 8 - node.offsetHeight) % 2) node.style.paddingBottom = parseFloat(getComputedStyle(node).paddingBottom) + 1 + "px";
+  node.style.paddingRight = ""; if ((panel.clientWidth - 12 - node.offsetWidth) % 2) node.style.paddingRight = parseFloat(getComputedStyle(node).paddingRight) + 1 + "px";
+  // Then whatever is centred inside the card leaves an even number of pixels in its box.
+  const inner = n => { const st = getComputedStyle(n); return n.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight); };
+  for (const part of node.querySelectorAll(".ribbon, .card > .lines, .mid > .duel, .mid > .lines, .lines:not(.left) > .tline"))
+    if ((inner(part.parentElement) - part.offsetWidth) % 2) part.style.marginRight = "1px";
   anim(node, [{ transform: "translateY(30px) scale(.9)", opacity: 0 }, { transform: "none", opacity: 1 }], 260, { easing: "cubic-bezier(.3, 1.5, .5, 1)" });
 }
-function hidePanel() { panel.hidden = true; panel.replaceChildren(); panel.onclick = null; delete panel.dataset.peek; }
+function hidePanel() { panel.hidden = true; panel.replaceChildren(); panel.onclick = null; delete panel.dataset.peek; stageEl.classList.remove("carded"); }
 function closePeek() { if (panel.dataset.peek) hidePanel(); }
 // A panel is described by the game and built here: a title, two portraits
 // facing each other, one portrait with a name and chips, numbers, paragraphs,
 // a list. Any of them may be missing.
+// A creature on a card is drawn at the one pixel size like everywhere else: no frame, its feet on the card's bottom edge.
+// A long name with no space breaks, if it must, at its middle: two even halves, never one letter left alone.
+function nameParts(text) {
+  const out = document.createDocumentFragment();
+  String(text).split(/( )/).forEach(w => { if (w.length > 8) out.append(w.slice(0, Math.ceil(w.length / 2)), document.createElement("wbr"), w.slice(Math.ceil(w.length / 2))); else out.append(w); });
+  return out;
+}
+// The Chinese title: the pixel font with each of its pixels drawn two by two, a white face, and the English title's pink
+// ring and darker drop, but only around the outside of each character, so the gaps inside its strokes stay open.
+// OPEN LOOK QUESTION: the English ring fills the two-pixel gaps inside Chinese strokes (they open to the outside), so with
+// RING_ZH the title reads as blobs. Until it is decided, the Chinese title is the 2x font in plain pink, no ring.
+const RING_ZH = true;
+function drawTitle(host, text) {
+  const pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  pen.font = "12px Fusion"; const w1 = Math.ceil(pen.measureText(text).width), h1 = RING_ZH ? 12 : 11;
+  pen.canvas.width = w1; pen.canvas.height = h1; pen.font = "12px Fusion"; pen.textBaseline = "alphabetic"; pen.fillText(text, 0, 10);
+  const src = pen.getImageData(0, 0, w1, h1).data, P = RING_ZH ? 2 : 0, D = RING_ZH ? 4 : 0, W2 = w1 * 2 + 2 * P, H2 = h1 * 2 + P + D;
+  const ink = new Uint8Array(W2 * H2), out = new Uint8Array(W2 * H2), at = (x, y) => y * W2 + x;
+  for (let y = 0; y < h1; y++) for (let x = 0; x < w1; x++) if (src[(y * w1 + x) * 4 + 3] > 127)
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) ink[at(P + x * 2 + i, P + y * 2 + j)] = 1;
+  // The character closed up: its strokes grown by one pixel and shrunk back, so the gaps inside it count as inside.
+  const grow = (from, r, val) => { const to = new Uint8Array(W2 * H2);
+    for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) { let any = !val;
+      for (let dy = -r; dy <= r && any !== val; dy++) for (let dx = -r; dx <= r; dx++) { const u = x + dx, v = y + dy;
+        const on = u >= 0 && v >= 0 && u < W2 && v < H2 ? from[at(u, v)] : 0; if (!!on === val) { any = val; break; } }
+      to[at(x, y)] = any ? 1 : 0; }
+    return to; };
+  const shut = RING_ZH ? grow(grow(ink, 1, true), 1, false) : ink;
+  const todo = [0]; out[0] = 1;                       // the outside: every empty pixel reached from the corner
+  while (todo.length) { const n = todo.pop(), x = n % W2, y = (n - x) / W2;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const u = x + dx, v = y + dy, m = at(u, v);
+      if (u >= 0 && v >= 0 && u < W2 && v < H2 && !shut[m] && !out[m]) { out[m] = 1; todo.push(m); } } }
+  const css = getComputedStyle(document.documentElement), col = v => css.getPropertyValue(v).trim();
+  const c = document.createElement("canvas"); c.width = W2; c.height = H2; c.className = "titlepix";
+  const g = c.getContext("2d"), paint = (x, y, colour) => { g.fillStyle = colour; g.fillRect(x, y, 1, 1); };
+  const edge = new Uint8Array(W2 * H2);
+  for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) if (ink[at(x, y)])
+    for (let dy = -2; dy <= 4; dy++) for (let dx = -2; dx <= 2; dx++) { const u = x + dx, v = y + dy, m = at(u, v);
+      if (u >= 0 && v >= 0 && u < W2 && v < H2 && out[m] && !shut[m]) edge[m] = Math.max(edge[m], dy > 2 ? (RING_ZH ? 0 : 1) : 2); }
+  // the drop: two rows straight under the ringed shape
+  if (RING_ZH) for (let y = H2 - 1; y >= 0; y--) for (let x = 0; x < W2; x++) { const m = at(x, y);
+    if (out[m] && !edge[m] && [1, 2].some(d => y - d >= 0 && (edge[at(x, y - d)] === 2 || shut[at(x, y - d)]))) edge[m] = 1; }
+  for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) { const m = at(x, y);
+    if (ink[m]) paint(x, y, RING_ZH ? col("--white") : col("--logo-edge"));
+    else if (RING_ZH && !out[m]) paint(x, y, col("--logo-gap"));   /* a gap inside the character: a paler pink than its ring */ else if (RING_ZH && edge[m] === 2) paint(x, y, col("--logo-edge")); else if (RING_ZH && edge[m] === 1) paint(x, y, col("--logo-drop")); }
+  c.style.width = W2 + "px"; c.style.height = H2 + "px"; c.setAttribute("role", "img"); c.setAttribute("aria-label", text);
+  host.replaceChildren(c);
+}
+function stander(view) {
+  // cut to the rows it fills (the empty rows would reach outside the card), still one pixel to one pixel
+  const s = el("div", "stander"), big = spriteOf(view, false);
+  const top = Math.max(0, Math.round(SIDE * view.span[0]) - 2), bot = Math.min(SIDE, Math.round(SIDE * view.span[1]) + 1);
+  const c = document.createElement("canvas"); c.width = SIDE; c.height = bot - top;
+  c.getContext("2d").drawImage(big, 0, top, SIDE, bot - top, 0, 0, SIDE, bot - top);
+  c.style.width = SIDE + "px"; c.style.height = (bot - top) + "px";
+  s.appendChild(c); return s;
+}
+const chip = (cls, text) => el("span", "chip " + cls, text);    // a tag keeps its capitals
+const ribbon = text => { const r = el("h2", "ribbon"); r.append(rich(text)); return r; };
+function beats(pair, word) { const row = el("span", "beats"); const to = el("i", "to"); to.title = word || ""; row.append(elementChip(pair[0]), to, elementChip(pair[1])); return row; }
+function tline(line) {
+  const row = el("div", "tline");
+  if (line.beats) row.appendChild(beats(line.beats));
+  else if (line.icon) { const i = el("span", "ticon"); i.appendChild(line.icon === "heart" ? pix("heart") : icon(line.icon)); row.appendChild(i); }
+  if (line.tag) { const t = el("span", "chip tag"); if (line.star) t.appendChild(icon("special")); t.append(line.tag); row.appendChild(t); }
+  const words = el("span", "t"); words.append(rich(line.text)); row.appendChild(words);
+  return row;
+}
+const fact = (kind, value) => { const f = el("span", "fact " + kind); f.append(kind === "hp" ? pix("heart") : kind === "qi" ? pix("energy") : icon(kind === "atk" ? "strike" : "special"), el("b", "", value)); return f; };
+// One small collectible card: the hatched creature, any creature looked at, the one above at stop-or-go.
+function cardNode(spec, fresh) {
+  const d = spec.card, c = el("div", "card pill collect");
+  if (spec.ribbon) c.appendChild(ribbon(spec.ribbon));
+  const body = el("div", "cbody"), pic = el("div", "pic"), side = el("div", "cside");
+  pic.appendChild(spriteOf(d.portrait, false));
+  // The pink tag on the portrait's corner: NEW when it has just hatched, its place when it holds one.
+  if (fresh) pic.appendChild(el("span", "ptag pill", d.new_word));
+  else if (d.place != null) { const t = el("span", "ptag pill medal-tag"); t.appendChild(pix("d" + (d.place + 1))); pic.appendChild(t); }
+  const top = el("div", "crow"), plate = el("div", "nm pill");
+  if (d.tag) top.appendChild(el("span", "tagchip", d.tag));
+  plate.appendChild(el("b", "name2", d.name)); top.appendChild(plate);
+  // one row: what beats what, then the numbers, then the size (and shiny) as tags
+  const facts = el("div", "crow facts"); facts.appendChild(beats(d.beats, d.beats_word));
+  for (const [kind, value] of d.facts) facts.appendChild(fact(kind, value));
+  facts.appendChild(chip("size", d.size));
+  if (d.shiny) facts.appendChild(chip("gold", d.shiny.replace(/^✦\s*/, "")));
+  side.append(top, facts, ...d.lines.map(tline));
+  if (d.flavour) side.appendChild(el("p", "flavour", /[\u3400-\u9fff]/.test(d.flavour) ? d.flavour.replace(/^"(.*)"$/, "「$1」") : d.flavour));   // the model's own line, as a card's flavour text
+  pic.classList.add(d.element);
+  for (const [x, y] of [[8, 70], [84, 30], [78, 80], [14, 22]]) { const s = el("i", "spark"); s.style.left = x + "px"; s.style.top = y + "px"; pic.appendChild(s); }
+  body.append(pic, side); c.appendChild(body);
+  return c;
+}
+function versusNode(spec) {
+  const c = el("div", "card pill versus"), field = el("div", "field2"), mid = el("div", "mid"), duel = el("div", "duel");
+  c.appendChild(ribbon(spec.title));
+  spec.sides.forEach((s, i) => {
+    if (i) duel.appendChild(el("b", "vsbadge", "VS"));
+    const col = el("div", "fcol" + (i ? " foe" : "")), facts = el("div", "crow facts");
+    facts.append(elementChip(s.element), fact("hp", s.hp), fact("atk", s.atk), fact("sp", s.special));
+    const nm = el("b", "fname"); nm.append(nameParts(s.name));
+    col.append(el("span", "tagchip" + (i ? "" : " mine"), s.tag), nm, facts);
+    duel.appendChild(col);
+  });
+  const lines = el("div", "lines"); lines.append(...spec.lines.map(tline));
+  mid.append(duel, lines);
+  field.append(stander(spec.sides[0].portrait), mid, stander(spec.sides[1].portrait));
+  field.lastChild.classList.add("foe");
+  c.appendChild(field);
+  return c;
+}
+// Built like the lost card: the title, then your creature on the left and the words beside it.
+function noteNode(spec) {
+  const c = el("div", "card pill note"); c.appendChild(ribbon(spec.title));
+  const lines = el("div", "lines" + (spec.portrait ? " left" : "")); lines.append(...spec.lines.map(tline));
+  if (!spec.portrait) { c.appendChild(lines); return c; }
+  const field = el("div", "field2"), col = el("div", "fcol");
+  col.appendChild(lines); field.append(stander(spec.portrait), col); c.appendChild(field);
+  return c;
+}
+function lostNode(spec) {
+  const c = el("div", "card pill lost"); c.appendChild(ribbon(spec.title));
+  const field = el("div", "field2"), col = el("div", "fcol"), name = el("div", "crow"), hearts = el("div", "hearts");
+  for (let i = 0; i < 3; i++) hearts.appendChild(pix("heart"));
+  name.append(el("b", "fname", spec.name), chip("gold", spec.badge));
+  const lines = el("div", "lines left"); lines.append(...spec.tips.map(tline));
+  col.append(name, hearts, lines);
+  field.append(stander(spec.portrait), col); c.appendChild(field);
+  return c;
+}
+// The end of a run that took a step: the podium whole, and the words on a banner in the sky above it.
+function bannerNode(spec) {
+  const b = el("div", "skybanner"), row = el("div", "brow");
+  row.append(ribbon(spec.title), chip("gold", spec.badge)); b.appendChild(row);
+  return b;
+}
+function placeBanner(node) {
+  scene.querySelectorAll(".bunting").forEach(n => n.remove());   // the banner takes the sky
+  // as high as the stage allows, and the creatures' highest pixel must stay two pixels clear below it
+  node.style.top = "2px";
+  fitBanner();
+}
+// With the banner up, the steps come closer in height until every creature's highest pixel is two pixels below it.
+function fitBanner() {
+  const banner = panel.querySelector(".skybanner"); if (!banner) return;
+  const zk = stageEl.getBoundingClientRect().width / stageEl.clientWidth;
+  const clear = () => { const b = banner.getBoundingClientRect().bottom;
+    return [...scene.querySelectorAll(".actor")].every(a => { const c = a.querySelector(".body canvas").getBoundingClientRect(), r = a.getBoundingClientRect();
+      const top = c.top + (parseFloat(a.style.getPropertyValue("--topx")) || 0) * zk;
+      return r.right < banner.getBoundingClientRect().left || r.left > banner.getBoundingClientRect().right || top >= b + 2 * zk - .5; }); };
+  const steps = scene.querySelector(".steps"); steps.classList.remove("tight");
+  for (let inc = 8; inc >= 0; inc -= 2) { sizeSteps(inc); if (clear()) return; }
+  steps.classList.add("tight"); sizeSteps(0);   // last: the plates a little higher on their steps, the feet a little deeper
+}
 function panelNode(spec) {
-  const c = el("div", "card");
+  if (spec.kind === "card") return cardNode(spec, spec.fresh);
+  if (spec.kind === "versus") return versusNode(spec);
+  if (spec.kind === "note") return noteNode(spec);
+  if (spec.kind === "lost") return lostNode(spec);
+  if (spec.kind === "crowned") return bannerNode(spec);
+  const c = el("div", "card pill");
   if (spec.title) c.appendChild(el("h2", "", spec.title));
   if (spec.versus) {
     const vs = el("div", "vs");
@@ -253,7 +629,11 @@ function panelNode(spec) {
     c.appendChild(vs);
   }
   const chips = el("div", "chips");
-  for (const chip of spec.chips || []) chips.appendChild(chip.element ? elementChip(chip.element, chip.text) : el("span", "chip " + (chip.kind || ""), chip.text));
+  // On a card an element chip says what it means as well as showing it.
+  for (const chip of spec.chips || []) {
+    if (!chip.element) { chips.appendChild(el("span", "chip " + (chip.kind || ""), chip.text)); continue; }
+    const c2 = el("span", "elchip " + chip.element); c2.append(pix(chip.element), el("span", "", "")); c2.lastChild.append(STANDIN.sentence(chip.text || W.elements[chip.element])); chips.appendChild(c2);
+  }
   if (spec.portrait || spec.name) {
     const head = el("div", "head"), side = el("div");
     if (spec.portrait) { const pic = el("div", "pic"); pic.appendChild(spriteOf(spec.portrait, false)); head.appendChild(pic); }
@@ -268,18 +648,19 @@ function panelNode(spec) {
     c.appendChild(stats);
   }
   for (const para of spec.paras || []) {
-    const p = el("p", para.soft ? "soft" : "");
+    const p = el("p", (para.soft ? "soft" : "") + (para.bold && !para.text ? " heading" : ""));
     if (para.bold) p.append(el("b", "", para.bold));
-    p.append(para.text || ""); c.appendChild(p);
+    p.append(STANDIN.sentence(para.text || "")); c.appendChild(p);
   }
-  if (spec.list && spec.list.length) { const list = el("ul"); for (const item of spec.list) list.appendChild(el("li", "", item)); c.appendChild(list); }
+  if (spec.list && spec.list.length) { const list = el("ul"); for (const item of spec.list) { const li = el("li"); li.append(STANDIN.sentence(item)); list.appendChild(li); } c.appendChild(list); }
   return c;
 }
 // Looking at somebody's card: only when nothing else is in the way.
 function inspect(spec) {
   if (!panel.hidden || !spec) return;
-  const node = panelNode(spec), close = el("button", "mini close", W.close);
-  close.type = "button"; node.prepend(close);
+  const node = panelNode(spec), close = el("button", "key pill close solo"); close.appendChild(el("b", "", W.close));
+  close.type = "button";
+  const row = node.querySelector(".cside > .crow"); if (row) { row.appendChild(close); } else node.prepend(close);
   showPanel(node); panel.dataset.peek = "1";
   close.addEventListener("click", hidePanel);
   panel.onclick = e => { if (e.target === panel) hidePanel(); };
@@ -306,35 +687,73 @@ const arena = {
     tunes.hurry(false); tunes.play(SEAT === 0 ? "boss" : "battle");
     this.dimmer = el("div", "dim"); this.banner = el("div", "banner"); fx.append(this.dimmer, this.banner);
     const make = (view, side) => {
-      const plate = el("div", "plate " + side), nm = el("div", "nm"), bar = el("div", "bar"), fill = el("i"), row = el("div", "row");
-      const hp = el("span"), pips = el("span", "pips"), tag = el("span", "tag", W.poisoned);
-      nm.append(el("span", "who", side === "me" ? W.you : W.champion), el("b", "", view.name), elementChip(view.card.element));
-      bar.appendChild(fill); tag.hidden = true; row.append(hp, tag, pips);
-      plate.append(nm, bar, row, el("div", "traits", view.traits));
-      peekable(plate, view);
-      hud.appendChild(plate);
+      // One plate: who and what it is; its life; its energy, temper and special. Nothing is written on the sky.
+      const box = el("div", "hudbox pill " + side), r1 = el("div", "r r1"), life = el("div", "r r2 life"), segs = el("span", "segs"), r3 = el("div", "r r3");
+      const hp = el("span", "hp"), pips = el("span", "pips"), tag = el("span", "tag", W.poisoned);
+      // The name and its element chip are one run of words: a long name breaks into two even lines and the chip rides on the last.
+      const line = el("span", "nmline"); const nm = el("b", "name2"); nm.append(nameParts(view.name)); line.append(nm, elementChip(view.card.element));
+      r1.append(el("span", "tagchip" + (side === "me" ? " mine" : ""), side === "me" ? W.you : W.champion), line);
+      const [temper, special] = String(view.traits).split(/\s*·\s*/);
+      life.append(pix("heart"), segs, hp, tag); tag.hidden = true;
+      // The special by its name and the star; the word "special" is what the star says.
+      r3.append(pips, el("span", "", temper));
+      if (special) { const sp = el("span", "sp"); sp.append(icon("special"), el("span", "", special.replace(/^(SPECIAL|绝招)\s*/, ""))); r3.append(sp); }
+      box.append(r1, life, r3);
+      peekable(box, view);
+      hud.appendChild(box);
       const actor = actorOf(view.card, side); scene.appendChild(actor);
-      return { side, fill, hp, pips, tag, actor, body: actor.querySelector(".body"), shield: actor.querySelector(".shield"), badge: actor.querySelector(".badge"), dir: side === "me" ? 1 : -1, element: view.card.element };
+      return { side, box, life, r3, segs, hp, pips, tag, actor, body: actor.querySelector(".body"), shield: actor.querySelector(".shield"), badge: actor.querySelector(".badge"), dir: side === "me" ? 1 : -1, element: view.card.element };
     };
     this.parts = { me: make(me, "me"), foe: make(foe, "foe") };
     this.state = { me: {}, foe: {} };
     this.bubble = el("div", "bubble"); this.bubble.hidden = true;
     this.parts.foe.actor.appendChild(this.bubble);
     this.sync(me, foe);
+    this.fitPlates(); document.fonts.ready.then(() => this.fitPlates());
     if (still) return Promise.resolve();
     return Promise.all(Object.values(this.parts).map(p =>
       anim(p.actor, [{ transform: `translateX(${-170 * p.dir}%)` }, { transform: "none" }], 460, { easing: "cubic-bezier(.3, 1.4, .5, 1)" })));
+  },
+  // A plate stays three rows high: a name too long for one line gives its element chip to the life row.
+  // A creature never comes within six pixels of its plate. One that would steps in toward the middle, but
+  // stays forty pixels short of it, room for a bubble between the two; if that is still not enough it stands
+  // lower, down to a pixel over the floor, and its pad moves up to stay whole. Run again whenever the plates change, and once the
+  // letters have loaded, since the plates widen with them.
+  fitPlates() {
+    const zk = stageEl.getBoundingClientRect().width / stageEl.clientWidth, RAISE = 9, LEAST = 1;
+    for (const p of Object.values(this.parts)) {
+      const a = p.actor, me = p.side === "me", at = me ? "left" : "right", pad = a.querySelector(".pad");
+      a.style[at] = ""; a.style.bottom = ""; pad.style.top = "";
+      const v = n => parseFloat(a.style.getPropertyValue(n)), W = a.offsetParent.clientWidth;
+      // where it stands, not where its entrance or bob has carried it this moment, in stage pixels
+      const hb = p.box.getBoundingClientRect(), o = a.offsetParent.getBoundingClientRect();
+      const hud = { left: (hb.left - o.left) / zk, right: (hb.right - o.left) / zk, bottom: (hb.bottom - o.top) / zk };
+      const shows = () => ({ top: a.offsetTop + v("--topx") - 2, left: a.offsetLeft + v("--lx") - 2, right: a.offsetLeft + v("--rx") + 2 });
+      let c = shows();
+      if (c.top >= hud.bottom + 6 || (me ? c.left >= hud.right + 6 : c.right <= hud.left - 6)) continue;
+      const need = Math.ceil(me ? hud.right + 6 - c.left : c.right - (hud.left - 6)), base = 56;
+      const room = Math.floor(me ? W / 2 - 40 - (a.offsetLeft + v("--rx") + 2) : (a.offsetLeft + v("--lx") - 2) - (W / 2 + 40));
+      a.style[at] = base + Math.max(0, Math.min(need, room)) + "px";
+      if (need <= room) continue;
+      c = shows();
+      const lower = Math.min(RAISE - LEAST, Math.ceil(hud.bottom + 6 - c.top));
+      if (lower <= 0) continue;
+      a.style.bottom = `calc(var(--botx) - 96px + ${RAISE - lower}px)`;
+      pad.style.top = `calc(var(--botx) + ${Math.min(-7, RAISE - lower - 15)}px)`;   // its lowest row a pixel over the floor
+    }
   },
   other: side => side === "me" ? "foe" : "me",
   head(side) { const a = this.parts[side].actor, b = boxOf(a); return [b.x, b.y - b.h / 2 + b.h * a.spanTop - 8]; },
   mid(side) { const a = this.parts[side].actor, b = boxOf(a); return [b.x, b.y - b.h / 2 + b.h * (a.spanTop + a.spanBot) / 2]; },
   paint(side) {
     const p = this.parts[side], s = this.state[side], hp = Math.max(0, s.hp), part = hp / s.max;
-    p.fill.style.transform = `scaleX(${Math.min(1, part)})`;
-    p.fill.className = part <= .35 ? "low" : part <= .65 ? "mid" : "";
-    p.hp.textContent = `${W.hp} ${hp}/${s.max}`;
-    p.pips.replaceChildren(...Array.from({ length: MAX_QI }, (_, i) => el("span", i < s.qi ? "on" : "")));
-    p.tag.hidden = !s.poisoned;
+    if (p.segs.children.length !== s.max) p.segs.replaceChildren(...Array.from({ length: s.max }, () => el("i")));
+    [...p.segs.children].forEach((piece, i) => { piece.className = i < hp ? (part <= .35 ? "on low" : "on") : ""; });
+    p.hp.textContent = `${hp}/${s.max}`;
+    p.pips.replaceChildren(...Array.from({ length: MAX_QI }, (_, i) => { const dot = pix("energy"); if (i < s.qi) dot.classList.add("on"); return dot; }));
+    if (p.tag.hidden !== !s.poisoned) { p.tag.hidden = !s.poisoned; this.fitPlates(); }   // the tag can give the plate another row
+    // Nothing on the plate is cut: a status that does not fit after the special goes up to the end of the life row.
+
     p.actor.classList.toggle("full", s.qi >= MAX_QI && hp > 0);
     p.actor.classList.toggle("low", part <= .35 && hp > 0);
     p.actor.classList.toggle("sick", s.poisoned && hp > 0);
@@ -350,7 +769,7 @@ const arena = {
   qi(side, step) { this.state[side].qi = step.qi[side]; this.paint(side); },
   intent(text) {
     this.bubble.textContent = text; this.bubble.hidden = !text;
-    if (text) { sfx.pop(); anim(this.bubble, [{ transform: "translateX(-50%) scale(.4)" }, { transform: "translateX(-50%) scale(1.15)" }, { transform: "translateX(-50%) scale(1)" }], 280); }
+    if (text) { sfx.pop(); anim(this.bubble, [{ transform: "scale(.4)" }, { transform: "scale(1.15)" }, { transform: "scale(1)" }], 280); }
   },
   say(side, text, cls) { const [x, y] = this.head(side); float(x, y, text, cls); },
   async hurt(side, dmg, o = {}) {
@@ -510,60 +929,102 @@ function drawTrack(now) {
   track.replaceChildren();
   if (now == null) return;
   [2, 1, 0].forEach((k, i) => {
-    if (i) track.appendChild(el("i", "", "›"));
-    track.appendChild(el("span", k > now ? "done" : k === now ? "now" : "", (k > now ? "✓ " : "") + W.ranks[k]));
+    if (i) track.appendChild(el("i", "to"));
+    const medal = el("span", `medal m${k + 1}` + (k > now ? " done" : k === now ? " now" : "")); medal.appendChild(pix("d" + (k + 1)));
+    medal.title = W.ranks[k]; track.appendChild(medal);
   });
 }
-// How many pixels wide the pictures of the towers are: see tools/art.py.
-const TOWER_WIDE = 104;
-// The podium: the three on the ladder standing on it. `next` is the one about
-// to be fought, `drop` the one that has just climbed up.
+// The podium: three toy blocks at three heights, each with the name of the one
+// standing on it and a medal with its place. `next` is the one about to be fought.
+// The lowest step is as tall as the tallest plate and tags need, and each place above it eight pixels more.
+// Run again when a NEW tag joins a plate.
+let STEP_INC = 8;
+function sizeSteps(inc = STEP_INC) {
+  STEP_INC = inc;
+  const blocks = [1, 2, 3].map(p => scene.querySelector(`.podium.p${p} .block`)).filter(Boolean);
+  blocks.forEach(b => { b.style.height = ""; });
+  const need = Math.max(...blocks.map(b => b.offsetHeight));
+  blocks.forEach((b, i) => { b.style.height = need + inc * (blocks.length - 1 - i) + "px"; for (const part of b.querySelector(".words").children) centred(part); });
+  for (const b of blocks) { const band = b.querySelector(".band"), w = b.querySelector(".words");
+    if (band && band.getBoundingClientRect().top - w.getBoundingClientRect().bottom < 9) band.remove(); }
+}
 function drawLobby(c, still) {
   clearStage(); stageEl.classList.add("lobby"); backdrop("lobby");
-  scene.appendChild(el("div", "title", W.arena));
-  const wheel = el("div", "wheel");
-  ["fire", "grass", "water", "fire"].forEach((e, i) => { if (i) wheel.append(W.beats); wheel.appendChild(elementChip(e)); });
-  scene.appendChild(wheel);
-  const spots = [[50, "p1", .38], [19, "p2", .29], [81, "p3", .2]];
+  const steps = el("div", "steps"), made = [];
   c.seats.forEach((seat, i) => {
-    const [left, cls, tall] = spots[i], p = el("div", `podium ${cls}` + (i === c.next ? " next" : "")), block = el("div", "block"), sub = el("div", "sub");
-    const actor = actorOf(seat.card, ""), sign = el("div", "sign"), head = el("div", "head");
-    // In whole pixels: a pixel font drawn between two pixels is a smudge.
-    p.style.left = Math.round(stageEl.clientWidth * left / 100) + "px";
-    sub.append(elementChip(seat.card.element), el("span", "", seat.sub));
-    head.append(el("div", "rank", String(i + 1)), el("div", "nm", seat.card.name));
-    sign.append(head, sub);
-    // Each place stands on a tower if there is a picture of one (art/podium-1,
-    // -2, -3: see docs/ART.md), and on a plain drawn block if there is not.
-    const tower = ART.find(file => file.startsWith(`podium-${i + 1}.`));
-    if (tower) {
-      const picture = el("img"); picture.src = "art/" + tower; picture.alt = "";
-      block.classList.add("tower"); block.appendChild(picture);
-      // A tower is as tall as it is wide, more or less, so on a wide low
-      // screen its width is held back by the height there is to stand in.
-      // And it is drawn at a whole number of times its own size, so every
-      // one of its pixels is the same size on the screen.
-      const times = Math.max(1, Math.floor(Math.min(stageEl.clientWidth * .3, stageEl.clientHeight * .4) / TOWER_WIDE));
-      const wide = TOWER_WIDE * times;
-      p.style.width = wide + "px"; p.style.marginLeft = -wide / 2 + "px";
-      // The ribbon hangs just under the battlements, on a whole pixel.
-      sign.style.marginTop = Math.round(wide * .27 / 3) * 3 + "px";
-      // Its feet go down between the battlements: a creature does not fill
-      // its square, so the empty part under it is taken off.
-      actor.style.marginBottom = `calc(var(--s) * ${-(1 - actor.spanBot + .045).toFixed(3)})`;
-    } else block.style.minHeight = Math.max(78, stageEl.clientHeight * tall) + "px";
-    block.appendChild(sign);
+    const p = el("div", `podium p${i + 1}` + (i === c.next ? " next" : "")), actor = actorOf(seat.card, "");
+    // Its feet stand on the top edge of the step.
+    actor.style.marginBottom = -(SIDE - Math.round(SIDE * actor.spanBot)) - 3 + "px";   // three pixels into the top face
+    // A toy block: a light top face the creature stands on, a two-tone front with a trim line, a base lip,
+    // the place medal on the front, the name plate and the tags beside it.
+    const block = el("div", "block"), tags = el("div", "tags"), [temper, held] = seat.sub.split(" · ");
+    tags.append(elementChip(seat.card.element), el("span", "temper", temper));
+    // The name plate; how many times this one has held its step is a small badge on its corner.
+    const plate = el("div", "plate"), name = el("div", "nm pill"); name.appendChild(el("b", "name2", seat.card.name)); name.title = seat.card.name; plate.appendChild(name);
+    if (held) { const badge = el("span", "heldbadge"); badge.append(crown(), pix("d" + Math.min(3, Math.max(1, +held.replace(/\D/g, "") || 1)))); badge.title = held; plate.appendChild(badge); }
+    const words = el("div", "words"); words.append(plate, tags);
+    block.append(el("i", "topface"), el("i", "trim"), el("i", "stud a"), el("i", "stud b"), el("i", "feetshadow"), medalPic(i + 1), words, el("i", "band"), el("i", "lip"));
     p.append(actor, block);
-    if (i === c.next) p.appendChild(el("div", "arrow", W.fight_it_first));
     peekable(p, { name: seat.card.name, panel: seat.panel });
-    scene.appendChild(p);
+    made[i] = { p, actor, block };
+    if (i === c.next) actor.appendChild(el("div", "arrow", W.fight_it_first));
     if (i === c.drop && !still) anim(actor, [{ transform: "translateY(-260%)" }, { transform: "translateY(0)", offset: .55 }, { transform: "translateY(-18%)", offset: .75 }, { transform: "none" }], 900, { easing: "ease-in" });
+  });
+  // Second, first, third from the left: the highest in the middle.
+  for (const i of [1, 0, 2]) if (made[i]) steps.appendChild(made[i].p);
+  scene.appendChild(steps);
+  // The lowest step is as tall as the tallest plate and tags need, and each place above it eight pixels more.
+  sizeSteps(8);
+  for (const m of made) { const a = m.actor.querySelector(".arrow"); if (a) even(a); }
+  // No room above the next one's head: the arrow stands beside it instead, level with its head, its tail
+  // pointing at it, on the side toward the middle of the stage. The steps keep their heights.
+  const arrow = scene.querySelector(".arrow");
+  if (arrow) { const zk = stageEl.getBoundingClientRect().width / stageEl.clientWidth;
+    const high = () => arrow.getBoundingClientRect().top < stageEl.getBoundingClientRect().top + 2 * zk - .5;
+    // beside it only if it then keeps six pixels off every other creature
+    const free = () => { const r = arrow.getBoundingClientRect(), m = 6 * zk;
+      return [...scene.querySelectorAll(".actor")].filter(a => !a.contains(arrow)).every(a => { const c = a.querySelector(".body canvas").getBoundingClientRect();
+        const l = c.left + (parseFloat(a.style.getPropertyValue("--lx")) || 0) * zk, rr = c.left + (parseFloat(a.style.getPropertyValue("--rx")) || c.width / zk) * zk;
+        return r.right + m <= l || r.left - m >= rr || r.bottom + m <= c.top + (parseFloat(a.style.getPropertyValue("--topx")) || 0) * zk; }); };
+    if (high()) { arrow.classList.add("side", arrow.closest(".podium.p2") ? "right" : "left");
+      // too wide there: the same words on two lines, the first word above the rest
+      const words = arrow.textContent.split(" ");
+      if (!free() && words.length > 1) { arrow.classList.add("stack"); arrow.replaceChildren(el("span", "", words[0]), el("span", "", words.slice(1).join(" "))); }
+      if (!free() && words.length > 2) arrow.replaceChildren(...words.map(w => el("span", "", w)));   // and then a word a line
+      if (arrow.classList.contains("stack")) { even(arrow);
+        // each line centred on a whole pixel: a line whose leftover room is odd takes one pixel more on its right
+        const inner = arrow.clientWidth - parseFloat(getComputedStyle(arrow).paddingLeft) - parseFloat(getComputedStyle(arrow).paddingRight);
+        for (const line of arrow.children) if ((inner - line.offsetWidth) % 2) line.style.paddingRight = "1px";
+        // a tall bubble keeps six pixels above any plate it stands over
+        const r = arrow.getBoundingClientRect(), tops = [...scene.querySelectorAll(".block")].map(b => b.getBoundingClientRect()).filter(q => q.right > r.left && q.left < r.right).map(q => q.top);
+        const over = tops.length ? Math.ceil((r.bottom + 6 * zk - Math.min(...tops)) / zk - .01) : 0;
+        if (over > 0) arrow.style.top = `calc(var(--topx) + ${6 - over}px)`; }
+      // Only names too long for the plates leave no room at either place: then the steps come closer in height.
+      if (!free()) { arrow.classList.remove("side", "left", "right", "stack"); arrow.replaceChildren(words.join(" "));
+        for (let inc = STEP_INC - 2; inc >= 0 && high(); inc -= 2) sizeSteps(inc);
+        if (high()) arrow.classList.add("side", arrow.closest(".podium.p2") ? "right" : "left"); } } }
+  // bunting over the top, and a few specks in the sky that keep off the creatures, plates and the arrow
+  const sr = stageEl.getBoundingClientRect(), zk = sr.width / stageEl.clientWidth;
+  // no flag over the arrow, nor over the middle of a creature's canvas where its head reaches up into the string
+  const x = r => (r - sr.left) / zk, high = top => (top - sr.top) / zk < 18;
+  const skip = [
+    ...[...scene.querySelectorAll(".arrow")].map(n => n.getBoundingClientRect()).filter(r => high(r.top)).map(r => [x(r.left), x(r.right)]),
+    ...[...scene.querySelectorAll(".actor")].map(a => ({ c: a.querySelector(".body canvas").getBoundingClientRect(), t: parseFloat(a.style.getPropertyValue("--topx")) || 0 }))
+      .filter(h => high(h.c.top + h.t * zk)).map(h => [x(h.c.left) + 20, x(h.c.right) - 20]),
+  ];
+  scene.appendChild(bunting(stageEl.clientWidth, skip));
+  const busy = [...scene.querySelectorAll(".actor .body canvas, .actor .pad, .block, .arrow")].map(n => n.getBoundingClientRect());
+  [[14, 30], [120, 24], [250, 20], [380, 26], [484, 34], [60, 60], [440, 64], [170, 48], [330, 50]].forEach(([x, y], k) => {
+    const b = el("i", "speck " + (k % 3 === 0 ? "y" : k % 3 === 1 ? "p" : "w")); b.style.left = x + "px"; b.style.top = y + "px"; scene.appendChild(b);
+    const r = b.getBoundingClientRect(), m = 6;
+    if (busy.some(q => r.right + m > q.left && r.left - m < q.right && r.bottom + m > q.top && r.top - m < q.bottom)) b.remove();
   });
 }
 // The egg is drawn the way the creatures are: a few big square pixels, an
 // outline, three spots and a shadow down one side.
 function eggPicture() {
-  const across = 20, down = 26, middle = 15.5, c = document.createElement("canvas");
+  // Drawn at the stage's own pixel size, one canvas pixel to one game pixel, like everything else.
+  const across = 60, down = 78, middle = 46.5, c = document.createElement("canvas");
   c.width = across; c.height = down;
   const ctx = c.getContext("2d");
   const inside = (x, y) => {
@@ -571,12 +1032,13 @@ function eggPicture() {
     if (x < 0 || x >= across || Math.abs(t) > 1) return false;
     return Math.abs(x + .5 - across / 2) <= (across / 2 - .5) * Math.sqrt(1 - t * t) * (dy < 0 ? 1 - .28 * t * t : 1);
   };
-  const spots = [[6.5, 9, 2.4, "#ff9ab5"], [13, 14.5, 2.9, "#8fdcc0"], [7.5, 20, 2.1, "#ffc93c"]];
+  const spots = [[19.5, 27, 7, "#ff9ab5"], [39, 43.5, 8.5, "#8fdcc0"], [22.5, 60, 6.5, "#ffc93c"]], ink = themed("--creature-ink") || "#2b2320";
   for (let y = 0; y < down; y++) for (let x = 0; x < across; x++) {
     if (!inside(x, y)) continue;
-    const edge = !(inside(x - 1, y) && inside(x + 1, y) && inside(x, y - 1) && inside(x, y + 1));
+    // an outline two pixels thick, as thick as the creatures'
+    const edge = [[-1, 0], [1, 0], [0, -1], [0, 1], [-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1]].some(([dx, dy]) => !inside(x + dx, y + dy));
     const spot = spots.find(([sx, sy, r]) => (x + .5 - sx) ** 2 + (y + .5 - sy) ** 2 <= r * r);
-    ctx.fillStyle = edge ? "#2b2320" : spot ? spot[3] : !inside(x + 2, y + 1) || !inside(x + 1, y + 3) ? "#e4dccb" : x < 7 && y < 8 && inside(x - 2, y - 2) && !inside(x - 4, y - 3) ? "#fff" : "#fffdf6";
+    ctx.fillStyle = edge ? ink : spot ? spot[3] : !inside(x + 5, y + 3) || !inside(x + 3, y + 8) ? "#e4dccb" : x < 21 && y < 24 && inside(x - 5, y - 5) && !inside(x - 9, y - 8) ? "#fff" : "#fffdf6";
     ctx.fillRect(x, y, 1, 1);
   }
   return c;
@@ -612,7 +1074,7 @@ const handlers = {
     await question(c, askWord(c.placeholder, c.button));
     $("lang").hidden = true;
   },
-  egg(c) { hidePanel(); keys.replaceChildren(); eggScene(); say(c.message); sfx.crack(); tunes.play("hatch"); },
+  egg(c) { hidePanel(); keys.className = ""; keys.replaceChildren(waitKey()); eggScene(); say(c.message); sfx.crack(); tunes.play("hatch"); },
   // The egg has been wobbling for as long as the model took to read the word.
   async hatched(c) {
     const egg = scene.querySelector(".egg") || eggScene();
@@ -629,18 +1091,19 @@ const handlers = {
     await anim(actor.querySelector(".body"), [{ transform: "scale(.1)" }, { transform: "scale(1.25, .8)", offset: .55 }, { transform: "scale(.92, 1.1)", offset: .8 }, { transform: "scale(1)" }], 560);
     if (c.shiny) { confetti(30); sfx.win(); say(c.shiny, true); await sleep(1300); }
     else await sleep(650);
-    say("");
-    showPanel(panelNode(c.panel));
+    showPanel(panelNode(c.panel)); say(c.panel.say || "");
   },
   async panel(c) {
     if (!c.spec) { hidePanel(); say(c.message); return; }
     if (c.spec.celebrate) { sfx.win(); confetti(c.spec.celebrate); await sleep(900); }
-    showPanel(panelNode(c.spec), c.spec.where || ""); say(c.message);
+    showPanel(panelNode(c.spec), c.spec.kind === "crowned" ? "sky" : c.spec.where || ""); say(c.spec.say || c.message);
+    if (c.spec.kind === "crowned") markNew(c.spec);
+    if (c.spec.kind === "note" || c.spec.kind === "crowned" || c.spec.kind === "lost") sprinkle(c.spec.kind);
   },
   async printing(c) {
     // Said where the game says everything else, so it is never on top of a
     // panel, and what was being said comes back when the paper is out.
-    const was = sayBox.textContent, hot = sayBox.classList.contains("hot");
+    const was = sayBox.dataset.text || "", hot = sayBox.classList.contains("hot");
     say(W.printing, true);
     await pause(c.seconds * 1000);
     say(was, hot);
@@ -703,9 +1166,12 @@ function applyWords(words) {
   W = words;
   document.documentElement.lang = W.language;
   $("logo").textContent = W.arena;
-  $("again").textContent = W.start_over;
-  $("lang").textContent = W.other_language;
-  $("mute").textContent = sfx.on ? W.sound_on : W.sound_off;
+  if (HAN.test(W.arena)) document.fonts.load("12px Fusion").then(() => drawTitle($("logo"), W.arena));
+  $("again").replaceChildren(pix("again")); $("again").title = W.start_over;
+  $("lang").replaceChildren(el("span", "", W.other_language));
+  $("mute").replaceChildren(pix(sfx.on ? "sound" : "mute")); $("mute").title = sfx.on ? W.sound_on : W.sound_off;
+  const wheel = $("wheel"); wheel.replaceChildren();
+  ["fire", "grass", "water", "fire"].forEach((e, i) => { if (i) { const to = el("i", "to"); to.title = W.beats; wheel.appendChild(to); } wheel.appendChild(elementChip(e)); });
 }
 // Starting over is asked for twice: the button is small and at the top, and a
 // stray press should not throw away somebody's fight.
@@ -714,14 +1180,14 @@ function startOver() {
   const b = $("again");
   if (Date.now() - sure > 3000) {
     sure = Date.now(); b.textContent = W.sure; b.classList.add("sure");
-    setTimeout(() => { if (Date.now() - sure >= 3000) { b.textContent = W.start_over; b.classList.remove("sure"); } }, 3100);
+    setTimeout(() => { if (Date.now() - sure >= 3000) { b.replaceChildren(pix("again")); b.classList.remove("sure"); } }, 3100);
     return;
   }
   post({ restart: true }).then(() => setTimeout(() => location.reload(), 400));
 }
 $("again").addEventListener("click", startOver);
 $("lang").addEventListener("click", () => post({ switch: true }).then(() => setTimeout(() => location.reload(), 400)));
-$("mute").addEventListener("click", e => { const on = sfx.toggle(); tunes.set(on); e.currentTarget.textContent = on ? W.sound_on : W.sound_off; });
+$("mute").addEventListener("click", e => { const on = sfx.toggle(); tunes.set(on); e.currentTarget.replaceChildren(pix(on ? "sound" : "mute")); e.currentTarget.title = on ? W.sound_on : W.sound_off; });
 
 // A page that has just loaded is handed what is standing on the stage and
 // draws it without moving anything, then joins the commands from there.
@@ -729,6 +1195,8 @@ async function start() {
   let s = null;
   while (!s) { try { s = await (await fetch("/scene")).json(); } catch (e) { await pause(1000); } }
   RUN = s.run; LAST = s.last; ART = s.art || [];
+  // Nothing is measured or centred until the fonts are there: a word is a different width in the font that stands in.
+  await Promise.all(['16px "Block"', '12px "Fusion"', '16px "Fusion Up"'].map(font => document.fonts.load(font, "Aa 字"))).catch(() => {});
   applyWords(s.words);
   SEAT = s.track; drawTrack(s.track);
   if (s.fight) {
@@ -741,8 +1209,8 @@ async function start() {
   else if (s.solo) soloScene(s.solo);
   else backdrop("lobby");
   if (!s.fight) tunes.play(s.egg ? "hatch" : s.lobby ? "lobby" : "calm");
-  if (s.panel) showPanel(panelNode(s.panel.spec), s.panel.spec.where || "");
-  say(s.say);
+  if (s.panel) { const sp = s.panel.spec; showPanel(panelNode(sp), sp.kind === "crowned" ? "sky" : sp.where || ""); if (sp.kind === "crowned") markNew(sp); if (/note|crowned|lost/.test(sp.kind || "")) sprinkle(sp.kind); }
+  say(s.panel && s.panel.spec.say || s.say);
   if (s.pending) inbox.push(s.pending);
   listen(); perform();
 }

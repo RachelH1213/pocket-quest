@@ -857,77 +857,91 @@ class Music(unittest.TestCase):
 
 
 class Look(unittest.TestCase):
-    """The rules at the top of style.css, for the ones a test can check."""
+    """The rules written at the top of style.css, for the ones a test can check:
+    a small screen shown a whole number of times as large, whole pixels, named
+    colours in two colourways (soda the default), two fonts with their
+    licences, and a podium, backdrop and fighters' pads drawn by the program."""
 
     def setUp(self):
         with open(os.path.join(arena_web.PAGE, "style.css"), encoding="utf-8") as file:
-            sheet = file.read()
-        # The comments are prose, and prose may say "5px".
-        sheet = re.sub(r"/\* (scenery:.*?)\*/", "@scenery@", sheet, flags=re.S)
-        sheet = re.sub(r"/\* end of scenery \*/", "@end@", sheet)
-        sheet = re.sub(r"/\*.*?\*/", "", sheet, flags=re.S)
-        self.whole = sheet
-        # What is drawn when there are no pictures keeps its own colours and its round clouds.
-        self.sheet = re.sub(r"@scenery@.*?@end@", "", sheet, flags=re.S)
-        self.assertNotIn("@scenery@", self.sheet)
-        root = self.sheet.index(":root {")
-        self.names, self.rules = self.sheet[root:].split("* { box-sizing", 1)
+            self.whole = file.read()
+        # The comments are prose, and prose may say "5px" or "#fff".
+        self.sheet = re.sub(r"/\*.*?\*/", "", self.whole, flags=re.S)
+        self.ways = dict(re.findall(r"html\.(\w+) \{([^}]*)\}", self.sheet))
+        self.shared = re.search(r"\nhtml \{([^}]*)\}", self.sheet).group(1)
+        self.rules = re.sub(r"html(?:\.\w+)? \{[^}]*\}", "", self.sheet)
+        with open(os.path.join(arena_web.PAGE, "game.js"), encoding="utf-8") as file:
+            self.game = file.read()
 
-    def test_writing_only_comes_in_the_named_sizes(self):
-        self.assertNotIn("font-size", self.whole)
-        sizes = dict(re.findall(r"(--(?:small|text|head|huge|title)): (\d+)px/(?:\d+)px var\(--face\)", self.names))
-        self.assertEqual(set(sizes), {"--small", "--text", "--head", "--huge", "--title"})
-        for name, size in sizes.items():
-            # The font is drawn on a grid of twelve, and is a smudge at any size between.
-            self.assertEqual(int(size) % 12, 0, name)
-        for font in re.findall(r"[^-]font: ([^;]+);", self.rules):
-            self.assertIn(font, [f"var({name})" for name in sizes], font)
-        self.assertNotIn("font-weight: bold", self.whole)
-        self.assertNotIn("font-weight: 7", self.whole)
+    def test_the_page_is_drawn_small_and_shown_a_whole_number_of_times_as_large(self):
+        self.assertRegex(self.sheet, r"#app \{[^}]*width: 504px; height: 286px;[^}]*scale\(var\(--k, 3\)\)")
+        self.assertIn("const k = Math.max(1, Math.floor(", self.game)
 
-    def test_every_length_is_a_whole_number_of_the_one_pixel(self):
+    def test_every_length_is_a_whole_number_of_pixels(self):
         for line in self.sheet.splitlines():
-            for length in re.findall(r"(-?[\d.]+)px", line):
-                self.assertEqual(float(length) % 3, 0, line.strip())
+            self.assertNotRegex(line, r"(?<![\w.])-?\d*\.\d+px", line.strip())
 
     def test_a_colour_is_only_ever_written_where_it_is_named(self):
         self.assertEqual(re.findall(r"#[0-9a-fA-F]{3,8}\b", self.rules), [])
-        # ...and a name that is used is one that was given.
-        for name in set(re.findall(r"var\((--[\w-]+)\)", self.rules)):
-            self.assertIn(name + ":", self.names + self.rules, name)
+        # what is left is light and shade laid over a named colour: white or black, see-through
+        for colour in re.findall(r"rgba?\([^)]*\)", self.rules):
+            self.assertRegex(colour.replace(" ", ""), r"rgba\((255,255,255|0,0,0),\.\d+\)", colour)
+        given = self.sheet
+        # a few lengths are set from game.js, one creature or one screen at a time
+        for name in ("--k", "--topx", "--botx", "--lx", "--rx"):
+            self.assertIn(f'setProperty("{name}"', self.game, name)
+            given += name + ":"
+        for name in set(re.findall(r"var\((--[\w-]+)", self.sheet)):
+            self.assertIn(name + ":", given, name)
 
-    def test_nothing_is_blurred_and_only_the_glow_and_the_shield_are_round(self):
-        self.assertNotIn("blur(", self.whole)
-        for shadows in re.findall(r"(?:box|text)-shadow: ([^;]+);", self.whole) + re.findall(r"--(?:frame|lift|shade|outline): ([^;]+);", self.whole):
+    def test_soda_is_the_default_and_every_colourway_names_the_same_colours(self):
+        self.assertEqual(set(self.ways), {"soda", "strawberry"})
+        self.assertIn('|| localStorage.look || "soda"', self.game)
+        names = {way: set(re.findall(r"(--[\w-]+):", body)) for way, body in self.ways.items()}
+        self.assertEqual(names["soda"], names["strawberry"])
+
+    def test_nothing_is_blurred_and_nothing_is_bold(self):
+        self.assertNotIn("blur(", self.sheet)
+        self.assertNotIn("font-weight", self.sheet)
+        for shadows in re.findall(r"(?:box|text)-shadow: ([^;]+);", self.sheet) + re.findall(r"--frame: ([^;]+);", self.sheet):
             for shadow in re.split(r",(?![^(]*\))", shadows):
                 lengths = re.findall(r"(?<![\w(,.])-?[\d.]+(?:px)?(?![\w%.])", re.sub(r"(?:rgba?|var)\([^)]*\)", "", shadow))
                 if len(lengths) > 2:
                     self.assertEqual(float(lengths[2].replace("px", "")), 0, shadow)
-        for rule in re.findall(r"([^{}]+)\{([^{}]*border-radius[^{}]*)\}", self.sheet):
-            selector, body = rule
-            if "border-radius: 0" in body:
-                continue
-            self.assertTrue(".aura" in selector or ".shield" in selector, selector)
+        for selector, body in re.findall(r"([^{}]+)\{([^{}]*border-radius[^{}]*)\}", self.sheet):
+            self.assertIn("border-radius: 0", body, selector)
 
-    def test_the_font_is_there_with_its_licence_and_the_page_can_ask_for_it(self):
-        self.assertIn('url("pixel.woff2")', self.whole)
-        name, kind = arena_web.FILES["/pixel.woff2"]
-        self.assertEqual(kind, "font/woff2")
-        with open(os.path.join(arena_web.PAGE, name), "rb") as file:
-            self.assertEqual(file.read(4), b"wOF2")
-        with open(os.path.join(arena_web.PAGE, "font", "OFL.txt"), encoding="utf-8") as file:
-            self.assertIn("SIL OPEN FONT LICENSE", file.read().upper())
+    def test_two_fonts_each_served_with_its_licence_beside_it_and_no_others(self):
+        # Fusion Pixel for every word, Press Start 2P for the blocky capitals
+        self.assertEqual(sorted(set(re.findall(r'url\("([^"]+)"\)', self.sheet))), ["font/PressStart2P-Regular.ttf", "pixel.woff2"])
+        licences = {"pixel.woff2": "OFL.txt", "font/PressStart2P-Regular.ttf": "PressStart2P-OFL.txt"}
+        loaded = set()
+        for url, licence in licences.items():
+            name, kind = arena_web.FILES["/" + url]
+            loaded.add(os.path.basename(name))
+            with open(os.path.join(arena_web.PAGE, name), "rb") as file:
+                self.assertIn(file.read(4), (b"wOF2", b"\x00\x01\x00\x00"), url)
+            with open(os.path.join(arena_web.PAGE, "font", licence), encoding="utf-8") as file:
+                self.assertIn("SIL OPEN FONT LICENSE", file.read().upper(), licence)
+        fonts = {name for name in os.listdir(os.path.join(arena_web.PAGE, "font")) if name.endswith((".ttf", ".otf", ".woff", ".woff2"))}
+        self.assertEqual(fonts, loaded)
         here = os.path.dirname(os.path.abspath(__file__))
         with open(os.path.join(here, "README.md"), encoding="utf-8") as file:
-            self.assertIn("Fusion Pixel", file.read())
+            readme = file.read()
+        for credit in ("Fusion Pixel", "Press Start 2P"):
+            self.assertIn(credit, readme)
 
-    def test_the_towers_are_drawn_at_a_whole_number_of_times_their_size(self):
-        with open(os.path.join(arena_web.PAGE, "game.js"), encoding="utf-8") as file:
-            game = file.read()
-        with open(os.path.join(arena_web.PAGE, "art", "podium-1.png"), "rb") as file:
-            wide = struct.unpack(">I", file.read(24)[16:20])[0]
-        self.assertIn(f"const TOWER_WIDE = {wide};", game)
-        self.assertIn("const wide = TOWER_WIDE * times;", game)
+    def test_the_backdrop_and_the_podium_are_drawn_by_the_program(self):
+        # no picture is needed: the sky, hills and toy-block steps are drawn here
+        self.assertNotRegex(self.game, r"\.(png|jpg|webp)\b")
+        self.assertIn("function backdrop(which)", self.game)
+
+    def test_the_podium_steps_stand_eight_pixels_apart(self):
+        self.assertIn("let STEP_INC = 8;", self.game)
+        self.assertIn("sizeSteps(8);", self.game)
+
+    def test_a_fighter_stands_on_a_pad_a_third_wider_than_it_is(self):
+        self.assertIn("Math.round((rx - lx) * 1.3 / 2)), h = 14", self.game)
 
 
 if __name__ == "__main__":

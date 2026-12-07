@@ -1,414 +1,423 @@
-/* The arena's page: a thin top bar, one big stage that fills the screen, and a
-   dock of chunky buttons at the bottom. Everything the stage shows is laid
-   over it, so the stage itself never changes size.
+/* The arena as a toy: a pastel cabinet with a screen in it.
+ *
+ * The page is laid out 504 by 286 and shown a whole number of
+ * times as large (game.js works out the number), so one pixel here is one of the
+ * game's pixels everywhere: frames are 1px, the font is drawn at the size it was
+ * made for, drawings are one letter to a pixel.
+ *
+ * Two fonts. The title is Press Start 2P at 16px. Every other word, English and
+ * Chinese, is Fusion Pixel at 12px drawn thick (a second copy one pixel to the
+ * right, so its strokes are two pixels like the title's), on 15px lines.
+ * Writing keeps 3px from the inside of its frame above and below, 6px at the sides.
+ *
+ * Every colour has a name. A colourway is one block of names: soda is the
+ * default, with pink as its accent; strawberry is the same names with other values.
+ */
+/* The line is the 15px row itself: baseline 12px down, so every glyph sits on whole pixels. */
+@font-face { font-family: "Fusion"; src: url("pixel.woff2") format("woff2"); ascent-override: 100%; descent-override: 25%; line-gap-override: 0%; font-display: block; }
+@font-face { font-family: "Fusion Up"; src: url("pixel.woff2") format("woff2"); size-adjust: 150%; ascent-override: 100%; descent-override: 25%; line-gap-override: 0%; font-display: block; }      /* 8px asked, 12px drawn */
+@font-face { font-family: "Fusion Title"; src: url("pixel.woff2") format("woff2"); size-adjust: 75%; font-display: block; }   /* 16px asked, 12px drawn */
+@font-face { font-family: "Block"; src: url("font/PressStart2P-Regular.ttf") format("truetype"); unicode-range: U+0020-007E; font-display: block; }
 
-   THE RULES OF THE LOOK. Everything below keeps to these, and test_arena.py
-   checks the ones a test can check.
+/* ---- strawberry: pink-led, cream, a little mint and yellow */
+html.strawberry {
+  --line: #8f2b62; --text: #7a2254; --soft: #9a3f72; --white: #fffafc;
+  --shell: #ffb7d2; --bezel: #ff8fb8; --panel: #ffa3c6; --corner: #ffe27a;
+  --rose: #ff7fae; --mint: #a9ecd0; --yellow: #ffe27a; --blue: #a6d8ff; --lilac: #dccbff; --coral: #ff9a8f; --peach: #ffcfb0; --grey: #e6dade;
+  --fire-ink: #d2402c; --water-ink: #2b72c4; --grass-ink: #1f8a55;
+  --sky1: #ffd9e8; --sky2: #ffeaf2; --hill: #ffc6dd; --ground: #c9f2d7; --ground2: #b3e8c6; --cloud: #ffffff; --ground-shade: #9fd9b4;
+  --creature-ink: #5c1c44; --off: #f3cfdf; --logo-edge: #ff5c9a; --logo-gap: #ffb3cf; --logo-drop: #8f2b62; --lip-colour: rgba(120, 40, 90, .28); --veil: rgba(92, 28, 68, .35);
+}
+/* ---- soda: pale blue and aqua, yellow corners, pink as the accent */
+html.soda {
+  --line: #2f4a9e; --text: #263f8c; --soft: #4a62ad; --white: #fbfdff;
+  --shell: #bfe6ff; --bezel: #7fdbe6; --panel: #a6d9fa; --corner: #ffd95a;
+  --rose: #ff8fb8; --mint: #a6edcf; --yellow: #ffe27a; --blue: #9cc9ff; --lilac: #d3c8ff; --coral: #ff9a8f; --peach: #ffd2b3; --grey: #d8e0ea;
+  --fire-ink: #d2402c; --water-ink: #2b65c4; --grass-ink: #1f8a55;
+  --sky1: #c6eeff; --sky2: #e2f8ff; --hill: #a9e6ee; --ground: #bff0dc; --ground2: #a6e5cd; --cloud: #ffffff; --ground-shade: #93d6bd;
+  --creature-ink: #223a80; --off: #d5e6f5; --logo-edge: #ff6fa5; --logo-gap: #ffb3cf; --logo-drop: #2f4a9e; --lip-colour: rgba(40, 70, 150, .28); --veil: rgba(34, 58, 128, .35);
+}
+html {
+  --font: 12px/15px "Fusion", monospace;
+  --frame: 0 -1px 0 var(--line), 0 1px 0 var(--line), -1px 0 0 var(--line), 1px 0 0 var(--line);
+  --round3: polygon(0 3px, 1px 3px, 1px 1px, 3px 1px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 1px, calc(100% - 1px) 1px, calc(100% - 1px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 1px) calc(100% - 3px), calc(100% - 1px) calc(100% - 1px), calc(100% - 3px) calc(100% - 1px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 1px), 1px calc(100% - 1px), 1px calc(100% - 3px), 0 calc(100% - 3px));
+  --round2: polygon(0 2px, 1px 2px, 1px 1px, 2px 1px, 2px 0, calc(100% - 2px) 0, calc(100% - 2px) 1px, calc(100% - 1px) 1px, calc(100% - 1px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 1px) calc(100% - 2px), calc(100% - 1px) calc(100% - 1px), calc(100% - 2px) calc(100% - 1px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 1px), 1px calc(100% - 1px), 1px calc(100% - 2px), 0 calc(100% - 2px));
+  --round1: polygon(0 1px, 1px 1px, 1px 0, calc(100% - 1px) 0, calc(100% - 1px) 1px, 100% 1px, 100% calc(100% - 1px), calc(100% - 1px) calc(100% - 1px), calc(100% - 1px) 100%, 1px 100%, 1px calc(100% - 1px), 0 calc(100% - 1px));
+  --fire: var(--coral); --water: var(--blue); --grass: var(--mint);
+  /* the three steps of the podium, each a toy block in four tones, and the floor of a card's picture */
+  --gold-step: #ffe48a; --gold-lt: #fff3c4; --gold-dk: #ffd35c; --gold-lip: #f2b93a;
+  --lilac-step: #d9cdfb; --lilac-lt: #eee8ff; --lilac-dk: #c6b6f5; --lilac-lip: #a996e6;
+  --pink-step: #ffbfd6; --pink-lt: #ffe1ec; --pink-dk: #ffa3c4; --pink-lip: #f283ad;
+  --pic-fire: #ffeee6; --pic-fire-floor: #ffd9cb; --pic-water: #e6f6ff; --pic-water-floor: #c9eafb; --pic-grass: #e8fbf0; --pic-grass-floor: #c9f1db;
+}
 
-   1. One pixel. `--u` is 3px, and every border, gap and padding is a whole
-      number of them: 3, 6, 9, 12, 18, 24. Nothing is 5px or 7px or 10px.
-   2. Four sizes of writing, and no others. The font is a 12-pixel pixel
-      font, which is only sharp at 12px and its multiples:
-        --small  12px   labels, notes, numbers, anything read second
-        --text   24px   names, buttons, what the game is saying
-        --head   36px   the heading of a panel, a number that flies off
-        --huge   48px   a shout across the stage
-      and `--title`, 72px, for the name of the game and nothing else.
-      A size is never written as a number: it is always one of these.
-   3. One weight. A pixel font has no bold, and a faked one smears. What
-      matters more is bigger, or on a colour, never thicker.
-   4. One frame. A box is drawn with `--frame`: four hard shadows 3px thick,
-      which leaves the corners notched the way a rounded box is drawn with
-      a handful of pixels. A thing that can be pressed also has `--lift`,
-      a dark edge underneath, and goes down by that much when pressed.
-      Only the stage has a thicker frame, because it is the screen.
-   5. Where writing sits. In a button, a label or a ribbon: centred, both
-      ways. In a panel: the heading centred, sentences from the left. On a
-      plate: the name on the left, the numbers under it, each row on one
-      line. Things laid over the stage keep 12px from its edge.
-   6. A fixed set of colours, each with a name, below. A rule further down
-      never writes a colour out: it uses a name. A shadow is the ink seen
-      through, and a shine is white seen through.
-   7. Nothing blurred, anywhere: every shadow has a hard edge. And nothing
-      round except the glow and the shield round a creature, which are
-      flat discs. (The scenery drawn when there are no pictures has its
-      own colours and its round clouds; it is fenced off below, and is
-      never seen once the pictures in art/ are there.)
-   8. A picture made of pixels is drawn at a whole number of times its own
-      size where the page can choose: the towers are. */
-@font-face {
-  font-family: "Fusion Pixel 12";
-  src: url("pixel.woff2") format("woff2");
-  font-display: block;
-}
-:root {
-  --ink: #2b2320;
-  --paper: #fffdf6;
-  --cream: #fff1cf;
-  --tomato: #ff6b4a;
-  --sun: #ffc93c;
-  --mint: #8fe0c0;
-  --violet: #b9a2ff;
-  --pink: #ff9ab5;
-  --green: #6fd08c;
-  --purple: #9a5be0;
-  --blush: #ffe1d8;
-  --grey: #e6dcc8;
-  --fire: #ffa07f; --water: #93d2f6; --grass: #a9df8c;
-  --gold-dark: #c9921a;
-  --silver: #e3e9f0; --silver-dark: #8a96a6;
-  --bronze: #f0b98a; --bronze-dark: #b06a3a;
-  --focus: #3d7bff;
-  --soft: #6b6460;
-  --white: #fff;
-  --board: #ffdfb5; --board-dark: #ffd5a1;
-  --sky: #cfeaff;
-  --bar: #4a3f3a;
-  --heal: #24a455; --qi: #e09a00; --hurt: #ffc2b3;
-  --fire-deep: #ff8a4a; --water-deep: #6fc3f5; --grass-deep: #7fcf5f;
-  --first: #fff0b8;
-
-  --u: 3px;
-  --face: "Fusion Pixel 12", "Yuanti SC", "Hiragino Maru Gothic ProN", ui-rounded, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
-  --small: 12px/18px var(--face);
-  --text: 24px/30px var(--face);
-  --head: 36px/42px var(--face);
-  --huge: 48px/54px var(--face);
-  --title: 72px/78px var(--face);
-
-  --frame: 0 -3px 0 0 var(--ink), 0 3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink);
-  --lift: 0 6px 0 0 var(--ink);
-  --shade: inset -3px -3px 0 0 rgba(43,35,32,.16), inset 3px 3px 0 0 rgba(255,255,255,.55);
-  --outline: 3px 0 0 var(--ink), -3px 0 0 var(--ink), 0 3px 0 var(--ink), 0 -3px 0 var(--ink), 3px 3px 0 var(--ink), -3px -3px 0 var(--ink), 3px -3px 0 var(--ink), -3px 3px 0 var(--ink);
-  color-scheme: light;
-}
-/* On a phone everything steps down one size, and stays on the same ladder. */
-@media (max-width: 618px) {
-  :root { --text: 12px/18px var(--face); --head: 24px/30px var(--face); --huge: 36px/42px var(--face); --title: 48px/54px var(--face); }
-}
-* { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; }
-body {
-  font: var(--small); color: var(--ink); font-synthesis: none;
-  -webkit-font-smoothing: none; font-smooth: never; text-rendering: optimizeSpeed;
-  background: repeating-conic-gradient(var(--board) 0 25%, var(--board-dark) 0 50%) 0 0 / 24px 24px;
-  display: flex; justify-content: center;
-}
-b, h2, small { font-weight: normal; }
-#app { width: 100%; max-width: 1176px; height: 100%; display: flex; flex-direction: column; padding: 12px; gap: 12px; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: var(--shell); }
+body { font: var(--font); letter-spacing: 1px; text-shadow: 1px 0 0 currentColor; color: var(--text); -webkit-font-smoothing: none; font-smooth: never; text-rendering: optimizeSpeed; }
+button, input { font: inherit; letter-spacing: inherit; text-shadow: inherit; color: inherit; border: 0; border-radius: 0; background: none; appearance: none; outline: none; }
+canvas, img, svg { display: block; image-rendering: pixelated; }
+b, i, small, h2 { font: inherit; }
 [hidden] { display: none !important; }
+#ticker { display: none; }
+.word.fire { color: var(--fire-ink); } .word.water { color: var(--water-ink); } .word.grass { color: var(--grass-ink); }
 
-/* ---------- top bar ---------- */
-#top { flex: none; display: flex; align-items: center; gap: 12px; min-height: 36px; padding: 0 3px 6px; }
-.logo {
-  font: var(--text); letter-spacing: 6px; padding: 0 6px 0 12px;
-  background: var(--tomato); color: var(--white); box-shadow: var(--frame), var(--lift), var(--shade);
-}
-#track { flex: 1; display: flex; align-items: center; justify-content: center; gap: 9px; min-width: 0; }
-#track span { padding: 3px 9px; box-shadow: var(--frame); background: var(--paper); white-space: nowrap; }
-#track span.done { background: var(--mint); }
-#track span.now { background: var(--sun); }
-#track i { font-style: normal; color: var(--soft); }
-.mini {
-  font: var(--small); padding: 6px 12px; cursor: pointer; color: var(--ink);
-  background: var(--paper); border: 0; box-shadow: var(--frame), var(--lift), var(--shade);
-}
-.mini:active { transform: translateY(6px); box-shadow: var(--frame); }
-.mini.sure { background: var(--tomato); color: var(--white); }
+#app { position: absolute; left: 0; top: 0; width: 504px; height: 286px; transform-origin: 0 0; transform: scale(var(--k, 3));
+  padding: 2px; display: grid; grid-template-rows: 22px minmax(0, 1fr) auto; gap: 2px; }
 
-/* ---------- the stage ---------- */
-#stage {
-  --s: clamp(108px, min(39vw, 36vh), 252px);
-  flex: 1 1 auto; min-height: 0; position: relative; overflow: hidden; margin: 0 6px;
-  box-shadow: 0 -6px 0 0 var(--ink), 0 6px 0 0 var(--ink), -6px 0 0 0 var(--ink), 6px 0 0 0 var(--ink), 0 12px 0 0 rgba(43,35,32,.35);
-}
-/* scenery: what is drawn when there are no pictures in art/. It is the one
-   place that is round and has colours of its own, and it is never seen once
-   the pictures are there. */
-#stage { background: linear-gradient(#bfe8ff 0%, #e6f7ff 58%, #fff6dc 58.2%); }
-#stage .dots { position: absolute; inset: 0 0 24% 0; background: radial-gradient(circle, rgba(255,255,255,.9) 2px, transparent 2.2px) 0 0 / 22px 22px; opacity: .7; }
-#stage .floor {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 26%;
-  background: #ffd98a; border-top: 3px solid var(--ink);
-  background-image: repeating-linear-gradient(90deg, rgba(43,35,32,.07) 0 24px, transparent 24px 48px);
-}
-#stage.lobby .ring { display: none; }
-#stage .ring { position: absolute; left: 8%; right: 8%; bottom: 7%; height: 15%; border: 3px dashed rgba(43,35,32,.45); border-radius: 50%; }
-.cloud { position: absolute; width: 86px; height: 26px; background: #fff; border-radius: 999px; opacity: .9; animation: drift 38s linear infinite; }
-.cloud::before, .cloud::after { content: ""; position: absolute; background: #fff; border-radius: 50%; }
-.cloud::before { width: 38px; height: 34px; left: 12px; top: -16px; }
-.cloud::after { width: 30px; height: 26px; left: 42px; top: -10px; }
-.cloud.b { top: 22%; animation-duration: 55s; animation-delay: -20s; transform: scale(.7); }
-.cloud.a { top: 9%; animation-delay: -6s; }
-@keyframes drift { from { left: -110px; } to { left: 104%; } }
-/* end of scenery */
-#stage.shrink::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 8;
-  box-shadow: inset 0 0 0 9px var(--tomato), inset 0 0 0 15px rgba(255,107,74,.45); animation: pulse .8s steps(2) infinite alternate;
-}
-@keyframes pulse { from { opacity: .55; } to { opacity: 1; } }
-#scene, #hud, #fx { position: absolute; inset: 0; }
-#hud, #fx { pointer-events: none; }
-#hud > * { pointer-events: auto; }
+/* ---- a piece of plastic: an outline with stepped corners, a filling, a line of light on top and a darker lip below */
+.pill { position: relative; background: var(--line); clip-path: var(--round3); isolation: isolate; }
+.pill::before { content: ""; position: absolute; inset: 1px; clip-path: var(--round2); background: var(--fill, var(--white)); z-index: -1; }
+.pill::after { content: ""; position: absolute; inset: 1px; clip-path: var(--round2); pointer-events: none; z-index: -1;
+  background: linear-gradient(var(--white), var(--white)) 3px 2px / 2px 1px no-repeat,
+    linear-gradient(rgba(255, 255, 255, .7) 0 1px, transparent 1px calc(100% - var(--lip, 2px)), var(--lip-colour) calc(100% - var(--lip, 2px))); }
+.pill.flat { --lip: 0px; } .pill.flat::after { background: none; }
 
-/* ---------- creatures ---------- */
-.actor { position: absolute; bottom: 12%; width: var(--s); height: var(--s); margin-left: calc(var(--s) / -2); }
-.actor.me { left: 25%; }
-.actor.foe { left: 75%; }
-.actor.solo { left: 50%; bottom: 20%; }
-.actor canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
-.actor .shut { opacity: 0; animation: blink 4.6s steps(1) infinite; }
-@keyframes blink { 0%, 93% { opacity: 0; } 94%, 98% { opacity: 1; } 100% { opacity: 0; } }
-.actor .bob { position: absolute; inset: 0; transform-origin: 50% 92%; animation: bob 1.9s steps(4) infinite; }
-@keyframes bob { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(-3%) scale(.985, 1.03); } }
-.actor .body { position: absolute; inset: 0; transform-origin: 50% 92%; }
-/* The shadow is three bars, the middle one widest: an oval in six pixels. */
-.actor .shadow { position: absolute; left: 30%; right: 30%; bottom: 3%; height: 9px; background: rgba(43,35,32,.3); box-shadow: -18px 0 0 -3px rgba(43,35,32,.3), 18px 0 0 -3px rgba(43,35,32,.3); }
-.actor .aura {
-  position: absolute; left: -6%; width: 112%; height: 112%; top: calc(var(--mid, 50%) - 56%); border-radius: 50%; opacity: 0; transition: opacity .25s;
-  background: radial-gradient(circle, rgba(255,201,60,.95) 0 34%, rgba(255,201,60,.35) 34% 52%, transparent 52%);
-}
-.actor.full .aura { opacity: 1; animation: glow .9s steps(3) infinite alternate; }
-@keyframes glow { from { transform: scale(.9); } to { transform: scale(1.1); } }
-.actor.low .bob { animation: tremble .32s steps(2) infinite; }
-@keyframes tremble { 0%, 100% { transform: translateX(-1.5%); } 50% { transform: translateX(1.5%); } }
-.actor.sick .bob::after {
-  content: ""; position: absolute; left: 64%; top: calc(var(--top, 8%) - 2%); width: 12px; height: 12px;
-  background: var(--purple); box-shadow: var(--frame); transform: rotate(45deg);
-  animation: drip 1s steps(2) infinite alternate;
-}
-@keyframes drip { from { margin-top: 0; } to { margin-top: -6px; } }
-.actor.shiny::before, .actor.shiny::after { content: "✦"; position: absolute; font: var(--text); color: var(--white); text-shadow: var(--outline); animation: twinkle 1.4s steps(4) infinite; z-index: 2; }
-.actor.shiny::before { left: 2%; top: 14%; }
-.actor.shiny::after { right: 0; top: 46%; animation-delay: -.7s; }
-@keyframes twinkle { 0%, 100% { transform: scale(.5); opacity: .3; } 50% { transform: scale(1); opacity: 1; } }
-.shield {
-  position: absolute; left: -5%; width: 110%; height: 110%; top: calc(var(--mid, 50%) - 55%); border: 3px solid var(--ink); border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle at 34% 30%, rgba(255,255,255,.85) 0 12%, rgba(143,224,192,.55) 12% 100%);
-  opacity: 0; transform: scale(.5); transition: opacity .16s, transform .22s steps(4); z-index: 2;
-}
-.shield.on { opacity: 1; transform: scale(1); }
-.shield.mirror { background: radial-gradient(circle at 34% 30%, var(--white) 0 12%, rgba(185,162,255,.6) 12% 100%); border-style: double; border-width: 9px; }
-/* What a creature is doing, on its head: the champion's is shown before the
-   round (.bubble), and each one's as it moves (.badge). */
-.badge, .bubble {
-  position: absolute; left: 50%; z-index: 4; white-space: nowrap; font: var(--text); padding: 0 12px;
-}
-.badge {
-  top: calc(var(--top, 8%) - 36px); transform: translate(-50%, 6px); color: var(--white); background: var(--ink); box-shadow: var(--frame);
-  opacity: 0; transition: opacity .14s, transform .2s steps(3);
-}
-.badge.on { opacity: 1; transform: translate(-50%, 0); }
-.bubble { top: calc(var(--top, 8%) - 48px); transform: translateX(-50%); background: var(--sun); box-shadow: var(--frame), var(--shade); }
-.bubble::after { content: ""; position: absolute; left: 50%; bottom: -9px; margin-left: -3px; width: 6px; height: 6px; background: var(--ink); }
-
-/* ---------- small labels, the same everywhere ---------- */
-.el, .chip { display: inline-block; flex: none; font: var(--small); padding: 0 6px; margin: 3px; box-shadow: var(--frame); color: var(--ink); background: var(--cream); white-space: nowrap; }
+/* ---- small things that are the same everywhere */
+.el { width: 12px; height: 12px; padding: 2px; flex: none; color: var(--line); clip-path: var(--round1); }
 .el.fire { background: var(--fire); } .el.water { background: var(--water); } .el.grass { background: var(--grass); }
-.chip.gold { background: var(--sun); }
-.who, .tag { flex: none; font: var(--small); padding: 0 6px; color: var(--white); background: var(--ink); white-space: nowrap; }
-.tag { background: var(--purple); }
+.medal { width: 12px; height: 12px; flex: none; padding: 2px 3px; display: flex; color: var(--line); background: var(--line); clip-path: var(--round2); position: relative; isolation: isolate; }
+.medal::before { content: ""; position: absolute; inset: 1px; clip-path: var(--round1); background: var(--white); z-index: -1; }
+i.to { width: 4px; height: 7px; margin-top: 3px; flex: none; background: var(--line); clip-path: polygon(0 0, 1px 0, 1px 1px, 2px 1px, 2px 2px, 3px 2px, 3px 3px, 4px 3px, 4px 4px, 3px 4px, 3px 5px, 2px 5px, 2px 6px, 1px 6px, 1px 7px, 0 7px); }
+.tagchip.mine { background: var(--rose); color: var(--text); }
+.tagchip { height: 18px; padding: 1px 6px 0; flex: none; color: var(--white); background: var(--line); clip-path: var(--round1); white-space: nowrap; }
 
-/* ---------- fight plates ---------- */
-.plate {
-  position: absolute; top: 12px; width: calc(50% - 21px); padding: 6px 12px 9px; cursor: pointer;
-  background: var(--paper); box-shadow: var(--frame), var(--lift), var(--shade);
-}
-.plate.me { left: 12px; }
-.plate.foe { right: 12px; }
-.plate .nm { display: flex; align-items: center; gap: 6px; font: var(--text); min-width: 0; }
-.plate .nm b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.plate .bar { height: 12px; margin: 6px 3px; box-shadow: var(--frame); background: var(--bar); overflow: hidden; position: relative; }
-.plate .bar::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(90deg, transparent 0 9px, rgba(43,35,32,.3) 9px 12px), linear-gradient(rgba(255,255,255,.45) 0 3px, transparent 3px); }
-.plate .bar i { display: block; height: 100%; width: 100%; background: var(--green); transform-origin: left; transition: transform .35s steps(8), background .2s; }
-.plate .bar i.mid { background: var(--sun); }
-.plate .bar i.low { background: var(--tomato); }
-.plate .row { display: flex; align-items: center; gap: 9px; min-height: 18px; }
-.plate .pips { display: inline-flex; gap: 9px; align-items: center; margin-left: auto; padding-right: 6px; }
-.plate .pips span { width: 9px; height: 9px; box-shadow: var(--frame); background: var(--white); transform: rotate(45deg); }
-.plate .pips span.on { background: var(--sun); }
-.plate .traits { color: var(--soft); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* ---- over the screen: the title, three small buttons */
+#top { display: flex; justify-content: space-between; align-items: start; }
+.title { margin: 2px 0 0 2px; padding-left: 4px; font: 16px/16px "Block", "Fusion Title", monospace; letter-spacing: 4px; white-space: nowrap; color: var(--white);
+  text-shadow: -2px -2px 0 var(--logo-edge), -1px -2px 0 var(--logo-edge), 0px -2px 0 var(--logo-edge), 1px -2px 0 var(--logo-edge), 2px -2px 0 var(--logo-edge), -2px -1px 0 var(--logo-edge), -1px -1px 0 var(--logo-edge), 0px -1px 0 var(--logo-edge), 1px -1px 0 var(--logo-edge), 2px -1px 0 var(--logo-edge), -2px 0px 0 var(--logo-edge), -1px 0px 0 var(--logo-edge), 1px 0px 0 var(--logo-edge), 2px 0px 0 var(--logo-edge), -2px 1px 0 var(--logo-edge), -1px 1px 0 var(--logo-edge), 0px 1px 0 var(--logo-edge), 1px 1px 0 var(--logo-edge), 2px 1px 0 var(--logo-edge), -2px 2px 0 var(--logo-edge), -1px 2px 0 var(--logo-edge), 0px 2px 0 var(--logo-edge), 1px 2px 0 var(--logo-edge), 2px 2px 0 var(--logo-edge), -2px 3px 0 var(--logo-drop), -1px 3px 0 var(--logo-drop), 0px 3px 0 var(--logo-drop), 1px 3px 0 var(--logo-drop), 2px 3px 0 var(--logo-drop), -2px 4px 0 var(--logo-drop), -1px 4px 0 var(--logo-drop), 0px 4px 0 var(--logo-drop), 1px 4px 0 var(--logo-drop), 2px 4px 0 var(--logo-drop); }
+/* Chinese: the pixel font at exactly twice its size, so its strokes are two pixels like the English title's; the row above the screen is four pixels taller for it. */
 
-/* ---------- effects ---------- */
-.float { position: absolute; z-index: 9; white-space: nowrap; pointer-events: none; font: var(--head); color: var(--tomato);
-  text-shadow: 3px 0 0 var(--white), -3px 0 0 var(--white), 0 3px 0 var(--white), 0 -3px 0 var(--white), 3px 3px 0 var(--white), -3px -3px 0 var(--white), 3px -3px 0 var(--white), -3px 3px 0 var(--white), 0 6px 0 rgba(43,35,32,.25); }
-.float.heal { color: var(--heal); }
-.float.qi { color: var(--qi); font: var(--text); }
-.float.note { color: var(--ink); font: var(--text); }
-.burst { position: absolute; pointer-events: none; z-index: 6; width: calc(var(--s) * .9); height: calc(var(--s) * .9); margin: calc(var(--s) * -.45) 0 0 calc(var(--s) * -.45); }
-.burst i { position: absolute; inset: 0; background: var(--ink); }
-.burst b { position: absolute; inset: 9%; }
-.bit { position: absolute; pointer-events: none; z-index: 7; width: 9px; height: 9px; margin: -6px 0 0 -6px; box-shadow: var(--frame); }
-.bit.gold { background: var(--sun); transform: rotate(45deg); }
-.bit.green { background: var(--green); }
-.bit.red { background: var(--tomato); }
-.bit.purple { background: var(--purple); }
-.bit.fire { background: var(--fire-deep); }
-.bit.water { background: var(--water-deep); }
-.bit.grass { background: var(--grass-deep); }
-.bit.star { box-shadow: none; background: none; width: 24px; height: 24px; font: var(--text); line-height: 24px; color: var(--sun); text-shadow: var(--outline); }
-.beam { position: absolute; height: 6px; margin-top: -3px; background: var(--white); box-shadow: var(--frame); pointer-events: none; z-index: 6; }
-.dim { position: absolute; inset: 0; background: rgba(43,35,32,.55); opacity: 0; z-index: 3; pointer-events: none; }
-.banner {
-  position: absolute; left: -4%; right: -4%; top: 38%; z-index: 10; pointer-events: none; opacity: 0; text-align: center;
-  font: var(--huge); letter-spacing: 12px; text-indent: 12px; padding: 9px 0; color: var(--white); background: var(--ink);
-  border-top: 6px solid var(--sun); border-bottom: 6px solid var(--sun);
-}
-.confetti { position: absolute; top: -12px; width: 9px; height: 9px; z-index: 9; pointer-events: none; box-shadow: var(--frame); }
+/* Chinese title: the pixel font at exactly twice its size (each of its pixels two), with the English title's white face, pink ring and drop. */
+html[lang=zh] .title { margin: 0; padding-left: 4px; text-shadow: none; line-height: 0; }
+.titlepix { display: block; image-rendering: pixelated; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* with the ring the Chinese title would need a 28px row: html[lang=zh] #app { grid-template-rows: 28px minmax(0, 1fr) auto; } */
+.cjk, input.cjk, html[lang=zh] input::placeholder { text-shadow: none; }  /* a ring would fill the gaps inside the characters */
+#tools { display: flex; gap: 3px; margin-top: 1px; padding-right: 2px; }
+/* Three buttons of one size; the language one is the same height and as wide as its word needs. */
+.mini { height: 21px; min-width: 21px; padding: 0 7px; cursor: pointer; --fill: var(--white); --lip: 1px; color: var(--line); }
+.mini.round { width: 21px; padding: 6px 0 0 6px; display: grid; place-items: start; }
+.mini.sure { width: auto; padding: 0 7px; }
 
-/* ---------- ticker (the last few lines of the slip) ---------- */
-#ticker { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
-#ticker div { padding: 0 9px; background: var(--paper); box-shadow: var(--frame); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#ticker div:nth-last-child(2) { opacity: .6; }
-#ticker div:nth-last-child(n+3) { opacity: .3; }
-#ticker div.good { background: var(--mint); }
-#ticker div.bad { background: var(--hurt); }
+/* ---- the screen: a bezel with a block on each corner; along its top, what beats what and the three places */
+.bezel { position: relative; margin: 1px; padding: 3px; min-height: 0; display: grid; grid-template-rows: 12px minmax(0, 1fr); box-shadow: var(--frame);
+  background: linear-gradient(rgba(255, 255, 255, .5) 0 1px, transparent 1px calc(100% - 1px), rgba(0, 0, 0, .1) calc(100% - 1px)) var(--bezel); }
+.corner { position: absolute; width: 9px; height: 9px; z-index: 5; border: 1px solid var(--line); background: linear-gradient(var(--white), var(--white)) 1px 1px / 2px 1px no-repeat var(--corner); }
+.corner.tl { left: -2px; top: -2px; } .corner.tr { right: -2px; top: -2px; } .corner.bl { left: -2px; bottom: -2px; } .corner.br { right: -2px; bottom: -2px; }
+#legend { display: flex; justify-content: space-between; align-items: flex-start; height: 12px; padding: 0 9px; margin: -2px 0 2px; }
+#wheel, #track { display: flex; gap: 3px; align-items: flex-start; }
+#track .medal:not(.now):not(.done)::before { background: var(--off); }
+#track .medal.now { outline: 1px solid var(--white); }
+#stage { position: relative; overflow: hidden; min-height: 0; border: 1px solid var(--line); background: var(--sky2); }
+#sky { position: absolute; left: 0; top: 0; }
+#scene, #hud, #fx { position: absolute; inset: 0; }
 
-/* ---------- podium (lobby) ---------- */
-.title { position: absolute; left: 0; right: 0; top: 24px; text-align: center; font: var(--title); letter-spacing: 18px; text-indent: 18px; color: var(--white);
-  text-shadow: var(--outline), 0 9px 0 var(--ink); }
-.wheel { position: absolute; left: 0; right: 0; top: 120px; width: fit-content; margin: 0 auto; padding: 3px 6px; display: flex; align-items: center; gap: 3px; background: var(--paper); box-shadow: var(--frame); }
-@media (max-width: 618px) { .wheel { top: 90px; } .podium .rank { width: 18px; height: 18px; } }
-/* On a phone the three places do not fit between the name and the buttons, and go on a line of their own. */
-@media (max-width: 618px) { #top { flex-wrap: wrap; } .logo { margin-right: auto; } #track { order: 3; flex: none; width: 100%; } }
-.podium { position: absolute; bottom: 0; width: 30%; margin-left: -15%; display: flex; flex-direction: column; align-items: center; cursor: pointer; --medal: var(--sun); --medal-dark: var(--gold-dark); }
-.podium.p2 { --medal: var(--silver); --medal-dark: var(--silver-dark); }
-.podium.p3 { --medal: var(--bronze); --medal-dark: var(--bronze-dark); }
-.podium .actor { position: relative; left: auto; bottom: auto; margin: 0 0 -6px; --s: clamp(93px, min(31vw, 26vh), 189px); z-index: 1; flex: none; }
-.podium .sign { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 100%; min-width: 0; }
-.podium .head { display: flex; align-items: center; justify-content: center; gap: 9px; max-width: 100%; min-width: 0; }
-.podium .rank { flex: none; font: var(--text); width: 30px; height: 30px; display: grid; place-items: center; background: var(--white); box-shadow: var(--frame), inset 0 0 0 3px var(--medal); }
-.podium .nm { font: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Under the name: what it is made of and its temper, as one label of two
-   cells. The first cell is the colour of the element and a line divides them. */
-.podium .sub { display: flex; align-items: stretch; white-space: nowrap; box-shadow: var(--frame); background: var(--paper); }
-.podium .sub .el { margin: 0; box-shadow: 3px 0 0 0 var(--ink); }
-.podium .sub span:last-child { padding: 0 6px 0 9px; }
-/* The plain block, drawn when there is no picture of a tower. */
-.podium .block { width: 100%; padding: 9px 6px; text-align: center; background: var(--paper); box-shadow: var(--frame); display: flex; flex-direction: column; align-items: center; }
-.podium.p1 .block { background: var(--first); }
-.podium.next .block { background: var(--blush); }
-/* A tower from art/: the picture is the block, and the name hangs across its
-   front on a ribbon in the colour of its place -- gold, silver, bronze --
-   with the place on a medal at one end and the two tails of the ribbon
-   folded back behind it. The page puts the ribbon just under the
-   battlements, whatever size the tower is: see drawLobby in game.js. */
-.podium .block.tower { position: relative; display: block; padding: 0; background: none; box-shadow: none; }
-.podium .block.tower img { display: block; width: 100%; image-rendering: pixelated; }
-.podium .block.tower .sign { position: absolute; z-index: 0; top: 0; left: -12px; right: -12px; gap: 9px; }
-.podium .block.tower .head {
-  position: relative; padding: 0 12px 0 3px; max-width: 100%;
-  background: var(--medal); box-shadow: var(--frame), inset 0 3px 0 0 rgba(255,255,255,.6), inset 0 -3px 0 0 var(--medal-dark);
-}
-.podium .block.tower .head::before, .podium .block.tower .head::after {
-  content: ""; position: absolute; z-index: -1; top: 6px; width: 12px; height: 100%;
-  background: var(--medal-dark); box-shadow: var(--frame);
-}
-.podium .block.tower .head::before { left: -9px; clip-path: polygon(-50% -50%, 150% -50%, 150% 150%, -50% 150%, -50% 67%, 50% 67%, 50% 33%, -50% 33%); }
-.podium .block.tower .head::after { right: -9px; clip-path: polygon(-50% -50%, 150% -50%, 150% 33%, 50% 33%, 50% 67%, 150% 67%, 150% 150%, -50% 150%); }
-.podium .block.tower .rank { margin: -3px 0; }
-.podium .block.tower .sub { background: var(--paper); box-shadow: var(--frame), 0 6px 0 0 rgba(43,35,32,.4); }
-.podium.next .block.tower .sub { background: var(--blush); }
-.podium:has(.tower) { bottom: 12px; }
-.podium:has(.tower) .actor .shadow { display: none; }
-.arrow { position: absolute; left: 50%; top: -30px; transform: translateX(-50%); color: var(--white); background: var(--tomato); box-shadow: var(--frame), var(--shade); padding: 0 9px; white-space: nowrap; animation: hop .7s steps(2) infinite alternate; z-index: 3; }
-@keyframes hop { from { margin-top: 0; } to { margin-top: -6px; } }
-.egg {
-  position: absolute; left: 50%; bottom: 22%; width: calc(var(--s) * .62); height: calc(var(--s) * .8); margin-left: calc(var(--s) * -.31);
-  transform-origin: 50% 90%;
-}
-.egg canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
-.egg.wobble { animation: wobble 1.1s steps(6) infinite; }
+/* ---- a creature, at its own size */
+.actor { position: absolute; width: 96px; height: 96px; flex: none; }
+.actor .bob, .actor .body, .actor canvas { position: absolute; inset: 0; }
+.actor canvas { width: 96px; height: 96px; }
+.actor .shut, .actor .aura { display: none; }
+.actor .shadow { position: absolute; left: 22px; width: 52px; height: 5px; top: calc(var(--botx) - 3px); background: var(--ground-shade);
+  clip-path: polygon(3px 0, 49px 0, 49px 1px, 52px 1px, 52px 4px, 49px 4px, 49px 5px, 3px 5px, 3px 4px, 0 4px, 0 1px, 3px 1px); }
+.podium .actor .shadow { display: none; }
+/* Feet two pixels above the bottom of the stage, whatever the creature's size. */
+.actor.me, .actor.foe { bottom: calc(var(--botx) - 96px + 1px); }
+.actor.me { left: 56px; } .actor.foe { right: 56px; }
+.actor.solo { left: calc(50% - 48px); bottom: calc(var(--botx) - 96px + 22px); }
+/* Knocked down: a quarter turn, so its pixels stay whole. */
+.actor.down { opacity: .35; transform: translateY(10px) rotate(-90deg); }
+.actor.down.foe { transform: translateY(10px) rotate(90deg); }
+
+/* ---- speech: "fight this one" over a creature on the podium; the champion's next move beside it in a fight */
+.arrow, .bubble { position: absolute; height: 19px; padding: 2px 6px 0; color: var(--text); background: var(--white); box-shadow: var(--frame); white-space: nowrap; z-index: 3; }
+/* Six pixels of sky between the tip of the tail and the creature's highest pixel (its pale edge is two pixels). */
+.arrow { left: 48px; top: calc(var(--topx) - 2px - 6px - 24px); transform: translateX(-50%); background: var(--yellow); }
+.arrow::after { content: ""; position: absolute; left: calc(50% - 4px); top: 20px; width: 7px; height: 4px; background: var(--line);
+  clip-path: polygon(0 0, 7px 0, 7px 1px, 6px 1px, 6px 2px, 5px 2px, 5px 3px, 4px 3px, 4px 4px, 3px 4px, 3px 3px, 2px 3px, 2px 2px, 1px 2px, 1px 1px, 0 1px); }
+.arrow::before { content: ""; position: absolute; left: calc(50% - 3px); top: 19px; width: 5px; height: 3px; background: var(--yellow); z-index: 1;
+  clip-path: polygon(0 0, 5px 0, 5px 1px, 4px 1px, 4px 2px, 3px 2px, 3px 3px, 2px 3px, 2px 2px, 1px 2px, 1px 1px, 0 1px); }
+/* The bubble stands to the champion's left, level with its head, its tail pointing at it. */
+.bubble { right: calc(100% + 10px); top: calc(var(--topx) + 6px); }
+.bubble::after { content: ""; position: absolute; left: calc(100% + 1px); top: 6px; width: 4px; height: 7px; background: var(--line);
+  clip-path: polygon(0 0, 1px 0, 1px 1px, 2px 1px, 2px 2px, 3px 2px, 3px 3px, 4px 3px, 4px 4px, 3px 4px, 3px 5px, 2px 5px, 2px 6px, 1px 6px, 1px 7px, 0 7px); }
+.bubble::before { content: ""; position: absolute; left: 100%; top: 7px; width: 3px; height: 5px; background: var(--white); z-index: 1;
+  clip-path: polygon(0 0, 1px 0, 1px 1px, 2px 1px, 2px 2px, 3px 2px, 3px 3px, 2px 3px, 2px 4px, 1px 4px, 1px 5px, 0 5px); }
+
+/* ---- the lobby: three steps of one width, first the highest, each with a name plate that hugs the name */
+.steps { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; align-items: flex-end; gap: 6px; }
+.podium { position: relative; width: 148px; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+.podium .actor { position: relative; z-index: 1; }
+.block { width: 148px; padding: 3px 4px 0; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 1px solid var(--line); border-bottom: 0;
+  background: linear-gradient(rgba(255, 255, 255, .65) 0 1px, transparent 1px calc(100% - 4px), rgba(0, 0, 0, .07) calc(100% - 4px)) var(--step); }
+.podium.p1 .block { --step: var(--yellow); } .podium.p2 .block { --step: var(--lilac); } .podium.p3 .block { --step: var(--peach); }
+.block .nm { min-width: 40px; max-width: 100%; padding: 2px 7px; --lip: 1px; flex: none; }
+.name2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; text-align: center; max-height: 30px; }
+.block .plate { display: flex; gap: 2px; align-items: flex-start; justify-content: center; max-width: 100%; flex: none; }
+.block .plate .nm { min-width: 40px; flex: 0 1 auto; }
+.block .plate .held { flex: none; }
+.block .tags { display: flex; gap: 2px; align-items: flex-start; justify-content: center; max-width: 100%; flex: none; }
+.block .tags { height: 15px; }
+.block .tags > .medal, .block .tags > .el { margin-top: 1px; }
+.block .temper { white-space: nowrap; }
+.held { height: 21px; padding: 3px 7px 0; display: flex; gap: 3px; align-items: flex-start; flex: none; color: var(--line); --lip: 1px; }
+.held svg { margin-top: 5px; }
+
+/* ---- the fight: on each side one plate with everything about that creature on it */
+/* Each plate as wide as its widest row, against its own side. */
+.hudbox { position: absolute; top: 2px; min-width: 120px; max-width: calc(50% - 4px); padding: 2px 7px 3px; display: grid; grid-template-columns: minmax(0, auto); gap: 1px; justify-items: start; cursor: pointer; --lip: 1px; }
+.hudbox.me { left: 2px; } .hudbox.foe { right: 2px; justify-items: end; }
+.hudbox .r { display: flex; gap: 3px; align-items: flex-start; max-width: 100%; min-height: 15px; }
+.hudbox .r > svg, .hudbox .r > .el { margin-top: 2px; }
+.hudbox.foe .r { flex-direction: row-reverse; }
+.hudbox .r b { min-width: 0; }
+.hudbox .nmline { min-width: 0; text-wrap: balance; overflow-wrap: anywhere; margin-top: 1px; } .hudbox.foe .nmline { text-align: end; }
+.hudbox .nmline .name2 { display: inline; }
+.hudbox .nmline .el { display: inline-block; vertical-align: top; margin: 1px 0 0 3px; } .hudbox.foe .r1 .name2 { text-align: end; }
+.life .heart { color: var(--line); --fill: var(--rose); flex: none; margin-top: 4px !important; }
+.segs { display: flex; gap: 1px; padding: 1px; margin-top: 4px; background: var(--line); flex: none; }
+.segs i { width: 4px; height: 6px; background: var(--white); }
+.segs i.on { background: linear-gradient(rgba(255, 255, 255, .6) 0 1px, transparent 1px) var(--rose); }
+.segs i.low { background: var(--yellow); }
+.pips { display: flex; gap: 2px; flex: none; margin-top: 4px; }
+.pips svg { color: var(--line); --fill: var(--white); } .pips svg.on { --fill: var(--yellow); }
+.hudbox .r3 { gap: 4px; }
+.hudbox .r3 span { white-space: nowrap; }
+/* Only one thing on a row gives way, so everything else keeps its whole width. */
+.hudbox .r span { flex: none; }
+.hudbox .sp { display: flex; gap: 3px; } .hudbox.foe .sp { flex-direction: row-reverse; }
+.hudbox .sp svg { width: 8px; height: 8px; margin-top: 4px; color: var(--line); flex: none; }
+/* A small square between temper and special, on the side towards the temper. */
+/* a status of capital letters keeps 3px of room in a 15px chip; Chinese needs 17 */
+.hudbox .tag { height: 15px; padding: 0 6px; flex: none; background: var(--lilac); clip-path: var(--round1); }
+
+/* ---- under the screen: the control panel, with what the game says and the keys */
+#dock { margin: 1px; padding: 2px; display: grid; grid-template-rows: auto 38px; gap: 2px; box-shadow: var(--frame);
+  background: linear-gradient(rgba(255, 255, 255, .45) 0 1px, transparent 1px) var(--panel); }
+/* Two lines; a third only when the game has that much to say. */
+#say { min-height: 36px; padding: 2px 7px; display: flex; align-items: center; overflow: hidden; --lip: 0px; }
+
+#say::after { background: none; }
+#keys { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; }
+#keys.ask { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr) 121px; }
+/* A toy key: icon and word on the first row, what it would do under it, a darker lip, and it goes down two pixels when pressed. */
+.key { height: 38px; min-width: 0; padding: 3px 7px 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0; cursor: pointer; --fill: var(--yellow); --lip: 2px; color: var(--text); }
+.key.solo { justify-content: center; padding: 0 7px 3px; }
+.key b { display: flex; gap: 3px; align-items: flex-start; height: 15px; white-space: nowrap; flex: none; max-width: 100%; }
+.key b span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.key b svg { width: 8px; height: 8px; flex: none; margin-top: 4px; }
+.key small { height: 15px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--soft); flex: none; }
+.key:active:not(:disabled), .key.picked { transform: translateY(2px); }
+.key:active:not(:disabled)::after, .key.picked::after { --lip: 0px; }
+.key.charge { --fill: var(--yellow); } .key.guard, .key.calm { --fill: var(--mint); } .key.attack, .key.go { --fill: var(--rose); } .key.special { --fill: var(--lilac); }
+.key:disabled:not(.picked) { --fill: var(--grey); color: var(--soft); cursor: default; }
+.field { height: 38px; min-width: 0; padding: 0 7px 3px; display: flex; align-items: center; --lip: 0px; }
+.field::after { background: linear-gradient(var(--lip-colour) 0 1px, transparent 1px); }
+.field input { width: 100%; height: 15px; line-height: 15px; padding: 0; letter-spacing: inherit; text-shadow: inherit; }
+.field input::placeholder { color: var(--soft); opacity: 1; }
+
+/* ---- what happens in a round */
+.actor .badge { display: none; }
+.shield { position: absolute; inset: 14px 6px; border: 1px solid var(--line); background: rgba(255, 255, 255, .35); opacity: 0; clip-path: var(--round3); }
+.shield.on { opacity: 1; }
+.float { position: absolute; z-index: 9; padding: 2px 6px 0; height: 19px; white-space: nowrap; pointer-events: none; color: var(--white); background: var(--fire-ink); box-shadow: var(--frame); }
+.float.heal { background: var(--grass-ink); } .float.qi { color: var(--text); background: var(--yellow); } .float.note { color: var(--text); background: var(--white); }
+.burst { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; pointer-events: none; z-index: 6; }
+.burst i { position: absolute; inset: 0; background: var(--line); } .burst b { position: absolute; inset: 3px; }
+.bit { position: absolute; width: 4px; height: 4px; margin: -2px 0 0 -2px; pointer-events: none; z-index: 7; background: var(--yellow); box-shadow: var(--frame); }
+.bit.green { background: var(--mint); } .bit.red, .bit.fire { background: var(--coral); } .bit.purple { background: var(--lilac); } .bit.water { background: var(--blue); } .bit.grass { background: var(--mint); }
+.bit.star { width: 8px; height: 8px; font-size: 0; background: var(--white); }
+.beam { position: absolute; height: 4px; margin-top: -2px; background: var(--white); box-shadow: var(--frame); pointer-events: none; z-index: 6; }
+.dim { position: absolute; inset: 0; background: var(--veil); opacity: 0; z-index: 3; pointer-events: none; }
+.banner { position: absolute; left: 50%; top: 50%; z-index: 8; opacity: 0; pointer-events: none; }
+.confetti { position: absolute; top: -6px; width: 4px; height: 4px; z-index: 9; pointer-events: none; }
+.egg { position: absolute; left: calc(50% - 30px); bottom: 22px; width: 60px; height: 78px; }
+.egg canvas { width: 100%; height: 100%; }
+.egg.wobble { animation: wobble 1.1s steps(6) infinite; transform-origin: 50% 100%; }
 @keyframes wobble { 0%, 100% { transform: rotate(0deg); } 20% { transform: rotate(-7deg); } 40% { transform: rotate(7deg); } 60% { transform: rotate(-4deg); } 80% { transform: rotate(4deg); } }
-.actor.down { opacity: .35; transform: translateY(10%) rotate(-95deg); }
-.actor.down.foe { transform: translateY(10%) rotate(95deg); }
-.actor.down .shadow { opacity: 0; }
 
-/* ---------- a picture behind the stage, when somebody has made one: docs/ART.md ---------- */
-#stage.art { background-size: cover; background-position: center bottom; background-repeat: no-repeat; image-rendering: pixelated; }
-#stage.art .dots, #stage.art .cloud, #stage.art .floor, #stage.art .ring { display: none; }
+/* ---- a card that comes up over the stage: the width of the stage less six pixels each side.
+ * With a picture (one creature, or two facing each other) the picture is on the left and the words on the right;
+ * without one, the title, its chips and any one-word heading share the first row and the words run full width under them. */
+/* No dim: the card is carried by its frame and lip. Centred both ways, as small as what is on it. */
+#panel { position: absolute; inset: 0; z-index: 12; display: grid; place-items: center; padding: 4px 6px; }
+#stage.carded #scene, #stage.carded #hud { visibility: hidden; }
+#panel.top { align-items: start; }
+.card { position: relative; width: 100%; max-height: 100%; padding: 4px 6px 5px; display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: flex-start; align-content: flex-start; gap: 4px; overflow: hidden; --fill: var(--white); --lip: 2px; }   /* one rule: everything on a card starts at its left */
+.card > * { flex: none; max-width: 100%; }
+.card > p, .card > ul, .card > .stats, .card > .head { width: 100%; }
+.card h2 { height: 18px; padding: 1px 6px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--white); background: var(--line); clip-path: var(--round1); }
+.card > p.heading { width: auto; }                  /* a heading with no words after it, such as WHY */
+.card .close { position: absolute; right: 4px; top: 4px; z-index: 2; }
+/* With a picture: the picture stands at the top left and the words run beside it, then under it at full width. */
+.card:has(.pic) { display: flow-root; }
+.card:has(.pic) > * { margin-bottom: 3px; }
+.card:has(.pic) > .vs, .card:has(.pic) > .head > .pic { float: left; margin: 0 8px 1px 0; }
+.card:has(.pic) > .head { display: contents; }
+.card:has(.pic) > .head > div:last-child { display: flow-root; }
+.card:has(.pic) > .head > div:last-child > * { margin-bottom: 3px; }
+.card:has(.pic) h2, .card:has(.pic) .name, .card:has(.pic) .soft:not(p) { display: flow-root; width: fit-content; }
+.card .vs { display: flex; align-items: center; gap: 4px; }
+.card .vs h2 { padding: 0 3px; background: var(--rose); }
+.card .pic { position: relative; width: 98px; height: 98px; flex: none; border: 1px solid var(--line); background: linear-gradient(var(--sky1) 0 60%, var(--ground) 60%); }
+.card .pic canvas { position: absolute; left: 0; top: 0; width: 96px; height: 96px; }
+.card .name { max-width: 100%; overflow-wrap: anywhere; }
+.card .soft { color: var(--soft); }
+.card .chips { display: flex; flex-wrap: wrap; gap: 3px; }
+.card .chip, .card .chips .elchip { height: 18px; padding: 1px 6px 0; display: flex; gap: 3px; white-space: nowrap; background: var(--off); clip-path: var(--round1); }
+.card .chips .elchip svg { margin-top: 2px; color: var(--line); }
+.card .chips .elchip.fire { background: var(--fire); } .card .chips .elchip.water { background: var(--water); } .card .chips .elchip.grass { background: var(--grass); }
+.card .chip.gold { background: var(--yellow); }
+.card .stats { display: flex; gap: 3px; width: auto; }
+.card .stats div { flex: none; height: 18px; padding: 1px 6px 0; display: flex; gap: 6px; align-items: flex-start; color: var(--soft); background: var(--off); clip-path: var(--round1); white-space: nowrap; }
+.card .stats div b { color: var(--text); }
+.card p { overflow-wrap: anywhere; }
+.card p.soft { color: var(--soft); }
+.card p b { margin-right: 4px; padding: 0 3px; color: var(--text); background: var(--yellow); clip-path: var(--round1); }
+.card > p.heading b { margin: 0; }
+.card ul { list-style: none; display: grid; gap: 1px; }
+.card li { padding-left: 8px; position: relative; overflow-wrap: anywhere; }
+.card li::before { content: ""; position: absolute; left: 1px; top: 5px; width: 3px; height: 3px; background: var(--line); }
 
-/* ---------- overlay panels ---------- */
-#panel { position: absolute; inset: 0; z-index: 12; display: grid; place-items: center; padding: 18px 12px; background: rgba(43,35,32,.35); }
-#panel.top { align-items: start; background: rgba(43,35,32,.1); }   /* after a seat is taken the panel sits high, so the podium shows under it */
-.card {
-  width: 100%; max-width: 600px; max-height: 100%; overflow: auto; padding: 12px 18px 18px;
-  background: var(--paper); box-shadow: var(--frame), var(--lift), var(--shade);
-  display: flex; flex-direction: column; gap: 9px;
-}
-.card h2 { margin: 0; font: var(--head); text-align: center; }
-.card .head { display: flex; align-items: center; gap: 12px; }
-.card .head > div:last-child { min-width: 0; }
-.card .pic { position: relative; flex: none; width: 108px; height: 108px; margin: 3px; box-shadow: var(--frame); background: var(--sky) repeating-conic-gradient(rgba(255,255,255,.5) 0 25%, transparent 0 50%) 0 0 / 18px 18px; overflow: hidden; }
-.card .pic canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
-.card .name { font: var(--text); overflow-wrap: anywhere; }
-.card .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px -3px 0; }
-.card .chips.mid { justify-content: center; margin-top: 0; }
-.card .stats { display: flex; gap: 12px; margin: 3px; }
-.card .stats div { flex: 1; text-align: center; padding: 3px 3px 6px; box-shadow: var(--frame); background: var(--white); }
-.card .stats b { display: block; font: var(--text); }
-.card p { margin: 0; font: var(--text); }
-/* The words a sentence starts with -- "temper", a name -- used to be bold.
-   There is no bold, so they stand on yellow, like a marker pen. */
-.card p b { margin-right: 6px; padding: 0 6px; background: var(--sun); }
-.card p.soft, .card .soft { font: var(--small); color: var(--soft); }
-.card ul { margin: 0; padding-left: 24px; font: var(--text); list-style: square; }
-.card li { margin: 6px 0; }
-.card .vs { display: flex; align-items: center; justify-content: space-around; gap: 6px; }
-.card .vs h2 { flex: none; }
-.card .close { align-self: flex-end; margin: 0 3px 3px; }
-/* The title a run ends with is the prize, so it is not a small label: a gold
-   ribbon across the panel, a star at each end, its two tails folded back
-   behind it, and it lands with a bump. */
-.card .chips.mid:has(.gold) { margin: 6px 0 12px; }
-.card .chips.mid .chip.gold {
-  position: relative; font: var(--text); letter-spacing: 3px; padding: 3px 12px 6px; margin: 0 18px;
-  background: var(--sun); text-shadow: 0 3px 0 rgba(255,255,255,.75);
-  box-shadow: var(--frame), inset 0 3px 0 0 rgba(255,255,255,.65), inset 0 -3px 0 0 var(--gold-dark),
-    -15px 6px 0 -3px var(--gold-dark), 15px 6px 0 -3px var(--gold-dark), -15px 6px 0 0 var(--ink), 15px 6px 0 0 var(--ink);
-  animation: prize .45s steps(5) both;
-}
-.card .chips.mid .chip.gold::before { content: "★"; margin-right: 9px; color: var(--white); text-shadow: var(--outline); }
-.card .chips.mid .chip.gold::after { content: "★"; margin-left: 6px; color: var(--white); text-shadow: var(--outline); }
-@keyframes prize { from { transform: scale(.3); opacity: 0; } 60% { transform: scale(1.18); opacity: 1; } to { transform: scale(1); } }
+/* ---- the cards, as the game now sends them */
+.card.collect, .card.versus, .card.note, .card.lost { width: auto; display: flex; flex-direction: column; align-items: center; flex-wrap: nowrap; gap: 3px; padding: 3px 7px 5px; }
+.card .ribbon { height: 18px; padding: 1px 8px 0; color: var(--white); background: var(--rose); clip-path: var(--round1); white-space: nowrap; flex: none; }
+.card .ribbon { color: var(--text); }
+.ptag { position: absolute; left: 2px; top: 2px; height: 21px; padding: 2px 7px 0; --fill: var(--rose); --lip: 1px; z-index: 1; }
+.ptag.medal-tag { padding: 6px 7px 0; }
+.cbody { display: flex; gap: 8px; align-items: flex-start; }
+.card .pic.small { width: 50px; height: 50px; }
+.card .pic.small canvas { width: 48px; height: 48px; }
+.cside, .fcol { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
+.crow { display: flex; gap: 3px; align-items: flex-start; min-height: 15px; }
+.crow .nm { padding: 2px 7px; --lip: 1px; max-width: 220px; }
+.crow .tagchip { margin-top: 1px; }
+.card .chip { height: 18px; padding: 1px 6px 0; display: flex; gap: 3px; white-space: nowrap; background: var(--off); clip-path: var(--round1); flex: none; }
+.card .chip.gold { background: var(--yellow); }
+.card .chip.tag { background: var(--lilac); }
+.card .chip.tag svg { width: 8px; height: 8px; margin-top: 3px; color: var(--line); }
+.beats { display: flex; gap: 3px; align-items: flex-start; flex: none; }
+.beats .el { margin-top: 2px; } .beats i.to { margin-top: 4px; }
+.facts { gap: 8px; }
+.fact { display: flex; gap: 3px; align-items: flex-start; white-space: nowrap; }
+.fact svg { margin-top: 3px; flex: none; color: var(--line); } .fact.hp svg { --fill: var(--rose); } .fact.qi svg { --fill: var(--yellow); }
+.fact svg:not(.pix) { width: 8px; height: 8px; margin-top: 3px; }
+.crow.facts .el { margin-top: 1px; } .crow.facts .beats .el { margin-top: 1px; } .crow.facts .beats i.to { margin-top: 3px; }
+.crow.facts .chip { margin-top: -1px; }
+.tline { display: flex; gap: 4px; align-items: flex-start; white-space: nowrap; min-height: 18px; }
+.tline > .t { padding-top: 1px; }
+.tline .ticon { padding-top: 4px; color: var(--line); } .tline .ticon svg { width: 8px; height: 8px; --fill: var(--rose); } .tline .ticon svg.pix { width: 9px; }
+.tline > .beats { margin-top: 1px; }
+.card .lines { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.duel { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; }
+.fighter { display: flex; gap: 5px; align-items: flex-start; padding: 3px 7px 3px 3px; background: var(--off); clip-path: var(--round2); }
+.fighter.foe { padding: 3px 3px 3px 7px; }
+.fighter.foe { flex-direction: row-reverse; } .fighter.foe .fcol { align-items: flex-end; } .fighter.foe .facts { flex-direction: row-reverse; }
+.fname { max-width: 170px; overflow-wrap: anywhere; }
+.vsbadge { height: 18px; padding: 1px 6px 0; color: var(--white); background: var(--line); clip-path: var(--round1); flex: none; }
+.who { display: flex; gap: 8px; align-items: flex-start; }
+.hearts { display: flex; gap: 3px; padding-top: 2px; } .hearts svg { color: var(--rose); --fill: var(--white); }
+.inpix { display: inline-block; vertical-align: top; padding: 4px 1px 0 0; height: 15px; } .inpix svg { color: var(--line); --fill: var(--rose); }
+i.to.inline { display: inline-block; vertical-align: top; margin: 4px 3px 0 2px; }
+.flake { position: absolute; width: 4px; height: 4px; z-index: 13; box-shadow: var(--frame); background: var(--rose); pointer-events: none; }
+.flake.y { background: var(--yellow); }
+/* the close key sits in the card's corner */
+.card .close.key { position: absolute; right: 3px; top: 3px; height: 21px; padding: 0 7px 2px; --fill: var(--yellow); --lip: 2px; z-index: 2; }
+/* the egg is hatching: a key that cannot be pressed, with three dots hopping in turn */
+.key.wait { --fill: var(--off); cursor: default; }
+.key.wait .dots { gap: 4px; align-items: flex-end; height: 15px; }
+.key.wait .dots i { width: 4px; height: 4px; background: var(--line); animation: hop .9s steps(1) infinite; }
+.key.wait .dots i:nth-child(2) { animation-delay: .3s; } .key.wait .dots i:nth-child(3) { animation-delay: .6s; }
+@keyframes hop { 0%, 100% { transform: none; } 33% { transform: translateY(-3px); } }
+/* the title: a banner across the sky above the podium, nothing dimmed */
+#panel.sky { place-items: start center; pointer-events: none; padding: 0; }
+.skybanner { position: relative; }
+.brow { display: flex; gap: 4px; }
+.brow .ribbon { height: 18px; padding: 1px 8px 0; color: var(--text); background: var(--rose); clip-path: var(--round1); white-space: nowrap; box-shadow: none; }
+.brow .chip { height: 18px; padding: 1px 6px 0; background: var(--yellow); clip-path: var(--round1); white-space: nowrap; }
+.newtag { height: 21px; padding: 2px 7px 0; --fill: var(--rose); --lip: 1px; flex: none; }
 
-/* ---------- dock ----------
-   A button is tall enough for its name and two lines of note, whether or
-   not it has them, so the stage never changes size between one question
-   and the next. */
-#dock { flex: none; display: flex; flex-direction: column; gap: 12px; align-items: center; }
-/* What the game is saying: always the height of two lines, so the stage
-   above it does not move when a sentence comes or goes. */
-#say { width: 100%; max-width: 762px; min-height: 66px; display: flex; align-items: center; justify-content: center; font: var(--text); text-align: center; text-wrap: balance; padding: 3px 12px; }
-#say.hot { background: var(--sun); box-shadow: var(--frame), var(--shade); }
-#keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 18px; width: 100%; max-width: 768px; min-height: 96px; align-content: start; padding: 3px 3px 9px; }
-#keys.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-@media (max-width: 618px) { #keys.four { grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 198px; } }
-.key {
-  font: var(--small); color: var(--ink); cursor: pointer; padding: 6px 6px 9px; min-height: 84px;
-  background: var(--paper); border: 0; border-radius: 0; box-shadow: var(--frame), var(--lift), var(--shade);
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-}
-.key b { font: var(--text); display: flex; align-items: center; gap: 6px; }
-.key svg { width: 24px; height: 24px; flex: none; }
-.key small { font: var(--small); text-align: center; text-wrap: balance; }
-.key:active:not(:disabled) { transform: translateY(6px); box-shadow: var(--frame), var(--shade); }
-/* A button that cannot be pressed is grey and flat, whatever colour it was.
-   The one that has just been pressed keeps its colour and stays down. */
-.key:disabled { cursor: default; }
-.key:disabled:not(.picked) { color: var(--soft); background: var(--grey); box-shadow: var(--frame); animation: none; }
-.key.picked:disabled { transform: translateY(6px); box-shadow: var(--frame), var(--shade); }
-#word:disabled { opacity: .6; }
-.key.charge { background: var(--sun); } .key.guard { background: var(--mint); } .key.attack { background: var(--tomato); color: var(--white); } .key.special { background: var(--violet); }
-.key.special:not(:disabled) { animation: ready .5s steps(2) infinite alternate; }
-@keyframes ready { from { filter: brightness(1); } to { filter: brightness(1.18); } }
-.key.go { background: var(--tomato); color: var(--white); }
-.key.calm { background: var(--mint); }
-#word { font: var(--text); width: 100%; min-width: 0; min-height: 84px; padding: 6px 18px; color: var(--ink); background: var(--white); border: 0; border-radius: 0; box-shadow: var(--frame), inset 3px 3px 0 0 rgba(43,35,32,.14); }
-#keys.ask { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
-button:focus-visible, .plate:focus-visible, .podium:focus-visible { outline: 3px solid var(--focus); outline-offset: 6px; }
-#word:focus { outline: none; box-shadow: var(--frame), inset 0 0 0 3px var(--sun); }
+/* a creature standing on a card: one pixel size, no frame, feet on the bottom edge; its transparent sides may overlap the margin */
+.field2 { display: flex; align-items: flex-end; gap: 4px; align-self: stretch; justify-content: center; }
+.stander { width: 88px; display: flex; justify-content: center; flex: none; }
+.stander canvas { flex: none; margin: 0 -4px; image-rendering: pixelated; }
+.mid { display: flex; flex-direction: column; align-items: center; gap: 3px; padding-bottom: 2px; align-self: center; }
+.duel { display: flex; align-items: center; gap: 4px; }
+.fcol.foe { align-items: flex-end; } .fcol.foe .facts { flex-direction: row-reverse; } .fcol.foe .fname { text-align: end; }
+.fname { max-width: 124px; text-wrap: balance; }
+.card.versus .facts { gap: 5px; }
+.card.lost .fcol { align-self: flex-end; gap: 3px; padding-bottom: 2px; } .lines.left { align-items: flex-start; }
 
-@media (prefers-reduced-motion: reduce) {
-  .cloud, .egg.wobble, .card .chips.mid .chip.gold, .actor .bob, .actor .shut, .actor.full .aura, .arrow, .key.special, #stage.shrink::after, .actor.shiny::before, .actor.shiny::after { animation: none !important; }
-}
+.hudbox .r1 > .nmline { flex: 0 1 auto; }
+.hudbox .nmline, .fname { overflow-wrap: normal; }
+.nmline .el { white-space: nowrap; }
+.cside > .crow > .close.key { position: static; margin-left: auto; align-self: flex-start; }
+.cside > .crow:has(.close) { align-self: stretch; }
+.field input.cjk { text-shadow: none; }
+.mid > .duel { align-items: flex-start; } .mid > .duel > .vsbadge { margin-top: 20px; }
+.hudbox .tag:has(.cjk) { height: 17px; padding-top: 1px; }   /* Chinese ink reaches a pixel higher and lower than capitals */
+.stander { width: 84px; } .stander canvas { margin: 0 -6px; } .field2 > .mid { min-width: 0; flex: 0 1 auto; } .card.versus { max-width: 100%; }
+
+/* ---- the podium as toy blocks */
+.podium, .block { width: 158px; }
+.block { position: relative; padding: 9px 9px 6px; display: grid; grid-template-columns: 18px 1fr; column-gap: 5px; align-items: center; justify-items: center;
+  border: 1px solid var(--line); border-bottom: 0; background: linear-gradient(var(--step) 0 58%, var(--step-dk) 58%); clip-path: none; box-shadow: none; }
+.podium.p1 .block { --step: var(--gold-step); --step-lt: var(--gold-lt); --step-dk: var(--gold-dk); --step-lip: var(--gold-lip); }
+.podium.p2 .block { --step: var(--lilac-step); --step-lt: var(--lilac-lt); --step-dk: var(--lilac-dk); --step-lip: var(--lilac-lip); }
+.podium.p3 .block { --step: var(--pink-step); --step-lt: var(--pink-lt); --step-dk: var(--pink-dk); --step-lip: var(--pink-lip); }
+.block > .topface { position: absolute; left: 0; right: 0; top: 0; height: 5px; background: var(--step-lt); border-bottom: 1px solid var(--line); }
+.block > .lip { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--step-lip); border-top: 1px solid var(--line); }
+.block > .trim { position: absolute; left: 3px; right: 3px; top: 9px; bottom: 6px; border: 1px solid rgba(255, 255, 255, .7); pointer-events: none; }
+.block > .stud { position: absolute; width: 2px; height: 2px; top: 12px; background: rgba(255, 255, 255, .9); }
+.block > .stud.a { left: 6px; } .block > .stud.b { right: 6px; }
+.block > .feetshadow { position: absolute; top: 1px; left: calc(50% - 20px); width: 40px; height: 3px; background: var(--step-dk); clip-path: var(--round1); }
+.block > .medalpic { grid-column: 1; grid-row: 1; display: block; width: 18px; height: 23px; }
+.block > .medalpic svg { display: block; }
+.block > .words { grid-column: 2; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; max-width: 100%; }
+.block .nm { position: relative; }
+.heldbadge { position: absolute; top: -6px; right: -6px; height: 12px; padding: 2px 3px; display: flex; gap: 2px; align-items: flex-start; color: var(--line);
+  background: var(--yellow); box-shadow: var(--frame); clip-path: var(--round1); }
+.heldbadge svg { display: block; }
+.bunting { position: absolute; left: 0; top: 0; z-index: 0; image-rendering: pixelated; }
+.speck { position: absolute; width: 3px; height: 3px; background: var(--rose); }
+.speck.y { background: var(--yellow); } .speck.w { background: var(--cloud); width: 2px; height: 2px; }
+.block { align-items: start; justify-items: stretch; } .block > .words { justify-self: stretch; } .block > .medalpic { margin-top: 2px; }
+.block .plate { position: relative; }
+.block > .band { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 2px; background: linear-gradient(90deg, rgba(255,255,255,.8) 0 2px, transparent 2px) 0 0 / 8px 2px repeat-x; pointer-events: none; }
+/* the portrait in its element's tint, with a few sparkles; the model's line as flavour text */
+.card .pic.fire { background: linear-gradient(var(--pic-fire) 0 60%, var(--pic-fire-floor) 60%); }
+.card .pic.water { background: linear-gradient(var(--pic-water) 0 60%, var(--pic-water-floor) 60%); }
+.card .pic.grass { background: linear-gradient(var(--pic-grass) 0 60%, var(--pic-grass-floor) 60%); }
+.card .pic > .spark { position: absolute; width: 5px; height: 5px; background: linear-gradient(var(--cloud), var(--cloud)) 2px 0 / 1px 5px no-repeat, linear-gradient(var(--cloud), var(--cloud)) 0 2px / 5px 1px no-repeat; }
+.card .pic > .spark:nth-of-type(2n) { width: 3px; height: 3px; background: var(--cloud); clip-path: polygon(1px 0, 2px 0, 2px 1px, 3px 1px, 3px 2px, 2px 2px, 2px 3px, 1px 3px, 1px 2px, 0 2px, 0 1px, 1px 1px); }
+.card .flavour { margin-top: auto; align-self: flex-end; color: var(--soft); }
+.cbody:has(.flavour) { align-items: stretch; }
+html[lang=zh] #app { grid-template-rows: 28px minmax(0, 1fr) auto; }
+.block .plate > .heldbadge { top: -10px; right: -6px; }
+.block { padding-bottom: 9px; }
+.block { padding-left: 7px; padding-right: 7px; }
+.block { padding-right: 8px; }
+.steps.tight .block { padding-top: 7px; }
+.steps.tight .actor { position: relative; top: 2px; }
+/* round 2: a little more room beside the medal, so a 14-letter name stays on one line */
+.steps { gap: 4px; }
+.podium, .block { width: 160px; }
+.block { padding-left: 5px; column-gap: 3px; }
+.card .flavour { align-self: flex-start; }
+.actor canvas.pad { position: absolute; inset: auto; top: calc(var(--botx) - 7px); clip-path: none; background: none; }
+/* The arrow beside the next one, when there is no room above its head: level with its head, its tail pointing at it. */
+.arrow.side { top: calc(var(--topx) + 6px); transform: none; }
+.arrow.side.left { left: auto; right: calc(100% - var(--lx) + 13px); }
+.arrow.side.right { left: calc(var(--rx) + 13px); }
+.arrow.side::after { top: 6px; width: 4px; height: 7px;
+  clip-path: polygon(0 0, 1px 0, 1px 1px, 2px 1px, 2px 2px, 3px 2px, 3px 3px, 4px 3px, 4px 4px, 3px 4px, 3px 5px, 2px 5px, 2px 6px, 1px 6px, 1px 7px, 0 7px); }
+.arrow.side::before { top: 7px; width: 3px; height: 5px;
+  clip-path: polygon(0 0, 1px 0, 1px 1px, 2px 1px, 2px 2px, 3px 2px, 3px 3px, 2px 3px, 2px 4px, 1px 4px, 1px 5px, 0 5px); }
+.arrow.side.left::after { left: calc(100% + 1px); } .arrow.side.left::before { left: 100%; }
+.arrow.side.right::after { left: -5px; transform: scaleX(-1); } .arrow.side.right::before { left: -3px; transform: scaleX(-1); }
+
+/* the end screen's banner sits at the front of the box under the screen */
+#say.held { gap: 8px; } #say.held .skybanner { flex: none; } #say.held .lines { flex: 1; min-width: 0; }
+.arrow.side.stack { height: auto; padding-bottom: 2px; display: flex; flex-direction: column; align-items: center; padding-top: 2px; }
+.arrow.side.stack::after { top: 14px; } .arrow.side.stack::before { top: 15px; }
+.actor.me, .actor.foe { bottom: calc(var(--botx) - 96px + 9px); }   /* room under the feet for the pad */
+.card.note .fcol { align-self: center; gap: 3px; }

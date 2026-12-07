@@ -325,13 +325,13 @@ and it fights its way up a ladder of creatures left by earlier visitors.
 through by the author; no visitor has played it yet. What it is, what was measured and what is not done are in
 [`docs/PROJECT.md`](docs/PROJECT.md), under *The arena*.
 
-The arena's two backgrounds, the towers its three champions stand on, and the
-banner and the trophy on its paper, were generated in ComfyUI with the
-checkpoint Juggernaut XL (by KandooAI, the Ragnarok version) and chosen by the
-author; `tools/art.py` then makes real pixel art of them. The prompts, the
+The banner and the trophy on the arena's paper were generated in ComfyUI with
+the checkpoint Juggernaut XL (by KandooAI, the Ragnarok version) and chosen by
+the author; `tools/art.py` then makes real pixel art of them. The prompts, the
 settings, the seeds and what the checkpoint's terms say are in
-[`docs/ART.md`](docs/ART.md). The creatures are not generated pictures: the
-program draws each one. The music is not a recording either: it is written
+[`docs/ART.md`](docs/ART.md). Everything on the arena's page is drawn by the
+program instead: the sky and hills behind the stage, the toy-block steps the
+champions stand on, and every creature. The music is not a recording either: it is written
 out as notes in `arena_page/music.js` and played by the browser.
 
 The arena's page is set in [Fusion Pixel
@@ -339,8 +339,12 @@ Font](https://github.com/TakWolf/fusion-pixel-font), the 12-pixel proportional
 face for simplified Chinese, by TakWolf, release 2026.11.10. It is not part of
 this project and is not under this project's licence: it is used under the
 SIL Open Font License 1.1, and its licence and those of the fonts it is built
-from are beside it in [`arena_page/font/`](arena_page/font/). The page falls
-back to the system's fonts if the file is missing.
+from are beside it in [`arena_page/font/`](arena_page/font/). The blocky
+capitals of its names, keys and title are
+[Press Start 2P](https://www.zone38.net/) by CodeMan38, also under the SIL Open
+Font License 1.1, with its licence beside it as
+`arena_page/font/PressStart2P-OFL.txt`. The page falls back to the system's
+fonts if the files are missing.
 
 Known rough: the prose is a first draft, and the arcade buttons were dropped in
 favour of a keyboard because two buttons cannot take a typed name.
@@ -357,8 +361,8 @@ that. It has not been played again by anyone since.
 
 Everything here that was made for this project — the code, the chapter, the
 receipt typography — is under [**CC BY-NC-SA 4.0**](LICENSE). The one thing
-here that was not is the font in `arena_page/font/`, which keeps its own
-licence (above). Use it, change it, teach from it. Three
+here that was not is the two fonts in `arena_page/font/`, which keep their own
+licences (above). Use it, change it, teach from it. Three
 conditions: credit the original, **don't sell it or anything made from it**, and
 release your changes under the same terms.
 
