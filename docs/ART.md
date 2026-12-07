@@ -116,16 +116,20 @@ color, gray, grey, shading, gradient, halftone, dithering, texture, photo, reali
 让模型直接画「三个并排、中间最高」的领奖台，试了四次都不听话：画出来不是三
 个一样高，就是一整座城堡。所以换了做法：只让它画**一座**砖塔，画在纯绿色的
 底上，再由 `tools/art.py` 把绿色去掉、把同一座塔切成三种高度。这样三块的砖
-和颜色一定是一套，也和后面那座粉色城堡是一套。
+和颜色一定是一套。
+
+第一座塔的砖是一格一格对齐的方块，像瓷砖。作者看了说「太周正、很僵硬」，要
+真的砖墙那种。所以提示词改成了大小不一、错缝砌的旧砖，并且在反向提示词里写
+上了格子、瓷砖、正方形和尺子画的直线：
 
 ```text
-pixel art game asset sprite, 16-bit retro game, chunky crisp pixels, bold dark outlines, flat colors, simple shapes, flat front view, straight on, orthographic, centered, isolated on a plain solid bright green background, one single wide square castle wall block used as a pedestal, pink and cream stone bricks in even rows, a flat top with a red carpet edge and gold trim, a wider base step at the bottom, nothing on top of it, high quality
+pixel art game asset sprite, 16-bit retro game, chunky crisp pixels, bold dark outlines, flat colors, hand-drawn, flat front view, straight on, orthographic, centered, isolated on a plain solid bright green background, one single short stout castle tower with battlements on top, rough uneven stone bricks of different sizes laid in staggered rows like an old brick wall, chipped corners, a few cracks, some bricks lighter and some darker, pink and cream stones, slightly wider at the top and at the foot, nothing on top of it, high quality
 ```
 
 反向提示词：
 
 ```text
-text, letters, numbers, logo, watermark, people, person, animal, creature, character, face, trophy, cup, medal, statue, photo, realistic, 3d render, blurry, smooth gradients, perspective, isometric, shadow on the ground, scenery, sky, grass, floor, two, three, many, several
+text, letters, numbers, logo, watermark, people, person, animal, creature, character, face, trophy, cup, medal, statue, window, door, gate, flag, roof, photo, realistic, 3d render, blurry, smooth gradients, perspective, isometric, shadow on the ground, scenery, sky, floor, two, three, many, several, grid, tiles, perfect squares, straight ruler lines
 ```
 
 ### 从生成的图到屏幕上的像素图
@@ -148,13 +152,15 @@ python3 tools/art.py pixel 生成的图.png arena_page/art/stage-lobby.png --wid
 ```
 
 塔多两步：先从四个角认出底色，从图的边缘往里把底色去掉（塔身上碰巧一样的颜
-色不会被去掉）；再只留塔顶、几层砖和塔脚。`--box` 是塔在原图里的位置，缩小以
-后最上面 19 行是城垛，最下面 14 行是塔脚，中间是 8 层砖，`--keep` 是留几层：
+色不会被去掉）；再只留城垛、几排砖和塔脚。`--box` 是塔在原图里的位置（模型在
+塔的后面还画了一道墙，不要它）。缩小以后最上面 39 行是城垛，最下面 25 行是塔
+脚；中间先跳过 20 行（那里有一个黑窗洞），再留 `--bricks` 行。手画的砖每排
+不一样高，所以这几个数是对着图数出来的，都停在一条砖缝上，接口就看不出来：
 
 ```
-python3 tools/art.py tower 生成的图.png arena_page/art/podium-1.png --box 360,202,652,528 --cap 19 --base 14 --courses 8 --keep 7
-python3 tools/art.py tower 生成的图.png arena_page/art/podium-2.png --box 360,202,652,528 --cap 19 --base 14 --courses 8 --keep 5
-python3 tools/art.py tower 生成的图.png arena_page/art/podium-3.png --box 360,202,652,528 --cap 19 --base 14 --courses 8 --keep 3
+python3 tools/art.py tower 生成的图.png arena_page/art/podium-1.png --box 356,239,654,664 --cap 39 --base 25 --skip 20 --bricks 55
+python3 tools/art.py tower 生成的图.png arena_page/art/podium-2.png --box 356,239,654,664 --cap 39 --base 25 --skip 20 --bricks 38
+python3 tools/art.py tower 生成的图.png arena_page/art/podium-3.png --box 356,239,654,664 --cap 39 --base 25 --skip 20 --bricks 19
 ```
 
 没有这三张图的时候，游戏照样画原来那三个方块；没有背景的时候也照样有画出来
@@ -187,7 +193,7 @@ python3 tools/art.py tower 生成的图.png arena_page/art/podium-3.png --box 36
 |---|---|---|---|---|
 | `arena_page/art/stage-lobby.png` | `juggernautXL_ragnarokBy.safetensors` | 2026-12-06 | 36 | 缩成 448 × 256 的像素图，48 种颜色 |
 | `arena_page/art/stage-fight.png` | `juggernautXL_ragnarokBy.safetensors` | 2026-12-06 | 31 | 缩成 448 × 256 的像素图，48 种颜色 |
-| `arena_page/art/podium-1.png`、`-2`、`-3` | `juggernautXL_ragnarokBy.safetensors` | 2026-12-06 | 82 | 去掉绿色的底，缩成 102 点宽、32 种颜色，同一座塔留 7、5、3 层砖 |
+| `arena_page/art/podium-1.png`、`-2`、`-3` | `juggernautXL_ragnarokBy.safetensors` | 2026-12-06 | 91 | 只取图中间那座塔，去掉绿色的底，缩成 104 点宽、32 种颜色，同一座塔留 55、38、19 行砖 |
 | `arena_page/art/print-header.pbm` | `juggernautXL_ragnarokBy.safetensors` | 2026-12-06 | 61 | 缩到 384 点宽，变成纯黑白，去掉上下的空行 |
 | `arena_page/art/print-trophy.pbm` | `juggernautXL_ragnarokBy.safetensors` | 2026-12-06 | 60 | 缩到 256 点宽，变成纯黑白，去掉上下的空行 |
 
@@ -202,7 +208,8 @@ python3 tools/art.py tower 生成的图.png arena_page/art/podium-3.png --box 36
 
 塔是 1024 × 1024，设置相同。先试了四张「三个并排的领奖台」（种子 71 到 74），
 都不能用；又试了四张「一座底座」（种子 81 到 84：大理石、城堡砖、玩具积木、马
-戏鼓），用的是城堡砖那一张。
+戏鼓），用了城堡砖那一张（种子 82），放进游戏给作者看。作者说砖太规整，于是
+又生成了四张旧砖墙的（种子 91 到 94），现在用的是第一张（种子 91）。
 
 纸上的两张也是同样的做法：28 步、CFG 5、`dpmpp_2m`、`karras`。横幅有三张候
 选（城堡、双剑框、星星串），奖杯有三张（奖杯、皇冠、奖章），作者挑了城堡和奖

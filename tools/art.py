@@ -7,7 +7,7 @@ picture went through which.
     python3 tools/art.py pixel   in.png out.png [--width 448] [--colours 48]
     python3 tools/art.py cutout  in.png out.png [--width 300] [--colours 32]
     python3 tools/art.py paper   in.png out.pbm [--width 384]
-    python3 tools/art.py tower   in.png out.png --box x0,y0,x1,y1 --cap N --base N --courses N --keep N [--width 102]
+    python3 tools/art.py tower   in.png out.png --box x0,y0,x1,y1 --cap N --base N --bricks N [--skip N] [--width 104]
 
 `pixel` makes real pixel art of a background: every block of the picture
 becomes one pixel of its average colour, and the colours are then cut down to
@@ -18,12 +18,15 @@ page draws it large with hard edges.
 that colour transparent first, working inwards from the edges of the picture
 so that the same colour inside the thing is left alone.
 
-`tower` is `cutout` for a column of bricks that should come in more than one
-height. `--box` is the part of the picture that is the column. After it has
-been shrunk, its top `--cap` rows of pixels are its top, its bottom `--base`
-rows are its foot, and what is between is `--courses` rows of bricks, of
-which only the top `--keep` are kept. One drawn column gives the three
-heights of the podium that way, all with whole bricks and the same colours.
+`tower` is `cutout` for a tower of bricks that should come in more than one
+height. `--box` is the part of the picture that is the tower. After it has
+been shrunk, its top `--cap` rows of pixels are its battlements and its
+bottom `--base` rows are its foot. Of the rows of pixels between, the first
+`--skip` are left out (a window, say) and the next `--bricks` are kept. The
+bricks of a hand-drawn wall are not all one height, so the numbers are
+counted off the picture: end on a line of mortar and the cut does not show.
+One drawn tower gives the three heights of the podium that way, all in the
+same colours.
 
 `paper` makes the black and white dots the thermal printer prints (a binary
 PBM, `P4`), with the empty rows above and below cut off.
@@ -204,17 +207,15 @@ def cutout(source, target, width=300, colours=32):
     print(f"{target}: {len(small[0])} x {len(small)}, {colours} colours, cut out")
 
 
-def tower(source, target, box, cap, base, courses, keep, width=102, colours=32):
+def tower(source, target, box, cap, base, bricks, skip=0, width=104, colours=32):
     _, _, rows = read(source)
     x0, y0, x1, y1 = (int(n) for n in box.split(","))
     rows = [row[x0:x1] for row in rows[y0:y1]]
     small = shrink(rows, width, backdrop_of(rows))
     palette, indexed, holes = to_palette(small, colours)
-    bricks = len(indexed) - cap - base
-    cut = cap + round(bricks * keep / courses)
-    indexed = indexed[:cut] + indexed[len(indexed) - base:]
+    indexed = indexed[:cap] + indexed[cap + skip:cap + skip + bricks] + indexed[len(indexed) - base:]
     write_png(target, palette, indexed, holes)
-    print(f"{target}: {width} x {len(indexed)}, {keep} of {courses} courses")
+    print(f"{target}: {width} x {len(indexed)}, {bricks} rows of brick")
 
 
 def paper(source, target, width=384):
@@ -240,7 +241,7 @@ def paper(source, target, width=384):
 if __name__ == "__main__":
     args = sys.argv[1:]
     options = {}
-    for name in ("width", "colours", "box", "cap", "base", "courses", "keep"):
+    for name in ("width", "colours", "box", "cap", "base", "bricks", "skip"):
         if "--" + name in args:
             at = args.index("--" + name)
             options[name] = args[at + 1] if name == "box" else int(args[at + 1])

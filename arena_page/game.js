@@ -527,6 +527,10 @@ function drawLobby(c, still) {
     if (tower) {
       const picture = el("img"); picture.src = "art/" + tower; picture.alt = "";
       block.classList.add("tower"); block.appendChild(picture);
+      // A tower is as tall as it is wide, more or less, so on a wide low
+      // screen its width is held back by the height there is to stand in.
+      const wide = Math.min(stageEl.clientWidth * .3, stageEl.clientHeight * .4);
+      p.style.width = wide + "px"; p.style.marginLeft = -wide / 2 + "px";
       // Its feet go down between the battlements: a creature does not fill
       // its square, so the empty part under it is taken off.
       actor.style.marginBottom = `calc(var(--s) * ${-(1 - actor.spanBot + .045).toFixed(3)})`;

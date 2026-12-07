@@ -207,14 +207,35 @@ body {
 .podium .head { display: flex; align-items: center; justify-content: center; gap: 7px; max-width: 100%; min-width: 0; }
 .podium .rank { --p: 2px; flex: none; font-size: 14px; font-weight: 900; line-height: 1; width: 20px; height: 20px; margin: var(--p); box-shadow: var(--frame); display: grid; place-items: center; background: var(--sun); }
 .podium.p1 .block { background: #fff0b8; } .podium.p2 .rank { background: #dfe6ee; } .podium.p3 .rank { background: #f0b98a; }
-/* A tower from art/: the picture is the block, and the names hang on its
-   front as a sign. A margin in per cent is measured against the width, so
-   the sign stays just under the battlements whatever size the tower is. */
+/* A tower from art/: the picture is the block, and the name hangs across its
+   front on a ribbon in the colour of its place -- gold, silver, bronze --
+   with the place on a medal at one end and the two tails of the ribbon
+   folded back behind it. A margin in per cent is measured against the
+   width, so the ribbon stays just under the battlements whatever size the
+   tower is. */
+.podium { --medal: var(--sun); --medal-dark: #c9921a; }
+.podium.p2 { --medal: #e3e9f0; --medal-dark: #8a96a6; }
+.podium.p3 { --medal: #f0b98a; --medal-dark: #b06a3a; }
 .podium .block.tower { position: relative; display: block; border: 0; border-radius: 0; padding: 0; background: none !important; }
 .podium .block.tower img { display: block; width: 100%; image-rendering: pixelated; }
-.podium .block.tower .sign { --p: 2px; position: absolute; top: 0; left: 18%; right: 15%; margin-top: 21%; padding: 3px 3px 4px; background: var(--paper); box-shadow: var(--frame), 0 calc(var(--p) * 2) 0 0 rgba(43,35,32,.45); }
-.podium.p1 .block.tower .sign { background: #fff0b8; }
-.podium.next .block.tower .sign { background: #ffe1d8; }
+.podium .block.tower .sign { position: absolute; z-index: 0; top: 0; left: -2%; right: -2%; margin-top: 27%; gap: 9px; }
+.podium .block.tower .head {
+  --p: 3px; position: relative; gap: 8px; padding: 4px 12px 5px 6px; max-width: 96%;
+  background: var(--medal); box-shadow: var(--frame), inset 0 var(--p) 0 0 rgba(255,255,255,.6), inset 0 calc(var(--p) * -1) 0 0 var(--medal-dark);
+}
+.podium .block.tower .head::before, .podium .block.tower .head::after {
+  content: ""; position: absolute; z-index: -1; top: calc(var(--p) * 2); width: calc(var(--p) * 4); height: 100%;
+  background: var(--medal-dark); box-shadow: var(--frame);
+}
+.podium .block.tower .head::before { left: calc(var(--p) * -3); clip-path: polygon(-50% -50%, 150% -50%, 150% 150%, -50% 150%, -50% 67%, 50% 67%, 50% 33%, -50% 33%); }
+.podium .block.tower .head::after { right: calc(var(--p) * -3); clip-path: polygon(-50% -50%, 150% -50%, 150% 33%, 50% 33%, 50% 67%, 150% 67%, 150% 150%, -50% 150%); }
+.podium .block.tower .rank {
+  --p: 3px; width: 26px; height: 26px; margin: -6px 0 -6px -2px; font-size: 19px; color: var(--ink); background: #fff;
+  box-shadow: var(--frame), inset 0 0 0 var(--p) var(--medal), inset calc(var(--p) * -2) calc(var(--p) * -2) 0 0 rgba(43,35,32,.12);
+}
+.podium .block.tower .nm { font-size: clamp(15px, 2.3vw, 19px); letter-spacing: .04em; text-shadow: 0 1px 0 rgba(255,255,255,.7); }
+.podium .block.tower .sub { --p: 2px; font-size: 12px; font-weight: 700; opacity: 1; padding: 2px 8px 3px; background: var(--paper); box-shadow: var(--frame), 0 calc(var(--p) * 2) 0 0 rgba(43,35,32,.4); white-space: nowrap; }
+.podium.next .block.tower .sub { background: #ffe1d8; }
 .podium:has(.tower) { bottom: 2%; }
 .podium:has(.tower) .actor .shadow { display: none; }
 .podium .nm { font-size: 13px; font-weight: 900; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -271,6 +292,20 @@ body {
 .card .vs { display: flex; align-items: center; justify-content: space-around; gap: 6px; }
 .card .close { align-self: flex-end; margin-bottom: -6px; }
 .card .chips.mid { justify-content: center; }
+/* The title a run ends with is the prize, so it is not a small label: a gold
+   ribbon across the panel, a star at each end, its two tails folded back
+   behind it, and it lands with a bump. */
+.card .chips.mid:has(.gold) { margin: 8px 0 10px; }
+.card .chips.mid .chip.gold {
+  position: relative; font-size: clamp(18px, 3.4vw, 24px); font-weight: 900; letter-spacing: .08em; padding: 6px 16px 8px; margin: 0 18px;
+  background: var(--sun); text-shadow: 0 2px 0 rgba(255,255,255,.75);
+  box-shadow: var(--frame), inset 0 3px 0 0 rgba(255,255,255,.65), inset 0 -4px 0 0 #c9921a,
+    -15px 7px 0 -3px #c9921a, 15px 7px 0 -3px #c9921a, -15px 7px 0 0 var(--ink), 15px 7px 0 0 var(--ink);
+  animation: prize .45s steps(5) both;
+}
+.card .chips.mid .chip.gold::before { content: "★"; margin-right: .5em; color: #fff; text-shadow: 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 2px 0 var(--ink), 0 -2px 0 var(--ink); }
+.card .chips.mid .chip.gold::after { content: "★"; margin-left: .5em; color: #fff; text-shadow: 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 2px 0 var(--ink), 0 -2px 0 var(--ink); }
+@keyframes prize { from { transform: scale(.3); opacity: 0; } 60% { transform: scale(1.18); opacity: 1; } to { transform: scale(1); } }
 .card .vs h2 { flex: none; }
 
 /* ---------- dock ---------- */
@@ -302,5 +337,5 @@ body {
 button:focus-visible, input:focus-visible, .plate:focus-visible, .podium:focus-visible { outline: 4px solid #3d7bff; outline-offset: 6px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .cloud, .egg.wobble, #pill, .actor .bob, .actor .shut, .actor.full .aura, .arrow, .key.special, #stage.shrink::after, .actor.shiny::before, .actor.shiny::after { animation: none !important; }
+  .cloud, .egg.wobble, #pill, .card .chips.mid .chip.gold, .actor .bob, .actor .shut, .actor.full .aura, .arrow, .key.special, #stage.shrink::after, .actor.shiny::before, .actor.shiny::after { animation: none !important; }
 }
