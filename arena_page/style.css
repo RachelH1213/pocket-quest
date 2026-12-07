@@ -416,7 +416,8 @@ html[lang=zh] #app { grid-template-rows: 28px minmax(0, 1fr) auto; }
 .arrow.side.right::after { left: -5px; transform: scaleX(-1); } .arrow.side.right::before { left: -3px; transform: scaleX(-1); }
 
 /* the end screen's banner sits at the front of the box under the screen */
-#say.held { gap: 8px; } #say.held .skybanner { flex: none; } #say.held .lines { flex: 1; min-width: 0; }
+/* the end banner on its own row, and the sentence on a whole line of its own under it */
+#say.held { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; } #say.held .skybanner { flex: none; } #say.held .lines { min-width: 0; }
 .arrow.side.stack { height: auto; padding-bottom: 2px; display: flex; flex-direction: column; align-items: center; padding-top: 2px; }
 .arrow.side.stack::after { top: 14px; } .arrow.side.stack::before { top: 15px; }
 .actor.me, .actor.foe { bottom: calc(var(--botx) - 96px + 9px); }   /* room under the feet for the pad */
@@ -671,7 +672,18 @@ html[lang=zh] #panel.vs { padding: 0 4px; }
 html[lang=zh] .vs2 { gap: 1px; }
 html[lang=zh] .vcard { padding: 2px 4px 3px; }
 html[lang=zh] .vport, html[lang=zh] .vstats { height: 54px; }
-/* a Chinese note that wraps is cut into two even lines, never one character left alone on the second */
-html[lang=zh] .thanked .atprinter { text-wrap: balance; }
+/* a note that wraps is cut into two even lines, never one character left alone on the second */
+.thanked .atprinter { text-wrap: balance; }
 /* the Chinese credits break only at their spaces, so no name (树莓派) is cut across the two lines */
 html[lang=zh] .credits { word-break: keep-all; }
+/* round 14: the held badge is a shield, a times sign and the number, only on a player's creature */
+.heldbadge .pix.times { margin-top: 2px; }
+/* the lost card's words in the middle of the picture's height, not sat on its floor */
+.card.lost .fcol { align-self: center; padding-bottom: 0; }
+/* round 14: a long temper with a long special (HOT-HEADED, MIRROR) does not fit beside the energy within half the
+ * stage: the two tags then take a row of their own, at the right, and the plate stays inside the stage */
+.hudbox .r3 { flex-wrap: wrap; row-gap: 1px; max-width: 100%; min-width: 0; }
+.hudbox .r3 .htags { margin-left: auto; }
+/* the Chinese title name is drawn at three screen pixels to the font's own, so its box is not zoomed */
+.bigword.zh3 .title { zoom: 1; }
+.block .tags > .heldbadge { position: static; flex: none; }

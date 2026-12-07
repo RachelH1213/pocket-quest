@@ -68,6 +68,15 @@ const BITS = {
   d1: ["..##..", ".###..", "..##..", "..##..", "..##..", "..##..", "..##..", ".####."],
   d2: [".####.", "##..##", "....##", "...##.", "..##..", ".##...", "##....", "######"],
   d3: [".####.", "##..##", "....##", "..###.", "....##", "....##", "##..##", ".####."],
+  d4: ["...##.", "..###.", ".####.", "##.##.", "######", "...##.", "...##.", "...##."],
+  d5: ["######", "##....", "#####.", "....##", "....##", "....##", "##..##", ".####."],
+  d6: [".####.", "##....", "##....", "#####.", "##..##", "##..##", "##..##", ".####."],
+  d7: ["######", "....##", "...##.", "...##.", "..##..", "..##..", ".##...", ".##..."],
+  d8: [".####.", "##..##", "##..##", ".####.", "##..##", "##..##", "##..##", ".####."],
+  d9: [".####.", "##..##", "##..##", "##..##", ".#####", "....##", "....##", ".####."],
+  // times a creature turned a challenger away from its seat: a shield, a times sign and the number
+  heldshield: ["#######", "#ooooo#", "#ooooo#", "#ooooo#", ".#ooo#.", ".#ooo#.", "..#o#..", "...#..."],
+  times: ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"],
   mute: ["...#....", "..##....", "####.#.#", "####..#.", "####..#.", "####.#.#", "..##....", "...#...."],
 };
 function pix(name) {
@@ -440,7 +449,9 @@ document.addEventListener("keydown", e => {
   const on = e.target && e.target.tagName;
   if (on === "INPUT") return;
   if (e.key === "!") { startOver(); return; }
-  if (on === "BUTTON") return;                // Enter on a focused button is that button's
+  // Enter and Space on a focused button are that button's; every other key (Esc to skip, the left arrow, a digit)
+  // still works, so a header button left focused by a click cannot swallow them
+  if (on === "BUTTON" && (e.key === "Enter" || e.key === " ")) return;
   const live = [...keys.querySelectorAll("button.key")];
   const n = "1234".indexOf(e.key);
   if (n >= 0 && live[n] && !live[n].disabled) { live[n].click(); return; }
@@ -449,6 +460,8 @@ document.addEventListener("keydown", e => {
   if (role) { const b = keys.querySelector(`button.key[data-role=${role}]`); if (b && !b.disabled) { e.preventDefault(); b.click(); } return; }
   if (e.key === "Enter" && live.length === 1 && !live[0].disabled) { e.preventDefault(); live[0].click(); }
 });
+// A header button (language, start over, sound) lets go of the focus once clicked: the keys are the game's.
+$("top").addEventListener("click", e => { const b = e.target.closest("button"); if (b) b.blur(); });
 // Any key or click tells the game somebody is there; it keeps the clock (arena.py, IDLE_AFTER).
 let touched = 0;
 const touch = () => { if (RUN && Date.now() - touched > 3000) { touched = Date.now(); post({ touch: true }); } };
@@ -493,14 +506,14 @@ function nameParts(text) {
 // OPEN LOOK QUESTION: the English ring fills the two-pixel gaps inside Chinese strokes (they open to the outside), so with
 // RING_ZH the title reads as blobs. Until it is decided, the Chinese title is the 2x font in plain pink, no ring.
 const RING_ZH = true;
-function drawTitle(host, text) {
+function drawTitle(host, text, k = 2) {   // k: screen pixels to each of the font's
   const pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   pen.font = "12px Fusion"; const w1 = Math.ceil(pen.measureText(text).width), h1 = RING_ZH ? 12 : 11;
   pen.canvas.width = w1; pen.canvas.height = h1; pen.font = "12px Fusion"; pen.textBaseline = "alphabetic"; pen.fillText(text, 0, 10);
-  const src = pen.getImageData(0, 0, w1, h1).data, P = RING_ZH ? 2 : 0, D = RING_ZH ? 4 : 0, W2 = w1 * 2 + 2 * P, H2 = h1 * 2 + P + D;
+  const src = pen.getImageData(0, 0, w1, h1).data, P = RING_ZH ? 2 : 0, D = RING_ZH ? 4 : 0, W2 = w1 * k + 2 * P, H2 = h1 * k + P + D;
   const ink = new Uint8Array(W2 * H2), out = new Uint8Array(W2 * H2), at = (x, y) => y * W2 + x;
   for (let y = 0; y < h1; y++) for (let x = 0; x < w1; x++) if (src[(y * w1 + x) * 4 + 3] > 127)
-    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) ink[at(P + x * 2 + i, P + y * 2 + j)] = 1;
+    for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) ink[at(P + x * k + i, P + y * k + j)] = 1;
   // The character closed up: its strokes grown by one pixel and shrunk back, so the gaps inside it count as inside.
   const grow = (from, r, val) => { const to = new Uint8Array(W2 * H2);
     for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) { let any = !val;
@@ -1121,9 +1134,9 @@ function drawLobby(c, still) {
     // the place medal on the front, the name plate and the tags beside it.
     const block = el("div", "block"), tags = el("div", "tags"), [temper, held] = seat.sub.split(" · ");
     tags.append(elementChip(seat.card.element), el("span", "temper", temper));
-    // The name plate; how many times this one has held its step is a small badge on its corner.
+    // The name plate; how many times a player's creature has held its seat is a small shield, times and number by its tags.
     const plate = el("div", "plate"), name = el("div", "nm pill"); name.appendChild(el("b", "name2", seat.card.name)); name.title = seat.card.name; plate.appendChild(name);
-    if (held) { const badge = el("span", "heldbadge"); badge.append(crown(), pix("d" + Math.min(3, Math.max(1, +held.replace(/\D/g, "") || 1)))); badge.title = held; plate.appendChild(badge); }
+    if (held) { const badge = el("span", "heldbadge"); badge.append(pix("heldshield"), pix("times"), pix("d" + Math.min(9, Math.max(1, +held.replace(/\D/g, "") || 1)))); badge.title = held; tags.appendChild(badge); }   // in the tags row: a creature's feet stand on the plate's top
     const words = el("div", "words"); words.append(plate, tags);
     block.append(medalPic(i + 1), words);
     p.append(el("i", "groundshadow"), actor, block);
@@ -1247,7 +1260,10 @@ function soloScene(card) {
 function bigWord(text, cls = "") {
   const box = el("div", "bigword " + cls), t = el("div", "title", text);
   box.appendChild(t);
-  if (HAN.test(text)) document.fonts.load("12px Fusion").then(() => { drawTitle(t, text); logoRoom(); });
+  // the title's big Chinese name: each of the font's pixels three screen pixels (the box is not zoomed), as tall as
+  // the English name; four would reach down into the creatures
+  if (HAN.test(text)) { if (cls === "logo") box.classList.add("zh3");
+    document.fonts.load("12px Fusion").then(() => { drawTitle(t, text, cls === "logo" ? 3 : 2); logoRoom(); }); }
   return box;
 }
 function frameScene(cls) {
@@ -1269,7 +1285,7 @@ function frameKey(label, cls, answer, note, pic = "play") {
 // The creatures on the title, a new few each time the game sends them, spread along the ground.
 function castOf(views, pop) {
   const row = scene.querySelector(".cast") || scene.appendChild(el("div", "cast"));
-  row.replaceChildren();
+  row.replaceChildren(); delete row.dataset.small;
   views.forEach((view, i) => {
     // by share of the stage, so a window that changes size keeps them spread out
     const a = actorOf(view, "solo");
@@ -1279,17 +1295,21 @@ function castOf(views, pop) {
   });
   logoRoom();
 }
-// A creature on the title that would reach up into the big name, or come within four pixels of it, is drawn a size
-// smaller (two thirds: still whole screen pixels), as a fighter is beside its plate. The name is never behind one.
+// When a creature on the title would reach up into the big name, or come within four pixels of it, the whole cast is
+// drawn a size smaller (two thirds: still whole screen pixels), together so they stay one size. The name is never
+// behind one.
 function logoRoom() {
   const logo = scene.querySelector(".bigword.logo .title"), row = scene.querySelector(".cast");
-  if (!logo || !row) return;
+  if (!logo || !row || row.dataset.small) return;
   const zk = stageEl.getBoundingClientRect().width / stageEl.clientWidth, L = logo.getBoundingClientRect(), m = 4 * zk;
-  for (const a of [...row.children]) {
-    const r = a.getBoundingClientRect(), v = n => parseFloat(a.style.getPropertyValue(n)) * zk;
+  const reaches = a => { const r = a.getBoundingClientRect(), v = n => parseFloat(a.style.getPropertyValue(n)) * zk;
     const top = r.top + v("--topx"), left = r.left + v("--lx"), right = r.left + v("--rx");
-    if (top >= L.bottom + m || right + m <= L.left || left - m >= L.right || a.small) continue;
-    const b = actorOf(a.view, "solo", 2 / 3); b.view = a.view; b.slot = a.slot; b.small = true;
+    return top < L.bottom + m && right + m > L.left && left - m < L.right; };
+  // all of them a size smaller together, so the four stay one size
+  if (![...row.children].some(reaches)) return;
+  row.dataset.small = "1";
+  for (const a of [...row.children]) {
+    const b = actorOf(a.view, "solo", 2 / 3); b.view = a.view; b.slot = a.slot;
     b.style.left = `calc(${a.slot}% - ${SIDE / 3}px)`; a.replaceWith(b);
   }
 }

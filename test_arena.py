@@ -45,6 +45,7 @@ class Roll:
     """A printer that keeps what it was given."""
 
     is_paper = True
+    real = True     # it stands for the real printer: the thanks screen may point at it
 
     def __init__(self):
         self.sheets = []
@@ -571,7 +572,7 @@ class Creature(unittest.TestCase):
 
     def test_obvious_words_go_to_their_character_and_others_stay_in_their_element(self):
         for word, element, character in (("dragon", "fire", "dragon"), ("cat", "fire", "emberkit"),
-                                         ("sunrise", "fire", "lion"), ("鱼", "water", "fishpup"),
+                                         ("lion", "fire", "lion"), ("鱼", "water", "fishpup"),
                                          ("turtle", "water", "turtle"), ("兔子", "grass", "bunny"),
                                          ("蘑菇", "grass", "gnome"), ("bird", "grass", "seedbird")):
             self.assertEqual(creature.character_of(rules.new_card(word, {"element": element})), character)
@@ -1547,3 +1548,77 @@ class RoundThirteen(unittest.TestCase):
         card = arena.card_panel(old_shell, rules.Fighter(old_shell, 1))["card"]
         seat = [line for line in card["lines"] if line["tag"] == "SEAT BONUS"]
         self.assertEqual(seat[0]["text"], "+3 HP for holding 2ND PLACE")
+
+
+class RoundFourteen(unittest.TestCase):
+    def setUp(self):
+        language.choose("en")
+
+    def test_every_hint_word_comes_out_the_element_it_was_offered_for(self):
+        # the lobby says "type a word that feels like Grass: cactus, melon, bamboo"; taking the hint must work,
+        # whatever the model reads into the word, in both languages
+        walked = 0
+        for element in rules.ELEMENTS:
+            for lang in ("en", "zh"):
+                language.choose(lang)
+                for word in re.split(r"[、,]\s*", words.say(f"examples {element}")):
+                    other = next(e for e in rules.ELEMENTS if e != element)
+                    self.assertEqual(rules.new_card(word, {"element": other})["element"], element, word)
+                    reply = {"element": other, "line": "a line"}
+                    self.assertEqual(summoner.summon(word, ask=lambda prompt, timeout: reply)["element"], element, word)
+                    walked += 1
+        self.assertEqual(walked, 18)
+
+    def test_your_own_card_shows_what_it_has_left_out_of_its_most(self):
+        seen = 0
+        for seed in range(30):
+            stage, _, _ = run("hotpot", seed)
+            for spec in stage.panels:
+                if spec.get("kind") != "versus":
+                    continue
+                have = re.search(r"♥(\d+)/(\d+)", spec["say"])
+                hp, most = have.groups()
+                self.assertEqual(spec["sides"][0]["hp"], f"{hp}/{most}" if hp != most else most)
+                seen += hp != most
+        self.assertGreater(seen, 0, "no run reached a challenge short of full HP")
+
+    def test_the_printer_is_mentioned_only_when_there_is_one(self):
+        card = rules.default_thrones()[0]
+        self.assertEqual(arena.thanks_spec(card, printed=True)["printer"], words.say("at the printer"))
+        self.assertNotIn("printer", arena.thanks_spec(card)["printer"].lower())
+        self.assertTrue(hardware.ThermalPrinter.real)
+        self.assertFalse(hardware.TerminalPrinter.real)
+
+    def test_almost_every_word_is_a_creature_of_its_own(self):
+        common = ("volcano lava magma hotpot sun summer rain puddle ocean sea ice snow bubble leaf carrot forest "
+                  "flower spring moss garden seed sprout lamp lantern glow spark coffee tea pizza book music cloud "
+                  "storm river mountain candy rocket guitar pillow bread").split()
+        self.assertEqual(len(common), 40)
+        drawn = {}
+        for word in common:
+            card = rules.new_card(word)
+            first = creature.draw(card).pixels()
+            self.assertEqual(first, creature.draw(rules.new_card(word)).pixels())   # the same word, the same creature
+            drawn.setdefault(first, word)
+        self.assertGreaterEqual(len(drawn), 35)
+        # a word that is the creature still is it
+        for word in ("slug", "snail", "蜗牛"):
+            self.assertEqual(creature.character_of(rules.new_card(word, {"element": "fire"})), "slug")
+        for word in ("volcano", "lava", "hotpot", "火锅", "sun", "rain"):
+            self.assertEqual(creature.character_of(rules.new_card(word)), creature.INVENTED, word)
+
+    def test_no_space_after_a_name_in_chinese(self):
+        with open(words.__file__, encoding="utf-8") as source:
+            text = source.read()
+        self.assertFalse(re.search(r"\{(name|out|victim)\} [一-鿿【「]", text))
+
+    def test_the_house_champions_carry_no_unexplained_count(self):
+        with tempfile.TemporaryDirectory() as folder:
+            ladder = arena.Ladder(os.path.join(folder, "ladder.json"))
+            for card in ladder.cards:
+                card["defended"] = 2
+            for view in arena.seat_views(ladder):
+                self.assertNotIn("·", view["sub"])
+            mine = dict(rules.new_card("hotpot"), defended=2)
+            ladder.cards[1] = mine
+            self.assertIn(words.say("held", n=2), arena.seat_views(ladder)[1]["sub"])
