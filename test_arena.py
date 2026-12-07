@@ -514,6 +514,88 @@ class Creature(unittest.TestCase):
                 self.assertEqual(len(drawing.pixels(blink=True)), creature.W * creature.H)
                 self.assertGreater(sum(drawing.bits()), 200, (name, option))
 
+    # The look, since 2026-12-07: flat colour, one even outline, a small face, and an outline
+    # that is the creature's own. Each pick shows in the picture.
+
+    def look(self, word="look", **picks):
+        base = {"body": "round", "eyes": "dots", "top": "none", "limbs": "feet", "coat": "plain", "extra": "none"}
+        made = rules.new_card(word, {"element": "fire", "size": "medium"})
+        made["look"] = dict(base, **picks)
+        return creature.draw(made)
+
+    def test_the_colour_is_flat(self):
+        for word in ("chili", "whale", "melon", "puddle", "acorn"):
+            letters = set(creature.draw(rules.new_card(word)).pixels())
+            self.assertLessEqual(letters, set(creature.NOTHING + creature.INK + creature.GOLD + creature.ACCENT
+                                              + creature.WHITE + creature.TRIM + creature.BLUSH
+                                              + creature.PATTERN + creature.BELLY + creature.BODY), word)
+
+    def test_one_even_line_goes_round_the_whole_creature(self):
+        W, H = creature.W, creature.H
+        for body in rules.BODIES:
+            px = self.look(body=body).pixels()
+            for y in range(H):
+                for x in range(W):
+                    if px[y * W + x] == creature.NOTHING:
+                        continue
+                    # within two pixels of the outside is line, measured round
+                    near = any(not (0 <= x + dx < W and 0 <= y + dy < H) or px[(y + dy) * W + x + dx] == creature.NOTHING
+                               for dx in range(-2, 3) for dy in range(-2, 3) if dx * dx + dy * dy <= 4)
+                    if near:
+                        self.assertEqual(px[y * W + x], creature.INK, (body, x, y))
+
+    def outline_of(self, drawing):
+        return bytes(c != creature.NOTHING for c in drawing.pixels())
+
+    def test_every_body_is_its_own_outline(self):
+        shapes = [self.outline_of(self.look(body=body)) for body in rules.BODIES]
+        for a, b in itertools.combinations(range(len(shapes)), 2):
+            differ = sum(p != q for p, q in zip(shapes[a], shapes[b]))
+            self.assertGreater(differ, 250, (rules.BODIES[a], rules.BODIES[b]))
+
+    def test_every_top_changes_the_outline(self):
+        shapes = [self.outline_of(self.look(top=top)) for top in rules.TOPS]
+        for a, b in itertools.combinations(range(len(shapes)), 2):
+            differ = sum(p != q for p, q in zip(shapes[a], shapes[b]))
+            self.assertGreater(differ, 40, (rules.TOPS[a], rules.TOPS[b]))
+
+    def test_the_eyes_are_at_least_two_dots_square_on_paper(self):
+        W = creature.W
+        for eyes in rules.EYES:
+            drawing = self.look(eyes=eyes)
+            open_, shut = drawing.pixels(), drawing.pixels(blink=True)
+            bits = drawing.bits()
+            # what a blink changes, and the ink of the open eye round it
+            changed = {i for i in range(len(open_)) if open_[i] == creature.INK and shut[i] != creature.INK}
+            self.assertTrue(changed, eyes)
+            eye = {i + d for i in changed for d in (0, -W, W, -1, 1) if open_[i + d] == creature.INK}
+            self.assertTrue(all(bits[i] for i in eye), eyes)
+            self.assertTrue(any({i, i + 1, i + W, i + W + 1} <= eye for i in eye), eyes)
+
+    def test_on_paper_the_blush_is_dots_and_the_tummy_a_line(self):
+        drawing = self.look(coat="belly")
+        px, bits = drawing.pixels(), drawing.bits()
+        blush = [i for i, c in enumerate(px) if c == creature.BLUSH]
+        self.assertTrue(blush)
+        printed = sum(bits[i] for i in blush)
+        self.assertTrue(0 < printed < len(blush) / 2)
+        tummy = [i for i, c in enumerate(px) if c == creature.BELLY]
+        self.assertTrue(tummy)
+        rim = drawing._layers["paper"]
+        self.assertTrue(any(rim) and all(bits[i] for i in range(len(rim)) if rim[i]))
+        self.assertTrue(all(px[i] != creature.INK for i in range(len(rim)) if rim[i] and not drawing._layers["ink"][i]))
+
+    def test_the_page_has_a_colour_for_every_hue_the_drawing_picks(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "arena_page", "game.js"), encoding="utf-8") as f:
+            game = f.read()
+        tint = game[game.index("const TINT = {"):game.index("};", game.index("const TINT = {"))]
+        for element in rules.ELEMENTS:
+            row = re.search(element + r": \[(.*)\],?\n", tint).group(1)
+            self.assertEqual(row.count("["), creature.HUES, element)
+        self.assertIn("t: pattern", game)
+        hues = {creature.draw(rules.new_card("hue%d" % n)).hue for n in range(60)}
+        self.assertEqual(hues, set(range(creature.HUES)))
+
     def test_a_crown_is_drawn_only_on_a_creature_that_has_stood_first(self):
         plain = rules.new_card("king")
         crowned = dict(plain, crowned=True)

@@ -157,23 +157,22 @@ const sfx = (() => {
 // 96-by-96 square, saying what that pixel is. The element picks the colours,
 // and a pale edge goes round the outside so it reads as a sticker.
 const SIDE = 96;
-// Five flat tones for each element: body, mark (and topper), belly, shade (lower right), highlight (upper left).
-// Three hues for each element, picked by the word, so two of one element are not the same colour:
-// [body, mark, belly, shade, light]. Fire: coral, peach, rose. Water: sky, aqua, periwinkle. Grass: mint, pistachio, lime-cream.
+// Flat colour, no shading: for each element three bodies in its own colours and a cream body that
+// wears the element only on its trim, picked by the word. Each is [body, mark (pattern and trim), tummy].
+// Fire: coral, orange, strawberry. Water: sky, lilac, aqua. Grass: mint, butter, pistachio.
 const TINT = {
-  fire: [["#ffb39a", "#ff8e8a", "#ffe9df", "#f4927c", "#ffd2c2"], ["#ffc79c", "#ff9f70", "#fff0e1", "#f3a679", "#ffdcbd"], ["#ffaabb", "#ff7f9b", "#ffe9ef", "#ef8ea4", "#ffd1dc"]],
-  water: [["#9fd9f6", "#6ec2ec", "#e4f6ff", "#7fc1e6", "#cdeefc"], ["#98e5e1", "#5fcdcc", "#e2fbf9", "#74cdc8", "#c8f5f2"], ["#b5c3fb", "#8a9ff0", "#edf0fe", "#98a7ea", "#d7dffd"]],
-  grass: [["#a9ebc7", "#78d4a8", "#e6fbef", "#86d6b0", "#d0f6e1"], ["#c3e7a5", "#99d07b", "#f1fae6", "#a7d28d", "#dff4cc"], ["#e1efaa", "#c2da78", "#fafce9", "#c8da8b", "#f0f8d0"]],
+  fire: [["#ff9e8f", "#ff6b6b", "#fff1ea"], ["#ffb870", "#ff8a3d", "#fff3e3"], ["#ff9bb8", "#f25c8a", "#ffeef3"], ["#fff5e1", "#ff7a59", "#ffffff"]],
+  water: [["#9fd8f8", "#4fb0ec", "#eef9ff"], ["#c9b8ff", "#9b84f2", "#f5f1ff"], ["#94e6e0", "#3fc2bf", "#ebfbfa"], ["#fff5e1", "#4fb0ec", "#ffffff"]],
+  grass: [["#a6ebc6", "#4fcb8e", "#ecfcf3"], ["#ffe98f", "#7cc85a", "#fffbe6"], ["#cdeaa0", "#84c45a", "#f6fcec"], ["#fff5e1", "#5bc98f", "#ffffff"]],
 };
-const SHINY = { fire: ["#ffb8dc", "#f58cc4", "#ffeaf5", "#ec98c6", "#ffd9ee"], water: ["#c9bcff", "#a593f2", "#efeaff", "#ab9cec", "#e1d9ff"],
-  grass: ["#9ff0dd", "#6fd9c2", "#e2fcf6", "#7fd8c4", "#ccf7ee"] };
+const SHINY = { fire: ["#ffb8dc", "#f58cc4", "#ffeaf5"], water: ["#c9bcff", "#a593f2", "#efeaff"], grass: ["#9ff0dd", "#6fd9c2", "#e2fcf6"] };
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 const HALO = [255, 253, 246];
 function spriteOf(view, blink) {
   const letters = blink ? view.blink : view.pixels;
-  const [body, pattern, belly, shade, light] = (view.shiny ? SHINY[view.element] : TINT[view.element][view.hue || 0]).map(rgb);
+  const [body, pattern, belly] = (view.shiny ? SHINY[view.element] : TINT[view.element][view.hue || 0]).map(rgb);
   //              ink             gold             accent           white            blush
-  const colour = { k: rgb(themed("--creature-ink") || "#2b2320"), g: [255, 201, 60], a: [255, 93, 143], w: [255, 255, 255], r: [255, 150, 172], p: pattern, l: belly, b: body, s: shade, h: light };
+  const colour = { k: rgb(themed("--creature-ink") || "#2b2320"), g: [255, 201, 60], a: [255, 93, 143], w: [255, 255, 255], r: [255, 150, 172], p: pattern, t: pattern, l: belly, b: body };
   const c = document.createElement("canvas");
   c.width = SIDE; c.height = SIDE;
   const ctx = c.getContext("2d"), data = ctx.createImageData(SIDE, SIDE), d = data.data;
