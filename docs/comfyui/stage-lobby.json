@@ -86,7 +86,7 @@
     "Node name for S&R": "CLIPTextEncode"
    },
    "widgets_values": [
-    "a wide empty wooden stage floor seen straight from the front at eye level, the floor fills the bottom third, a pale blue sky with two small fluffy clouds behind, one string of triangle bunting flags across the very top edge, a low row of round green bushes along the horizon, nothing standing on the stage, lots of empty space in the middle, kawaii sticker illustration, children's picture book, thick dark brown outlines, flat pastel colors, cream and peach palette with mint green and sunny yellow accents, soft paper texture, simple rounded shapes, bright even lighting, wide shot, empty scene, no characters, no text"
+    "cute cartoon pixel art game background, 16-bit retro game backdrop, chunky crisp pixels, bold dark outlines, bright cheerful candy colors, simple rounded shapes, kawaii, clean, daytime, an empty plaza in front of a cute castle gate, seen straight from the front at eye level, a wide flat empty floor fills the bottom third of the picture, open sky fills the top, nothing standing in the middle, lots of empty space in the middle, no characters, a flat stone plaza floor with a red carpet stripe, a big arched gate with two round towers far behind, long banners hanging at the far left and right edges, fluffy clouds, confetti in the sky, wide shot, high quality"
    ],
    "title": "Prompt (what to draw)"
   },
@@ -125,7 +125,7 @@
     "Node name for S&R": "CLIPTextEncode"
    },
    "widgets_values": [
-    "text, letters, logo, watermark, signature, people, person, animal, monster, creature, character, face, photo, realistic, 3d render, dark, night, heavy shadows, cluttered, busy background, tent, house, building, curtain, poles, posts"
+    "text, letters, logo, watermark, signature, people, person, crowd, animal, monster, creature, character, face, ropes, fence, boxing ring, frame, border, photo, realistic, 3d render, blurry, smooth gradients, dark, gloomy"
    ],
    "title": "Negative prompt (what to leave out)"
   },

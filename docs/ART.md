@@ -25,8 +25,8 @@ ComfyUI 做的是**舞台和包装**：屏幕上的两张背景，纸上的两�
 
 | 模型文件 | 结果 |
 |---|---|
-| `juggernautXL_ragnarokBy.safetensors`（SDXL） | 是要的那种绘本风格。**用这个。** |
-| `dreamshaper_8.safetensors`（SD 1.5） | 画出来像 3D 渲染的垫子，不是绘本。不用。 |
+| `juggernautXL_ragnarokBy.safetensors`（SDXL） | 绘本风和像素风都画得出来。**用这个。** |
+| `dreamshaper_8.safetensors`（SD 1.5） | 画出来像 3D 渲染的垫子。不用。 |
 
 试出来能用的设置：28 步，CFG 5，采样器 `dpmpp_2m`，调度器 `karras`。在这台
 Mac 上一张图大约两分钟。
@@ -56,49 +56,34 @@ Mac 上一张图大约两分钟。
    回合的文字。地面占画面下面三分之一左右，怪兽站在那里。
 3. **两张线稿只能有纯黑和纯白。** 热敏纸印不出灰色，灰的地方会变成一团脏点。
 
-### 两张背景共用的风格词
+### 两张背景：卡通像素风
 
-放在每条提示词的后面：
+怪兽是程序画的像素画，所以背景也用像素风，画面才是一套东西。最早试的是粉彩
+绘本风，放进游戏里和像素怪兽不搭，作者看了说丑，换掉了。
 
-```text
-kawaii sticker illustration, children's picture book, thick dark brown outlines, flat pastel colors, cream and peach palette with mint green and sunny yellow accents, soft paper texture, simple rounded shapes, bright even lighting, wide shot, empty scene, no characters, no text
-```
-
-反向提示词（两张背景都用）：
+每张背景的提示词是完整的一段，直接整段用。反向提示词两张相同：
 
 ```text
-text, letters, logo, watermark, signature, people, person, animal, monster, creature, character, face, photo, realistic, 3d render, dark, night, heavy shadows, cluttered, busy background
+text, letters, logo, watermark, signature, people, person, crowd, animal, monster, creature, character, face, ropes, fence, boxing ring, frame, border, photo, realistic, 3d render, blurry, smooth gradients, dark, gloomy
 ```
 
 ### 1. `stage-lobby.png` 领奖台后面
 
 ```text
-a wide empty wooden stage floor seen straight from the front at eye level, the floor fills the bottom third, a pale blue sky with two small fluffy clouds behind, one string of triangle bunting flags across the very top edge, a low row of round green bushes along the horizon, nothing standing on the stage, lots of empty space in the middle
+cute cartoon pixel art game background, 16-bit retro game backdrop, chunky crisp pixels, bold dark outlines, bright cheerful candy colors, simple rounded shapes, kawaii, clean, daytime, an empty plaza in front of a cute castle gate, seen straight from the front at eye level, a wide flat empty floor fills the bottom third of the picture, open sky fills the top, nothing standing in the middle, lots of empty space in the middle, no characters, a flat stone plaza floor with a red carpet stripe, a big arched gate with two round towers far behind, long banners hanging at the far left and right edges, fluffy clouds, confetti in the sky, wide shot, high quality
 ```
 
-这一张的反向提示词后面多加几个词：
-
-```text
-tent, house, building, curtain, poles, posts
-```
-
-要点：中间要空，领奖台是程序画在上面的。第一版提示词里写了“远处有一顶小帐
-篷”，结果帐篷画在正中间而且很大，所以去掉了，还把它写进了反向提示词。
+要点：中间要空，领奖台是程序画在上面的。
 
 ### 2. `stage-fight.png` 打架的台子
 
 ```text
-a wide empty wooden stage floor seen straight from the front at eye level, one big flat pale sand-colored circle painted on the floor, the floor fills the bottom third, a pale mint sky with soft clouds behind, a string of small paper lanterns across the very top edge, nothing standing on the stage, lots of empty space in the middle
+cute cartoon pixel art game background, 16-bit retro game backdrop, chunky crisp pixels, bold dark outlines, bright cheerful candy colors, simple rounded shapes, kawaii, clean, daytime, an empty round stone battle arena in a toy castle courtyard, seen straight from the front at eye level, a wide flat empty floor fills the bottom third of the picture, open sky fills the top, nothing standing in the middle, lots of empty space in the middle, no characters, a painted ring on the floor, a small cute castle with round towers and red roofs far behind, green rolling hills, fluffy clouds, little pennant flags at the far left and right edges, wide shot, high quality
 ```
 
-这一张的反向提示词后面多加几个词：
-
-```text
-ropes, fence, posts, poles, boxing ring, confetti
-```
-
-要点：左右各留一只怪兽的位置。第一版提示词里有“摔跤台”和“绳柱”，结果画面
-正中间围了一圈绳子，怪兽没地方站，所以改成只说“地板上画着一个圆”。
+要点：左右各留一只怪兽的位置。提示词里不要出现“摔跤台”“绳子”一类的词，
+试过，画面正中间会围一圈绳子。场景里的大东西（城堡、大门）要写“far
+behind”，不然会画在怪兽站的地方。
 
 ### 两张线稿共用的风格词
 
@@ -141,5 +126,19 @@ a chunky cartoon trophy cup with two big round handles, a five-pointed star on t
 |---|---|---|---|
 | | | | |
 
-**放进公开仓库之前要确认一件事**：所用模型的许可允许把生成的图公开发布。在模
-型的下载页上能查到；查到的结论也记在上面的表里。
+### 模型的许可
+
+2026-12-06 查了 Juggernaut XL 在 Civitai 上的记录
+（<https://civitai.com/models/133005>，作者 KandooAI，Ragnarok 是其中一个版
+本）。上面写的是：
+
+- 生成的图可以随意使用，包括公开发布和出售。
+- **需要署名**：页面的设置是“不允许不署名”，作者的说明里写的是“只要提一句
+  就行”。
+
+所以用它生成的图可以放进这个公开仓库，条件是写明出处。署名写在这里，也要写
+进 README 的署名部分：
+
+> 背景图由 Juggernaut XL（KandooAI，Ragnarok 版本）在 ComfyUI 里生成。
+
+这是照页面上的字读出来的结论，不是法律意见。换模型的话要重新查一次。
