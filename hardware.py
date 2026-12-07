@@ -88,7 +88,32 @@ def seconds_for(lines):
     it is concerned: the paper is still moving. So it is counted here, from
     `TEAR_FEED` itself rather than from a number standing in for it.
     """
-    return SECONDS_OF_LATENCY + SECONDS_PER_LINE * (len(lines) + TEAR_FEED)
+    return SECONDS_OF_LATENCY + SECONDS_PER_LINE * (
+        sum(_paper_lines(line) for line in lines) + TEAR_FEED
+    )
+
+
+# A receipt is a list of lines, and a line is a string -- or a picture. The
+# arena prints a creature on its card, and a creature is not text. Anything
+# with a `raster()` is a picture as far as this file is concerned: it says how
+# many lines of paper it takes (`lines`), what to send a thermal printer
+# (`raster()`, ESC/POS bytes) and what to show where there is only a terminal
+# (`text()`). `creature.Picture` is the one that exists; this file does not
+# import it, because the hardware does not need to know what a creature is.
+def _is_picture(line):
+    return hasattr(line, "raster")
+
+
+def _paper_lines(line):
+    return line.lines if _is_picture(line) else 1
+
+
+def _as_text(lines):
+    """The same receipt with every picture turned into lines of characters."""
+    out = []
+    for line in lines:
+        out.extend(line.text() if _is_picture(line) else [line])
+    return out
 
 
 # Chinese on this printer, measured 2026-12-05: **it has its own font ROM.**
@@ -191,7 +216,7 @@ class TerminalPrinter:
         # of paper coming out, one blank line standing in for the tear.
         if code:
             lines = list(lines) + ["", f"[QR CODE: {code}]"]
-        out = "\n" + "\n".join(lines) + "\n"
+        out = "\n" + "\n".join(_as_text(lines)) + "\n"
         if not self._file:
             print(out)
         else:
@@ -257,6 +282,11 @@ class ThermalPrinter:
         question mark. Somebody typing an emoji into the name field should
         get a receipt with a question mark on it, not no receipt.
         """
+        if _is_picture(line):
+            # Already ESC/POS, and already centred and cut into bands the
+            # buffer can take. Under the library, like the Chinese below.
+            self._device._raw(line.raster())
+            return
         if line.isascii():
             self._device.text(line + "\n")
             return
