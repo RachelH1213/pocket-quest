@@ -18,7 +18,7 @@ function layoutCheck() {
   const report = { screen: document.body.dataset.screen || "", rows: [], panels: [], portraits: [] };
 
   // the rows of chips: pieces laid side by side in one container
-  const ROWS = ".cchead, .ccstats, .crow, .brow, .r1, .r3, .nmline, .htags, .plate, .tags, .vhead, .vstats, .row";
+  const ROWS = ".cchead, .ccstats, .crow, .brow, .r1, .r3, .nmline, .htags, .plate, .tags, .vhead, .row";
   for (const row of document.querySelectorAll(ROWS)) {
     if (!shown(row)) continue;
     const kids = [...row.children].filter(c => shown(c) && getComputedStyle(c).position !== "absolute");

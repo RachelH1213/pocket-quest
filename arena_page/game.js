@@ -573,7 +573,7 @@ const fact = (kind, value, label) => { const f = el("span", "fact " + kind); if 
 function cardNode(spec, fresh) {
   const d = spec.card, c = el("div", "card pill cc " + d.element);
   if (spec.ribbon) c.appendChild(ribbon(spec.ribbon));
-  const body = el("div", "ccbody"), pic = el("div", "ccpic " + d.element), col = el("div", "cccol");
+  const body = el("div", "ccbody"), col = el("div", "cccol"), pic = squarePortrait(d.portrait, col);
   const head = el("div", "cchead"), plate = el("div", "ccname");
   plate.appendChild(el("b", "", d.name)); head.appendChild(plate);
   const kin = el("span", "cchip ccel"); kin.appendChild(beats(d.beats, d.beats_word)); head.appendChild(kin);
@@ -598,38 +598,57 @@ function cardNode(spec, fresh) {
     const q = el("p", "ccquote", /[\u3400-\u9fff]/.test(d.flavour) ? d.flavour.replace(/^"(.*)"$/, "「$1」") : d.flavour);
     q.title = q.textContent; col.append(el("i", "ccrule"), q);
   }
-  for (const [x, y] of [[10, 14], [80, 10], [86, 46], [8, 52]]) { const s = el("i", "spark"); s.style.left = x + "%"; s.style.top = y + "%"; pic.appendChild(s); }
   body.append(pic, col); c.appendChild(body);
-  // the portrait is square and as tall as the column, the creature drawn to fit it, whenever the column changes size
-  new ResizeObserver(() => fillPortrait(pic, d.portrait, col.offsetHeight)).observe(col);
   return c;
 }
+// A square portrait as tall as `beside`, redrawn whenever that changes size: the creature filling it (fillPortrait)
+// on its element's sky and floor, a few sparkles behind it.
+function squarePortrait(view, beside) {
+  const pic = el("div", "ccpic " + view.element);
+  for (const [x, y] of [[10, 14], [80, 10], [86, 46], [8, 52]]) { const s = el("i", "spark"); s.style.left = x + "%"; s.style.top = y + "%"; pic.appendChild(s); }
+  new ResizeObserver(() => fillPortrait(pic, view, beside.offsetHeight)).observe(beside);
+  return pic;
+}
 // A creature filling a square portrait `side` pixels high: cropped to its own pixels and the white edge round them,
-// each of its pixels a whole number of screen pixels, its longer side about 85% of the box, centred across, and
-// its feet on a ground line a tenth of the box above the bottom.
+// its longer side about 85% of the box, centred across, its feet on a ground line a tenth of the box above the bottom.
+// At a page pixel or more to one of its pixels it is drawn at a whole number of screen pixels a pixel; smaller, it is
+// redrawn at the smaller size (smallSprite), one of the page's pixels to each, as the portraits always were.
 function fillPortrait(pic, view, side) {
   const zk = parseFloat(app.style.getPropertyValue("--k")) || 1;        // screen pixels to one of the page's
   if (!side || pic.dataset.side === side + "/" + zk) return;
   pic.dataset.side = side + "/" + zk; pic.style.width = pic.style.height = side + "px";
   pic.redraw = () => fillPortrait(pic, view, side);     // again when the page is shown at another size
-  let x0 = SIDE, y0 = SIDE, x1 = -1, y1 = -1;
-  for (let i = 0; i < SIDE * SIDE; i++) if (view.pixels[i] !== ".") { const x = i % SIDE, y = (i - x) / SIDE; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  if (x1 < 0) return;
-  const E = 2, w = x1 - x0 + 1, h = y1 - y0 + 1;          // the creature itself; E is its white edge on each side
-  const full = spriteOf(view, false), crop = document.createElement("canvas");
-  crop.width = w + 2 * E; crop.height = h + 2 * E;
-  crop.getContext("2d").drawImage(full, x0 - E, y0 - E, w + 2 * E, h + 2 * E, 0, 0, w + 2 * E, h + 2 * E);
   const inner = side - 2, ground = Math.round(inner * 0.9);
-  let p = Math.max(1, Math.round(0.85 * inner * zk / Math.max(w, h)));
-  while (p > 1 && (h * p / zk > ground - 2 || (w + 2 * E) * p / zk > inner)) p--;
-  const u = p / zk, snap = v => Math.round(v * zk) / zk;
-  crop.className = "ccsprite";
-  crop.style.width = (w + 2 * E) * u + "px"; crop.style.height = (h + 2 * E) * u + "px";
-  crop.style.left = snap((inner - (w + 2 * E) * u) / 2) + "px";
-  crop.style.top = snap(ground - (h + E) * u) + "px";
-  crop.dataset.ink = [w, h, p].join(",");
+  const bounds = (canvas, ink) => { const g = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+    let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+    for (let y = 0; y < canvas.height; y++) for (let x = 0; x < canvas.width; x++) {
+      const i = (y * canvas.width + x) * 4; if (!g[i + 3] || (ink && g[i] === HALO[0] && g[i + 1] === HALO[1] && g[i + 2] === HALO[2])) continue;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    return { x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }; };
+  const cut = (canvas, b) => { const c = document.createElement("canvas"); c.width = b.w; c.height = b.h;
+    c.getContext("2d").drawImage(canvas, b.x0, b.y0, b.w, b.h, 0, 0, b.w, b.h); return c; };
+  const full = spriteOf(view, false), ink = bounds(full, true);
+  if (ink.w < 1) return;
+  const want = 0.85 * inner / Math.max(ink.w, ink.h);
+  let sprite, u, edge;            // the drawing cropped to the creature and its white edge; page pixels a pixel; edge width
+  if (want >= 1) {
+    let p = Math.max(1, Math.round(want * zk));
+    while (p > 1 && (ink.h * p / zk > ground - 2 || (ink.w + 4) * p / zk > inner)) p--;
+    sprite = cut(full, bounds(full, false)); u = p / zk; edge = 2;
+  } else {
+    for (let f = want; ; f -= 0.02) {
+      const small = smallSprite(view, f), b = bounds(small, false);
+      if ((b.h - 1 <= ground - 2 && b.w <= inner) || f < 0.3) { sprite = cut(small, b); break; }
+    }
+    u = 1; edge = 1;
+  }
+  const snap = v => Math.round(v * zk) / zk;
+  sprite.className = "ccsprite";
+  sprite.style.width = sprite.width * u + "px"; sprite.style.height = sprite.height * u + "px";
+  sprite.style.left = snap((inner - sprite.width * u) / 2) + "px";
+  sprite.style.top = snap(ground - (sprite.height - edge) * u) + "px";
   pic.style.setProperty("--floor-at", ground + "px");
-  pic.querySelector(".ccsprite")?.remove(); pic.appendChild(crop);
+  pic.querySelector(".ccsprite")?.remove(); pic.appendChild(sprite);
 }
 // A creature at a smaller size for a portrait (`f` of its own, under 1): each new pixel covers one or two of the old
 // ones each way; the outline wins wherever it touches, so the shape stays closed, otherwise the colour it has most of.
@@ -670,8 +689,7 @@ function versusNode(spec) {
     const card = el("div", "vcard pill " + (i ? "foe" : "me")), head = el("div", "vhead"), body = el("div", "vbody");
     const plate = el("div", "nm pill vname"); plate.appendChild(el("b", "", (s.name || "").toUpperCase())); plate.title = s.name;
     head.append(el("span", "tagchip" + (i ? "" : " mine"), s.tag), plate, elementChip(s.element));
-    const portrait = el("div", "vport " + s.element); portrait.appendChild(portraitOf(s.portrait, 53));
-    const table = el("div", "vstats");
+    const table = el("div", "vstats"), portrait = squarePortrait(s.portrait, table);
     for (const [label, pic, value] of [[L.hp, "heart", s.hp], [L.strike, null, s.atk], [L.special, "special", s.special], [L.temper, null, s.temper]]) {
       const v = el("b", "vval"); if (pic) v.appendChild(pic === "heart" ? pix("heart") : icon("special")); v.append(value);
       table.append(el("span", "vlabel", label || ""), v);

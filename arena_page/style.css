@@ -716,3 +716,23 @@ html[lang=zh] .credits { word-break: keep-all; }
 /* 4: a rule, then the model's own line, lightest and on one line */
 .ccrule { display: block; height: 1px; background: var(--off); }
 .ccquote { height: 15px; color: var(--soft); text-shadow: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* ---- the challenge (round 15): two equal cards, 4px inside the frame on every side; the header's pieces all 18px
+ * from one top; the portrait square and as tall as the numbers beside it; rows 2px apart on one left edge. */
+.vs2 { gap: 2px; }
+.vcard { padding: 5px; gap: 2px; }
+.vcard > .vhead { height: 18px; gap: 4px; align-items: flex-start; }
+.vcard > .vhead > * { height: 18px; margin: 0; }
+.vcard > .vhead .tagchip { padding: 1px 6px 0; }
+.vcard > .vhead .vname { padding: 1px 7px 0; }
+.vcard > .vhead > .el { width: 18px; padding: 5px; margin: 0; }
+.vbody { gap: 4px; align-items: flex-start; }
+.vstats { height: 52px; grid-auto-rows: 13px; flex: 1 1 auto; }
+.vnotes { gap: 0; }
+/* ---- the fight's plates (round 15): 4px inside the frame on every side; the tag, the name and the element chip
+ * 18px high from one top (a name too long for one line wraps, and the chip rides on its last line). */
+.hudbox { padding: 5px; gap: 2px; }
+.hudbox .r1 { align-items: flex-start; }
+.hudbox .r1 > .tagchip { height: 18px; margin: 0; }
+.hudbox .nmline { margin-top: 0; }
+.hudbox .hudname { padding: 2px 6px 1px; }
+.hudbox .nmline .el { width: 18px; height: 18px; padding: 5px; margin: 0 0 0 4px; }
