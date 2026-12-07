@@ -514,8 +514,8 @@ class Creature(unittest.TestCase):
                 self.assertEqual(len(drawing.pixels(blink=True)), creature.W * creature.H)
                 self.assertGreater(sum(drawing.bits()), 200, (name, option))
 
-    # The look, since 2026-12-07: a drawn cast of eighteen nameable characters, six to an element,
-    # each with one even outline, flat colour and a small face.
+    # The look, since 2026-12-07: a drawn cast of eighteen little monsters, six to an element,
+    # each a species of its own with one even outline, flat colour and a face of its own.
 
     def of(self, character, word=None, **picks):
         element = next(el for el, names in creature.CAST.items() if character in names)
@@ -526,14 +526,18 @@ class Creature(unittest.TestCase):
         return drawing
 
     def test_obvious_words_go_to_their_character_and_others_stay_in_their_element(self):
-        for word, element, character in (("whale", "water", "whale"), ("sunrise", "fire", "sun"),
-                                         ("hotpot", "fire", "chili"), ("草莓", "grass", "strawberry"),
-                                         ("蘑菇", "grass", "mushroom"), ("rain", "water", "raindrop")):
+        for word, element, character in (("dragon", "fire", "dragon"), ("cat", "fire", "emberkit"),
+                                         ("sunrise", "fire", "lion"), ("鱼", "water", "fishpup"),
+                                         ("turtle", "water", "turtle"), ("兔子", "grass", "bunny"),
+                                         ("蘑菇", "grass", "gnome"), ("bird", "grass", "seedbird")):
             self.assertEqual(creature.character_of(rules.new_card(word, {"element": element})), character)
         for character in creature.WORDS.values():
             self.assertTrue(any(character in names for names in creature.CAST.values()), character)
+        for names in creature.CAST.values():         # every creature's own name finds it
+            for name in names:
+                self.assertEqual(creature.WORDS[name], name)
         # a word the table knows, but the model put in another element, stays in that element
-        self.assertIn(creature.character_of(rules.new_card("whale", {"element": "fire"})), creature.CAST["fire"])
+        self.assertIn(creature.character_of(rules.new_card("turtle", {"element": "fire"})), creature.CAST["fire"])
         for n in range(60):
             for element in rules.ELEMENTS:
                 card = rules.new_card("word%d" % n, {"element": element})
@@ -582,7 +586,7 @@ class Creature(unittest.TestCase):
                         self.assertTrue(160 <= deg <= 290, (name, body))
                     else:                        # green, or pink and cream
                         self.assertTrue(60 <= deg <= 170 or deg >= 330 or (deg <= 50 and l >= 0.75), (name, body))
-        drawing = self.of("frog")
+        drawing = self.of("axolotl")
         self.assertEqual(set(drawing.palette), {creature.BODY, creature.TRIM, creature.BELLY, creature.PATTERN})
 
     def test_the_face_is_solid_eyes_and_on_paper_the_blush_is_dots(self):
@@ -599,13 +603,18 @@ class Creature(unittest.TestCase):
                 blush = [i for i, c in enumerate(open_) if c == creature.BLUSH]
                 self.assertTrue(blush, name)
                 self.assertTrue(0 < sum(bits[i] for i in blush) < len(blush) / 2, name)
+                # no creature is drawn with one eye, whatever the model picked
+                single = self.of(name, eyes="one").pixels()
+                shut = self.of(name, eyes="one").pixels(blink=True)
+                gone = {i % W for i in range(len(single)) if single[i] == creature.INK and shut[i] != creature.INK}
+                self.assertGreaterEqual(len(gone), 8, name)
 
     def test_the_page_colours_a_creature_in_its_own_colours(self):
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "arena_page", "game.js"), encoding="utf-8") as f:
             game = f.read()
         self.assertIn("view.palette", game)
-        view = arena.card_view(rules.new_card("whale", {"element": "water"}))
-        self.assertEqual(view["character"], "whale")
+        view = arena.card_view(rules.new_card("seal", {"element": "water"}))
+        self.assertEqual(view["character"], "seal")
         self.assertEqual(set(view["palette"]), {creature.BODY, creature.TRIM, creature.BELLY, creature.PATTERN})
 
     def test_a_crown_is_drawn_only_on_a_creature_that_has_stood_first(self):
