@@ -693,7 +693,7 @@ html[lang=zh] .credits { word-break: keep-all; }
 .ccpic > .ccsprite { position: absolute; }
 /* 1: the header, every piece 24px high with the same top: the name on its element's colour, then chips */
 .cchead { display: flex; gap: 4px; align-items: flex-start; height: 24px; }
-.ccname { height: 24px; padding: 0 6px; flex: none; max-width: 200px; background: var(--band); clip-path: var(--round1); }
+.ccname { height: 24px; padding: 0 6px; flex: none; max-width: 224px; background: var(--band); clip-path: var(--round1); }
 .ccname b { display: block; font: 24px/24px "Fusion", monospace; letter-spacing: 2px; text-shadow: 2px 0 0 currentColor; white-space: nowrap; overflow: hidden; text-transform: uppercase; }
 .cchip { height: 24px; padding: 4px 6px 0; display: flex; gap: 3px; align-items: flex-start; flex: none; white-space: nowrap; background: var(--off); clip-path: var(--round1); text-transform: uppercase; }
 .cchip.ccel { padding: 6px 5px 0; } .cchip.ccel .beats { display: flex; gap: 2px; align-items: center; } .cchip.ccel .beats .el { margin: 0; }
@@ -702,8 +702,8 @@ html[lang=zh] .credits { word-break: keep-all; }
 .cchip.ccrank { background: var(--line); color: var(--white); }
 .cchead > .close.key { position: static; height: 24px; margin-left: auto; padding: 4px 6px 0; flex: none; }
 /* 2: four numbers in equal cells */
-.ccstats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
-.ccstat { height: 16px; padding: 1px 5px 0; display: flex; gap: 3px; align-items: flex-start; white-space: nowrap; background: var(--sky2); clip-path: var(--round1); }
+.ccstats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+.ccstat { height: 16px; padding: 1px 4px 0; display: flex; gap: 3px; align-items: flex-start; white-space: nowrap; background: var(--sky2); clip-path: var(--round1); }
 .ccstat > svg { flex: none; margin-top: 3px; color: var(--line); } .ccstat > svg:not(.pix) { width: 8px; height: 8px; }
 .ccstat.hp > svg { --fill: var(--rose); } .ccstat.qi > svg { --fill: var(--yellow); }
 .ccstat .cclabel { color: var(--soft); text-shadow: none; text-transform: uppercase; }

@@ -482,9 +482,10 @@ function showPanel(node, where = "", pop = true) {
     let w = Math.ceil(Math.max(...cols.map(c => c.getBoundingClientRect().width / k)) - .01); w += w % 2; cols.forEach(c => c.style.width = w + "px"); }
   // the words beside a creature sit in the middle of its height, on a whole pixel
   for (const col of node.querySelectorAll(".card.note .field2 > .fcol")) if ((col.parentElement.clientHeight - col.offsetHeight) % 2) col.style.paddingTop = "1px";
-  // Centred top to bottom: the room left over has to be an even number of pixels.
-  node.style.paddingBottom = ""; if ((panel.clientHeight - 8 - node.offsetHeight) % 2) node.style.paddingBottom = parseFloat(getComputedStyle(node).paddingBottom) + 1 + "px";
-  node.style.paddingRight = ""; if ((panel.clientWidth - 12 - node.offsetWidth) % 2) node.style.paddingRight = parseFloat(getComputedStyle(node).paddingRight) + 1 + "px";
+  // Centred top to bottom: the room left over has to be an even number of pixels. An odd one gets a pixel of margin
+  // below (or to the right), outside the frame, so the card lands on whole pixels and keeps the same padding all round.
+  node.style.marginBottom = ""; if ((panel.clientHeight - 8 - node.offsetHeight) % 2) node.style.marginBottom = "1px";
+  node.style.marginRight = ""; if ((panel.clientWidth - 12 - node.offsetWidth) % 2) node.style.marginRight = "1px";
   // Then whatever is centred inside the card leaves an even number of pixels in its box.
   const inner = n => { const st = getComputedStyle(n); return n.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight); };
   for (const part of node.querySelectorAll(".ribbon, .card > .lines, .mid > .duel, .mid > .lines, .lines:not(.left) > .tline"))
@@ -583,10 +584,11 @@ function cardNode(spec, fresh) {
   else if (d.place != null && !d.tag) { const t = el("span", "cchip ccnew"); t.appendChild(pix("d" + (d.place + 1))); head.appendChild(t); }
   if (d.shiny) head.appendChild(el("span", "cchip ccgold", d.shiny.replace(/^✦\s*/, "")));
   const stats = el("div", "ccstats"), labels = d.labels || {};
-  const cell = (kind, picture, label, value) => { const s = el("span", "ccstat " + kind); s.append(picture, el("span", "cclabel", label), el("b", "", value)); stats.appendChild(s); };
+  const cell = (kind, picture, label, value) => { const s = el("span", "ccstat " + kind); s.append(picture); if (label) s.appendChild(el("span", "cclabel", label)); s.appendChild(el("b", "", value)); stats.appendChild(s); return s; };
   for (const [kind, value] of d.facts) cell(kind, kind === "hp" ? pix("heart") : kind === "qi" ? pix("energy") : icon("strike"), labels[kind] || "", value);
   const [sizeLabel, sizeValue] = d.size_parts || ["", d.size];
-  cell("size", pix("size"), sizeLabel, sizeValue);
+  // the size by its picture and its word: with its label too the four cells would not fit side by side in English
+  cell("size", pix("size"), "", sizeValue).title = sizeLabel;
   const lines = el("div", "ccabil");
   for (const line of d.lines) {
     const t = el("span", "cctag" + (line.star ? " star" : "")); if (line.star) t.appendChild(icon("special")); t.append(line.tag);
