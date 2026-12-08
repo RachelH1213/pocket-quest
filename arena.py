@@ -785,7 +785,7 @@ NEXT, SKIP, BACK = 0, 1, 2      # what a how-to page can answer
 def thanks_spec(card, printed=False):
     # where the paper is, only when there is a printer to go to; without one, a line that is true anyway
     return {"title": say("thanks"), "name": name_of(card), "card": card_view(card),
-            "printer": say("at the printer" if printed else "no printer"), "credits": say("credits"),
+            "printer": say("at the printer" if printed else "no printer"), "line": say("goodbye"), "credits": words.credits(),
             "button": say("play again"), "note": say("back in", n=THANKS_FOR), "seconds": THANKS_FOR}
 
 

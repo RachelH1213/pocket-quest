@@ -1107,7 +1107,8 @@ class Visit(unittest.TestCase):
         self.assertEqual(stage.calls[-1], "thanks")
         self.assertEqual(stage.goodbye["name"], "hotpot")
         self.assertEqual(stage.goodbye["printer"], words.say("at the printer"))
-        self.assertIn("RachelH1213", stage.goodbye["credits"])
+        self.assertIn(words.MAKER["en"], stage.goodbye["credits"])
+        self.assertEqual(stage.goodbye["line"], words.say("goodbye"))
         self.assertEqual(len(roll.sheets), 2)          # the frame prints nothing of its own
 
     def test_the_title_names_the_game_and_keeps_changing_its_creatures_while_nobody_is_there(self):

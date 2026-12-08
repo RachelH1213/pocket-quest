@@ -2027,10 +2027,10 @@ const handlers = {
     scene.appendChild(bigWord(s.title, "thanksword"));
     const actor = actorOf(s.card, "solo wave"); scene.appendChild(actor);
     const note = el("div", "atprinter pill"); note.append(rich(s.printer)); scene.appendChild(note);
-    say(s.credits); sayBox.classList.add("credits");
+    scene.appendChild(el("div", "credits", s.credits));   // who made it: one small dim line at the foot of the stage
+    say(s.line);
     confetti(28); tunes.play("calm");
     await question(c, frameKey(s.button, "go", { go: true }, s.note));
-    sayBox.classList.remove("credits");
   },
   egg(c) { hidePanel(); keys.className = ""; keys.replaceChildren(waitKey()); eggScene(); say(c.message); sfx.crack(); tunes.play("hatch"); },
   // The egg has been wobbling for as long as the model took to read the word.
@@ -2140,7 +2140,6 @@ async function perform() {
     await arrival();
     const c = inbox.shift(), handler = handlers[c.do];
     if (c.do !== "title" && c.do !== "ask_word" && c.do !== "still_there") $("lang").hidden = true;
-    if (c.do !== "thanks") sayBox.classList.remove("credits");
     try { if (handler) await handler(c); } catch (e) { console.error(c.do, e); }
   }
 }

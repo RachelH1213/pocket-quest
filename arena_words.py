@@ -44,6 +44,9 @@ NAMES = {
     "clover": {"zh": "三叶", "en": "CLOVER"},
 }
 
+# The name on the credits, one per language, kept here alone so it is changed in one place.
+MAKER = {"zh": "黄新钥 Rachel", "en": "Rachel Huang"}
+
 SAYS = {
     # ---- what a temper and a special do, as printed on a card
     "hot does": {"zh": "攻击多 1 点伤害", "en": "strikes hit 1 harder"},
@@ -119,9 +122,12 @@ SAYS = {
     "thanks": {"zh": "谢谢游玩", "en": "THANKS FOR PLAYING"},
     "at the printer": {"zh": "你的卡片和战绩在打印机那边", "en": "Your card and result are at the printer"},
     "no printer": {"zh": "每个词都会孵出新怪兽！", "en": "Each word hatches a new creature!"},
-    "credits": {"zh": "RachelH1213 为课程展览制作 · 字体 Press Start 2P、Fusion Pixel · 树莓派上的本地模型",
-                "en": "Made by RachelH1213 for the class showcase · fonts Press Start 2P and Fusion Pixel "
-                      "· a local model on a Raspberry Pi"},
+    # the game's last word in the box under the stage
+    "goodbye": {"zh": "谢谢游玩！再输入一个新词，孵出另一只 Wordling 吧。",
+                "en": "Thanks for playing! Type a new word to hatch another Wordling."},
+    # who made it, one small dim line at the foot of the goodbye; the name is MAKER's
+    "credits": {"zh": "制作：{maker} · 字体：Press Start 2P、Fusion Pixel",
+                "en": "Made by {maker} · fonts: Press Start 2P, Fusion Pixel"},
     "play again": {"zh": "再玩一次", "en": "PLAY AGAIN"},
     "the end": {"zh": "好了", "en": "DONE"},
     "back in": {"zh": "{n} 秒后回到开头", "en": "back to the start in {n} s"},
@@ -468,6 +474,11 @@ def name(identifier):
 def say(key, **fill):
     """One of the arena's own lines, in the language in force."""
     return SAYS[key][language.chosen].format(**fill)
+
+
+def credits():
+    """The credits line, with the maker's name as this language writes it."""
+    return say("credits", maker=MAKER[language.chosen])
 
 
 def name_of(card):

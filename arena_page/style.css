@@ -419,7 +419,8 @@ i.to.inline { display: inline-block; vertical-align: top; margin: 4px 3px 0 2px;
 .bigword { position: absolute; left: 0; right: 0; top: 16px; display: flex; justify-content: center; z-index: 2; pointer-events: none; }
 .bigword .title { zoom: 2; margin: 0; padding: 0 0 0 4px; }
 .bigword .title:has(> .titlepix) { padding: 0; }
-.titled .cast .actor, .thanked .actor.solo { bottom: calc(var(--botx) - var(--side) + 14px); }
+.titled .cast .actor { bottom: calc(var(--botx) - var(--side) + 14px); }
+.thanked .actor.solo { bottom: calc(var(--botx) - var(--side) + 26px); }   /* the credits line runs under its feet */
 .titled .cast .actor .bob { animation: hop 1.2s steps(2) infinite; }
 .key.start b { animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
@@ -453,7 +454,7 @@ i.to.inline { display: inline-block; vertical-align: top; margin: 4px 3px 0 2px;
 .actor.wave .body { animation: wave 1s steps(4) infinite; transform-origin: 50% 90%; }
 @keyframes wave { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
 .atprinter { position: absolute; right: 12px; bottom: 30px; width: 140px; padding: 3px 6px; --fill: var(--yellow); z-index: 2; }
-#say.credits { color: var(--soft); }
+.thanked .credits { position: absolute; left: 0; right: 0; bottom: 2px; z-index: 2; text-align: center; white-space: nowrap; color: var(--soft); opacity: .7; pointer-events: none; }
 
 /* ---- round 11: the big keys as pixel-art buttons, a podium of stone, how to play in one frame */
 /* A key: stepped corners, a light bevel along the top, a 1px inner highlight, the face in two tones with a row
@@ -659,8 +660,6 @@ i.to.inline { display: inline-block; vertical-align: top; margin: 4px 3px 0 2px;
 .hudbox .r3 { justify-self: stretch; }
 /* a note that wraps is cut into two even lines, never one character left alone on the second */
 .thanked .atprinter { text-wrap: balance; }
-/* the Chinese credits break only at their spaces, so no name (树莓派) is cut across the two lines */
-html[lang=zh] .credits { word-break: keep-all; }
 /* round 14: the held badge is a shield, a times sign and the number, only on a player's creature */
 .heldbadge .pix.times { margin-top: 2px; }
 /* the lost card's words in the middle of the picture's height, not sat on its floor */

@@ -147,6 +147,7 @@ class Terminal:
         self._line("=" * 44)
         self._line(f"  {spec['name']}  \\o/")
         self._line("  " + spec["printer"])
+        self._line("  " + spec["line"])
         self._line("  " + spec["credits"])
         self._line(f"  [Enter] {spec['button']}  ({spec['note']})")
         if not self._answered_within(wait):
