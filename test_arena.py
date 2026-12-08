@@ -1250,8 +1250,8 @@ class Visit(unittest.TestCase):
             result = arena.result_slip(made, 2, "x", out=card(word="other"))
             self.assertIn(called, "\n".join(line for line in result if isinstance(line, str)))
         language.choose("en")
-        with open(os.path.join(arena_web.PAGE, "index.html"), encoding="utf-8") as file:
-            self.assertIn("<title>Wordlings</title>", file.read())
+        with open(os.path.join(arena_web.PAGE, "index.html"), "rb") as file:
+            self.assertIn("<title>Wordlings</title>", arena_web.first_paint(file.read()).decode("utf-8"))
 
 
 class Art(unittest.TestCase):
@@ -1476,7 +1476,7 @@ class Look(unittest.TestCase):
 
     def test_two_fonts_each_served_with_its_licence_beside_it_and_no_others(self):
         # Fusion Pixel for every word, Press Start 2P for the blocky capitals
-        self.assertEqual(sorted(set(re.findall(r'url\("([^"]+)"\)', self.sheet))), ["font/PressStart2P-Regular.ttf", "pixel.woff2"])
+        self.assertEqual(sorted(set(re.findall(r'url\("([^"]+)"\)', self.sheet)) - {"favicon.png"}), ["font/PressStart2P-Regular.ttf", "pixel.woff2"])
         licences = {"pixel.woff2": "OFL.txt", "font/PressStart2P-Regular.ttf": "PressStart2P-OFL.txt"}
         loaded = set()
         for url, licence in licences.items():
@@ -1740,6 +1740,29 @@ class Blocklist(unittest.TestCase):
         for chosen in ("en", "zh"):
             language.choose(chosen)
             self.assertTrue(words.say("word blocked"))
+
+
+class FirstFrame(unittest.TestCase):
+    """Round 18: the tab has an egg drawn by code, and the first frame already says the name and LOADING."""
+
+    def test_the_favicon_is_a_32_pixel_png(self):
+        png = arena_web.favicon()
+        self.assertTrue(png.startswith(b"\x89PNG\r\n\x1a\n"))
+        self.assertEqual(struct.unpack(">II", png[16:24]), (32, 32))
+
+    def test_the_page_is_sent_with_the_name_and_loading_in_the_players_language(self):
+        with open(os.path.join(arena_web.PAGE, "index.html"), "rb") as f:
+            raw = f.read()
+        for chosen in ("en", "zh"):
+            language.choose(chosen)
+            try:
+                page = arena_web.first_paint(raw).decode("utf-8")
+                self.assertNotIn("__", page)
+                self.assertIn(words.say("loading"), page)
+                self.assertIn('id="logo">' + words.say("arena") + "<", page)
+                self.assertIn('rel="icon"', page)
+            finally:
+                language.choose("en")
 
 class RoundFifteen(unittest.TestCase):
     def setUp(self):

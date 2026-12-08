@@ -45,6 +45,7 @@ from urllib.parse import parse_qs, urlparse
 
 import arena_words as words
 import hardware
+import language
 import web
 from arena_stage import Idle, Switch
 
@@ -65,6 +66,59 @@ FILES = {
     # in their colour, the short note under a key.
     "/standin.js": ("standin.js", "text/javascript; charset=utf-8"),
 }
+def first_paint(page):
+    """The page as it is sent: its first frame already says the name and LOADING…, in the game's words,
+    so nothing shows empty or unstyled while the fonts and the scene arrive."""
+    import html
+    fill = {"__LANG__": "zh-Hans" if language.chosen == "zh" else "en",
+            "__TAB__": words.say("tab title"), "__LOGO__": words.say("arena"), "__LOADING__": words.say("loading")}
+    text = page.decode("utf-8")
+    for mark, value in fill.items():
+        text = text.replace(mark, html.escape(value))
+    return text.encode("utf-8")
+
+
+def favicon():
+    """The tab's icon, drawn here: a 32 by 32 pixel egg with spots, in the page's colours, as a PNG."""
+    import struct
+    import zlib
+    ink, shell, shade, shine = (0x24, 0x30, 0x5e), (0xff, 0xf8, 0xe8), (0xf0, 0xdf, 0xc0), (0xff, 0xff, 0xff)
+    spots = {(11, 18): (0xa6, 0xed, 0xcf), (19, 12): (0xff, 0x9a, 0x8f), (18, 23): (0xa6, 0xed, 0xcf), (11, 25): (0xff, 0xc9, 0x3c)}
+    cx, cy, a, b = 15.5, 17.0, 11.5, 14.5
+
+    def inside(x, y, grow=0.0):
+        t = (y + .5 - cy) / (b + grow)
+        if abs(t) >= 1:
+            return False
+        half = (a + grow) * (1 - t * t) ** .5 * (1 + .14 * t)     # narrower at the top
+        return abs(x + .5 - cx) < half
+
+    rows = []
+    for y in range(32):
+        row = bytearray([0])
+        for x in range(32):
+            if inside(x, y):
+                colour = shell
+                if not inside(x + 3, y + 2):
+                    colour = shade
+                for (sx, sy), spot in spots.items():
+                    if (x - sx) ** 2 + (y - sy) ** 2 <= 5:
+                        colour = spot
+                if (x - 9) ** 2 + (y - 9) ** 2 * 2 <= 4:
+                    colour = shine
+                if not inside(x - 1, y) or not inside(x + 1, y) or not inside(x, y - 1) or not inside(x, y + 1):
+                    colour = ink
+                row += bytes(colour) + b"\xff"
+            else:
+                row += b"\x00\x00\x00\x00"
+        rows.append(bytes(row))
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 32, 32, 8, 6, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(b"".join(rows), 9)) + chunk(b"IEND", b""))
+
+
 PICTURES = {".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp"}
 
 # How many commands are kept for a page that is a little behind. A page that
@@ -135,11 +189,16 @@ class Browser:
                     except ValueError:
                         after = -1
                     self._json(stage._after(asked.get("run", [""])[0], after))
+                elif url.path in ("/favicon.png", "/favicon.ico"):
+                    self._send(favicon(), "image/png")
                 elif url.path in FILES:
                     name, kind = FILES[url.path]
                     try:
                         with open(os.path.join(PAGE, name), "rb") as file:
-                            self._send(file.read(), kind)
+                            body = file.read()
+                        if name == "index.html":
+                            body = first_paint(body)
+                        self._send(body, kind)
                     except OSError:
                         self._send(b"", "text/plain", 404)
                 elif url.path.startswith("/art/"):

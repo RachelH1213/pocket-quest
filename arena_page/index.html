@@ -1,9 +1,12 @@
 <!DOCTYPE html>
-<html>
+<html lang="__LANG__">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Wordlings</title>
+<title>__TAB__</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="preload" href="font/PressStart2P-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="pixel.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -11,7 +14,7 @@
      in the language the player chose; see arena_web.py. -->
 <div id="app">
   <header id="top">
-    <div class="title" id="logo"></div>
+    <div class="title" id="logo">__LOGO__</div>
     <div id="tools">
       <button class="mini pill" id="lang" type="button" hidden></button>
       <button class="mini pill round" id="gear" type="button"></button>
@@ -30,7 +33,7 @@
     </main>
   </div>
   <footer id="dock">
-    <div id="say" class="pill" aria-live="polite"></div>
+    <div id="say" class="pill loading" aria-live="polite">__LOADING__</div>
     <div id="keys"></div>
   </footer>
 </div>

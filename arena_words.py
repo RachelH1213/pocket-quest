@@ -68,6 +68,7 @@ SAYS = {
     # "Arena" and 擂台 stay the words for the place where the fights happen.
     "arena": {"zh": "WORDLINGS", "en": "WORDLINGS"},
     "tab title": {"zh": "Wordlings", "en": "Wordlings"},
+    "loading": {"zh": "加载中…", "en": "LOADING..."},
     "rank 0": {"zh": "第一名", "en": "1ST PLACE"},
     "rank 1": {"zh": "第二名", "en": "2ND PLACE"},
     "rank 2": {"zh": "第三名", "en": "3RD PLACE"},

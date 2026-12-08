@@ -2446,7 +2446,7 @@ async function start() {
   RUN = s.run; LAST = s.last; ART = s.art || [];
   // Nothing is measured or centred until the fonts are there: a word is a different width in the font that stands in.
   await Promise.all(['16px "Block"', '12px "Fusion"', '16px "Fusion Up"'].map(font => document.fonts.load(font, "Aa 字"))).catch(() => {});
-  applyWords(s.words);
+  applyWords(s.words); sayBox.classList.remove("loading");
   SEAT = s.track; drawTrack(s.track);
   if (s.fight) {
     arena.open(s.fight.me, s.fight.foe, true);
