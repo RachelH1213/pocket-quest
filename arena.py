@@ -600,7 +600,9 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
                     # what it has now, out of its most, whenever the two differ: a card never shows full when it is not
                     "hp": f"{max(0, f.hp)}/{f.max_hp}" if f.hp < f.max_hp else str(f.max_hp), "atk": str(f.atk), "special": name(f.card["special"]),
                     "temper": name(f.card["temper"]),
-                    "special_does": say(f'{f.card["special"]} card'), "temper_does": say(f'{f.card["temper"]} card')}
+                    "special_does": say(f'{f.card["special"]} card'), "temper_does": say(f'{f.card["temper"]} card'),
+                    # the same card the hatch shows, drawn smaller: its numbers, temper and special
+                    "card": card_panel(f.card, f)["card"]}
         # who the elements favour, said once for the whole screen
         if rules.edge(me, foe):
             edge = {"who": "me", "text": say("edge yours", a=mine, b=its, n=rules.EDGE)}
@@ -620,7 +622,10 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
                      "versus": [card_view(me.card), card_view(foe.card)], "paras": paras,
                      "kind": "versus", "sides": [side(me, say("you")), side(foe, rank(k))], "lines": [first, second],
                      "edge": edge, "labels": {key: say("stat " + key) for key in ("hp", "strike", "special", "temper")},
-                     "say": say("you now short", hp=me.hp, max=me.max_hp, qi=me.open_qi)},
+                     # the cards name the foe's special and temper; the box says what they do
+                     "say": " ".join([say("you now short", hp=me.hp, max=me.max_hp, qi=me.open_qi), say(
+                         "vs its tricks", name=name_of(foe.card), special=name(foe.card["special"]), temper=name(foe.card["temper"]),
+                         special_does=say(f'{foe.card["special"]} card'), temper_does=say(f'{foe.card["temper"]} card'))])},
                     say("you now", hp=me.hp, max=me.max_hp, qi=me.open_qi))
         stage.choose([{"label": say("fight"), "kind": "go", "icon": "play"}])
         stage.panel(None)
@@ -648,7 +653,7 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
         stage.panel({"title": say("you beat rank", rank=rank(k)), "paras": [
             {"text": say("rested", n=rules.REST, hp=me.hp, max=me.max_hp)},
             {"text": say("pick a reward")}],
-            "kind": "note", "portrait": card_view(me.card),
+            "kind": "note", "portrait": card_view(me.card), "card": card_panel(me.card, me)["card"],
             "lines": [{"text": say("rested short", n=rules.REST, hp=me.hp, max=me.max_hp)}],
             "say": say("pick short"), "celebrate": 18})
         picked = offered[stage.choose([

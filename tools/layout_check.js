@@ -36,7 +36,7 @@ function layoutCheck() {
 
   // the panels: frame to contents on each side, centre against the stage's, kinds of writing
   const S = box(stage);
-  const PANELS = ".card, .vcard, .skybanner, .hudbox";
+  const PANELS = ".card, .vcard, .tcard, .skybanner, .hudbox";
   for (const p of document.querySelectorAll(PANELS)) {
     if (!shown(p) || p.closest(".ccbody")) continue;
     const b = box(p), kids = [...p.children].filter(c => shown(c) && getComputedStyle(c).position !== "absolute");
@@ -56,7 +56,7 @@ function layoutCheck() {
   }
 
   // the portraits: the creature's own pixels against its box
-  for (const pic of document.querySelectorAll(".ccpic, .card .pic, .vcard .pic, .vpic")) {
+  for (const pic of document.querySelectorAll(".ccpic, .tcart, .card .pic, .vcard .pic, .vpic")) {
     const cv = pic.querySelector("canvas"); if (!cv || !shown(pic)) continue;
     const g = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data;
     let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;

@@ -773,8 +773,7 @@ i.to.inline { display: inline-block; vertical-align: top; margin: 4px 3px 0 2px;
 .tcnew > b { position: relative; line-height: 12px; margin-top: 1px; }
 .tcname { position: absolute; top: 12px; height: 20px; }
 .tcname > canvas { position: absolute; left: 0; top: 0; }
-.tcname > b { position: absolute; left: 14px; right: 14px; top: 1px; height: 15px; line-height: 15px; text-align: center; white-space: nowrap; overflow: hidden; text-transform: uppercase; }
-.tcname > b.tight { letter-spacing: 0; }
+.tcname > b { position: absolute; left: 14px; right: 14px; top: 1px; height: 15px; line-height: 15px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
 .tcstats { position: absolute; left: 141px; right: 12px; top: 38px; height: 15px; display: flex; justify-content: space-between; align-items: center; }
 .tcgem { display: flex; align-items: center; gap: 3px; height: 15px; }
 .tcgem .tcdisc2 { position: relative; display: grid; place-items: center; width: 15px; height: 15px; color: var(--card-white); --fill: var(--card-white); }
@@ -786,3 +785,27 @@ i.to.inline { display: inline-block; vertical-align: top; margin: 4px 3px 0 2px;
 .tcline.star > svg { color: var(--card-special); width: 8px; height: 8px; }
 .tcquote { position: absolute; left: 143px; right: 12px; top: 93px; height: 39px; margin: 0; line-height: 13px; color: var(--card-quote); letter-spacing: 0; overflow: hidden; }
 .tcwrap > .close { position: absolute; left: calc(100% + 8px); top: 0; }
+
+/* round 17: the card's parts on the other card screens -- the challenge, the reward, stop-or-go, the loss */
+.tcwrap.wide { width: 402px; } .tcwrap.mid { width: 292px; }
+.tcard .tcseat { position: absolute; max-height: 30px; display: flex; align-items: flex-start; gap: 4px; overflow: hidden; }
+.tcseat > b { line-height: 15px; }
+.tcplace { position: relative; display: grid; place-items: center; width: 15px; height: 15px; flex: none; color: var(--card-ink); }
+.tcplace > canvas { position: absolute; left: 0; top: 0; } .tcplace > svg { position: relative; }
+.tcbanner { position: relative; height: 20px; flex: none; color: var(--card-ink); }
+.tcbanner > canvas { position: absolute; left: 0; top: 0; }
+.tcbwords { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; height: 17px; padding: 0 14px; line-height: 15px; white-space: nowrap; }
+.tvs { position: relative; width: 478px; height: 144px; display: flex; flex-direction: column; align-items: center; flex: none; }
+.tvs .tvtitle { z-index: 2; margin-bottom: -6px; }
+.tvrow { display: flex; align-items: center; gap: 4px; height: 106px; }
+.tvs .tcard { position: relative; flex: none; }
+.tvdisc { position: relative; z-index: 1; margin: 0 -8px; display: grid; place-items: center; width: 25px; height: 25px; flex: none; color: var(--card-white); }
+.tvdisc > canvas { position: absolute; left: 0; top: 0; } .tvdisc > b { position: relative; line-height: 15px; letter-spacing: 0; }
+.tvs .tvedge { margin-top: 4px; }
+.tcard .tchead { position: absolute; max-height: 26px; overflow: hidden; line-height: 13px; text-transform: uppercase; }
+.tcard .tclines { position: absolute; display: flex; flex-direction: column; gap: 1px; letter-spacing: 0; }
+.tcard .tclines .tline { line-height: 13px; min-height: 13px; white-space: normal; gap: 3px; }
+.tcard .tclines .tline > .t { padding-top: 0; } .tcard .tclines .tline .ticon { padding-top: 2px; color: var(--card-ink); }
+.tcard .tcrow { position: absolute; height: 20px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.tcart .tcspark { position: absolute; z-index: 1; }
+html[lang=zh] .tcseat > b { letter-spacing: 0; }   /* a Chinese seat line stays on one line, its medal beside it */

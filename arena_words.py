@@ -368,6 +368,8 @@ SAYS = {
     "edge theirs": {"zh": "{a}克{b}：它每一下多打 {n} 点", "en": "{a} beats {b}: its hits do +{n}"},
     "edge none": {"zh": "{a}和{b}互不相克", "en": "{a} and {b}: no advantage"},
     "sly short": {"zh": "每隔一回合藏起它的招", "en": "every other round its move is hidden"},
+    "vs its tricks": {"zh": "{name}：★{special}，{special_does}；{temper}，{temper_does}。",
+                      "en": "{name}: ★{special}, {special_does}; {temper}, {temper_does}."},
     "you now short": {"zh": "你现在 ♥{hp}/{max}，开场有 {qi} 点气。", "en": "You have ♥{hp}/{max} and start with {qi} energy."},
     "rested short": {"zh": "休息：+{n} 血。血 {hp}/{max}。", "en": "You rest: +{n} HP. HP {hp}/{max}."},
     "pick short": {"zh": "选一个奖励，这一趟都带着。", "en": "Pick a reward. It lasts this run."},

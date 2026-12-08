@@ -399,7 +399,7 @@ const FXART = {
 };
 // Numbers drawn on a three-by-five grid, `s` pixels a cell, outlined and edged: damage, healing, energy.
 const DIGITS = { 0: "111101101101111", 1: "010110010010111", 2: "111001111100111", 3: "111001111001111", 4: "101101111001001",
-  5: "111100111001111", 6: "111100111101111", 7: "111001010010010", 8: "111101111101111", 9: "111101111001111", "+": "000010111010000", "-": "000000111000000" };
+  5: "111100111001111", 6: "111100111101111", 7: "111001010010010", 8: "111101111101111", 9: "111101111001111", "+": "000010111010000", "-": "000000111000000", "/": "001001010100100" };
 function numberArt(text, c = "R", s = 2) {
   const chars = [...String(text)].filter(ch => DIGITS[ch]), p = new Px(chars.length * 4 * s - s + 8, 5 * s + 8);
   chars.forEach((ch, i) => { for (let k = 0; k < 15; k++) if (DIGITS[ch][k] === "1")
@@ -534,7 +534,7 @@ function choose(options, layout = "") {
 }
 // A reward picked: the creature on the card bobs, and small plus signs and sparkles rise round it.
 function rewardPicked() {
-  const pic = panel.querySelector(".card.note .ccpic"); if (!pic) return;
+  const pic = panel.querySelector(".tnote .tcart"); if (!pic) return;
   const g = boxOf(pic); sfx.heal();
   pose(pic, [{ t: "translateY(-3px) scale(1.04)" }, { t: "translateY(-4px)" }, { t: "translateY(-1px)" }], 80);
   const plus = c => { const p = new Px(9, 9); for (let k = 2; k < 7; k++) { p.set(k, 4, c); p.set(4, k, c); } return p.ink(1).edge(); };
@@ -577,7 +577,7 @@ function sprinkle(kind) {
     const busy = [...stageEl.querySelectorAll(".actor .body canvas, .actor .pad, .podium .block, .skybanner")].map(n => n.getBoundingClientRect());
     // the card where it stands in the layout, which its pop-in animation leaves alone
     const pr = panel.getBoundingClientRect(), zk = pr.width / panel.offsetWidth;
-    for (const card of panel.querySelectorAll(":scope > .card")) busy.push({ left: pr.left + card.offsetLeft * zk, top: pr.top + card.offsetTop * zk,
+    for (const card of panel.querySelectorAll(":scope > .card, :scope > .tvs, :scope > .tcwrap")) busy.push({ left: pr.left + card.offsetLeft * zk, top: pr.top + card.offsetTop * zk,
       right: pr.left + (card.offsetLeft + card.offsetWidth) * zk, bottom: pr.top + (card.offsetTop + card.offsetHeight) * zk });
     for (const b of flakes) { if (!b.isConnected) continue; const r = b.getBoundingClientRect(), m = 6 * zk;
       if (busy.some(q => r.right + m > q.left && r.left - m < q.right && r.bottom + m > q.top && r.top - m < q.bottom)) b.remove(); }
@@ -720,50 +720,15 @@ function tline(line) {
 }
 const fact = (kind, value, label) => { const f = el("span", "fact " + kind); if (label) f.appendChild(el("span", "flabel", label));
   f.append(kind === "hp" ? pix("heart") : kind === "qi" ? pix("energy") : icon(kind === "atk" ? "strike" : "special"), el("b", "", value)); return f; };
-// One collectible card: the hatched creature, any creature looked at, the one above at stop-or-go.
-// A square portrait as tall as the column beside it; the column is rows on one left edge: the name with its element
-// and tags, the four numbers, the tagged lines as a two-column grid, then a rule and the model's own line.
-// Three kinds of writing only: the name, the numbers and tags, the descriptions and the quote.
-function cardNode(spec, fresh) {
-  const d = spec.card, c = el("div", "card pill cc " + d.element);
-  if (spec.ribbon) c.appendChild(ribbon(spec.ribbon));
-  const body = el("div", "ccbody"), col = el("div", "cccol"), pic = squarePortrait(d.portrait, col);
-  const head = el("div", "cchead"), plate = el("div", "ccname");
-  plate.appendChild(el("b", "", d.name)); head.appendChild(plate);
-  const kin = el("span", "cchip ccel"); kin.appendChild(beats(d.beats, d.beats_word)); head.appendChild(kin);
-  if (d.tag) head.appendChild(el("span", "cchip ccrank", d.tag));
-  // NEW when it has just hatched; its place when it holds one (unless a tag already names the place)
-  if (fresh) head.appendChild(el("span", "cchip ccnew", d.new_word));
-  else if (d.place != null && !d.tag) { const t = el("span", "cchip ccnew"); t.appendChild(pix("d" + (d.place + 1))); head.appendChild(t); }
-  if (d.shiny) head.appendChild(el("span", "cchip ccgold", d.shiny.replace(/^✦\s*/, "")));
-  const stats = el("div", "ccstats"), labels = d.labels || {};
-  const cell = (kind, picture, label, value) => { const s = el("span", "ccstat " + kind); s.append(picture); if (label) s.appendChild(el("span", "cclabel", label)); s.appendChild(el("b", "", value)); stats.appendChild(s); return s; };
-  for (const [kind, value] of d.facts) cell(kind, kind === "hp" ? pix("heart") : kind === "qi" ? pix("energy") : icon("strike"), labels[kind] || "", value);
-  const [sizeLabel, sizeValue] = d.size_parts || ["", d.size];
-  // the size by its picture and its word: with its label too the four cells would not fit side by side in English
-  cell("size", pix("size"), "", sizeValue).title = sizeLabel;
-  const lines = el("div", "ccabil");
-  for (const line of d.lines) {
-    const t = el("span", "cctag" + (line.star ? " star" : "")); if (line.star) t.appendChild(icon("special")); t.append(line.tag);
-    const words = el("span", "ccdesc"); words.append(rich(line.text));
-    lines.append(t, words);
-  }
-  col.append(head, stats, lines);
-  if (d.flavour) {
-    const q = el("p", "ccquote", /[\u3400-\u9fff]/.test(d.flavour) ? d.flavour.replace(/^"(.*)"$/, "「$1」") : d.flavour);
-    q.title = q.textContent; col.append(el("i", "ccrule"), q);
-  }
-  body.append(pic, col); c.appendChild(body);
-  return c;
-}
 // ------------------------------------------------------------ the collectible card (round 16b)
 // A card standing on the stage, the one that prints, lying on its side: on the left a square picture window with a
 // little scene of its element and the creature standing in it, as large as the window lets it; on the right the card's
 // cream paper with the name on a ribbon that reaches over the window's edge, three numbers as gem badges, the temper
 // and the special by name, and the model's line on a darker strip. A pixel frame in the element's colour with gold
 // studs, the element on a medallion at one corner, NEW on a star at the other. All of it drawn here on whole game pixels.
-const TC = { W: 250, H: 140, F: 6, WIN: 128, FLOOR: 114 };
-TC.PAPER = TC.F + TC.WIN + 1;                       // where the paper starts, after the window and its line
+// A card's measures: `W` by `H`, the frame `F` thick, a square window as tall as the inside, its ground line, where the paper starts.
+const tcDims = (W, H, F = 6) => { const WIN = H - 2 * F; return { W, H, F, WIN, FLOOR: Math.round(WIN * 114 / 128), PAPER: F + WIN + 1 }; };
+const TC = tcDims(250, 140);
 const TC_INK = "#24305e";
 const TC_TONES = {
   //        band base, light, dark,   sky three tones,                     far shapes, their edge, ground, ground deep
@@ -796,8 +761,8 @@ function tcScene(element, w, h, floor) {
   return p.c;
 }
 // The frame, the paper, the strip, the window and its picture: one canvas the size of the card and two pixels more for its shadow.
-function tcBody(element, shiny, strip) {
-  const { W, H, F, WIN, FLOOR, PAPER } = TC, band = (shiny ? TC_TONES.gold : TC_TONES[element] || TC_TONES.fire).band, p = pxCanvas(W + 2, H + 2);
+function tcBody(element, shiny, strip, D = TC) {
+  const { W, H, F, WIN, FLOOR, PAPER } = D, band = (shiny ? TC_TONES.gold : TC_TONES[element] || TC_TONES.fire).band, p = pxCanvas(W + 2, H + 2);
   p.rect(2, 2, W, H, TC_INK);
   p.rect(0, 0, W, H, TC_INK);
   p.rect(2, 2, W - 4, H - 4, band[0]);
@@ -858,9 +823,7 @@ function tradingCard(spec, fresh) {
   windowCreature(win, d.portrait, WIN, WIN, TC.FLOOR);
   card.appendChild(tcMedal(element));
   if (fresh) card.appendChild(tcNew(d.new_word));
-  // the ribbon reaches six pixels over the window and three past the frame
-  const rib = el("div", "tcname"), rw = W + 3 - (PAPER - 6); rib.style.left = PAPER - 6 + "px"; rib.style.width = rw + "px";
-  rib.appendChild(tcRibbon(element, !!d.shiny, rw)); const nm = el("b", "", d.name); nm.title = d.name; rib.appendChild(nm); card.appendChild(rib);
+  const rib = tcNameRibbon(d.name, element, !!d.shiny, TC, 12); card.appendChild(rib);
   const stats = el("div", "tcstats"), labels = d.labels || {};
   for (const [kind, value] of d.facts) stats.appendChild(tcGem(kind, value, labels[kind]));
   card.appendChild(stats);
@@ -871,14 +834,125 @@ function tradingCard(spec, fresh) {
     abil.appendChild(row);
   }
   card.appendChild(abil);
-  if (d.flavour) { const text = /[㐀-鿿]/.test(d.flavour) ? d.flavour.replace(/^"(.*)"$/, "「$1」") : d.flavour; const q = el("p", "tcquote"); q.title = text; card.appendChild(q); wrap.quote = [q, text]; }
-  // once it is on the page: the name a step tighter if it is too long, and the quote cut at a word if it is too long
+  // at stop-or-go the strip says which place this one holds, with its medal; otherwise it carries the model's line
+  if (spec.over) card.appendChild(tcSeat(d.place, spec.over, TC, STRIP));
+  else if (d.flavour) { const text = /[㐀-鿿]/.test(d.flavour) ? d.flavour.replace(/^"(.*)"$/, "「$1」") : d.flavour; const q = el("p", "tcquote"); q.title = text; card.appendChild(q); wrap.quote = [q, text]; }
+  // once it is on the page: the ribbon as long as the name, and the quote cut at a word if it is too long
   wrap.fitText = () => {
-    if (nm.scrollWidth > nm.clientWidth) nm.classList.add("tight");
+    rib.fit();
     if (wrap.quote) { const [q, text] = wrap.quote, han = /[㐀-鿿]/.test(text), parts = han ? [...text] : text.split(" ");
       q.textContent = text;
       for (let n = parts.length; q.scrollHeight > q.clientHeight + 1 && n > 1; n--) q.textContent = parts.slice(0, n - 1).join(han ? "" : " ").replace(/[\s,.;:!?，。；：！？]+$/, "") + "…"; }
   };
+  return wrap;
+}
+// The name's ribbon on card `D`, `top` pixels down: it reaches six pixels over the window and three past the frame, and
+// grows left over the window as far as the name needs (never over the medallion). The letters are never squeezed:
+// a name longer than that is cut with "…" and whole in its title.
+function tcNameRibbon(text, element, shiny, D, top) {
+  const rib = el("div", "tcname"), nm = el("b", "", text); nm.title = text; rib.style.top = top + "px";
+  const base = D.W + 3 - (D.PAPER - 6), most = D.W + 3 - 16;
+  const draw = w => { rib.style.left = D.W + 3 - w + "px"; rib.style.width = w + "px"; rib.querySelector("canvas")?.remove(); rib.prepend(tcRibbon(element, shiny, w)); };
+  draw(base); rib.appendChild(nm);
+  rib.fit = () => { draw(base); const need = nm.scrollWidth + 28; if (need > base) draw(Math.min(most, need)); };
+  return rib;
+}
+// A ribbon on its own, as long as its words: the title over the challenge, the line under it, a badge.
+function tcBanner(cls, element, shiny, ...content) {
+  const b = el("div", "tcbanner " + cls), words = el("span", "tcbwords"); words.append(...content); b.appendChild(words);
+  // its words' padding leaves room for the folded ends
+  b.fit = () => { const w = Math.max(60, Math.ceil(words.scrollWidth)); b.style.width = w + "px"; b.querySelector("canvas")?.remove(); b.prepend(tcRibbon(element, shiny, w)); };
+  return b;
+}
+// a gold disc with a place's number on it
+function tcPlaceDisc(place) {
+  const S = 15, p = pxCanvas(S, S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const d = Math.hypot(x + .5 - S / 2, y + .5 - S / 2);
+    if (d <= S / 2) p.dot(x, y, d > S / 2 - 1.1 ? TC_INK : x + y < S - 3 ? "#ffe597" : "#ffc93c"); }
+  const disc = el("span", "tcdisc2 tcplace"); p.c.className = "tcdisc"; disc.append(p.c, pix("d" + (place + 1))); return disc;
+}
+// The strip at the foot of the paper saying which place a card holds: its medal and its line.
+function tcSeat(place, text, D, strip) {
+  const row = el("div", "tcseat"); row.style.left = D.PAPER + 8 + "px"; row.style.right = D.F + 6 + "px"; row.style.top = strip + 4 + "px";
+  if (place != null) row.appendChild(tcPlaceDisc(place));
+  row.appendChild(el("b", "", text)); return row;
+}
+// The frame, paper, window, creature and medallion of a card `D`, its strip from `strip` down.
+function tcShell(view, shiny, D, strip, cls = "") {
+  const card = el("div", "tcard " + view.element + (cls ? " " + cls : "")); card.style.width = D.W + "px"; card.style.height = D.H + "px";
+  card.appendChild(tcBody(view.element, shiny, strip, D));
+  const win = el("div", "tcart"); win.style.left = win.style.top = D.F + "px"; card.appendChild(win);
+  windowCreature(win, view, D.WIN, D.WIN, D.FLOOR);
+  card.appendChild(tcMedal(view.element));
+  return { card, win };
+}
+// something on the paper of card `D`: from eight pixels after the window to six before the frame, `top` down
+function onPaper(node, D, top) { node.style.left = D.PAPER + 8 + "px"; node.style.right = D.F + 6 + "px"; node.style.top = top + "px"; return node; }
+function tcGems(facts, labels, D, top) { const row = onPaper(el("div", "tcstats"), D, top); for (const [kind, value] of facts) row.appendChild(tcGem(kind, value, labels[kind])); return row; }
+function tcLines(lines, D, top) {
+  const abil = onPaper(el("div", "tcabil"), D, top);
+  for (const line of lines.slice(0, 2)) {
+    const row = el("span", "tcline" + (line.star ? " star" : ""));
+    row.appendChild(line.star ? icon("special") : pix(TEMPER_PIX[line.kind] || "hot")); row.appendChild(el("b", "", line.tag)); row.title = line.text;
+    abil.appendChild(row);
+  }
+  return abil;
+}
+// The challenge: the two cards, yours and the champion's, smaller, VS on a gold disc between them, the title on a
+// ribbon over them and who the elements favour on a ribbon under them.
+const TV = tcDims(232, 104);
+function versusCards(spec) {
+  const box = el("div", "tvs"), row = el("div", "tvrow"), fits = [];
+  const title = tcBanner("tvtitle", null, true, (spec.title || "").toUpperCase()); fits.push(title);
+  spec.sides.forEach((s, i) => {
+    if (i) { const vs = el("span", "tvdisc"); const S = 25, p = pxCanvas(S, S);
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const d = Math.hypot(x + .5 - S / 2, y + .5 - S / 2);
+        if (d <= S / 2) p.dot(x, y, d > S / 2 - 1.2 ? TC_INK : d > S / 2 - 3 ? (x + y < S - 2 ? "#ffe597" : "#ffc93c") : d > S / 2 - 4 ? TC_INK : "#ff5d8f"); }
+      p.c.className = "tcdisc"; vs.append(p.c, el("b", "", "VS")); row.appendChild(vs); }
+    const d = s.card, STRIP = 80, { card } = tcShell(d.portrait, !!d.shiny, TV, STRIP, i ? "foe" : "me");
+    const rib = tcNameRibbon(d.name, d.element, !!d.shiny, TV, 9); card.appendChild(rib); fits.push(rib);
+    card.appendChild(tcGems(d.facts, d.labels || {}, TV, 32));
+    card.appendChild(tcLines(d.lines, TV, 52));
+    card.appendChild(tcSeat(d.place, s.tag, TV, STRIP));
+    row.appendChild(card);
+  });
+  const edge = spec.edge || { text: "" }, words = el("span", "");
+  words.append(rich(edge.text));
+  const helped = edge.who === "me" ? spec.sides[0].element : edge.who === "foe" ? spec.sides[1].element : null;
+  const under = tcBanner("tvedge " + (edge.who || "even"), helped, !helped, ...(edge.who ? [beats(edge.who === "me" ? [spec.sides[0].element, spec.sides[1].element] : [spec.sides[1].element, spec.sides[0].element])] : []), words);
+  fits.push(under);
+  box.append(title, row, under);
+  box.fitText = () => fits.forEach(f => f.fit());
+  return box;
+}
+// A wide card for a lost fight: the creature in its window, its name on the ribbon, a headline, and room for the tips.
+const TW = tcDims(400, 140);
+// The reward: you won. The card as the hatch drew it, the headline where the temper and special were, its numbers as
+// they are now, how much it rested on the strip, sparkles in its window, in the rays.
+const TR = tcDims(290, 140);   // a little wider than the hatch card, so the numbers as they are now fit in one row
+function rewardCard(spec) {
+  const d = spec.card, view = d.portrait, wrap = el("div", "tcwrap mid tnote"), STRIP = 84;
+  wrap.appendChild(tcRays(view.element));
+  const { card, win } = tcShell(view, !!d.shiny, TR, STRIP); wrap.appendChild(card);
+  for (const [x, y, R, c] of [[14, 16, 3, "y"], [110, 20, 4, "w"], [18, 66, 2, "w"], [112, 62, 3, "y"], [62, 10, 2, "y"]]) {
+    const art = FXART.sparkle(R, c), sp = art.canvas(); sp.classList.add("tcspark"); sp.style.left = x - art.w / 2 + "px"; sp.style.top = y - art.h / 2 + "px"; win.appendChild(sp); }
+  const rib = tcNameRibbon(d.name, view.element, !!d.shiny, TR, 12); card.appendChild(rib);
+  card.appendChild(onPaper(el("div", "tchead", spec.title || ""), TR, 35));
+  card.appendChild(tcGems(d.facts, d.labels || {}, TR, 64));
+  const lines = onPaper(el("div", "tclines"), TR, STRIP + 4); lines.append(...spec.lines.map(tline)); card.appendChild(lines);
+  wrap.fitText = () => rib.fit();
+  return wrap;
+}
+// Lost: the headline, the title it earned on a gold ribbon, the blood it had left, and what to try next time.
+function lostCard(spec) {
+  const view = spec.portrait, wrap = el("div", "tcwrap wide tlost"), STRIP = 74;
+  const { card } = tcShell(view, false, TW, STRIP, "lost"); wrap.appendChild(card);
+  const rib = tcNameRibbon(spec.name, view.element, false, TW, 12); card.appendChild(rib);
+  card.appendChild(onPaper(el("div", "tchead", spec.title || ""), TW, 34));
+  const row = onPaper(el("div", "tcrow"), TW, 50), badge = tcBanner("tcbadge", null, true, spec.badge || "");
+  row.append(badge, tcGem("hp", spec.hp || "0", spec.hp_label)); card.appendChild(row);
+  const lines = onPaper(el("div", "tclines"), TW, STRIP + 4); lines.append(...spec.tips.map(tline)); card.appendChild(lines);
+  wrap.fitText = () => { rib.fit(); badge.fit(); };
   return wrap;
 }
 // A burst of light behind the card: rays all round in two light tones, turning a step at a time, sparkles over them.
@@ -1007,36 +1081,6 @@ function smallSprite(view, f) {
 }
 // The largest of three quarters and two thirds at which the creature stands whole in a box `room` pixels high.
 const portraitOf = (view, room) => { for (const f of [3 / 4, 2 / 3, 1 / 2]) if (Math.ceil(SIDE * f * view.span[1]) - Math.floor(SIDE * f * view.span[0]) + 2 <= room) return smallSprite(view, f); return smallSprite(view, 1 / 2); };
-// The challenge: two cards built the same way, you on the left and the champion on the right, VS between them,
-// and under them one line saying who the elements favour, coloured for whoever it helps.
-// A card, top to bottom: its tag, name plate and element; the creature beside four rows of label and value;
-// then what its special and its temper do.
-function versusNode(spec) {
-  const box = el("div", "vs2"), row = el("div", "vsrow"), L = spec.labels || {};
-  box.appendChild(el("h2", "ribbon", (spec.title || "").toUpperCase()));
-  spec.sides.forEach((s, i) => {
-    if (i) row.appendChild(el("b", "vsbadge", "VS"));
-    const card = el("div", "vcard pill " + (i ? "foe" : "me")), head = el("div", "vhead"), body = el("div", "vbody");
-    const plate = el("div", "nm pill vname"); plate.appendChild(el("b", "", (s.name || "").toUpperCase())); plate.title = s.name;
-    head.append(el("span", "tagchip" + (i ? "" : " mine"), s.tag), plate, elementChip(s.element));
-    const table = el("div", "vstats"), portrait = squarePortrait(s.portrait, table);
-    for (const [label, pic, value] of [[L.hp, "heart", s.hp], [L.strike, null, s.atk], [L.special, "special", s.special], [L.temper, null, s.temper]]) {
-      const v = el("b", "vval"); if (pic) v.appendChild(pic === "heart" ? pix("heart") : icon("special")); v.append(value);
-      table.append(el("span", "vlabel", label || ""), v);
-    }
-    body.append(portrait, table);
-    const notes = el("div", "vnotes");
-    for (const [pic, text] of [["special", s.special_does], ["temper", s.temper_does]]) {
-      const line = el("div", "vnote"); const mark = el("span", "vmark " + pic);
-      if (pic === "special") mark.appendChild(icon("special")); line.append(mark, el("span", "", text || "")); notes.appendChild(line); }
-    card.append(head, body, notes); row.appendChild(card);
-  });
-  box.appendChild(row);
-  const edge = spec.edge || { text: "" }, banner = el("div", "vedge " + (edge.who || "even"));
-  if (edge.who) banner.appendChild(beats(edge.who === "me" ? [spec.sides[0].element, spec.sides[1].element] : [spec.sides[1].element, spec.sides[0].element]));
-  const t = el("span", ""); t.append(rich(edge.text)); banner.appendChild(t); box.appendChild(banner);
-  return box;
-}
 // A creature in a panel: drawn exactly as on the stage, one of its pixels to one of the stage's, with its white
 // sticker edge, standing on the card picture's own sky and floor in its element's colours, with a few sparkles.
 function portraitBox(view, width = 98, cls = "", height = 0) {
@@ -1046,32 +1090,6 @@ function portraitBox(view, width = 98, cls = "", height = 0) {
   if (height) { pic.style.height = height + "px"; c.style.top = Math.round(height - 2 - 6 - SIDE * view.span[1]) + "px"; }
   for (const [x, y] of [[8, 70], [width - 14, 30], [width - 20, 80], [14, 22]]) { const sp = el("i", "spark"); sp.style.left = x + "px"; sp.style.top = y + "px"; pic.appendChild(sp); }
   return pic;
-}
-// The reward: the title, the rest it had right under it, then the creature in the middle with confetti round it.
-function noteNode(spec) {
-  const c = el("div", "card pill note"); c.appendChild(ribbon(spec.title));
-  const lines = el("div", "lines"); lines.append(...spec.lines.map(tline)); c.appendChild(lines);
-  if (spec.portrait) {
-    // square, as large as the stage leaves under the title and the lines (each line beyond the first takes 22px)
-    const box = squarePortrait(spec.portrait, Math.max(48, 80 - 22 * (spec.lines.length - 1))); box.classList.add("party");
-    [[8, 10, "p"], [24, 34, "y"], [84, 8, "y"], [88, 40, "p"], [6, 58, "y"], [90, 70, "p"], [44, 6, "p"], [70, 24, "p"]].forEach(([x, y, k]) => {
-      const f = el("b", "bit " + k); f.style.left = x + "%"; f.style.top = y + "%"; box.insertBefore(f, box.querySelector(".ccsprite")); });
-    c.appendChild(box);
-  }
-  return c;
-}
-// The lost card, built like the creature card: the title, then the square portrait beside a column of the name
-// (with what it was called) at one height, what blood it had left, and what to try next time.
-function lostNode(spec) {
-  const c = el("div", "card pill lost cc " + spec.portrait.element); c.appendChild(ribbon(spec.title));
-  const body = el("div", "ccbody"), col = el("div", "cccol"), head = el("div", "cchead"), plate = el("div", "ccname");
-  plate.appendChild(el("b", "", spec.name)); head.append(plate, el("span", "cchip ccgold", spec.badge));
-  const stats = el("div", "ccstats"), hp = el("span", "ccstat hp");
-  hp.append(pix("heart"), el("span", "cclabel", spec.hp_label || ""), el("b", "", spec.hp || "0")); stats.appendChild(hp);
-  const lines = el("div", "cclines"); lines.append(...spec.tips.map(tline));
-  col.append(head, stats, lines);
-  body.append(squarePortrait(spec.portrait, col), col); c.appendChild(body);
-  return c;
 }
 // The end of a run that took a step: the podium whole, and the words on a banner in the sky above it.
 function bannerNode(spec) {
@@ -1100,11 +1118,10 @@ function fitBanner() {
 // Where a panel goes: the end screen's banner in the sky, the challenge across the whole stage, the rest centred.
 const panelPlace = spec => spec.kind === "crowned" ? "sky" : spec.kind === "versus" ? "vs" : spec.where || "";
 function panelNode(spec) {
-  if (spec.kind === "card" && !spec.ribbon) return tradingCard(spec, spec.fresh);   // stop-or-go keeps its card for now
-  if (spec.kind === "card") return cardNode(spec, spec.fresh);
-  if (spec.kind === "versus") return versusNode(spec);
-  if (spec.kind === "note") return noteNode(spec);
-  if (spec.kind === "lost") return lostNode(spec);
+  if (spec.kind === "card") return tradingCard(spec, spec.fresh);
+  if (spec.kind === "versus") return versusCards(spec);
+  if (spec.kind === "note") return rewardCard(spec);
+  if (spec.kind === "lost") return lostCard(spec);
   if (spec.kind === "crowned") return bannerNode(spec);
   const c = el("div", "card pill");
   if (spec.title) c.appendChild(el("h2", "", spec.title));
