@@ -112,6 +112,7 @@ class Terminal:
             self._line(spec["tagline"].center(44))
             self._line("*" * 44)
             self._line("  " + "  ".join(spec["plain"]))
+            self._line(spec["foot"].rjust(44))
             self._line()
             self._line(f"  {spec['start']}  (Enter)    {spec.get('collection', '')}  (c)")
         self._wait_or_idle(wait)

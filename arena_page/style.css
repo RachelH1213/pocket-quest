@@ -427,8 +427,14 @@ i.to.inline { display: inline-block; vertical-align: top; margin: 4px 3px 0 2px;
 .titled .cast .actor { bottom: calc(var(--botx) - var(--side) + 14px); }
 .thanked .actor.solo { bottom: calc(var(--botx) - var(--side) + 26px); }   /* the credits line runs under its feet */
 .titled .cast .actor .bob { animation: hop 1.2s steps(2) infinite; }
-.key.start b { animation: blink 1s steps(1) infinite; }
-@keyframes blink { 50% { opacity: 0; } }
+/* the title: one name, the big one (the header's small one steps aside, its tools stay on the right); the name bobs a
+   pixel on a slow two-step, out of step with the creatures' breathing; a quiet line where the small name stood */
+#app.ontitle #logo { display: none; }
+.bigword.logo { animation: logobob 1.6s steps(1) infinite; animation-delay: -.4s; }
+@keyframes logobob { 0%, 100% { transform: none; } 50% { transform: translateY(-1px); } }
+.titlefoot { display: none; margin: 8px 0 0 6px; font: 8px/8px "Block", "Fusion", monospace; letter-spacing: 0; text-shadow: none;
+  color: color-mix(in srgb, var(--soft) 70%, transparent); white-space: nowrap; }
+#app.ontitle .titlefoot { display: block; }
 /* how to play: one card, its picture in a row, a dot for each panel */
 .card.howto { width: auto; align-items: center; flex-direction: column; flex-wrap: nowrap; }
 .howto .hpic { display: flex; align-items: flex-end; justify-content: center; gap: 8px; min-height: 100px; }
@@ -476,9 +482,8 @@ html[lang=en] .thanked .credits { font: 8px/8px "Block", monospace; }   /* the s
 .key:disabled:not(.picked)::after { background: linear-gradient(rgba(255, 255, 255, .6) 0 1px, transparent 1px calc(100% - var(--lip)), var(--lip-colour) calc(100% - var(--lip))); }
 .key.wait::after { background: linear-gradient(rgba(255, 255, 255, .6) 0 1px, transparent 1px calc(100% - var(--lip)), var(--lip-colour) calc(100% - var(--lip))); }
 .key.solo { padding-bottom: 4px; }
-/* PRESS START: the word blinks, and an arrow each side nudges in toward it */
+/* PRESS START: the word is always there, and an arrow each side nudges in toward it */
 .key.start b { animation: none; gap: 8px; }
-.key.start b span { animation: blink 1s steps(1) infinite; }
 .key b svg.nudge { animation: nudge .5s steps(1) infinite alternate; }
 .key .nudge.r { animation-name: nudge-r; transform: scaleX(-1); }
 @keyframes nudge { from { transform: translateX(-2px); } to { transform: none; } }
@@ -829,16 +834,21 @@ html[lang=en] .thanked .credits { font: 8px/8px "Block", monospace; }   /* the s
 html[lang=zh] .tcseat > b { letter-spacing: 0; }   /* a Chinese seat line stays on one line, its medal beside it */
 .tvs .tcard.foe .tcmedal { left: auto; right: -7px; }   /* the champion's medallion on its outer corner, clear of the VS disc */
 
-/* ---- Round 18: the key that presses a button, on a small keycap at its left edge (cream face, navy outline, a lip
-   under it like the card's gems). Outside the flow: the words stay centred in the button. */
-.keycap { position: absolute; left: 4px; top: 50%; margin-top: -8px; height: 15px; min-width: 13px; padding: 0 2px 2px; display: grid; place-items: center;
-  background: var(--card-ink); clip-path: var(--round2); isolation: isolate; color: var(--card-ink); pointer-events: none; }
-.keycap::before { content: ""; position: absolute; inset: 1px; clip-path: var(--round2); z-index: -1;
-  background: linear-gradient(var(--card-white) 0 calc(100% - 2px), color-mix(in srgb, var(--card-white) 72%, var(--card-ink)) calc(100% - 2px)); }
-.keycap i { font: 8px/8px "Block", monospace; font-style: normal; letter-spacing: 0; padding-top: 1px; }
-.keycap svg { width: 8px; height: 8px; margin-top: 1px; }
-.key.solo .keycap, .key.solo.go .keycap { margin-top: -9px; }
+/* ---- Round 22: the key that presses a button, on a small tab in its top-left corner, inside the outline: the button's
+   own colour darkened (its lip's colour), the key in cream in a 4x6 pixel face, 1px of room round it. No outline, no lip:
+   part of the button, quieter than its words. Outside the flow: the words stay centred in the button. */
+.keycap { position: absolute; left: 1px; top: 1px; padding: 1px 2px 2px 1px; display: grid; place-items: center; line-height: 0; pointer-events: none;
+  background: color-mix(in srgb, var(--fill, var(--card-white)) 55%, var(--line)); color: var(--card-white);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 2px), calc(100% - 2px) 100%, 0 100%); }
+.keycap svg { display: block; }
 .key:disabled:not(.picked) .keycap { opacity: .5; }
+/* the help card's list of keys keeps a boxed key (cream face, navy outline, a lip): there the key is the subject */
+.keycap.boxed { left: 4px; top: 50%; margin-top: -8px; height: 15px; min-width: 13px; padding: 0 2px 2px; clip-path: var(--round2); isolation: isolate;
+  background: var(--card-ink); color: var(--card-ink); line-height: normal; }
+.keycap.boxed::before { content: ""; position: absolute; inset: 1px; clip-path: var(--round2); z-index: -1;
+  background: linear-gradient(var(--card-white) 0 calc(100% - 2px), color-mix(in srgb, var(--card-white) 72%, var(--card-ink)) calc(100% - 2px)); }
+.keycap.boxed i { font: 8px/8px "Block", monospace; font-style: normal; letter-spacing: 0; padding-top: 1px; }
+.keycap.boxed svg { width: 8px; height: 8px; margin-top: 1px; }
 
 /* ---- Round 18: the settings menu and the help card. The page's own, over the stage in the card's material. */
 .menuveil { position: absolute; inset: 0; z-index: 40; background: color-mix(in srgb, var(--card-ink) 45%, transparent); }
@@ -863,7 +873,7 @@ html[lang=zh] .tcseat > b { letter-spacing: 0; }   /* a Chinese seat line stays 
 .opt:disabled.on { --fill: color-mix(in srgb, var(--yellow) 45%, var(--grey)); }
 .opt:focus-visible::after { box-shadow: inset 0 0 0 1px var(--card-ink); }
 .opt.close { height: 19px; padding: 0 7px 0 2px; display: flex; align-items: center; gap: 4px; }
-.opt.close .keycap { position: relative; left: 0; top: 0; margin: 0; }
+.opt.close .keycap { position: relative; left: 0; top: 0; margin: 0; }   /* the CLOSE's tab inside its left end */
 .opt:active:not(:disabled) { transform: translateY(1px); }
 .sheetfoot { position: absolute; left: 12px; right: 12px; bottom: 9px; display: flex; justify-content: center; }
 .sheetfoot small { color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -909,7 +919,7 @@ html[lang=zh] .tcseat > b { letter-spacing: 0; }   /* a Chinese seat line stays 
 .collgrid { position: absolute; left: 8px; top: 21px; display: grid; grid-template-columns: repeat(4, 112px); grid-auto-rows: 56px; gap: 4px; }
 .ctile { position: relative; width: 112px; height: 56px; padding: 0; border: 0; background: none; cursor: pointer; color: inherit; font: inherit; }
 .ctile .tcard { position: absolute; left: 0; top: 0; }
-.ctile .keycap { left: -3px; top: -3px; margin: 0; z-index: 3; }
+.ctile .keycap { left: 4px; top: 4px; margin: 0; z-index: 3; }   /* inside the tile's frame, on its picture's corner */
 .ctile:hover .tcard, .ctile:focus-visible .tcard { transform: translateY(-1px); }
 .tileno { position: absolute; left: 60px; top: 25px; display: flex; flex-direction: column; align-items: flex-start; gap: 0; white-space: nowrap; }
 .tileno b { line-height: 13px; }

@@ -2265,6 +2265,54 @@ class Balance(unittest.TestCase):
         self.assertEqual([key for key, share in got["titles"].items() if not share], [])
 
 
+class Round22Page(unittest.TestCase):
+    """Round 22: keys on a corner tab in a 4x6 face, and a title with one name, words that never vanish, and a foot line."""
+
+    def page(self, name):
+        with open(os.path.join(arena_web.PAGE, name), encoding="utf-8") as f:
+            return f.read()
+
+    def tearDown(self):
+        language.choose("en")
+
+    def test_every_key_a_button_shows_is_drawn_in_the_4x6_face(self):
+        js = self.page("game.js")
+        face = js[js.index("const KEYFACE = {"):js.index("function keyFace")]
+        rows = re.findall(r'(?:"(.)"|([A-Z]+)): \[([^\]]*)\]', face)
+        drawn = {}
+        for ch, word, body in rows:
+            glyph = re.findall(r'"([.#]+)"', body)
+            self.assertEqual(len(glyph), 6, ch or word)                       # six rows
+            self.assertEqual(len({len(r) for r in glyph}), 1, ch or word)     # one width
+            drawn[ch or word] = glyph
+        for key in [str(n) for n in range(10)] + ["ENTER", "C", "←", "→"]:
+            self.assertIn(key, drawn)
+        for code in language.LANGUAGES:
+            language.choose(code)
+            for key in ("key esc", "key tab"):
+                self.assertTrue(all(ch in drawn for ch in words.say(key)), key)
+        css = self.page("style.css")
+        rule = css[css.index(".keycap {"):css.index("}", css.index(".keycap {"))]
+        self.assertNotIn("Block", rule)                                        # never the heavy face
+        self.assertIn("var(--fill", rule)                                      # the button's own colour, darkened
+        self.assertIn("keycap(k, key, true)", js)                              # the help card's list keeps its boxed key
+
+    def test_the_title_has_one_name_a_foot_line_and_start_words_that_never_vanish(self):
+        css = self.page("style.css")
+        self.assertIn("#app.ontitle #logo { display: none; }", css)
+        self.assertNotIn("@keyframes blink", css)
+        self.assertNotRegex(css, r"\.key\.start[^{]*\{[^}]*animation:\s*blink")
+        self.assertIn("@keyframes logobob", css)
+        for code in language.LANGUAGES:
+            language.choose(code)
+            spec = arena.title_spec(random.Random(1))
+            self.assertEqual(spec["foot"], "© 2026 Rachel Huang · v" + words.VERSION)
+        terminal, said = arena_stage.Terminal(unittest.mock.Mock(**{"prompt.return_value": ""})), []
+        terminal._line = lambda text="": said.append(text)
+        terminal.title(arena.title_spec(random.Random(1)))
+        self.assertTrue(any(line.strip() == spec["foot"] for line in said))     # the terminal prints it too
+
+
 class TheFileRunsWhole(unittest.TestCase):
     def test_running_a_test_file_directly_runs_all_of_it(self):
         """`python3 test_arena.py` once ran 103 of its tests: unittest.main() sat in the middle of the file, and no

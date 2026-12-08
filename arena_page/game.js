@@ -43,7 +43,9 @@ function fit() {
 let refit = 0;
 fit(); addEventListener("resize", () => { fit(); cancelAnimationFrame(refit); refit = requestAnimationFrame(() => {
   if (LOBBY && stageEl.classList.contains("lobby")) drawLobby(LOBBY, true);
-  else if (stageEl.classList.contains("titled")) logoRoom();
+  else if (stageEl.classList.contains("titled")) {
+    // the sky and the bunting are drawn to the stage's size: a window that changes shape gets them drawn again
+    backdrop(stageEl.dataset.bg || "lobby"); scene.querySelector(".bunting")?.replaceWith(bunting(stageEl.clientWidth)); logoRoom(); }
   else if (arena.parts && hud.childElementCount) arena.fitPlates(); }); });
 document.documentElement.className = new URLSearchParams(location.search).get("look") || localStorage.look || "soda";
 const themed = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -611,9 +613,36 @@ function icon(name) {
   holder.innerHTML = `<svg viewBox="0 0 8 8" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">${dots.join("")}</svg>`;
   return holder.firstChild;
 }
-// The key that presses a button, on a small keycap at its left edge: a digit on a row of choices, ENTER on a single
-// button, the arrow and ESC on how-to's BACK and SKIP. Outside the flow, so the words stay centred in the button.
-function keycap(b, text) { if (!text) return; const k = el("span", "keycap"); k.setAttribute("aria-hidden", "true"); k.appendChild(text === "←" ? icon("larrow") : text === "→" ? icon("rarrow") : el("i", "", text)); b.appendChild(k); }
+// The key that presses a button, on a small tab in its top-left corner: the button's own colour darkened, the key
+// in cream, drawn in a 4x6 pixel face like the arrow icons (a digit on a row of choices, the return arrow for ENTER,
+// the arrow and ESC on how-to's BACK and SKIP). Outside the flow, so the words stay centred in the button. The help
+// card's list of keys keeps the boxed keycap: there the key is the subject.
+const KEYFACE = {
+  "0": [".##.", "#..#", "#..#", "#..#", "#..#", ".##."], "1": ["..#.", ".##.", "..#.", "..#.", "..#.", ".###"],
+  "2": [".##.", "#..#", "...#", "..#.", ".#..", "####"], "3": ["###.", "...#", ".##.", "...#", "...#", "###."],
+  "4": ["#..#", "#..#", "####", "...#", "...#", "...#"], "5": ["####", "#...", "###.", "...#", "...#", "###."],
+  "6": [".##.", "#...", "###.", "#..#", "#..#", ".##."], "7": ["####", "...#", "..#.", ".#..", ".#..", ".#.."],
+  "8": [".##.", "#..#", ".##.", "#..#", "#..#", ".##."], "9": [".##.", "#..#", "#..#", ".###", "...#", ".##."],
+  A: [".##.", "#..#", "#..#", "####", "#..#", "#..#"], B: ["###.", "#..#", "###.", "#..#", "#..#", "###."],
+  C: [".###", "#...", "#...", "#...", "#...", ".###"], E: ["####", "#...", "###.", "#...", "#...", "####"],
+  S: [".###", "#...", ".##.", "...#", "...#", "###."], T: ["###", ".#.", ".#.", ".#.", ".#.", ".#."],
+  ENTER: [".....#", "..#..#", ".##..#", "######", ".##...", "..#..."],
+  "←": ["......", "..#...", ".##...", "######", ".##...", "..#..."], "→": ["......", "...#..", "...##.", "######", "...##.", "...#.."],
+};
+function keyFace(text) {
+  const rows = KEYFACE[text] ? [...KEYFACE[text]] : ["", "", "", "", "", ""];
+  if (!KEYFACE[text]) { if (![...text].every(ch => KEYFACE[ch])) return null; [...text].forEach((ch, i) => KEYFACE[ch].forEach((r, y) => rows[y] += (i ? "." : "") + r)); }
+  const w = rows[0].length, h = rows.length, dots = [];
+  rows.forEach((r, y) => [...r].forEach((c, x) => { if (c === "#") dots.push(`<rect x="${x}" y="${y}" width="1" height="1"/>`); }));
+  const holder = el("span");
+  holder.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">${dots.join("")}</svg>`;
+  const svg = holder.firstChild; svg.style.width = w + "px"; svg.style.height = h + "px"; return svg;
+}
+function keycap(b, text, boxed = false) {
+  if (!text) return;
+  const k = el("span", boxed ? "keycap boxed" : "keycap"), face = boxed ? null : keyFace(text); k.setAttribute("aria-hidden", "true"); k.dataset.key = text;
+  k.appendChild(face || (text === "←" ? icon("larrow") : text === "→" ? icon("rarrow") : el("i", "", text))); b.appendChild(k);
+}
 const ROLE_KEY = { back: "key_back", next: "key_enter", skip: "key_esc", prev: "key_back", fwd: "key_next" };
 const ACT_CLS = { charge: "charge", guard: "guard", strike: "attack", special: "special" };
 function choose(options, layout = "") {
@@ -2200,7 +2229,19 @@ function castOf(views, pop) {
 // When a creature on the title would reach up into the big name, or come within four pixels of it, the whole cast is
 // drawn a size smaller (two thirds: still whole screen pixels), together so they stay one size. The name is never
 // behind one.
+// The name sits a fixed distance over the creatures' heads, not at the top of the stage, so a tall stage opens no hole
+// between them: the sky above takes the slack. Never higher than under the bunting.
+function placeLogo() {
+  const box = scene.querySelector(".bigword.logo"), logo = box?.querySelector(".title"), row = scene.querySelector(".cast");
+  if (!logo || !row || !row.children.length) return;
+  const zk = stageEl.getBoundingClientRect().width / stageEl.clientWidth, S = scene.getBoundingClientRect();
+  const heads = Math.min(...[...row.children].map(a => a.getBoundingClientRect().top + parseFloat(a.style.getPropertyValue("--topx")) * zk));
+  const want = (heads - S.top) / zk - LOGO_GAP - logo.getBoundingClientRect().height / zk;
+  box.style.top = Math.max(LOGO_TOP, Math.round(want)) + "px";
+}
+const LOGO_TOP = 16, LOGO_GAP = 10;
 function logoRoom() {
+  placeLogo();
   const logo = scene.querySelector(".bigword.logo .title"), row = scene.querySelector(".cast");
   if (!logo || !row || row.dataset.small) return;
   const zk = stageEl.getBoundingClientRect().width / stageEl.clientWidth, L = logo.getBoundingClientRect(), m = 4 * zk;
@@ -2214,6 +2255,7 @@ function logoRoom() {
     const b = actorOf(a.view, "solo", 2 / 3); b.view = a.view; b.slot = a.slot;
     b.style.left = `calc(${a.slot}% - ${SIDE / 3}px)`; a.replaceWith(b);
   }
+  placeLogo();
 }
 // How to play, pictured with the game's own pieces.
 function paperOf(bits, view) {
@@ -2310,6 +2352,8 @@ const handlers = {
       frameScene("titled");
       scene.appendChild(bunting(stageEl.clientWidth));
       scene.appendChild(bigWord(s.logo, "logo"));
+      // the year, the maker, the version: one quiet line where the header's small name stands on every other screen
+      if (s.foot) { let foot = $("titlefoot"); if (!foot) { foot = el("small", "titlefoot"); foot.id = "titlefoot"; $("top").insertBefore(foot, $("tools")); } foot.textContent = s.foot; }
       say(s.tagline); tunes.hurry(false); tunes.play("lobby");
     }
     castOf(s.creatures, !fresh);   // the first few simply stand there; the ones after pop in
@@ -2543,6 +2587,7 @@ async function perform() {
     await arrival();
     const c = inbox.shift(), handler = handlers[c.do];
     if (c.do !== "title" && c.do !== "ask_word" && c.do !== "still_there") $("lang").hidden = true;
+    app.classList.toggle("ontitle", c.do === "title");   // the title shows the big name only: the header's small one steps aside
     try { if (handler) await handler(c); } catch (e) { console.error(c.do, e); }
   }
 }
@@ -2631,7 +2676,7 @@ function helpCard() {
     col(H.elements, ...H.chain.map(([a, an, b, bn]) => { const r = el("span", "hrow chain"); r.append(elementChip(a), el("b", "", an), el("span", "", H.beats), elementChip(b), el("b", "", bn)); return r; }),
       el("span", "hline", H.edge));
     col(H.moves, ...H.actions.map(([act, name, line]) => { const r = el("span", "hrow " + ACT_CLS[act]); r.append(icon(act), el("b", "", name), el("span", "", line)); return r; }));
-    col(H.controls, ...H.keys.filter(([key]) => key !== "F" || fullAble()).map(([key, what]) => { const r = el("span", "hrow keyrow"); const k = el("span", "kslot"); keycap(k, key); r.append(k, el("span", "", what)); return r; }));
+    col(H.controls, ...H.keys.filter(([key]) => key !== "F" || fullAble()).map(([key, what]) => { const r = el("span", "hrow keyrow"); const k = el("span", "kslot"); keycap(k, key, true); r.append(k, el("span", "", what)); return r; }));
   } else {
     const list = helpPage === 1 ? H.tempers : H.specials, rows = el("div", "glossary");
     for (const [id, name, line] of list) { const r = el("span", "hrow"); r.append(helpPage === 1 ? pix(TEMPER_PIX[id]) : icon("special"), el("b", "", name), el("span", "", line)); rows.appendChild(r); }

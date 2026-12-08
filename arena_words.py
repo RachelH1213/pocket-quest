@@ -46,6 +46,7 @@ NAMES = {
 
 # The name on the credits, one per language, kept here alone so it is changed in one place.
 MAKER = {"zh": "黄新钥 Rachel", "en": "Rachel Huang"}
+VERSION = "1.0"
 
 SAYS = {
     # ---- what a temper and a special do, as printed on a card
@@ -134,6 +135,8 @@ SAYS = {
 
     # ---- the frame round a visit: the title, how to play, nobody there, the end
     "tagline": {"zh": "打一个词，孵一只怪兽，坐上王座。", "en": "Type a word. Hatch a monster. Take the throne."},
+    # the title's small foot line, the same in both languages (the 8px letters are ASCII)
+    "title foot": {"zh": "© 2026 {maker} · v{version}", "en": "© 2026 {maker} · v{version}"},
     "press start": {"zh": "按任意键开始", "en": "PRESS START"},
     "how to play": {"zh": "玩法 {n}/{of}", "en": "HOW TO PLAY {n}/{of}"},
     "howto hatch": {"zh": "打任何一个词：孵出怪兽，卡片当场打印。",
@@ -581,6 +584,11 @@ def name(identifier):
 def say(key, **fill):
     """One of the arena's own lines, in the language in force."""
     return SAYS[key][language.chosen].format(**fill)
+
+
+def title_foot():
+    """The title's foot line: the year, the maker's name as the English credits write it, the version."""
+    return say("title foot", maker=MAKER["en"], version=VERSION)
 
 
 def credits():

@@ -894,7 +894,7 @@ def title_spec(rng=random):
     cards = [dict(rules.new_card(word, {"element": element, "size": "medium"}), shiny=False) for word, element in picked]
     picked = [word for word, _ in picked]
     return {"logo": say("arena"), "tagline": say("tagline"), "start": say("press start"), "collection": say("collection"),
-            "creatures": [card_view(card) for card in cards], "plain": picked}
+            "foot": words.title_foot(), "creatures": [card_view(card) for card in cards], "plain": picked}
 
 
 def howto_specs(ladder):

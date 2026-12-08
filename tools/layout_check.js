@@ -7,7 +7,7 @@
 //   portraits - each creature in a box: its drawn pixels (white edge left out) as a share of the box,
 //               how far its middle is from the box's middle, and how high its feet are over the box's bottom
 // The rules it reports against: rows level, padding equal, panels centred, at most three kinds of writing,
-// creature about 85% of its box, centred, feet about 10% up, a NEW burst whole, on top and clear of the name's ribbon, plates and tile ribbons inside their card, every "…" unsmeared, the keys painted, and a title after a run the same as the first.
+// creature about 85% of its box, centred, feet about 10% up, a NEW burst whole, on top and clear of the name's ribbon, plates and tile ribbons inside their card, every "…" unsmeared, the keys painted, each key's corner tab inside its button and clear of its words, PRESS START's words showing at every moment, and a title after a run the same as the first.
 function layoutCheck() {
   const stage = document.getElementById("stage");
   const k = stage.getBoundingClientRect().width / stage.clientWidth;
@@ -74,13 +74,18 @@ function layoutCheck() {
       feet: Math.round(100 * (inner.y + inner.h - (ink.y + ink.h)) / inner.h) + "%",
       clipped: ink.x < inner.x - .1 || ink.y < inner.y - .1 || ink.x + ink.w > inner.x + inner.w + .1 || ink.y + ink.h > inner.y + inner.h + .1 });
   }
-  // the buttons: the keycap clear of the words (2px at least), the words centred in the button, nothing cut off
+  // the buttons: the key's corner tab clear of the words, the words centred in the button, nothing cut off
   report.keys = [...document.querySelectorAll("#keys .key, .stillcard .key")].filter(shown).map(b => {
     const cap = b.querySelector(".keycap"), bb = box(b), words = [...b.querySelectorAll(":scope > b, :scope > small")].filter(shown);
     const cut = [...b.querySelectorAll("span, small")].some(e => e.scrollWidth > e.clientWidth + 1);
-    const gap = cap ? Math.min(...words.map(w => box(w).x)) - (box(cap).x + box(cap).w) : null;
+    // the corner tab clear of the words by 1px at least, across or down (it sits above-left of them)
+    const clearOf = w => { const c = box(cap), r = box(w); return Math.max(r.x - (c.x + c.w), r.y - (c.y + c.h)); };
+    const gap = cap ? Math.min(...words.map(clearOf)) : null;
     const dx = words.length ? n(words.map(w => box(w).x + box(w).w / 2).reduce((a, c) => a + c, 0) / words.length - (bb.x + bb.w / 2)) : 0;
-    return { key: label(b), cap: cap ? cap.textContent || "←" : "", gap: gap == null ? null : n(gap), dx, cut, ok: (!cap || gap >= 2) && !cut && Math.abs(dx) <= 1 };
+    // inside the button's outline, and in the button's own colour darkened, never a white fill
+    const inside = !cap || (box(cap).x >= bb.x + .9 && box(cap).y >= bb.y + .9);
+    const fill = cap ? getComputedStyle(cap).backgroundColor : "", white = /rgba?\((2[45]\d), (2[45]\d), (2[45]\d)/.test(fill);
+    return { key: label(b), cap: cap ? cap.dataset.key : "", gap: gap == null ? null : n(gap), inside, dx, cut, ok: (!cap || (gap >= 1 && inside && !white)) && !cut && Math.abs(dx) <= 1 };
   });
   // the NEW burst on a fresh card: whole inside the stage (nothing cuts it) and drawn over everything under it
   // (the frame, the ribbon), so each of its corners and its middle are the burst itself when looked at from above
@@ -112,6 +117,14 @@ function layoutCheck() {
     if (!first) sessionStorage.setItem("layoutCheck.title", now);
     report.title = { ok: !first || first === now, first: !first, ...(first && first !== now ? { was: first, now } : {}) };
   }
+  // PRESS START's words never vanish: no animation on them or round them takes them to nothing at any moment of
+  // its cycle (every keyframe looked at, so both halves of a blink are sampled), and they are showing now
+  report.startLabel = [...document.querySelectorAll("#keys .key.start")].filter(shown).map(b => {
+    const words = b.querySelector("b span"), chain = []; for (let e = words; e && e !== document.body; e = e.parentElement) chain.push(e);
+    const fades = chain.flatMap(e => e.getAnimations()).filter(a => a.effect?.getKeyframes().some(k => k.opacity === "0" || k.opacity === 0 || k.visibility === "hidden"));
+    const now = chain.every(e => getComputedStyle(e).opacity !== "0" && getComputedStyle(e).visibility !== "hidden");
+    return { key: label(b), now, fades: fades.map(a => a.animationName || "animation"), ok: now && !fades.length };
+  });
   // every "…" on the page drawn without the 1px shadow (with it, the dots smear into dashes)
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), smeared = [];
   while (walk.nextNode()) { const t = walk.currentNode;
