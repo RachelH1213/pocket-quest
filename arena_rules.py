@@ -479,8 +479,13 @@ def fresh_stats(card=None):
 
 def count_round(stats, me, foe, mine, theirs, steps):
     """One round into the run's counts. The page and a simulation count the same way."""
+    big = next((step for step in steps if step["who"] is foe and step["kind"] == "special"), None)
     if theirs == "strike" and mine == "guard":
         stats["blocks"] += 1
+    elif theirs == "strike":
+        stats["hits_taken"] += not (mine == "special" and me.card["special"] == "mirror")
+    elif big and not big.get("mirrored") and (big.get("poison") is me or big.get("dmg")):
+        stats["hits_taken"] += 1
     stats["guards"] += mine == "guard"
     stats["specials"] += mine == "special"
     stats["charges"] += mine == "charge"

@@ -20,6 +20,7 @@ import os
 import random
 import re
 import struct
+import sys
 import tempfile
 import unittest
 
@@ -2164,3 +2165,17 @@ class Perks(unittest.TestCase):
             language.choose(code)
             for key in ("thorns", "leech"):
                 self.assertNotIn("{", words.say(f"reward {key} note short", a=0, b=1))
+
+
+class Balance(unittest.TestCase):
+    """Round 20: tools/balance.py plays every kind of creature up the station's ladder with a simple careful player."""
+
+    def test_the_ladder_stays_fair_and_every_title_turns_up(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools"))
+        import balance
+        got = balance.simulate(runs=30, seed=20)
+        self.assertTrue(0.5 <= got["champion"] <= 0.7, got["champion"])
+        for key in ("element", "special"):
+            for value, rate in got["by"][key].items():
+                self.assertGreaterEqual(rate, 0.38, (key, value, rate))
+        self.assertEqual([key for key, share in got["titles"].items() if not share], [])

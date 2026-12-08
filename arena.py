@@ -597,17 +597,14 @@ def fight(stage, me, foe, seat, stats, rng, sky=None):
                 verdict, mood = say("you were open", n=its), "bad"
             tally["hits"] += 1
             tally["lost"] += its
-            stats["hits_taken"] += 1
         elif big and big.get("mirrored"):
             verdict, mood = say("you bounced special"), "good"
         elif big and big.get("poison") is me:
             verdict, mood = say("you were poisoned", n=rules.VENOM), "bad"
             tally["poisoned"] = True
-            stats["hits_taken"] += 1
         elif big and big.get("dmg"):
             verdict, mood = say("you took special", n=big["dmg"]), "bad"
             tally["big"] += big["dmg"]
-            stats["hits_taken"] += 1
         elif mine == "strike" and theirs == "guard":
             verdict, mood = say("you were blocked"), "bad"
             tally["wasted"] += 1
