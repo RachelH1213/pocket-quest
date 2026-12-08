@@ -52,7 +52,7 @@
   const A = arena, keep = { me: { ...A.state.me }, foe: { ...A.state.foe } };
   const reset = async () => {
     hidePanel(); fx.querySelectorAll(".fxp, .fxpix").forEach(n => n.remove()); A.slots = { me: [], foe: [] }; A.bubble.hidden = true;   // a round hides the bubble
-    for (const p of Object.values(A.parts)) { p.shield.classList.remove("on", "mirror"); p.shield.replaceChildren(); p.shield.dome = null;
+    for (const [side, p] of Object.entries(A.parts)) { clearInterval(p.shield.dome?.alive); A.brace(side, false); p.shield.classList.remove("on", "mirror"); p.shield.replaceChildren(); p.shield.dome = null;
       for (const n of [p.actor, p.body, p.shield]) { n.style.transform = ""; n.style.filter = ""; n.style.opacity = ""; } }
     A.sync({ ...keep.me, qi: 1, poisoned: false }, { ...keep.foe, qi: 1, poisoned: false });
   };
@@ -64,10 +64,13 @@
     charge: { before: reset, run: () => A.charge("me", { qi: qi(2, 1) }) },
     strike: { before: reset, run: () => A.lunge("me", () => A.hurt("foe", 2, { by: el1() })) },
     "strike-advantage": { before: reset, run: () => A.lunge("me", () => A.hurt("foe", 3, { by: el1(), edge: true })) },
-    "guard-raise": { before: reset, run: () => { A.raise("foe", false); return new Promise(d => setTimeout(d, 250)); } },
+    "guard-raise": { before: reset, every: 140, run: () => { A.raise("foe", false); return new Promise(d => setTimeout(d, 700)); } },
+    "guard-lower": { before: async () => { await reset(); A.raise("foe", false); await new Promise(d => setTimeout(d, 400)); }, run: () => A.lower("foe") },
+    "guard-lower-me": { before: async () => { await reset(); A.raise("me", false); await new Promise(d => setTimeout(d, 400)); }, run: () => A.lower("me") },
+    "mirror-pop": { before: async () => { await reset(); A.raise("me", true); await new Promise(d => setTimeout(d, 400)); }, run: () => A.lower("me") },
     "guard-clang": { before: async () => { await reset(); A.raise("foe", false); await new Promise(d => setTimeout(d, 300)); },
       run: () => A.play({ who: "me", kind: "strike", blocked: true, gain: true, back: 1, dmg: 0, qi: qi(1, 2) }) },
-    "guard-raise-me": { before: reset, run: () => { A.raise("me", false); return new Promise(d => setTimeout(d, 250)); } },
+    "guard-raise-me": { before: reset, every: 140, run: () => { A.raise("me", false); return new Promise(d => setTimeout(d, 700)); } },
     "guard-clang-me": { before: async () => { await reset(); A.raise("me", false); await new Promise(d => setTimeout(d, 300)); },
       run: () => A.play({ who: "foe", kind: "strike", blocked: true, gain: true, back: 1, dmg: 0, qi: qi(2, 1) }) },
     "guard-crack": { before: async () => { await reset(); A.raise("foe", false); await new Promise(d => setTimeout(d, 300)); },

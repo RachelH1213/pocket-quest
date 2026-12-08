@@ -860,3 +860,4 @@ html[lang=zh] .tcseat > b { letter-spacing: 0; }   /* a Chinese seat line stays 
 .hrow > b::after { content: ""; }
 .keyrow .kslot { position: relative; display: block; width: 44px; height: 16px; flex: none; }
 .keyrow .kslot .keycap { left: 0; }
+.actor .guardart canvas { position: absolute; inset: auto; width: auto; height: auto; image-rendering: pixelated; }   /* the guard's wall or bubble, at its own size */
