@@ -1700,6 +1700,47 @@ class RoundFourteen(unittest.TestCase):
         self.assertEqual(creature.draw(slug).pixels(), creature.draw(plain).pixels())
 
 
+
+class Blocklist(unittest.TestCase):
+    """Round 18: a rude word is refused kindly, before the model, the ladder, the log or the paper sees it."""
+
+    def tearDown(self):
+        language.choose("en")
+
+    def test_rude_words_are_refused_in_both_languages(self):
+        for chosen, rude, then in (("en", "Fuck", "hotpot"), ("en", "big ass", "hotpot"), ("en", "sh1t", "hotpot"),
+                                   ("zh", "傻逼", "火锅"), ("zh", "你个傻逼", "火锅"), ("zh", "他妈的", "火锅")):
+            language.choose(chosen)
+            seen, logged = [], []
+            spy = lambda word, log=None: (seen.append(word), summoner.summon(word, ask=lambda *a, **k: None, log=log))[1]
+            with tempfile.TemporaryDirectory() as folder:
+                ladder, stage, roll = arena.Ladder(os.path.join(folder, "ladder.json")), Script([rude, then]), Roll()
+                arena.one_run(roll, stage, ladder, summon=spy, rng=random.Random(1), note=logged.append)
+                self.assertEqual(stage.asked, 2, rude)
+                self.assertEqual(stage.refusal, words.say("word blocked"), rude)
+                self.assertNotIn(rude, stage.refusal)
+                self.assertEqual((stage.egg_word, seen), (then, [then]), rude)
+                self.assertFalse(ladder.taken(rude), rude)
+                self.assertNotIn(rude, json.dumps([ladder.cards, logged, roll.sheets], ensure_ascii=False, default=str), rude)
+
+    def test_innocent_words_still_hatch(self):
+        for word in ("class", "grass", "assassin", "Scunthorpe", "cocktail", "Dickens", "glasses", "bass",
+                     "passes", "therapist", "raccoon", "snigger", "shiitake", "操场", "傻瓜", "火锅", "逼真的画"):
+            self.assertFalse(rules.blocked(word), word)
+        stage, _, _ = run(["assassin"], 1)
+        self.assertEqual((stage.asked, stage.egg_word), (1, "assassin"))
+
+    def test_the_list_is_one_plain_tuple_and_the_worst_are_long(self):
+        self.assertIsInstance(rules.BLOCKED, tuple)
+        self.assertTrue(all(isinstance(entry, str) and entry for entry in rules.BLOCKED))
+        worst = [entry[1:] for entry in rules.BLOCKED if entry.startswith("*")]
+        self.assertTrue(worst)
+        self.assertTrue(all(len(entry) >= 4 or not entry.isascii() and len(entry) >= 1 for entry in worst))
+        self.assertTrue(all(len(entry) >= 4 for entry in worst if entry.isascii()))
+        for chosen in ("en", "zh"):
+            language.choose(chosen)
+            self.assertTrue(words.say("word blocked"))
+
 class RoundFifteen(unittest.TestCase):
     def setUp(self):
         language.choose("zh")

@@ -104,6 +104,49 @@ PINNED = {
 PINNED_WORD = {word: element for element, words in PINNED.items() for word in words}
 
 
+# Words that are not hatched: see `blocked`.
+BLOCKED = (
+    "*fuck", "nigger", "*nigga", "*faggot", "*motherfucker", "*cocksucker",
+    "fuk", "fck", "fucker", "shit", "shite", "shithead", "bullshit", "dipshit", "bitch", "bitchy",
+    "cunt", "dick", "dickhead", "cock", "pussy", "ass", "arse", "asshole", "arsehole", "asshat",
+    "dumbass", "jackass", "bastard", "whore", "slut", "twat", "wanker", "prick", "bollocks", "dildo",
+    "porn", "porno", "rape", "rapist", "retard", "retarded", "fag", "fags", "dyke", "tranny",
+    "chink", "gook", "spic", "kike", "coon", "wetback", "paki", "nazi", "hitler", "kys",
+    "*傻逼", "*傻屄", "*煞笔", "*操你", "*肏", "*屄", "*草泥马", "*鸡巴", "*他妈的", "*婊子", "*支那", "*黑鬼",
+    "傻b", "sb", "沙比", "妈的", "你妈", "尼玛", "操", "草你", "艹", "日你", "屌", "逼", "去死", "贱人",
+    "贱货", "狗日的", "王八蛋", "混蛋", "滚蛋", "弱智", "智障", "脑残", "废物", "人渣", "鸡奸",
+    "傻B", "傻逼們", "幹你娘", "*干你娘", "*操你媽", "*他媽的", "媽的",
+)
+_LEET = str.maketrans("0134578@$!|", "oieastbasii")
+
+
+def blocked(word):
+    """Whether a word is too rude to hatch, after `arena.tidy` has had it.
+
+    Each entry in BLOCKED is matched against the whole word and against each
+    of its words, case folded, with look-alike digits read as letters and a
+    plural s or es let off; an entry with a star in front is the worst kind
+    and is matched inside a longer word too, so it is kept to long ones that
+    no ordinary word contains. A blocked word is refused before anything else
+    sees it: the model, the ladder, the log and the paper.
+    """
+    import re
+    import unicodedata
+    text = unicodedata.normalize("NFKC", word or "").casefold().translate(_LEET)
+    tokens = [t for t in re.split(r"[^\w]+|_", text) if t]
+    whole = "".join(tokens)
+    candidates = set(tokens) | {whole}
+    candidates |= {t[:-2] for t in candidates if t.endswith("es")} | {t[:-1] for t in candidates if t.endswith("s")}
+    for entry in BLOCKED:
+        entry = entry.casefold()
+        if entry.startswith("*"):
+            if entry[1:] in whole:
+                return True
+        elif entry in candidates:
+            return True
+    return False
+
+
 def counter_of(element):
     """The element that beats this one."""
     return next(e for e in ELEMENTS if BEATS[e] == element)

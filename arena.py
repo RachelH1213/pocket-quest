@@ -552,6 +552,8 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
         word = tidy(stage.ask_word(say("type a word"), say("summon"), refusal))
         if not word:
             refusal = say("no word")
+        elif rules.blocked(word):        # before the model, the ladder, the log or the paper sees it
+            refusal = say("word blocked")
         elif ladder.taken(word):
             refusal = say("word used", word=word)
         else:

@@ -171,6 +171,7 @@ SAYS = {
     },
     "type a word": {"zh": "打一个词，什么都行", "en": "type a word, any word"},
     "summon": {"zh": "召唤", "en": "SUMMON"},
+    "word blocked": {"zh": "这个词孵不出来，换一个试试吧。", "en": "That word won't hatch. Try another one."},
     "no word": {"zh": "先打一个词。贝果、台风、你室友的名字，都行。",
                 "en": "Type a word first. Bagel, typhoon, your roommate's name."},
     "word used": {"zh": "「{word}」已经被召唤过了，换一个词。",
