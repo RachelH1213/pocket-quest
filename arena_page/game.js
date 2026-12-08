@@ -23,14 +23,11 @@ const anim = (node, frames, ms, more = {}) => {
   const moving = node.animate(frames, Object.assign({ duration: span, easing: "ease-out" }, more)).finished.catch(() => {});
   return Promise.race([moving, new Promise(done => setTimeout(done, span + (more.delay || 0) + 80))]);
 };
+// Where a thing is on the stage, in the stage's own pixels (the page is drawn k times as large on the screen).
 const boxOf = node => {
-  const s = stageEl.getBoundingClientRect(), r = node.getBoundingClientRect();
-  return { x: r.left - s.left + r.width / 2, y: r.top - s.top + r.height / 2, w: r.width, h: r.height };
+  const s = stageEl.getBoundingClientRect(), r = node.getBoundingClientRect(), k = s.width / stageEl.clientWidth || 1;
+  return { x: (r.left - s.left + r.width / 2) / k, y: (r.top - s.top + r.height / 2) / k, w: r.width / k, h: r.height / k };
 };
-const STAR = "polygon(" + Array.from({ length: 20 }, (_, i) => {
-  const r = i % 2 ? 27 : 50, t = i * Math.PI / 10;
-  return `${(50 + r * Math.sin(t)).toFixed(1)}% ${(50 - r * Math.cos(t)).toFixed(1)}%`;
-}).join(",") + ")";
 
 // The game is drawn on a small screen and shown a whole number of times as
 // large, so one of its pixels is the same size everywhere on the page.
@@ -265,41 +262,161 @@ function say(text, hot) { const lines = el("span", "lines"); lines.append(rich(t
   if ((sayBox.clientHeight - lines.offsetHeight) % 2) lines.style.marginBottom = "1px"; sayBox.dataset.text = text || ""; sayBox.classList.toggle("hot", !!hot && !!text); }
 function float(x, y, text, cls = "") {
   const n = el("div", "float " + cls, text);
-  n.style.left = x + rand(-10, 10) + "px"; n.style.top = y + "px"; fx.appendChild(n);
-  anim(n, [{ transform: "translate(-50%, 0) scale(.4)", opacity: 0 }, { transform: "translate(-50%, -18px) scale(1.3)", opacity: 1, offset: .22 },
-    { transform: "translate(-50%, -30px) scale(1)", opacity: 1, offset: .72 }, { transform: "translate(-50%, -58px) scale(1)", opacity: 0 }], 1000).then(() => n.remove());
+  n.style.left = Math.round(x + rand(-6, 6)) + "px"; n.style.top = Math.max(FXTOP + 11, Math.round(y - 19)) + "px"; fx.appendChild(n);   // it rises 11 pixels and stays under the plates
+  const at = (up, s, o) => ({ t: `translate(-50%, ${-up}px) scale(${s})`, o });
+  pose(n, [at(0, .6), at(3, 1.2), at(5, 1), at(6, 1), at(7, 1), at(8, 1), at(9, 1), at(10, 1), at(11, 1, .5)], 100, true).then(() => n.remove());
 }
-function burst(x, y, color = "#ff6b4a", scale = 1) {
-  const n = el("div", "burst"), back = el("i"), front = el("b");
-  back.style.clipPath = STAR; front.style.clipPath = STAR; front.style.background = color;
-  n.append(back, front); n.style.left = x + "px"; n.style.top = y + "px"; fx.appendChild(n);
-  anim(n, [{ transform: "scale(.2) rotate(-20deg)", opacity: 1 }, { transform: `scale(${1.15 * scale}) rotate(8deg)`, opacity: 1, offset: .45 },
-    { transform: `scale(${1.3 * scale}) rotate(20deg)`, opacity: 0 }], 380).then(() => n.remove());
-}
-// A handful of small pieces. mode: "in" gathers them, "out" throws them, "up" floats them.
-function bits(x, y, cls, count, mode, reach = 80) {
-  for (let i = 0; i < count; i++) {
-    const n = el("i", "bit " + cls, cls === "star" ? "✦" : null), t = i / count * Math.PI * 2 + rand(-.3, .3);
-    const dx = Math.cos(t) * reach * rand(.7, 1.2), dy = Math.sin(t) * reach * rand(.7, 1.2), spin = rand(-200, 200);
-    n.style.left = x + "px"; n.style.top = y + "px"; fx.appendChild(n);
-    const frames = mode === "in"
-      ? [{ transform: `translate(${dx}px, ${dy}px) rotate(0deg)`, opacity: 0 }, { opacity: 1, offset: .3 }, { transform: `translate(0, 0) rotate(${spin}deg) scale(.3)`, opacity: 0 }]
-      : mode === "up"
-        ? [{ transform: `translate(${dx * .6}px, 30px)`, opacity: 0 }, { opacity: 1, offset: .3 }, { transform: `translate(${dx * .6}px, ${-reach}px) rotate(${spin}deg)`, opacity: 0 }]
-        : [{ transform: "translate(0, 0) scale(.6)", opacity: 1 }, { transform: `translate(${dx}px, ${dy - 20}px) rotate(${spin}deg)`, opacity: 1, offset: .6 }, { transform: `translate(${dx * 1.2}px, ${dy + 30}px) rotate(${spin * 1.4}deg)`, opacity: 0 }];
-    anim(n, frames, 620, { delay: i * 25 * tempo }).then(() => n.remove());
-  }
-}
+// Confetti: small paper pieces, each outlined, tumbling down in steps -- never over the plates.
 function confetti(count) {
-  const colors = ["#ff6b4a", "#ffc93c", "#8fe0c0", "#b9a2ff", "#ff9ab5", "#93d2f6"];
-  for (let i = 0; i < count; i++) {
-    const n = el("i", "confetti");
-    n.style.left = rand(2, 98) + "%"; n.style.background = colors[i % colors.length];
-    fx.appendChild(n);
-    anim(n, [{ transform: "translateY(0) rotate(0deg)" }, { transform: `translate(${rand(-60, 60)}px, ${stageEl.clientHeight + 40}px) rotate(${rand(300, 900)}deg)` }],
-      rand(1400, 2600), { delay: rand(0, 700) * tempo, easing: "ease-in" }).then(() => n.remove());
-  }
+  const cols = ["R", "Y", "m", "v", "p", "b"], wide = stageEl.clientWidth, tall = stageEl.clientHeight;
+  const paper = (c, flat) => { const p = new Px(flat ? 6 : 4, flat ? 4 : 6); p.fill((x, y) => x > 1 && y > 1 && x < p.w - 1 && y < p.h - 1, c); return p.ink(1); };
+  const arts = cols.flatMap(c => [paper(c, true), paper(c, false)]);
+  const bits = Array.from({ length: count }, (_, i) => ({ x: rand(6, wide - 6), y: FXTOP - rand(0, 60), vx: rand(-1.5, 1.5), vy: rand(7, 11), c: i % cols.length, t: i % 2 }));
+  const frames = Array.from({ length: 18 }, (_, f) => bits.map(b => { const y = b.y + b.vy * f; if (y < FXTOP + 2 || y > tall) return null;
+    return [arts[b.c * 2 + ((b.t + f) % 2)], b.x + b.vx * f + Math.sin(f + b.c) * 2, y]; }));
+  return flick(frames, 90);
 }
+// ------------------------------------------------------------ effects, drawn a pixel at a time
+// Every effect is pixel art the program draws: flat candy colours, a two-pixel outline in the creatures' ink round
+// anything with a shape (one pixel round thin things), a white sticker edge outside that. An effect is four to eight
+// frames shown one after another for a fixed time each, never eased or blurred; for somebody who asked for less motion
+// the frames are shorter, never left out.
+const FXCOL = { w: "#ffffff", y: "#ffe27a", Y: "#ffc93c", o: "#ffb347", r: "#ff9a8f", R: "#ff5a4a", p: "#ff8fb8", P: "#ff5d8f",
+  b: "#9cc9ff", B: "#5b9cf0", c: "#d6f1ff", m: "#a6edcf", g: "#5cc98a", G: "#2f9a5e", l: "#d3c8ff", v: "#a77be8", V: "#7a4fc4",
+  n: "#fffdf6", s: "#e4dccb", u: "#cfe9ff" };
+// the colours an element's pieces come in: its body colour, its deep colour, its spark
+const ELCOL = { fire: ["r", "R", "o"], water: ["b", "B", "c"], grass: ["m", "G", "g"] };
+const inPoly = (pts, x, y) => { let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside; }
+  return inside; };
+class Px {
+  constructor(w, h) { this.w = Math.max(1, Math.ceil(w)); this.h = Math.max(1, Math.ceil(h)); this.a = new Array(this.w * this.h).fill(""); }
+  set(x, y, c) { x = Math.floor(x); y = Math.floor(y); if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.a[y * this.w + x] = c; return this; }
+  at(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h ? this.a[y * this.w + x] : ""; }
+  fill(test, c) { for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) if (test(x + .5, y + .5)) this.a[y * this.w + x] = c; return this; }
+  disc(cx, cy, r, c) { return this.fill((x, y) => (x - cx) ** 2 + (y - cy) ** 2 <= r * r, c); }
+  ring(cx, cy, r, t, c) { return this.fill((x, y) => { const d = Math.hypot(x - cx, y - cy); return d <= r && d > r - t; }, c); }
+  poly(pts, c) { return this.fill((x, y) => inPoly(pts, x, y), c); }
+  line(x0, y0, x1, y1, c, t = 1) {
+    const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2));
+    for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n;
+      for (let a = 0; a < t; a++) for (let b = 0; b < t; b++) this.set(x - t / 2 + a + .5, y - t / 2 + b + .5, c); }
+    return this; }
+  // an outline `t` pixels thick in the ink round everything drawn so far
+  ink(t = 2) { return this.around(t, "k"); }
+  // the white sticker edge, one pixel, round everything
+  edge() { return this.around(1, "h"); }
+  around(t, c) {
+    const was = this.a.slice(), w = this.w, h = this.h;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (was[y * w + x]) continue;
+      search: for (let dy = -t; dy <= t; dy++) for (let dx = -t; dx <= t; dx++) {
+        if (Math.abs(dx) + Math.abs(dy) > t + (t > 1 ? 1 : 0)) continue;
+        const xx = x + dx, yy = y + dy;
+        if (xx >= 0 && yy >= 0 && xx < w && yy < h && was[yy * w + xx]) { this.a[y * w + x] = c; break search; }
+      }
+    }
+    return this; }
+  // turned about its middle, a pixel at a time
+  turn(deg) {
+    const t = deg * Math.PI / 180, cs = Math.cos(t), sn = Math.sin(t), out = new Px(this.w, this.h), cx = this.w / 2, cy = this.h / 2;
+    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
+      const dx = x + .5 - cx, dy = y + .5 - cy, sx = cs * dx + sn * dy + cx, sy = -sn * dx + cs * dy + cy;
+      out.a[y * this.w + x] = this.at(Math.floor(sx), Math.floor(sy)); }
+    return out; }
+  canvas() {
+    const c = document.createElement("canvas"); c.width = this.w; c.height = this.h;
+    const g = c.getContext("2d"), ink = themed("--creature-ink") || "#2b2320", halo = `rgb(${HALO.join(",")})`;
+    for (let i = 0; i < this.a.length; i++) { const k = this.a[i]; if (!k) continue;
+      g.fillStyle = k === "k" ? ink : k === "h" ? halo : FXCOL[k] || k; g.fillRect(i % this.w, Math.floor(i / this.w), 1, 1); }
+    c.className = "fxpix"; return c; }
+}
+// The shapes. Each comes as its own small picture, drawn round its middle, with room for its outline and edge.
+const FXART = {
+  // a sparkle: a plus with a bright middle, or a four-pointed star once it is big enough to have an outline
+  sparkle(R, c = "w") {
+    if (R <= 3) { const p = new Px(2 * R + 3, 2 * R + 3), m = R + 1; for (let i = -R; i <= R; i++) { p.set(m + i, m, c); p.set(m, m + i, c); } p.set(m, m, "w"); return p.edge(); }
+    const S = 2 * R + 7, p = new Px(S, S), m = S / 2, q = R * .32;
+    p.poly([[m, m - R], [m + q, m - q], [m + R, m], [m + q, m + q], [m, m + R], [m - q, m + q], [m - R, m], [m - q, m - q]], c);
+    p.disc(m, m, Math.max(1, R * .22), "w");
+    return p.ink(R >= 7 ? 2 : 1).edge(); },
+  // an impact star: `n` points, a white heart in a coloured star
+  star(R, c = "y", n = 8) {
+    const S = 2 * R + 7, p = new Px(S, S), m = S / 2, pts = [];
+    for (let i = 0; i < 2 * n; i++) { const r = i % 2 ? R * .5 : R, t = i * Math.PI / n - Math.PI / 2; pts.push([m + r * Math.cos(t), m + r * Math.sin(t)]); }
+    p.poly(pts, c); p.disc(m, m, R * .32, "w");
+    return p.ink(R >= 6 ? 2 : 1).edge(); },
+  // a small diamond of energy
+  mote(r = 2, c = "y") { const S = 2 * r + 5, p = new Px(S, S), m = S / 2; p.poly([[m, m - r - .5], [m + r + .5, m], [m, m + r + .5], [m - r - .5, m]], c); p.set(m - .5, m - .5, "w"); return p.ink(1).edge(); },
+  ring(R, c = "y", t = 3) { const S = 2 * R + 5, p = new Px(S, S); p.ring(S / 2, S / 2, R, t, c); return p.ink(1).edge(); },
+  heart(s = 1, c = "p") { const p = new Px(9 * s + 6, 8 * s + 6), o = 3;
+    p.disc(o + 2.5 * s, o + 2.5 * s, 2.5 * s, c); p.disc(o + 6.5 * s, o + 2.5 * s, 2.5 * s, c); p.poly([[o, o + 3 * s], [o + 9 * s, o + 3 * s], [o + 4.5 * s, o + 8 * s]], c);
+    p.set(o + 2 * s, o + 2 * s, "w"); return p.ink(1).edge(); },
+  leaf(L = 7, c = "g", deg = 0) { const p = new Px(L + 6, L + 6), m = (L + 6) / 2;
+    p.fill((x, y) => { const u = (x - m) / (L / 2), v = (y - m) / (L / 4); return u * u + v * v <= 1; }, c); p.line(m - L / 2 + 1, m, m + L / 2 - 1, m, "G");
+    return p.turn(deg).ink(1).edge(); },
+  drop(s = 6, c = "b") { const p = new Px(s + 6, s * 1.5 + 6), m = (s + 6) / 2, cy = 3 + s; p.disc(m, cy, s / 2, c); p.poly([[m - s / 2 + .5, cy], [m + s / 2 - .5, cy], [m, 3]], c);
+    p.set(m - 1, cy - 1, "w"); return p.ink(1).edge(); },
+  flame(s = 6, c = "o") { const p = new Px(s + 6, s * 1.6 + 6), m = (s + 6) / 2, cy = 3 + s * 1.1; p.disc(m, cy, s / 2, c); p.poly([[m - s / 2, cy], [m + s / 2, cy], [m + s * .15, 3]], c);
+    p.disc(m, cy + 1, s / 4, "y"); return p.ink(1).edge(); },
+  bubble(r = 3, c = "v") { const S = 2 * r + 5, p = new Px(S, S), m = S / 2; p.disc(m, m, r, c); p.set(m - r * .4, m - r * .4, "w"); return p.ink(1).edge(); },
+  shard(s = 5, c = "n", deg = 0) { const p = new Px(s + 6, s + 6), m = (s + 6) / 2; p.poly([[m - s / 2, m + s / 3], [m + s / 2, m + s / 2], [m + s / 6, m - s / 2]], c); return p.turn(deg).ink(1).edge(); },
+  // a slash: a crescent opening toward `dir`, swept from top to bottom
+  slash(R, dir, c = "w") { const S = 2 * R + 7, p = new Px(S, S), m = S / 2;
+    p.fill((x, y) => Math.hypot(x - m, y - m) <= R && Math.hypot(x - m + dir * R * .45, y - m) > R * .85, c);
+    return p.ink(1).edge(); },
+  // a lance, pointing toward `dir`
+  lance(L, dir, c = "y") { const p = new Px(L + 6, 13), m = 6.5, tip = dir > 0 ? L + 3 : 3, tail = dir > 0 ? 3 : L + 3, neck = tip - dir * 8;
+    p.poly([[tail, m - 1.5], [neck, m - 1.5], [neck, m - 4], [tip, m], [neck, m + 4], [neck, m + 1.5], [tail, m + 1.5]], c);
+    p.line(tail + dir * 2, m - .5, neck, m - .5, "w"); return p.ink(1).edge(); },
+  // a dome of light in front of a creature, `h` high, open at the back; `cracked` lines across it
+  dome(h, dir, c = "c", cracked = false) { const W = Math.round(h * .32) + 6, p = new Px(W, h + 6), cx = dir > 0 ? 3 : W - 3, cy = (h + 6) / 2, a = W - 6, b = h / 2;
+    p.fill((x, y) => { const u = (x - cx) / a, v = (y - cy) / b, d = u * u + v * v; return (x - cx) * dir >= 0 && d <= 1 && d >= .45; }, c);
+    p.fill((x, y) => { const u = (x - cx) / a, v = (y - cy) / b, d = u * u + v * v; return (x - cx) * dir >= 0 && d <= .62 && d >= .5 && v < -.1; }, "w");
+    if (cracked) { const x0 = cx + dir * a * .8; p.line(x0, cy - b * .55, x0 - dir * 2, cy - b * .2, "k").line(x0 - dir * 2, cy - b * .2, x0 + dir, cy + b * .1, "k").line(x0 + dir, cy + b * .1, x0 - dir * 2, cy + b * .5, "k"); }
+    return p.ink(1).edge(); },
+  // little stars going round a dazed head
+  daze(t) { const p = new Px(48, 20); for (let i = 0; i < 3; i++) { const a = t + i * 2.1, x = 24 + Math.cos(a) * 17, y = 10 + Math.sin(a) * 5;
+      const R = Math.sin(a) > 0 ? 3 : 2; for (let d = -R; d <= R; d++) { p.set(x + d, y, "Y"); p.set(x, y + d, "Y"); } p.set(x - 1, y - 1, "Y"); p.set(x + 1, y - 1, "Y"); p.set(x - 1, y + 1, "Y"); p.set(x + 1, y + 1, "Y"); p.set(x, y, "w"); }
+    return p.ink(1).edge(); },
+  crown(c = "Y") { const p = new Px(28, 20), o = 3; p.poly([[o, o + 15], [o + 22, o + 15], [o + 22, o + 3], [o + 16.5, o + 9], [o + 11, o + 1], [o + 5.5, o + 9], [o, o + 3]], c);
+    p.line(o + 1, o + 12, o + 21, o + 12, "w"); p.set(o + 11, o + 6, "p"); p.set(o + 12, o + 6, "p"); return p.ink(2).edge(); },
+};
+// Numbers drawn on a three-by-five grid, `s` pixels a cell, outlined and edged: damage, healing, energy.
+const DIGITS = { 0: "111101101101111", 1: "010110010010111", 2: "111001111100111", 3: "111001111001111", 4: "101101111001001",
+  5: "111100111001111", 6: "111100111101111", 7: "111001010010010", 8: "111101111101111", 9: "111101111001111", "+": "000010111010000", "-": "000000111000000" };
+function numberArt(text, c = "R", s = 2) {
+  const chars = [...String(text)].filter(ch => DIGITS[ch]), p = new Px(chars.length * 4 * s - s + 8, 5 * s + 8);
+  chars.forEach((ch, i) => { for (let k = 0; k < 15; k++) if (DIGITS[ch][k] === "1")
+    for (let a = 0; a < s; a++) for (let b = 0; b < s; b++) p.set(4 + i * 4 * s + (k % 3) * s + a, 4 + Math.floor(k / 3) * s + b, c); });
+  return p.ink(2).edge();
+}
+// Shows `frames` one after another, `ms` each. A frame is a list of [art, x, y, alpha] -- art placed by its middle at
+// stage pixel x, y -- and may carry `then`, run as it shows. Nothing is drawn above `FXTOP` (the fight's plates).
+let FXTOP = 0;
+let FXSNAP = null;   // development only: tools/fx_sheet.js listens here to photograph each frame
+const FRAME = ms => calm ? Math.max(30, ms * .4) : ms;
+async function flick(frames, ms = 80, layer = fx) {
+  const holder = el("div", "fxp"); layer.appendChild(holder);
+  for (const f of frames) {
+    holder.replaceChildren(...f.filter(Boolean).map(([art, x, y, alpha]) => { const c = art.canvas();
+      c.style.left = Math.round(x - art.w / 2) + "px"; c.style.top = Math.max(FXTOP, Math.round(y - art.h / 2)) + "px";
+      if (alpha != null && alpha < 1) c.style.opacity = alpha; return c; }));
+    if (f.then) f.then();
+    FXSNAP?.();
+    await pause(FRAME(ms));
+  }
+  holder.remove();
+}
+// A node through a few poses, `ms` each, held exactly, then back as it was: {t: transform, f: filter, o: opacity}.
+async function pose(node, poses, ms = 70, keep = false) {
+  for (const p of poses) { node.style.transform = p.t || ""; node.style.filter = p.f || ""; node.style.opacity = p.o == null ? "" : p.o; FXSNAP?.(); await pause(FRAME(ms)); }
+  if (!keep) { node.style.transform = ""; node.style.filter = ""; node.style.opacity = ""; }
+}
+const FLASH = "brightness(0) invert(1)";
+const lerp = (a, b, t) => a + (b - a) * t;
+
 // The picture behind the stage, if somebody has made one (docs/ART.md).
 function backdrop(which) {
   stageEl.dataset.bg = which;
@@ -341,6 +458,7 @@ function backdrop(which) {
 }
 function clearStage() {
   scene.replaceChildren(); hud.replaceChildren(); fx.replaceChildren(); ticker.replaceChildren();
+  FXTOP = 0;
   stageEl.classList.remove("shrink", "lobby", "titled", "framed", "howto", "thanked");
 }
 
@@ -382,12 +500,21 @@ function choose(options, layout = "") {
       b.title = [o.label, o.note].filter(Boolean).join(": ");   // the whole of both, if either has to be cut
       // A pressed button stays where it is and goes grey, so the stage above it does not jump.
       if (o.role) b.dataset.role = o.role;
-      b.addEventListener("click", () => { closePeek(); sfx.tick(); for (const k of keys.children) k.disabled = true; b.classList.add("picked"); done({ pick: o.pick ?? i }); });
+      b.addEventListener("click", () => { closePeek(); sfx.tick(); for (const k of keys.children) k.disabled = true; b.classList.add("picked"); if (o.icon === "plus") rewardPicked(); done({ pick: o.pick ?? i }); });
       keys.appendChild(b);
     });
     // Centred once all the keys are in, when each has its final width.
     for (const b of keys.children) for (const part of b.children) centred(part);
   });
+}
+// A reward picked: the creature on the card bobs, and small plus signs and sparkles rise round it.
+function rewardPicked() {
+  const pic = panel.querySelector(".card.note .ccpic"); if (!pic) return;
+  const g = boxOf(pic); sfx.heal();
+  pose(pic, [{ t: "translateY(-3px) scale(1.04)" }, { t: "translateY(-4px)" }, { t: "translateY(-1px)" }], 80);
+  const plus = c => { const p = new Px(9, 9); for (let k = 2; k < 7; k++) { p.set(k, 4, c); p.set(4, k, c); } return p.ink(1).edge(); };
+  flick([0, 1, 2, 3, 4, 5].map(i => [[-.6, 0], [.6, .2], [-.3, .5], [.35, .7]].map(([fx_, d], k) => { const t = (i - k * .7) / 3.5; if (t < 0 || t > 1) return null;
+    return [k % 2 ? FXART.sparkle(2, "y") : plus("g"), g.x + fx_ * g.w * .7, g.y + g.h * (.45 - t * .8) + d, t > .8 ? .5 : 1]; })), 80, panel);
 }
 function askWord(placeholder, button) {
   return new Promise(done => {
@@ -910,6 +1037,7 @@ const arena = {
     // pixels -- until it does not. Nothing of a fighter is ever behind a plate.
     for (const p of Object.values(this.parts))
       while (!fit(p) && p.scale > 2 / 3 + .01) this.rescale(p, p.scale > 1 ? 1 : 2 / 3);
+    FXTOP = Math.max(...Object.values(this.parts).map(p => p.box.offsetTop + p.box.offsetHeight)) + 2;   // effects stay under the plates
   },
   rescale(p, S) {
     const old = p.actor, a = actorOf(p.view, p.side, S);
@@ -947,74 +1075,171 @@ const arena = {
     if (text) { sfx.pop(); anim(this.bubble, [{ transform: "scale(.4)" }, { transform: "scale(1.15)" }, { transform: "scale(1)" }], 280); }
   },
   say(side, text, cls) { const [x, y] = this.head(side); float(x, y, text, cls); },
-  async hurt(side, dmg, o = {}) {
-    const p = this.parts[side], [x, y] = this.mid(side), scale = o.scale || 1;
-    this.state[side].hp -= dmg; this.paint(side);
-    this.say(side, "-" + dmg);
-    if (o.edge) setTimeout(() => this.say(side, W.float_edge, "note"), 160 * tempo);
-    burst(x, y, o.color || "#ff6b4a", scale);
-    if (o.by) bits(x, y, o.by, 7, "out");
-    sfx.hit();
-    if (scale >= 1) anim(stageEl, [{ transform: "none" }, { transform: `translate(${5 * scale}px, ${-3 * scale}px)` }, { transform: `translate(${-4 * scale}px, ${3 * scale}px)` }, { transform: "none" }], 220);
-    const k = 7 * scale * -p.dir, white = "brightness(0) invert(1)";
-    await anim(p.body, [{ transform: "none", filter: "none" }, { transform: `translateX(${k}%) rotate(${k}deg)`, filter: white }, { transform: `translateX(${-k * .6}%)`, filter: "none" },
-      { transform: `translateX(${k * .4}%)`, filter: white }, { transform: "none", filter: "none" }], 380);
+  // Where a fighter is, in stage pixels: across its middle, the top and bottom of its body, its front edge.
+  where(side) {
+    const p = this.parts[side], a = p.actor, b = boxOf(a), v = n => parseFloat(a.style.getPropertyValue(n));
+    const left = b.x - b.w / 2 + (v("--lx") || 0), right = b.x - b.w / 2 + (v("--rx") || b.w);
+    const top = b.y - b.h / 2 + b.h * a.spanTop, bot = b.y - b.h / 2 + b.h * a.spanBot;
+    return { x: (left + right) / 2, top, bot, mid: (top + bot) / 2, w: right - left, h: bot - top, front: p.dir > 0 ? right : left, dir: p.dir, el: p.element };
   },
-  async mend(side, n) {
-    const [x, y] = this.mid(side), s = this.state[side];
-    s.hp = Math.min(s.max, s.hp + n); this.paint(side);
-    this.say(side, "+" + n, "heal"); bits(x, y, "green", 7, "up"); sfx.heal();
-    await anim(this.parts[side].body, [{ transform: "none" }, { transform: "translateY(-12%) scale(.96, 1.06)" }, { transform: "none" }], 460);
+  // A number over a head: it pops, rises a few pixels a frame and goes. Hits the element is good against: bigger, in its colour.
+  number(side, text, c, s = 2) {
+    // beside the head on its far side, away from the one that came at it, rising toward the plates
+    const g = this.where(side), art = numberArt(text, c, s), x = g.x - g.dir * (g.w / 2 + art.w / 2), y0 = Math.max(g.top + 6, FXTOP + 11 + art.h / 2);
+    return flick([0, 4, 7, 9, 10, 11].map((up, i) => [[art, x, y0 - up, i === 5 ? .5 : 1]]), 80);
+  },
+  // the pieces an element throws off a hit: sparks, drops or leaves
+  piece(element, i) { return element === "fire" ? FXART.flame(6, i % 2 ? "o" : "R") : element === "water" ? FXART.drop(6, i % 2 ? "b" : "B") : element === "grass" ? FXART.leaf(9, i % 2 ? "g" : "m", i * 50) : FXART.mote(3, "Y"); },
+  async hurt(side, dmg, o = {}) {
+    const p = this.parts[side], g = this.where(side), scale = o.scale || 1, big = scale > 1, small = scale < 1;
+    this.state[side].hp -= dmg; this.paint(side); sfx.hit();
+    if (o.edge) setTimeout(() => this.say(side, W.float_edge, "note"), 160 * tempo);
+    const ix = lerp(g.x, g.front, .7), iy = g.mid, col = o.by && ELCOL[o.by], hue = col ? col[0] : "y";
+    const frames = [];
+    if (small) [1, 2, 3, 2].forEach((R, i) => frames.push([[FXART.sparkle(R, o.color || "v"), ix, iy - i * 2]]));
+    else {
+      const R = big ? 5 : 4, spread = [10, 17, 23, 27];
+      frames.push([[FXART.slash(big ? 16 : 13, -g.dir, "Y"), ix, iy]]);
+      frames.push([[FXART.star(R * 2, hue === "y" ? "Y" : hue), ix, iy]]);
+      frames.push([[FXART.star(R * 3, "w"), ix, iy], [FXART.star(R, "Y", 4), ix, iy]]);
+      for (let i = 0; i < 4; i++) {
+        const f = i < 2 ? [[FXART.sparkle(i ? 3 : 5, "y"), ix, iy]] : [];
+        for (let k = 0; k < (big ? 8 : 5); k++) { const t = k / (big ? 8 : 5) * Math.PI * 2 + .4;
+          f.push([this.piece(o.by, k), ix + Math.cos(t) * spread[i], iy + Math.sin(t) * spread[i] * .8 + i * i, i === 3 ? .5 : 1]); }
+        frames.push(f);
+      }
+    }
+    const k = Math.round((small ? 2 : big ? 6 : 4) * -g.dir);
+    const flinch = pose(p.body, [{ t: `translateX(${k}px)`, f: FLASH }, { t: `translateX(${k * 1.5}px)` }, { t: `translateX(${k}px)`, f: FLASH }, { t: `translateX(${k / 2}px)` }], 70);
+    if (scale >= 1) pose(stageEl, [{ t: `translate(${2 * scale}px, -1px)` }, { t: `translate(${-2 * scale}px, 1px)` }, { t: "translate(1px, 0)" }], 40);
+    const n = this.number(side, "-" + dmg, o.edge && col ? col[1] : small ? "V" : "R", o.edge || big ? 3 : 2);
+    await Promise.all([flick(frames, 60), flinch, n]);
+  },
+  async mend(side, n, leaves) {
+    const g = this.where(side); sfx.heal();
+    const frames = [0, 1, 2, 3, 4, 5].map(i => { const f = [];
+      for (let k = 0; k < 4; k++) { const t = (i - k * .7) / 4; if (t < 0 || t > 1) continue;
+        const x = g.x + (k % 2 ? 1 : -1) * g.w * (.25 + .1 * k), y = lerp(g.bot - 4, g.top, t);
+        f.push([leaves && k % 2 ? FXART.leaf(7, "g", 30 + i * 25) : FXART.heart(1, "p"), x + Math.sin(i + k) * 2, y, t > .8 ? .5 : 1]); }
+      return f; });
+    await Promise.all([flick(frames, 80), this.number(side, "+" + n, "g", 2),
+      pose(this.parts[side].body, [{ t: "translateY(-3px) scale(.96, 1.06)" }, { t: "translateY(-5px) scale(.97, 1.04)" }, { t: "translateY(-2px)" }], 80)]);
+    const s = this.state[side]; s.hp = Math.min(s.max, s.hp + n); this.paint(side);
+  },
+  // The dome a guarding creature holds up in front of it: drawn for its size, raised in three steps.
+  raise(side, mirror) {
+    // as tall as the creature and two pixels more, so its top stays clear of the plate above
+    const p = this.parts[side], a = p.actor, v = n => parseFloat(a.style.getPropertyValue(n)), h = Math.round(v("--botx") - v("--topx") - 2);
+    const art = FXART.dome(h, p.dir, mirror ? "l" : "c"), c = art.canvas();
+    c.style.left = (p.dir > 0 ? v("--rx") - 4 : v("--lx") - art.w + 4) + "px"; c.style.top = v("--topx") - 2 + "px";
+    p.shield.replaceChildren(c); p.shield.classList.add("on"); if (mirror) p.shield.classList.add("mirror");
+    p.shield.dome = { h, mirror };
+    pose(p.shield, [{ t: "scaleY(.4)", o: .6 }, { t: "scaleY(1.12)" }, { t: "scaleY(.96)" }], 50);
+  },
+  // A strike on the dome: a clang of light where it lands, the dome knocked back a pixel.
+  async clang(side, colour = "y") {
+    const p = this.parts[side], g = this.where(side), x = g.front + g.dir * 8, y = g.mid; sfx.block();
+    const sp = (R, d) => [[FXART.sparkle(R, "w"), x + d, y - d], [FXART.sparkle(R, "w"), x - d * .5, y + d], [FXART.sparkle(R, "w"), x + d * .3, y + d * .9]];
+    await Promise.all([
+      flick([[[FXART.sparkle(4), x, y]], [[FXART.star(10, colour, 4), x, y]], [[FXART.star(14, "w", 8), x, y], [FXART.star(6, colour, 4), x, y], ...sp(3, 12)], [[FXART.sparkle(7, colour), x, y], ...sp(2, 18)], [...sp(1, 22)]], 60),
+      pose(p.shield, [{ t: `translateX(${-g.dir * 2}px)` }, { t: `translateX(${g.dir}px)` }, {}], 55, true),
+    ]);
+  },
+  // A special through the dome: it cracks, breaks into pieces that fall, and is gone.
+  async crack(side) {
+    const p = this.parts[side], d = p.shield.dome; if (!d) return;
+    const art = FXART.dome(d.h, p.dir, d.mirror ? "l" : "c", true), c = art.canvas(), old = p.shield.firstChild;
+    if (old) { c.style.cssText = old.style.cssText; old.replaceWith(c); }
+    sfx.crack(); await pause(FRAME(120));
+    const g = this.where(side), x = g.front + g.dir * 4;
+    p.shield.classList.remove("on");
+    await flick([0, 1, 2, 3, 4].map(i => [-.4, -.15, .1, .35].map((f, k) => [FXART.shard(5, d.mirror ? "l" : "c", k * 70 + i * 40), x + g.dir * (i * (k + 1)), g.mid + f * g.h + i * i * 1.5, i === 4 ? .4 : 1])), 70);
   },
   async block(side, word, step) {
-    const p = this.parts[side], [x, y] = this.mid(side);
-    this.say(side, word, "note"); sfx.block();
-    await anim(p.shield, [{ transform: "scale(1)" }, { transform: "scale(1.25)" }, { transform: "scale(.95)" }, { transform: "scale(1)" }], 300);
-    if (step && step.gain) { bits(x, y, "gold", 5, "in", 60); this.qi(side, step); this.say(side, W.float_qi, "qi"); sfx.pop(); }
+    const g = this.where(side), p = this.parts[side];
+    this.say(side, word, "note");
+    await this.clang(side, p.shield.classList.contains("mirror") ? "l" : "y");
+    if (step && step.gain) {
+      await flick([0, 1, 2, 3].map(i => [0, 1, 2].map(k => [FXART.mote(i > 2 ? 1 : 2, "y"), lerp(g.front + g.dir * 14 + k * 4, g.x, i / 3), lerp(g.mid - 10 + k * 10, g.mid, i / 3)])), 60);
+      this.qi(side, step); this.say(side, W.float_qi, "qi"); this.popPip(side); sfx.pop();
+    }
   },
-  // Run across, hand the moment of contact to `impact`, run back. `half`: both
-  // are running, and they meet in the middle.
+  popPip(side) { const p = this.parts[side], dot = p.pips.children[Math.max(0, this.state[side].qi - 1)];
+    if (dot) pose(dot, [{ t: "scale(2)" }, { t: "scale(1.5)" }, { t: "scale(1.2)" }, {}], 60); },
+  // Run across, hand the moment of contact to `impact`, run back -- in steps. `half`: both are running, and they meet in the middle.
   async lunge(side, impact, half) {
     const p = this.parts[side], a = boxOf(p.actor), t = boxOf(this.parts[this.other(side)].actor);
-    const d = half ? (t.x - a.x) / 2 - p.dir * a.w * .3 : t.x - a.x - p.dir * a.w * .6;
+    const d = half ? (t.x - a.x) / 2 - p.dir * a.w * .3 : t.x - a.x - p.dir * a.w * .6, go = x => ({ t: `translateX(${Math.round(x)}px)` });
     p.actor.style.zIndex = 2;
-    anim(p.body, [{ transform: "scale(1)" }, { transform: "scale(1.15, .85)", offset: .14 }, { transform: "scale(.9, 1.1)", offset: .4 }, { transform: "scale(1)" }], 640);
-    const going = anim(p.actor, [{ transform: "none" }, { transform: `translateX(${-18 * p.dir}px)`, offset: .16 }, { transform: `translateX(${d}px)`, offset: .42 },
-      { transform: `translateX(${d}px)`, offset: .56 }, { transform: "none" }], 640, { easing: "ease-in-out" });
-    await sleep(640 * .42);
-    await Promise.all([impact(), going]);
+    pose(p.body, [{ t: "scale(1.12, .88)" }, { t: "scale(1.12, .88)" }, { t: "scale(.9, 1.1)" }, { t: "scale(.95, 1.05)" }], 60);
+    await pose(p.actor, [go(-p.dir * 4), go(-p.dir * 8), go(d * .5), go(d)], 60, true);
+    await Promise.all([impact(), pose(p.actor, [go(d), go(d), go(d * .6), go(d * .25)], 80)]);
     p.actor.style.zIndex = "";
   },
+  // Charge: motes rise from the ground into it, a ring goes out from it, and the new pip pops on its plate.
   async charge(side, step) {
-    const [x, y] = this.mid(side);
-    sfx.charge(); bits(x, y, "gold", 8, "in");
-    await anim(this.parts[side].body, [{ transform: "scale(1)" }, { transform: "scale(1.12, .9)" }, { transform: "scale(.94, 1.1)" }, { transform: "scale(1)" }], 560);
-    this.qi(side, step); this.say(side, W.float_qi, "qi");
-    anim(this.parts[side].pips, [{ transform: "scale(1.6)" }, { transform: "scale(1)" }], 260);
+    const g = this.where(side), p = this.parts[side]; sfx.charge();
+    const motes = [-.4, -.12, .16, .38, -.26, .27];
+    const frames = [0, 1, 2, 3, 4, 5, 6].map(i => { const f = [];
+      motes.forEach((m, j) => { const t = (i - j * .45) / 3.5; if (t < 0 || t > 1) return;
+        f.push([FXART.mote(t > .75 ? 2 : 3, j % 2 ? "w" : "Y"), lerp(g.x + m * g.w * 1.3, g.x, t * t), lerp(g.bot + 2, g.mid, t)]); });
+      if (i >= 4) f.push([FXART.ring(Math.round(g.w * (.3 + (i - 4) * .22)), "Y", 3), g.x, g.mid, i === 6 ? .5 : 1]);
+      return f; });
+    frames[4].then = () => pose(p.body, [{ t: "scale(1.1, .9)" }, { t: "scale(.94, 1.08)" }, {}], 60);
+    await flick(frames, 70);
+    this.qi(side, step); this.say(side, W.float_qi, "qi"); this.popPip(side);
   },
   async shout(text, dim = true) {
     this.banner.textContent = text;
-    if (dim) anim(this.dimmer, [{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 1, offset: .8 }, { opacity: 0 }], 820);
+    if (dim) anim(this.dimmer, [{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 1, offset: .8 }, { opacity: 0 }], 820, { easing: "steps(4)" });
     await anim(this.banner, [{ opacity: 0, transform: "translateX(-40%) rotate(-3deg)" }, { opacity: 1, transform: "translateX(0) rotate(-3deg)", offset: .2 },
-      { opacity: 1, transform: "translateX(0) rotate(-3deg)", offset: .8 }, { opacity: 0, transform: "translateX(40%) rotate(-3deg)" }], 820);
+      { opacity: 1, transform: "translateX(0) rotate(-3deg)", offset: .8 }, { opacity: 0, transform: "translateX(40%) rotate(-3deg)" }], 820, { easing: "steps(8)" });
   },
-  async beam(side) {                         // pierce: one line, from this end to that
-    const p = this.parts[side], [x, y] = this.mid(side), [x2] = this.mid(this.other(side)), n = el("div", "beam");
-    n.style.left = Math.min(x, x2) + "px"; n.style.top = y + "px"; n.style.width = Math.abs(x2 - x) + 30 + "px";
-    n.style.transformOrigin = p.dir > 0 ? "left" : "right"; fx.appendChild(n);
-    await anim(n, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], 170, { easing: "ease-in" });
-    anim(n, [{ opacity: 1 }, { opacity: 0 }], 280).then(() => n.remove());
+  // Pierce: a lance from this one's front, straight through to the other.
+  async lance(side) {
+    const g = this.where(side), t = this.where(this.other(side)), art = FXART.lance(30, g.dir), y = g.mid, x0 = g.front, x1 = t.x + g.dir * 10;
+    await flick([0, 1, 2, 3].map(i => { const x = lerp(x0, x1, i / 3), f = [[art, x, y]];
+      for (let k = 1; k <= 2; k++) f.push([FXART.sparkle(1, "w"), x - g.dir * (18 + k * 8), y + (k % 2 ? -4 : 4)]);
+      return f; }), 55);
+  },
+  // Burst: a blast of the element going out from the one hit.
+  async blast(side, element) {
+    const g = this.where(side), col = ELCOL[element] || ELCOL.fire;
+    await flick([0, 1, 2, 3, 4, 5].map(i => { const f = [];
+      if (i < 4) f.push([FXART.star([6, 10, 14, 12][i], i % 2 ? "w" : col[0], 8), g.x, g.mid]);
+      if (i >= 1) for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, r = 6 + i * 6; f.push([this.piece(element, k + i), g.x + Math.cos(a) * r, g.mid + Math.sin(a) * r * .7, i === 5 ? .5 : 1]); }
+      if (i >= 2) f.push([FXART.ring(10 + i * 5, col[0], 2), g.x, g.mid, i >= 4 ? .5 : 1]);
+      return f; }), 70);
+  },
+  // Drain: hearts drawn out of the one hit, in an arc back to the drainer.
+  async drain(from, to) {
+    const a = this.where(from), b = this.where(to);
+    await flick([0, 1, 2, 3, 4, 5].map(i => [0, 1, 2, 3].map(k => { const t = (i - k * .6) / 3.5; if (t < 0 || t > 1) return null;
+      return [k % 2 ? FXART.mote(2, "p") : FXART.heart(1, "p"), lerp(a.x, b.x, t), lerp(a.mid, b.mid, t) - Math.sin(t * Math.PI) * 18 + (k - 1.5) * 3]; })), 70);
+  },
+  // Venom: bubbles over the one poisoned, rising and popping, a drop running down.
+  async venom(side, n = 6) {
+    const g = this.where(side);
+    await flick([0, 1, 2, 3, 4, 5].slice(0, n).map(i => { const f = [];
+      for (let k = 0; k < 4; k++) { const t = (i - k * .8) / 3; if (t < 0 || t > 1) continue;
+        f.push([t > .85 ? FXART.sparkle(2, "v") : FXART.bubble(k % 2 ? 2 : 3, k % 2 ? "l" : "v"), g.x + (k - 1.5) * g.w * .25, lerp(g.mid + 6, g.top - 2, t)]); }
+      return f; }), 80);
+  },
+  // Mirror: a glint runs down the raised mirror.
+  async glint(side) {
+    const g = this.where(side), x = g.front + g.dir * 6;
+    await flick([0, 1, 2, 3].map(i => [[FXART.sparkle(i === 1 ? 5 : 3, "w"), x, g.top + 4 + i * g.h / 4]]), 70);
   },
   // One step of a round, as arena_rules.resolve wrote it down.
   async play(step) {
     const me = step.who, foe = this.other(me), kind = this.parts[me].element;
     if (step.kind === "guard") return sleep(160);
     if (step.kind === "charge") return this.charge(me, step);
-    if (step.kind === "poison") { const [x, y] = this.mid(me); bits(x, y, "purple", 5, "up"); return this.hurt(me, step.dmg, { scale: .6, color: "#9a5be0" }); }
+    if (step.kind === "poison") { await this.venom(me, 3); return this.hurt(me, step.dmg, { scale: .6, color: "v" }); }
     if (step.kind === "strike") {
       sfx.swing();
       await this.lunge(me, async () => {
-        if (step.blocked) { await this.block(foe, W.float_blocked, step); if (step.back) await this.hurt(me, step.back, { scale: .6 }); }
+        if (step.blocked) { await this.block(foe, W.float_blocked, step); if (step.back) await this.hurt(me, step.back, { scale: .6, color: "w" }); }
         else if (step.reflected) { await this.block(foe, W.float_bounced); await this.hurt(me, step.dmg, { by: kind }); }
         else await this.hurt(foe, step.dmg, { by: kind, edge: step.edge });
       });
@@ -1022,25 +1247,26 @@ const arena = {
     }
     this.qi(me, step); sfx.special();
     await this.shout(step.shout || step.label);
-    if (step.special === "mirror") { if (step.wasted) { this.say(me, W.float_no_target, "note"); await sleep(420); } return; }
-    if (step.special === "heal") { if (step.heal) return this.mend(me, step.heal); this.say(me, W.float_full, "note"); return sleep(420); }
+    if (step.special === "mirror") { await this.glint(me); if (step.wasted) { this.say(me, W.float_no_target, "note"); await sleep(300); } return; }
+    if (step.special === "heal") { if (step.heal) return this.mend(me, step.heal, true); this.say(me, W.float_full, "note"); await this.glint(me); return; }
     if (step.special === "venom") {
-      const victim = step.poison, [x, y] = this.mid(victim);
+      const victim = step.poison;
       if (step.mirrored) await this.block(foe, W.float_bounced);
       this.state[victim].poisoned = true;
-      bits(x, y, "purple", 9, "up"); this.say(victim, W.float_poisoned, "note"); this.paint(victim);
-      return sleep(520);
+      this.say(victim, W.float_poisoned, "note"); this.paint(victim);
+      return this.venom(victim);
     }
     const target = step.mirrored ? me : foe;
     const land = async () => {
       if (step.mirrored) await this.block(foe, W.float_bounced);
-      else if (step.guarded) await this.block(foe, step.special === "pierce" ? W.float_pierced : W.float_halved);
+      else if (step.guarded) { if (step.special === "pierce") { this.say(foe, W.float_pierced, "note"); await this.crack(foe); } else await this.block(foe, W.float_halved); }
+      if (step.special === "burst") await this.blast(target, kind);
       await this.hurt(target, step.dmg, { scale: 1.5, by: kind, edge: step.edge && !step.mirrored });
     };
-    if (step.special === "pierce") { sfx.swing(); await this.beam(me); await land(); }
+    if (step.special === "pierce") { sfx.swing(); await this.lance(me); await land(); }
     else if (step.special === "drain") {
       await land();
-      if (step.heal) { const [x, y] = this.mid(me); bits(x, y, "red", 8, "in"); await this.mend(me, step.heal); }
+      if (step.heal) { await this.drain(target, me); await this.mend(me, step.heal); }
     } else { sfx.swing(); await this.lunge(me, land); }
   },
   async clash(a, b) {                        // both struck: both run, and meet in the middle
@@ -1057,8 +1283,7 @@ const arena = {
     for (const side of ["me", "foe"]) {
       const act = c.acts[side], p = this.parts[side];
       p.badge.textContent = act.label; p.badge.classList.add("on");
-      if (act.act === "guard") p.shield.classList.add("on");
-      if (act.mirror) p.shield.classList.add("on", "mirror");
+      if (act.act === "guard" || act.mirror) this.raise(side, !!act.mirror);
     }
     sfx.tick(); await sleep(520);
     // What happened, said in the box under the stage, each step long enough to read.
@@ -1071,7 +1296,7 @@ const arena = {
       if (plain.length === 2 && plain.includes(step)) continue;
       show(step); await this.play(step); await held(); await sleep(140);
     }
-    for (const p of Object.values(this.parts)) { p.badge.classList.remove("on"); p.shield.classList.remove("on", "mirror"); }
+    for (const p of Object.values(this.parts)) { p.badge.classList.remove("on"); p.shield.classList.remove("on", "mirror"); p.shield.replaceChildren(); p.shield.dome = null; }
     this.sync(c.me, c.foe);
     if (c.verdict.text) { tick(c.verdict.text, c.verdict.mood); say(c.verdict.text, c.verdict.mood === "bad"); shown = Date.now(); await held(); }
   },
@@ -1087,14 +1312,20 @@ const arena = {
     const down = ["me", "foe"].filter(side => this.state[side].hp <= 0), up = ["me", "foe"].find(side => this.state[side].hp > 0);
     this.intent(""); sfx.ko(); tunes.stop(); tunes.hurry(false);   // the music stops dead on the blow, as it should
     if (c.line) tick(c.line, "bad");
-    await Promise.all(down.map(side => {
-      const p = this.parts[side], [x, y] = this.head(side);
+    // The one knocked out squashes, sees stars, tips over and fades, a step at a time; the one standing hops.
+    await Promise.all(down.map(async side => {
+      const p = this.parts[side], g = this.where(side), d = -p.dir;
       p.actor.querySelector(".shadow").style.opacity = 0;      // the shadow does not fall over with it
-      bits(x, y, "star", 5, "out", 50);
-      return anim(p.actor, [{ transform: "none", opacity: 1 }, { transform: `translateY(-14%) rotate(${-40 * p.dir}deg)`, opacity: 1, offset: .3 },
-        { transform: `translateY(10%) rotate(${-95 * p.dir}deg)`, opacity: 1, offset: .7 }, { transform: `translateY(10%) rotate(${-95 * p.dir}deg)`, opacity: .35 }], 760, { fill: "forwards" });
+      await pose(p.body, [{ t: "scale(1.2, .75)", f: FLASH }, { t: "scale(1.25, .7)" }, { t: "scale(.9, 1.1)" }], 70);
+      const daze = flick([0, 1, 2, 3, 4, 5].map(i => [[FXART.daze(i * .9), g.x, g.top + 4]]), 90);   // round its head, under the plate
+      await pose(p.actor, [{ t: `rotate(${8 * d}deg)` }, { t: `rotate(${-6 * d}deg)` }, { t: `rotate(${10 * d}deg)` }, { t: `rotate(${30 * d}deg) translateY(4%)` },
+        { t: `rotate(${60 * d}deg) translateY(8%)` }, { t: `rotate(${90 * d}deg) translateY(10%)` }], 80, true);
+      await daze;
+      await pose(p.actor, [.75, .5, .35].map(o => ({ t: `rotate(${90 * d}deg) translateY(10%)`, o })), 90, true);
     }));
-    if (up) anim(this.parts[up].actor, [{ transform: "none" }, { transform: "translateY(-22%)" }, { transform: "none" }, { transform: "translateY(-12%)" }, { transform: "none" }], 760);
+    if (up) { const b = this.parts[up].body, top = this.where(up).top, H = Math.max(3, Math.min(14, Math.floor(top - FXTOP - 2)));   // never up into its plate
+      const at = (f, sx = 1, sy = 1) => ({ t: `translateY(${-Math.round(H * f)}px) scale(${sx}, ${sy})` });
+      pose(b, [at(0, 1.1, .9), at(.6, .92, 1.08), at(1), at(.6), at(0, 1.1, .9), at(.5, .95, 1.05), at(.25), {}], 70); }
     if (c.won) { confetti(26); if (!HAS_MUSIC) sfx.win(); }
     tunes.play(!c.won ? "defeat" : SEAT === 0 ? "champion" : "victory");
     await this.shout(c.banner, false);
@@ -1192,7 +1423,8 @@ function drawLobby(c, still) {
   LOBBY = c; clearStage(); stageEl.classList.add("lobby"); backdrop("lobby");
   const steps = el("div", "steps"), made = [];
   c.seats.forEach((seat, i) => {
-    const p = el("div", `podium p${i + 1}` + (i === c.next ? " next" : "")), actor = actorOf(seat.card, "");
+    // a new champion comes in bare, and its crown lands on it after
+    const bare = i === c.drop && !still && seat.card.bare, p = el("div", `podium p${i + 1}` + (i === c.next ? " next" : "")), actor = actorOf(bare ? Object.assign({}, seat.card, seat.card.bare) : seat.card, "");
     // Its feet stand on the top edge of the step.
     actor.style.marginBottom = -(SIDE - Math.round(SIDE * actor.spanBot)) - 3 + "px";   // three pixels into the top face
     // A toy block: a light top face the creature stands on, a two-tone front with a trim line, a base lip,
@@ -1208,7 +1440,7 @@ function drawLobby(c, still) {
     peekable(p, { name: seat.card.name, panel: seat.panel });
     made[i] = { p, actor, block };
     if (i === c.next) actor.appendChild(el("div", "arrow", W.fight_it_first));
-    if (i === c.drop && !still) anim(actor, [{ transform: "translateY(-260%)" }, { transform: "translateY(0)", offset: .55 }, { transform: "translateY(-18%)", offset: .75 }, { transform: "none" }], 900, { easing: "ease-in" });
+    if (i === c.drop && !still) { actor.style.transform = "translateY(-260%)"; made[i].bare = bare; }
   });
   // Second, first, third from the left: the highest in the middle.
   for (const i of [1, 0, 2]) if (made[i]) steps.appendChild(made[i].p);
@@ -1255,12 +1487,38 @@ function drawLobby(c, still) {
       .filter(h => high(h.c.top + h.t * zk)).map(h => [x(h.c.left) + 20, x(h.c.right) - 20]),
   ];
   scene.appendChild(bunting(stageEl.clientWidth, skip));
+  const dropped = made[c.drop];
+  if (dropped && !still) takeSeat(dropped, c.seats[c.drop].card);
   const busy = [...scene.querySelectorAll(".actor .body canvas, .actor .pad, .block, .arrow")].map(n => n.getBoundingClientRect());
   [[14, 30], [120, 24], [250, 20], [380, 26], [484, 34], [60, 60], [440, 64], [170, 48], [330, 50]].forEach(([x, y], k) => {
     const b = el("i", "speck " + (k % 3 === 0 ? "y" : k % 3 === 1 ? "p" : "w")); b.style.left = x + "px"; b.style.top = y + "px"; scene.appendChild(b);
     const r = b.getBoundingClientRect(), m = 6;
     if (busy.some(q => r.right + m > q.left && r.left - m < q.right && r.bottom + m > q.top && r.top - m < q.bottom)) b.remove();
   });
+}
+// Taking a seat: it falls onto its step in four frames, squashes, and a puff of dust and a star come off the step.
+// A new champion then has its crown land on its head: the crown falls in steps, bounces once and the creature wears it.
+async function takeSeat(m, card) {
+  const { actor } = m, body = actor.querySelector(".body"), fall = [-260, -190, -125, -60, 0].map(y => ({ t: `translateY(${y}%)` }));
+  await pose(actor, fall, 70);
+  const g = boxOf(actor), feet = g.y - g.h / 2 + g.h * actor.spanBot, top = g.y - g.h / 2 + g.h * actor.spanTop;
+  sfx.pop();
+  await Promise.all([
+    pose(body, [{ t: "scale(1.18, .82)" }, { t: "scale(1.1, .9)" }, { t: "scale(.95, 1.06)" }, {}], 70),
+    flick([0, 1, 2, 3].map(i => { const f = [-1, 1].flatMap(s => [[FXART.bubble(i < 2 ? 3 : 2, "n"), g.x + s * (10 + i * 6), feet - 2 - i],
+      [FXART.bubble(2, "s"), g.x + s * (18 + i * 7), feet - i * 2, i === 3 ? .5 : 1]]);
+      if (i < 2) f.push([FXART.sparkle(i ? 2 : 3, "y"), g.x + 26, top - 2 - i * 3]); return f; }), 70),
+  ]);
+  if (!m.bare) return;
+  const crown = FXART.crown(), head = top + 2;
+  await flick([-60, -42, -26, -12, -4].map(dy => [[crown, g.x, head + dy]]), 60);
+  const worn = actorOf(card, ""); worn.style.marginBottom = actor.style.marginBottom; worn.className = actor.className;
+  [...actor.children].filter(n => n.classList.contains("arrow")).forEach(n => worn.appendChild(n));
+  actor.replaceWith(worn); m.actor = worn; sfx.pop();
+  await Promise.all([
+    pose(worn.querySelector(".body"), [{ t: "scale(1.12, .88)" }, { t: "scale(.96, 1.05)" }, {}], 70),
+    flick([0, 1, 2, 3].map(i => [[-1, 1].map(s => [FXART.sparkle(i === 1 ? 4 : 2, i % 2 ? "Y" : "w"), g.x + s * (14 + i * 3), head - 6 - i * 2]), [[FXART.star(5 + i, "Y", 4), g.x, head - 12, i === 3 ? .5 : 1]]].flat()), 70),
+  ]);
 }
 // The egg is drawn the way the creatures are: a few big square pixels, an
 // outline, three spots and a shadow down one side.
@@ -1286,7 +1544,21 @@ function eggPicture() {
   return c;
 }
 // A crack across the egg's shoulders, drawn in the outline's ink a pixel at a time: the first part, then the rest.
-const CRACK = [[[13, 31], [18, 27], [22, 33], [27, 28]], [[27, 28], [32, 34], [37, 29], [42, 33], [47, 30]]];
+const CRACK = [[[13, 31], [18, 27], [22, 33], [27, 28]], [[27, 28], [32, 34], [37, 29], [42, 33], [47, 30]], [[32, 34], [30, 39], [33, 44]]];
+// The egg in two along its crack: the lid above the line, the cup below, each cut edge inked.
+function splitEgg(pic) {
+  const pts = [...CRACK[0], ...CRACK[1].slice(1)], ink = themed("--creature-ink") || "#2b2320";
+  const line = x => { if (x <= pts[0][0]) return pts[0][1];
+    for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; if (x <= x1) return Math.round(y0 + (y1 - y0) * (x - x0) / (x1 - x0)); }
+    return pts[pts.length - 1][1]; };
+  const full = pic.getContext("2d").getImageData(0, 0, pic.width, pic.height).data;
+  return [0, 1].map(half => { const c = document.createElement("canvas"); c.width = pic.width; c.height = pic.height;
+    const g = c.getContext("2d"); g.drawImage(pic, 0, 0); g.fillStyle = ink;
+    for (let x = 0; x < pic.width; x++) { const y = line(x);
+      if (half === 0) g.clearRect(x, y + 1, 1, pic.height); else g.clearRect(x, 0, 1, y);
+      if (full[(y * pic.width + x) * 4 + 3]) g.fillRect(x, y, 1, 1); }
+    c.className = half ? "cup" : "lid"; return c; });
+}
 function crackEgg(canvas, part) {
   const g = canvas.getContext("2d"); g.fillStyle = themed("--creature-ink") || "#2b2320";
   const pts = CRACK[part];
@@ -1294,7 +1566,7 @@ function crackEgg(canvas, part) {
     for (let k = 0; k <= n; k++) g.fillRect(Math.round(x0 + (x1 - x0) * k / n), Math.round(y0 + (y1 - y0) * k / n), 1, 1); }
 }
 // While the model reads the word the egg rocks in bursts that grow wider and come closer together, and cracks:
-// a first crack after the second burst, the rest of it after the fourth. Something is plainly about to happen.
+// a first crack after the second burst, the rest of it after the fourth, a branch down after the sixth. Something is plainly about to happen.
 function eggScene() {
   clearStage(); stageEl.classList.add("lobby"); backdrop("lobby");
   const egg = el("div", "egg"), pic = eggPicture();
@@ -1307,7 +1579,7 @@ function eggScene() {
       const deg = Math.min(3 + n * 2.5, 15);
       await anim(egg, [0, -deg, deg, -deg * .6, deg * .6, 0].map(d => ({ transform: `rotate(${d}deg)` })), 560, { easing: "steps(6)" });
       if (!alive) break;
-      n += 1; if (n === 2 || n === 4) { crackEgg(pic, n / 2 - 1); sfx.crack(); }
+      n += 1; if (n % 2 === 0 && n <= 6) { crackEgg(pic, n / 2 - 1); sfx.crack(); }
       await sleep(Math.max(220, 950 - n * 150));
     }
   })();
@@ -1529,17 +1801,30 @@ const handlers = {
     STANDIN.mine(c.card.name);
     const egg = scene.querySelector(".egg") || eggScene();
     egg.stop?.(); egg.getAnimations().forEach(a => a.cancel());
-    const pic = egg.querySelector("canvas"); crackEgg(pic, 0); crackEgg(pic, 1);
-    for (const [deg, ms] of [[11, 440], [18, 380]]) {
-      sfx.crack();
-      await anim(egg, [0, -deg, deg, -deg, deg, 0].map(d => ({ transform: `rotate(${d}deg)` })), ms, { easing: "ease-in-out" });
-      await sleep(90);
-    }
-    const b = boxOf(egg);
-    sfx.hatch(); tunes.play("born"); burst(b.x, b.y, "#fff", 1.6); bits(b.x, b.y, "star", 10, "out", 110);
-    await anim(egg, [{ transform: "scale(1)", opacity: 1 }, { transform: "scale(1.5)", opacity: 0 }], 200);
-    const actor = soloScene(c.card);
-    await anim(actor.querySelector(".body"), [{ transform: "scale(.1)" }, { transform: "scale(1.25, .8)", offset: .55 }, { transform: "scale(.92, 1.1)", offset: .8 }, { transform: "scale(1)" }], 560);
+    const pic = egg.querySelector("canvas"); CRACK.forEach((_, i) => crackEgg(pic, i));
+    // two last shakes, harder; then the lid pops off, shell flies, a star goes off and the creature bounces up out of the cup
+    for (const deg of [9, 15]) { sfx.crack(); await pose(egg, [-deg, deg, -deg, deg * .5, 0].map(d => ({ t: `rotate(${d}deg)` })), 55); await sleep(90); }
+    const b = boxOf(egg), [lid, cup] = splitEgg(pic), cx = b.x, cy = b.y - b.h / 2 + 31;
+    const actor = actorOf(c.card, "solo"); actor.style.visibility = "hidden"; scene.appendChild(actor);   // in front of the cup it climbs out of
+    egg.replaceChildren(lid, cup);
+    sfx.hatch(); tunes.play("born");
+    const shell = ["n", "s"], shards = flick([0, 1, 2, 3, 4, 5].map(i => [-150, -110, -70, -30, 20, 200, 160].map((a, k) => { const t = a * Math.PI / 180, r = 6 + i * 7;
+      return [FXART.shard(k % 2 ? 4 : 6, shell[k % 2], k * 60 + i * 35), cx + Math.cos(t) * r, cy + Math.sin(t) * r * .8 + i * i * 1.2, i === 5 ? .5 : 1]; })), 70);
+    const star = flick([[[FXART.star(8, "Y"), cx, cy]], [[FXART.star(14, "w"), cx, cy]], [[FXART.star(18, "Y"), cx, cy], [FXART.sparkle(3), cx - 22, cy - 6], [FXART.sparkle(3), cx + 22, cy - 4]],
+      [[FXART.ring(20, "y", 2), cx, cy], [FXART.sparkle(2), cx - 28, cy - 10], [FXART.sparkle(2), cx + 28, cy - 8]], [[FXART.ring(24, "y", 1), cx, cy, .5]]], 70);
+    const flip = (x, y, d) => ({ t: `translate(${x}px, ${y}px) rotate(${d}deg)` });
+    const lidGoes = pose(lid, [flip(-2, -8, -8), flip(-6, -18, -18), flip(-12, -25, -30), flip(-18, -28, -44), flip(-24, -26, -58), flip(-29, -20, -72), flip(-32, -12, -84)], 70, true);
+    const cupSits = pose(cup, [{ t: "scale(1.1, .88)" }, { t: "scale(.96, 1.05)" }, {}], 70);
+    await pause(FRAME(140));
+    actor.style.visibility = "";
+    const body = actor.querySelector(".body");
+    const rises = pose(body, [{ t: "translateY(34%) scale(.6)" }, { t: "translateY(-6%) scale(.88, 1.14)" }, { t: "translateY(-14%) scale(.96, 1.04)" }, { t: "translateY(-8%)" },
+      { t: "scale(1.16, .84)" }, { t: "scale(.94, 1.06)" }, {}], 75);
+    const g = boxOf(actor), top = g.y - g.h / 2 + g.h * actor.spanTop, left = g.x - 30, right = g.x + 30;
+    const glitter = flick([0, 1, 2, 3, 4, 5].map(i => [[left, top + 6], [right, top + 2], [left + 8, top - 6], [right - 6, top + 18]].map(([x, y], k) =>
+      (i + k) % 3 === 2 ? null : [FXART.sparkle((i + k) % 3 ? 2 : 3, k % 2 ? "w" : "y"), x, y - i])), 80);
+    await Promise.all([shards, star, lidGoes, cupSits, rises, glitter]);
+    await pose(egg, [{ o: .7 }, { o: .4 }, { o: .15 }], 80, true); egg.remove();
     if (c.shiny) { confetti(30); sfx.win(); say(c.shiny, true); await sleep(1300); }
     else await sleep(650);
     showPanel(panelNode(c.panel)); say(c.panel.say || "");

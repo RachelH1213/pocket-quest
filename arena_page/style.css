@@ -214,21 +214,16 @@ i.to { width: 4px; height: 7px; margin-top: 3px; flex: none; background: var(--l
 
 /* ---- what happens in a round */
 .actor .badge { display: none; }
-.shield { position: absolute; inset: 14px 6px; border: 1px solid var(--line); background: rgba(255, 255, 255, .35); opacity: 0; clip-path: var(--round3); }
+.shield { position: absolute; inset: 0; opacity: 0; pointer-events: none; z-index: 1; }
+.actor .shield > canvas { position: absolute; inset: auto; width: auto; height: auto; image-rendering: pixelated; }
 .shield.on { opacity: 1; }
 .float { position: absolute; z-index: 9; padding: 2px 6px 0; height: 19px; white-space: nowrap; pointer-events: none; color: var(--white); background: var(--fire-ink); box-shadow: var(--frame); }
 .float.heal { background: var(--grass-ink); } .float.qi { color: var(--text); background: var(--yellow); } .float.note { color: var(--text); background: var(--white); }
-.burst { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; pointer-events: none; z-index: 6; }
-.burst i { position: absolute; inset: 0; background: var(--line); } .burst b { position: absolute; inset: 3px; }
-.bit { position: absolute; width: 4px; height: 4px; margin: -2px 0 0 -2px; pointer-events: none; z-index: 7; background: var(--yellow); box-shadow: var(--frame); }
-.bit.green { background: var(--mint); } .bit.red, .bit.fire { background: var(--coral); } .bit.purple { background: var(--lilac); } .bit.water { background: var(--blue); } .bit.grass { background: var(--mint); }
-.bit.star { width: 8px; height: 8px; font-size: 0; background: var(--white); }
-.beam { position: absolute; height: 4px; margin-top: -2px; background: var(--white); box-shadow: var(--frame); pointer-events: none; z-index: 6; }
 .dim { position: absolute; inset: 0; background: var(--veil); opacity: 0; z-index: 3; pointer-events: none; }
 .banner { position: absolute; left: 50%; top: 50%; z-index: 8; opacity: 0; pointer-events: none; }
-.confetti { position: absolute; top: -6px; width: 4px; height: 4px; z-index: 9; pointer-events: none; }
 .egg { position: absolute; left: calc(50% - 30px); bottom: 22px; width: 60px; height: 78px; transform-origin: 50% 100%; }
-.egg canvas { width: 100%; height: 100%; }
+.egg canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.egg canvas.lid { transform-origin: 25% 38%; } .egg canvas.cup { transform-origin: 50% 100%; }
 .egg.wobble { animation: wobble 1.1s steps(6) infinite; transform-origin: 50% 100%; }
 @keyframes wobble { 0%, 100% { transform: rotate(0deg); } 20% { transform: rotate(-7deg); } 40% { transform: rotate(7deg); } 60% { transform: rotate(-4deg); } 80% { transform: rotate(4deg); } }
 
@@ -755,3 +750,7 @@ html[lang=zh] .credits { word-break: keep-all; }
 /* ---- still there? (round 15): 8px inside the frame on every side, 4px between rows */
 .card.stillcard { padding: 9px; gap: 4px; }
 .stillcard .bigword { margin: 6px 0 2px; }
+
+/* round 15 E: effects are pixel pictures the program draws, shown a frame at a time */
+.fxp { position: absolute; inset: 0; pointer-events: none; z-index: 7; }
+.fxpix { position: absolute; image-rendering: pixelated; pointer-events: none; }
