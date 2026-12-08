@@ -65,7 +65,7 @@ class Script:
 
     def __init__(self, word="hotpot", moves=None, stop_at=0, skip=False, quiet=None, there=True, idle_titles=0, pages=None):
         self.word, self.moves, self.stop_at = word, moves or self.read_the_bubble, stop_at
-        self.calls, self.panels, self.asked, self.seen_turns = [], [], 0, []
+        self.calls, self.panels, self.asked, self.seen_turns, self.weathers = [], [], 0, [], []
         self._seat = None
         # The frame round a visit: skip how to play; go quiet on these questions
         # (each raises Idle once); be there or not when asked; let the title wait.
@@ -168,8 +168,9 @@ class Script:
                 return index if self._seat <= self.stop_at else 1
         return 0
 
-    def open(self, me, foe):
+    def open(self, me, foe, weather=None):
         self.calls.append("open")
+        self.weathers.append(weather)
         self.shown = {"me": me["hp"], "foe": foe["hp"]}
         self.max = {"me": me["max"], "foe": foe["max"]}
 
@@ -2076,3 +2077,42 @@ class Titles(unittest.TestCase):
         arena.browse(stage, book)
         self.assertEqual(stage.seen, [("cards", 0, False), ("titles", 0, False), ("titles", 1, False), ("titles", 2, False),
                                       ("titles", 2, False), ("titles", 2, False), ("cards", 0, False)])
+
+
+class Weather(unittest.TestCase):
+    """Round 20: the field's weather, new each fight: SUNNY, RAINY, WINDY add 1 to fire, water, grass strikes."""
+
+    def tearDown(self):
+        language.choose("en")
+
+    def test_the_odds_are_four_two_two_two(self):
+        rng, counts = random.Random(5), collections.Counter()
+        for _ in range(20000):
+            counts[rules.pick_weather(rng)] += 1
+        for weather, odds in zip(rules.WEATHERS, rules.WEATHER_ODDS):
+            self.assertAlmostEqual(counts[weather] / 20000, odds / 100, delta=0.015)
+
+    def test_the_weather_adds_one_to_its_elements_strikes_and_the_buttons_say_so(self):
+        fire = rules.new_card("w1", {"element": "fire", "size": "medium", "temper": "steady"})
+        water = rules.new_card("w2", {"element": "water", "size": "medium", "temper": "steady"})
+        for weather, mine in (("clear", 5), ("sunny", 6), ("rainy", 5), ("windy", 5)):
+            me, foe = rules.Fighter(fire), rules.Fighter(water)
+            rules.set_weather(weather, me, foe)
+            self.assertEqual(rules.hit(me, foe), mine)
+            steps = rules.resolve(me, foe, "strike", "charge")
+            self.assertEqual([s["dmg"] for s in steps if s["kind"] == "strike"], [mine])
+            self.assertIn(str(mine), words.foresee(me, foe, "charge", "strike"))
+        me, foe = rules.Fighter(fire), rules.Fighter(water)
+        rules.set_weather("rainy", me, foe)
+        self.assertEqual(rules.hit(foe, me), 5 + rules.EDGE + 1)       # its edge and the rain
+        self.assertIn(str(5 + rules.EDGE + 1), words.intent(me, foe, "strike")[0])
+
+    def test_every_fight_has_weather_on_the_challenge_and_the_fight(self):
+        stage, roll, ladder = run("hotpot", 4)
+        self.assertTrue(stage.weathers and all(w["key"] in rules.WEATHERS for w in stage.weathers))
+        versus = [spec for spec in stage.panels if spec.get("kind") == "versus"]
+        self.assertEqual([v["weather"]["key"] for v in versus], [w["key"] for w in stage.weathers])
+        for code in language.LANGUAGES:
+            language.choose(code)
+            for weather in rules.WEATHERS:
+                self.assertNotIn("{", arena.weather_view(weather)["line"])

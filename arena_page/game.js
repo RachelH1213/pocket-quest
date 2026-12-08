@@ -81,6 +81,11 @@ const BITS = {
   heldshield: ["#######", "#ooooo#", "#ooooo#", "#ooooo#", ".#ooo#.", ".#ooo#.", "..#o#..", "...#..."],
   times: ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"],
   gear: ["#..##..#", ".######.", ".##..##.", "###..###", "###..###", ".##..##.", ".######.", "#..##..#"],
+  // the field's weather, for its badge
+  sunny: ["#..#..#.", ".#.#.#..", "..###...", "###o###.", "..###...", ".#.#.#..", "#..#..#.", "........"],
+  rainy: ["..###...", ".#ooo##.", "#oooooo#", "########", "........", ".#..#..#", "#..#..#.", "........"],
+  windy: ["......#.", "######.#", "......#.", "..#.....", "#######.", "........", ".####...", ".....#.."],
+  clear: ["........", "...##...", "..#oo##.", ".#ooooo#", "########", "........", "........", "........"],
   mute: ["...#....", "..##....", "####.#.#", "####..#.", "####..#.", "####.#.#", "..##....", "...#...."],
 };
 function pix(name) {
@@ -535,6 +540,36 @@ function clearStage() {
   scene.replaceChildren(); hud.replaceChildren(); fx.replaceChildren(); ticker.replaceChildren();
   FXTOP = 0;
   stageEl.classList.remove("shrink", "lobby", "titled", "framed", "howto", "thanked");
+  setWeather(null);
+}
+// The field's weather in a fight: its badge on the strip over the stage, and a light touch of it on the sky.
+function weatherBadge(w, cls) {
+  const b = el("span", "wxbadge " + w.key + (cls ? " " + cls : "")); b.append(pix(w.key), el("b", "", w.name), el("span", "", w.text));
+  b.setAttribute("aria-label", w.line || `${w.name}: ${w.text}`); return b;
+}
+function setWeather(w) {
+  document.querySelector("#legend .wxbadge")?.remove(); stageEl.querySelector(".wxlayer")?.remove();
+  delete stageEl.dataset.wx;
+  if (!w) return;
+  $("legend").insertBefore(weatherBadge(w), track);
+  if (w.key === "clear") return;
+  stageEl.dataset.wx = w.key;
+  const layer = el("div", "wxlayer " + w.key), W2 = 64, H2 = 64, c = document.createElement("canvas"); c.width = W2; c.height = H2;
+  const g = c.getContext("2d"), dot = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+  if (w.key === "rainy") for (const [x, y] of [[4, 2], [22, 14], [40, 6], [56, 26], [12, 34], [30, 44], [48, 52], [6, 56], [60, 4]]) for (let i = 0; i < 4; i++) dot((x - i + W2) % W2, (y + i * 2) % H2, "rgba(80,140,220,.45)");
+  if (w.key === "windy") {
+    for (const [x, y, n] of [[2, 8, 14], [30, 22, 10], [8, 40, 12], [40, 52, 16]]) for (let i = 0; i < n; i++) dot((x + i) % W2, y, "rgba(255,255,255,.9)");
+    for (const [x, y] of [[50, 12], [20, 30], [56, 44], [26, 58]]) { dot(x, y, "rgba(80,180,110,.85)"); dot(x + 1, y, "rgba(80,180,110,.85)"); dot(x + 1, y - 1, "rgba(80,180,110,.85)"); } }
+  if (w.key === "sunny") { layer.appendChild(sunPic()); }
+  else layer.style.backgroundImage = `url(${c.toDataURL()})`;
+  stageEl.insertBefore(layer, $("hud"));
+}
+// A sun in the corner of the sky, its rays turning a step at a time.
+function sunPic() {
+  const p = new Px(41, 41), m = 20.5;
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; p.line(m + Math.cos(a) * 12, m + Math.sin(a) * 12, m + Math.cos(a) * 18, m + Math.sin(a) * 18, "o", 2); }
+  p.disc(m, m, 9, "Y"); p.disc(m - 2, m - 2, 3, "y");
+  const c = p.edge().canvas(); c.classList.add("wxsun"); return c;
 }
 
 // ------------------------------------------------------------ buttons
@@ -998,7 +1033,9 @@ function versusCards(spec) {
   const under = tcBanner("tvedge " + (edge.who || "even"), helped, !helped, ...(edge.who ? [beats(edge.who === "me" ? [spec.sides[0].element, spec.sides[1].element] : [spec.sides[1].element, spec.sides[0].element])] : []), words);
   fits.push(under);
   box.append(title, row, under);
-  box.fitText = () => fits.forEach(f => f.fit());
+  const sky = spec.weather ? weatherBadge(spec.weather, "tvsky") : null;   // this fight's weather, beside the title
+  if (sky) box.appendChild(sky);
+  box.fitText = () => { fits.forEach(f => f.fit()); if (sky) sky.style.left = Math.max(28, title.offsetLeft - sky.offsetWidth - 10) + "px"; };
   return box;
 }
 // A wide card for a lost fight: the creature in its window, its name on the ribbon, a headline, and room for the tips.
@@ -2408,7 +2445,7 @@ const handlers = {
   async choose(c) {
     await question(c, choose(c.options.map(o => ({ label: o.label, note: o.note, cls: o.kind, icon: o.icon }))));
   },
-  async open(c) { hidePanel(); keys.className = "four"; keys.replaceChildren(); say(""); await arena.open(c.me, c.foe, false); },
+  async open(c) { hidePanel(); keys.className = "four"; keys.replaceChildren(); say(""); await arena.open(c.me, c.foe, false); setWeather(c.weather); },
   async turn(c) {
     arena.intent(c.bubble); say(c.message, true);
     await question(c, choose(c.options.map(o => ({ label: o.label, note: o.note, off: o.off, icon: o.act, cls: ACT_CLS[o.act] })), "four"));
@@ -2624,7 +2661,7 @@ async function start() {
   applyWords(s.words); sayBox.classList.remove("loading");
   SEAT = s.track; drawTrack(s.track);
   if (s.fight) {
-    arena.open(s.fight.me, s.fight.foe, true);
+    arena.open(s.fight.me, s.fight.foe, true); setWeather(s.fight.weather);
     if (s.fight.shrink) stageEl.classList.add("shrink");
     for (const side of ["me", "foe"]) if (arena.state[side].hp <= 0) arena.parts[side].actor.classList.add("down");
     keys.className = "four";

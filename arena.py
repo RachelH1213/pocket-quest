@@ -532,11 +532,17 @@ def tidy(typed):
     return word[start:end]
 
 
-def fight(stage, me, foe, seat, stats, rng):
+def weather_view(weather):
+    """The field's weather as a stage shows it: its name, what it does, and a line for the box."""
+    return {"key": weather, "name": say(f"weather {weather}"), "text": say(f"weather tag {weather}"),
+            "line": say("weather line", weather=say(f"weather {weather}"), does=say(f"weather does {weather}"))}
+
+
+def fight(stage, me, foe, seat, stats, rng, sky=None):
     """One fight on the ladder. Returns (won, tally): the tally is what the
     player did wrong, counted as it happened, for the slip if they lose."""
     tally = {"hits": 0, "lost": 0, "big": 0, "wasted": 0, "poisoned": False, "sudden": False, "rounds": 0}
-    stage.open(fighter_view(me), fighter_view(foe))
+    stage.open(fighter_view(me), fighter_view(foe), sky)
     won = None
     for round_number in range(1, 40):
         theirs = rules.champion_move(foe, me, rng)
@@ -564,7 +570,7 @@ def fight(stage, me, foe, seat, stats, rng):
             options.append({"act": act, "label": label, "note": hint, "off": act not in can})
         mine = rules.ACTS[stage.turn(short, long, options)]
 
-        its = foe.atk + rules.edge(foe, me)
+        its = rules.hit(foe, me)
         steps = rules.resolve(me, foe, mine, theirs)
 
         big = next((s for s in steps if s["who"] is foe and s["kind"] == "special"), None)
@@ -579,7 +585,7 @@ def fight(stage, me, foe, seat, stats, rng):
             # of them, so it is not called a mistake. The blood is gone all
             # the same and is counted.
             if mine == "strike":
-                verdict = say("you traded", its=its, mine=me.atk + rules.edge(me, foe))
+                verdict = say("you traded", its=its, mine=rules.hit(me, foe))
             else:
                 verdict, mood = say("you were open", n=its), "bad"
             tally["hits"] += 1
@@ -684,6 +690,9 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
         foe = rules.Fighter(ladder.cards[k], k)
         me.ready()
         foe.ready()
+        weather = rules.pick_weather(rng)      # new for every fight
+        rules.set_weather(weather, me, foe)
+        sky = weather_view(weather)
         stage.track(k)
         mine, its = name(me.card["element"]), name(foe.card["element"])
         if rules.edge(me, foe):
@@ -732,6 +741,7 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
                      "versus": [card_view(me.card), card_view(foe.card)], "paras": paras,
                      "kind": "versus", "sides": [side(me, say("you")), side(foe, rank(k))], "lines": [first, second],
                      "edge": edge, "labels": {key: say("stat " + key) for key in ("hp", "strike", "special", "temper")},
+                     "weather": sky,
                      # the cards name the foe's special and temper; the box says what they do
                      "say": " ".join([say("you now short", hp=me.hp, max=me.max_hp, qi=me.open_qi), say(
                          "vs its tricks", name=name_of(foe.card).upper(), special=name(foe.card["special"]), temper=name(foe.card["temper"]),   # the name as its card writes it
@@ -740,7 +750,7 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
         stage.choose([{"label": say("fight"), "kind": "go", "icon": "play"}])
         stage.panel(None)
 
-        won, tally = fight(stage, me, foe, k, stats, rng)
+        won, tally = fight(stage, me, foe, k, stats, rng, sky)
         if not won:
             ladder.cards[k]["defended"] += 1
             ladder.save()

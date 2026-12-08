@@ -55,6 +55,11 @@ SUDDEN = 7        # from this round on the ring shrinks
 SQUEEZE = 2       # and takes this much from both, every round
 SEAT_HP = (5, 3, 1)   # what sitting on the first, second, third seat is worth
 REST = 4          # blood back after a win
+# The field's weather, new for every fight: one element's strikes land a little harder under it.
+WEATHERS = ("clear", "sunny", "rainy", "windy")
+WEATHER_ODDS = (40, 20, 20, 20)
+WEATHER_FAVOURS = {"sunny": "fire", "rainy": "water", "windy": "grass"}
+BOOST = 1         # what the weather adds to a strike of the element it favours
 SHINY_HP = 2
 SHINY_ODDS = 8    # about one word in this many
 
@@ -234,6 +239,7 @@ class Fighter:
         self.bonus_qi = 0
         self.qi = qi
         self.poisoned = False
+        self.boost = 0      # what this fight's weather adds to its strikes
 
     @property
     def open_qi(self):
@@ -251,6 +257,27 @@ class Fighter:
         if self.qi >= MAX_QI:
             acts.append("special")
         return acts
+
+
+def pick_weather(rng=random):
+    """The weather for one fight: clear most often, each of the others a fifth of the time."""
+    roll = rng.random() * sum(WEATHER_ODDS)
+    for weather, odds in zip(WEATHERS, WEATHER_ODDS):
+        roll -= odds
+        if roll < 0:
+            return weather
+    return WEATHERS[0]
+
+
+def set_weather(weather, *fighters):
+    """Each fighter's strikes under this weather: +1 for the element it favours."""
+    for fighter in fighters:
+        fighter.boost = BOOST if WEATHER_FAVOURS.get(weather) == fighter.card["element"] else 0
+
+
+def hit(a, b):
+    """What a plain strike from `a` takes off `b`: its strike, the element's edge, the weather's boost."""
+    return a.atk + edge(a, b) + a.boost
 
 
 def edge(a, b):
@@ -302,7 +329,7 @@ def resolve(a, b, act_a, act_b):
         elif mine == "guard":
             steps.append({"kind": "guard", "who": me, "foe": foe})
         elif mine == "strike":
-            damage = me.atk + extra
+            damage = me.atk + extra + me.boost
             if theirs == "guard":
                 if me.card["temper"] != "sly":
                     me.qi -= 1
@@ -321,7 +348,7 @@ def resolve(a, b, act_a, act_b):
                 me.qi -= 1
                 hurt(foe, damage)
                 steps.append({"kind": "strike", "who": me, "foe": foe, "dmg": damage,
-                              "edge": extra})
+                              "edge": extra, "boost": me.boost})
         elif mine == "special":
             me.qi = 0
             mirrored = theirs == "special" and foe.card["special"] == "mirror"
@@ -388,7 +415,7 @@ def champion_move(me, foe, rng=random):
         weights["special"] = want
     if me.qi >= 1:
         weights["strike"] = {"hot": 5, "steady": 2, "sly": 3}[temper]
-        if foe.hp <= me.atk + edge(me, foe):
+        if foe.hp <= hit(me, foe):
             weights["strike"] += 3
     if me.qi < MAX_QI:
         weights["charge"] = {"hot": 2, "steady": 2, "sly": 3}[temper] + (

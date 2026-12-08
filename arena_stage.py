@@ -233,7 +233,7 @@ class Terminal:
         return self._keys.wait_for_choice(
             [option["label"] for option in options], letters, say=lambda m: self._line("  " + m))
 
-    def open(self, me, foe):
+    def open(self, me, foe, weather=None):
         self._me, self._foe = me, foe
         if not self._helped:            # the page's help card (? or H), said once before the first fight
             self._helped = True
@@ -248,6 +248,8 @@ class Terminal:
         self._line("-" * 44)
         self._line(_status(say("you"), me))
         self._line(_status(say("champion"), foe))
+        if weather:
+            self._line("  " + weather["line"])
 
     def turn(self, bubble, message, options, wait=None):
         self._line()

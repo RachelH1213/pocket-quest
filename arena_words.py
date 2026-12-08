@@ -501,6 +501,19 @@ SAYS = {
     "hint enough": {"zh": "赢了以后选择停下。", "en": "Stop while you are ahead."},
     "hint went for it": {"zh": "赢了以后继续挑战，然后输掉。", "en": "Go on after a win, and lose."},
     "hint one round": {"zh": "输掉第一场。", "en": "Lose the first fight."},
+    "weather clear": {"zh": "平静", "en": "CLEAR"},
+    "weather sunny": {"zh": "烈日", "en": "SUNNY"},
+    "weather rainy": {"zh": "下雨", "en": "RAINY"},
+    "weather windy": {"zh": "大风", "en": "WINDY"},
+    "weather does clear": {"zh": "谁都没有加成", "en": "no boost for anyone"},
+    "weather does sunny": {"zh": "火属性攻击 +1", "en": "Fire strikes +1"},
+    "weather does rainy": {"zh": "水属性攻击 +1", "en": "Water strikes +1"},
+    "weather does windy": {"zh": "草属性攻击 +1", "en": "Grass strikes +1"},
+    "weather tag clear": {"zh": "无加成", "en": "no boost"},
+    "weather tag sunny": {"zh": "火 +1", "en": "FIRE +1"},
+    "weather tag rainy": {"zh": "水 +1", "en": "WATER +1"},
+    "weather tag windy": {"zh": "草 +1", "en": "GRASS +1"},
+    "weather line": {"zh": "天气{weather}：{does}。", "en": "Weather {weather}: {does}."},
     "titles found": {"zh": "已获称号 {n}/{of}", "en": "TITLES FOUND {n}/{of}"},
     "title earned": {"zh": "你的称号", "en": "YOUR TITLE"},
     "title new": {"zh": "新!", "en": "NEW!"},
@@ -667,7 +680,7 @@ def help_card():
 def intent(me, foe, theirs):
     """What the champion is about to do: a few words for the bubble over its
     head, and a sentence for the line under the stage."""
-    its, who = foe.atk + rules.edge(foe, me), name_of(foe.card)
+    its, who = rules.hit(foe, me), name_of(foe.card)
     if theirs == "strike":
         return say("will strike", n=its), say("will strike long", name=who, n=its)
     if theirs == "charge":
@@ -691,7 +704,7 @@ def foresee(me, foe, theirs, act):
     player work it out from a rules card was the difference between somebody
     playing and somebody pressing.
     """
-    mine, its = me.atk + rules.edge(me, foe), foe.atk + rules.edge(foe, me)
+    mine, its = rules.hit(me, foe), rules.hit(foe, me)
     my_sp, its_sp = me.card["special"], foe.card["special"]
     its_big = rules.HURTS[its_sp] + rules.edge(foe, me) if its_sp in rules.HURTS else 0
     go = say(f"go {my_sp}")

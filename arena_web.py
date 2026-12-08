@@ -425,9 +425,9 @@ class Browser:
     def choose(self, options, wait=None):
         return self._ask("choose", {"options": options}, self._pick(len(options)), wait=wait)
 
-    def open(self, me, foe):
-        self._send("open", {"me": me, "foe": foe},
-                   fight={"me": me, "foe": foe, "shrink": False}, solo=None, lobby=None,
+    def open(self, me, foe, weather=None):
+        self._send("open", {"me": me, "foe": foe, "weather": weather},
+                   fight={"me": me, "foe": foe, "shrink": False, "weather": weather}, solo=None, lobby=None,
                    panel=None, say="")
 
     def turn(self, bubble, message, options, wait=None):

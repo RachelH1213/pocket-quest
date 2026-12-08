@@ -944,3 +944,22 @@ html[lang=zh] .tstamp .twhy { top: 77px; }
 .ctitle { position: absolute; right: 10px; bottom: 8px; display: flex; align-items: center; gap: 3px; z-index: 4; padding: 1px 5px 1px 2px; background: var(--yellow); color: var(--card-ink); clip-path: var(--round1); }
 .ctitle b { line-height: 13px; white-space: nowrap; }
 .ctitle .tmark { position: relative; }
+
+/* ---- Round 20: the field's weather: a badge on the strip over a fight and beside the challenge's title, a light touch on the sky */
+.wxbadge { display: flex; align-items: center; gap: 4px; height: 12px; padding: 0 5px 0 3px; color: var(--line); background: var(--card-white); clip-path: var(--round1); white-space: nowrap; }
+.wxbadge b { line-height: 12px; }
+.wxbadge span { line-height: 12px; }
+.wxbadge .pix { --fill: var(--card-white); }
+.wxbadge.sunny { background: var(--yellow); } .wxbadge.sunny .pix { color: var(--fire-ink); --fill: var(--white); }
+.wxbadge.rainy { background: var(--blue); } .wxbadge.rainy .pix { color: var(--water-ink); --fill: var(--white); }
+.wxbadge.windy { background: var(--mint); } .wxbadge.windy .pix { color: var(--grass-ink); }
+.wxbadge.clear .pix { color: var(--soft); --fill: var(--white); }
+#legend .wxbadge { margin: 0 auto 0 8px; }
+.tvs .tvsky { position: absolute; left: 28px; top: 2px; z-index: 3; height: 14px; box-shadow: inset 0 0 0 1px var(--card-ink); }
+.wxlayer { position: absolute; inset: 0; pointer-events: none; image-rendering: pixelated; }
+.wxlayer.rainy { animation: wxrain .6s steps(6) infinite; background-color: color-mix(in srgb, var(--water) 7%, transparent); }
+.wxlayer.windy { animation: wxwind 1.2s steps(16) infinite; }
+.wxlayer.sunny { background-color: color-mix(in srgb, var(--yellow) 8%, transparent); }
+.wxlayer .wxsun { left: 244px; top: 6px; }
+@keyframes wxrain { from { background-position: 0 0; } to { background-position: -12px 64px; } }
+@keyframes wxwind { from { background-position: 0 0; } to { background-position: 64px 0; } }
