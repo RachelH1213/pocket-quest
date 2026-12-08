@@ -271,7 +271,7 @@ function actorOf(view, cls, S = 1) {
   a.prepend(padOf(cls, Math.round(lx * S), Math.round(rx * S)));   // first, so it is drawn behind the creature
   return a;
 }
-const elementChip = (element, text) => { const chip = el("span", "el " + element); chip.appendChild(pix(element)); chip.title = text == null ? W.elements[element] : text; return chip; };
+const elementChip = (element, text) => { const chip = el("span", "el " + element); chip.appendChild(pix(element)); chip.setAttribute("aria-label", text == null ? W.elements[element] : text); return chip; };
 
 // ------------------------------------------------------------ the small things laid over the stage
 function tick(text, cls = "") { ticker.appendChild(el("div", cls, text)); while (ticker.children.length > 3) ticker.firstChild.remove(); }
@@ -575,7 +575,7 @@ function choose(options, layout = "") {
       top.appendChild(el("span", "", label)); b.appendChild(top);
       const note = o.note ? STANDIN.note(o.note) : "";
       if (note) { const small = el("small"); small.append(rich(note)); b.appendChild(small); } else b.classList.add("solo");
-      b.title = [o.label, o.note].filter(Boolean).join(": ");   // the whole of both, if either has to be cut
+      b.setAttribute("aria-label", [o.label, o.note].filter(Boolean).join(": "));   // the whole of both, if either has to be cut
       // A pressed button stays where it is and goes grey, so the stage above it does not jump.
       if (o.role) b.dataset.role = o.role;
       b.addEventListener("click", () => { closePeek(); sfx.tick(); for (const k of keys.children) k.disabled = true; b.classList.add("picked"); if (o.icon === "plus") rewardPicked(); done({ pick: o.pick ?? i }); });
@@ -763,7 +763,7 @@ function stander(view) {
 }
 const chip = (cls, text) => el("span", "chip " + cls, text);    // a tag keeps its capitals
 const ribbon = text => { const r = el("h2", "ribbon"); r.append(rich(text)); return r; };
-function beats(pair, word) { const row = el("span", "beats"); const to = el("i", "to"); to.title = word || ""; row.append(elementChip(pair[0]), to, elementChip(pair[1])); return row; }
+function beats(pair, word) { const row = el("span", "beats"); const to = el("i", "to"); to.setAttribute("aria-label", word || ""); row.append(elementChip(pair[0]), to, elementChip(pair[1])); return row; }
 function tline(line) {
   const row = el("div", "tline");
   if (line.beats) row.appendChild(beats(line.beats));
@@ -861,7 +861,7 @@ function tcGem(kind, value, title) {
   const colour = { hp: "#ff6f9f", atk: "#ff8a3d", qi: "#f2b01e" }[kind], S = 15, p = pxCanvas(S, S);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const d = Math.hypot(x + .5 - S / 2, y + .5 - S / 2);
     if (d <= S / 2) p.dot(x, y, d > S / 2 - 1.1 ? TC_INK : (x - 4) ** 2 + (y - 4) ** 2 < 3 ? "#ffffff" : colour); }
-  const g = el("span", "tcgem " + kind); g.title = `${title || ""} ${value}`.trim(); const disc = el("span", "tcdisc2"); p.c.className = "tcdisc"; disc.appendChild(p.c);
+  const g = el("span", "tcgem " + kind); g.setAttribute("aria-label", `${title || ""} ${value}`.trim()); const disc = el("span", "tcdisc2"); p.c.className = "tcdisc"; disc.appendChild(p.c);
   disc.appendChild(kind === "hp" ? pix("heart") : kind === "qi" ? pix("energy") : icon("strike"));
   g.append(disc, digitArt(value)); return g;
 }
@@ -884,13 +884,13 @@ function tradingCard(spec, fresh) {
   const abil = el("div", "tcabil");
   for (const line of d.lines.slice(0, 2)) {
     const row = el("span", "tcline" + (line.star ? " star" : ""));
-    row.appendChild(line.star ? icon("special") : pix(TEMPER_PIX[line.kind] || "hot")); row.appendChild(el("b", "", line.tag)); row.title = line.text;
+    row.appendChild(line.star ? icon("special") : pix(TEMPER_PIX[line.kind] || "hot")); row.appendChild(el("b", "", line.tag)); row.setAttribute("aria-label", line.text);
     abil.appendChild(row);
   }
   card.appendChild(abil);
   // at stop-or-go the strip says which place this one holds, with its medal; otherwise it carries the model's line
   if (spec.over) card.appendChild(tcSeat(d.place, spec.over, TC, STRIP));
-  else if (d.flavour) { const text = /[㐀-鿿]/.test(d.flavour) ? d.flavour.replace(/^"(.*)"$/, "「$1」") : d.flavour; const q = el("p", "tcquote"); q.title = text; card.appendChild(q); wrap.quote = [q, text]; }
+  else if (d.flavour) { const text = /[㐀-鿿]/.test(d.flavour) ? d.flavour.replace(/^"(.*)"$/, "「$1」") : d.flavour; const q = el("p", "tcquote"); q.setAttribute("aria-label", text); card.appendChild(q); wrap.quote = [q, text]; }
   // once it is on the page: the ribbon as long as the name, and the quote cut at a word if it is too long
   wrap.fitText = () => {
     rib.fit();
@@ -904,7 +904,7 @@ function tradingCard(spec, fresh) {
 // grows left over the window as far as the name needs (never over the medallion). The letters are never squeezed:
 // a name longer than that is cut with "…" and whole in its title.
 function tcNameRibbon(text, element, shiny, D, top) {
-  const rib = el("div", "tcname"), nm = el("b", "", text); nm.title = text; rib.style.top = top + "px";
+  const rib = el("div", "tcname"), nm = el("b", "", text); nm.setAttribute("aria-label", text); rib.style.top = top + "px";
   const base = D.W + 3 - (D.PAPER - 6), most = D.W + 3 - 16;
   const draw = w => { rib.style.left = D.W + 3 - w + "px"; rib.style.width = w + "px"; rib.querySelector("canvas")?.remove(); rib.prepend(tcRibbon(element, shiny, w)); };
   draw(base); rib.appendChild(nm);
@@ -949,7 +949,7 @@ function tcLines(lines, D, top) {
   const abil = onPaper(el("div", "tcabil"), D, top);
   for (const line of lines.slice(0, 2)) {
     const row = el("span", "tcline" + (line.star ? " star" : ""));
-    row.appendChild(line.star ? icon("special") : pix(TEMPER_PIX[line.kind] || "hot")); row.appendChild(el("b", "", line.tag)); row.title = line.text;
+    row.appendChild(line.star ? icon("special") : pix(TEMPER_PIX[line.kind] || "hot")); row.appendChild(el("b", "", line.tag)); row.setAttribute("aria-label", line.text);
     abil.appendChild(row);
   }
   return abil;
@@ -1248,7 +1248,7 @@ function setSound(kind, on) {
   speaker();
 }
 // The speaker in the top bar is the master: lit while either plays; pressed, it silences both, or brings both back.
-function speaker() { const on = sound.music || sound.effects, b = $("mute"); b.replaceChildren(pix(on ? "sound" : "mute")); b.title = on ? W.sound_on : W.sound_off; }
+function speaker() { const on = sound.music || sound.effects, b = $("mute"); b.replaceChildren(pix(on ? "sound" : "mute")); b.setAttribute("aria-label", on ? W.sound_on : W.sound_off); }
 // Which place is being fought for: 0 is first place, and has its own music.
 let SEAT = null;
 
@@ -1720,7 +1720,7 @@ function drawTrack(now) {
   [2, 1, 0].forEach((k, i) => {
     if (i) track.appendChild(el("i", "to"));
     const medal = el("span", `medal m${k + 1}` + (k > now ? " done" : k === now ? " now" : "")); medal.appendChild(pix("d" + (k + 1)));
-    medal.title = W.ranks[k]; track.appendChild(medal);
+    medal.setAttribute("aria-label", W.ranks[k]); track.appendChild(medal);
   });
 }
 // The podium: three toy blocks at three heights, each with the name of the one
@@ -1812,8 +1812,8 @@ function drawLobby(c, still) {
     const block = el("div", "block"), tags = el("div", "tags"), [temper, held] = seat.sub.split(" · ");
     tags.append(elementChip(seat.card.element), el("span", "temper", temper));
     // The name plate; how many times a player's creature has held its seat is a small shield, times and number by its tags.
-    const plate = el("div", "plate"), name = el("div", "nm pill"); name.appendChild(el("b", "name2", seat.card.name)); name.title = seat.card.name; plate.appendChild(name);
-    if (held) { const badge = el("span", "heldbadge"); badge.append(pix("heldshield"), pix("times"), pix("d" + Math.min(9, Math.max(1, +held.replace(/\D/g, "") || 1)))); badge.title = held; tags.appendChild(badge); }   // in the tags row: a creature's feet stand on the plate's top
+    const plate = el("div", "plate"), name = el("div", "nm pill"); name.appendChild(el("b", "name2", seat.card.name)); name.setAttribute("aria-label", seat.card.name); plate.appendChild(name);
+    if (held) { const badge = el("span", "heldbadge"); badge.append(pix("heldshield"), pix("times"), pix("d" + Math.min(9, Math.max(1, +held.replace(/\D/g, "") || 1)))); badge.setAttribute("aria-label", held); tags.appendChild(badge); }   // in the tags row: a creature's feet stand on the plate's top
     const words = el("div", "words"); words.append(plate, tags);
     block.append(medalPic(i + 1), words);
     p.append(el("i", "groundshadow"), actor, block);
@@ -2073,7 +2073,7 @@ function podiumOf(seats) {
   const row = el("div", "minipodium"), tall = [30, 24, 20];
   for (const i of [1, 0, 2]) {
     const col = el("div", "mcol p" + (i + 1)), block = el("div", "mblock"), feet = stander(seats[i]);
-    block.style.height = tall[i] + "px"; block.appendChild(stepArt(80, tall[i], i + 1, null, true)); block.title = W.ranks[i] || "";
+    block.style.height = tall[i] + "px"; block.appendChild(stepArt(80, tall[i], i + 1, null, true)); block.setAttribute("aria-label", W.ranks[i] || "");
     col.append(feet, block); row.appendChild(col);
   }
   return row;
@@ -2089,7 +2089,7 @@ function howtoPicture(s) {
     // and under both, what energy each costs or gives
     const champ = el("div", "hchamp"), bub = el("div", "hbub", s.bubble); champ.append(bub, portraitOf(s.card, 56));
     const pad = el("div", "hkeys");
-    for (const k of s.keys) { const b = el("div", "key pill solo " + ACT_CLS[k.act]), top = el("b"); top.append(icon(k.act), el("span", "", k.label)); b.title = k.note; b.appendChild(top); pad.appendChild(b); }
+    for (const k of s.keys) { const b = el("div", "key pill solo " + ACT_CLS[k.act]), top = el("b"); top.append(icon(k.act), el("span", "", k.label)); b.setAttribute("aria-label", k.note); b.appendChild(top); pad.appendChild(b); }
     const row = el("div", "hfrow"); row.append(champ, pad);
     const wrap = el("div", "hfight"); wrap.append(row, el("p", "henergy", s.energy || ""));
     return [wrap];
@@ -2292,11 +2292,11 @@ function applyWords(words) {
   document.documentElement.lang = W.language;
   $("logo").textContent = W.arena; document.title = W.tab_title;
   if (HAN.test(W.arena)) document.fonts.load("12px Fusion").then(() => drawTitle($("logo"), W.arena));
-  $("gear").replaceChildren(pix("gear")); $("gear").title = W.menu.settings;
+  $("gear").replaceChildren(pix("gear")); $("gear").setAttribute("aria-label", W.menu.settings);
   $("lang").replaceChildren(el("span", "", W.other_language));
   speaker();
   const wheel = $("wheel"); wheel.replaceChildren();
-  ["fire", "grass", "water", "fire"].forEach((e, i) => { if (i) { const to = el("i", "to"); to.title = W.beats; wheel.appendChild(to); } wheel.appendChild(elementChip(e)); });
+  ["fire", "grass", "water", "fire"].forEach((e, i) => { if (i) { const to = el("i", "to"); to.setAttribute("aria-label", W.beats); wheel.appendChild(to); } wheel.appendChild(elementChip(e)); });
 }
 // Starting over is asked for twice, in the settings menu: a stray press should not throw away somebody's fight.
 // The ! key opens the menu with it asked; a second ! (or the button again) within three seconds does it.
@@ -2357,7 +2357,7 @@ function settingsCard() {
 function helpCard() {
   const H = W.help, card = sheet("help", 470, 148, H.title), cols = el("div", "helpcols");
   const col = (head, ...items) => { const c = el("div", "hcol"); c.append(el("b", "hhead", head), ...items); cols.appendChild(c); };
-  const wheel = el("span", "hwheel"); H.wheel.forEach((e, i) => { if (i) { const to = el("i", "to"); to.title = H.beats; wheel.appendChild(to); } wheel.appendChild(elementChip(e)); });
+  const wheel = el("span", "hwheel"); H.wheel.forEach((e, i) => { if (i) { const to = el("i", "to"); to.setAttribute("aria-label", H.beats); wheel.appendChild(to); } wheel.appendChild(elementChip(e)); });
   const shut = closeButton(); shut.classList.add("hclose");
   col(H.elements, wheel, el("span", "hline", H.edge), shut);
   col(H.moves, ...H.actions.map(([act, name, line]) => { const r = el("span", "hrow " + ACT_CLS[act]); r.append(icon(act), el("b", "", name), el("span", "", line)); return r; }));

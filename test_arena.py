@@ -1388,6 +1388,14 @@ class Menu(unittest.TestCase):
                          [words.say(k) for k in ("note charge", "note guard", "note strike", "needs 3")])
 
 
+    def test_no_native_tooltips_anywhere(self):
+        """A hovering browser tooltip is not the game's own look: names for screen readers go in aria-label."""
+        import re
+        for file in ("game.js", "index.html"):
+            with open(os.path.join(arena_web.PAGE, file), encoding="utf-8") as f:
+                text = f.read()
+            self.assertIsNone(re.search(r"(?<!document)\.title\s*=|\stitle=|setAttribute\(\s*[\"']title", text), file)
+
 class Look(unittest.TestCase):
     """The rules written at the top of style.css, for the ones a test can check:
     a small screen shown a whole number of times as large, whole pixels, named
