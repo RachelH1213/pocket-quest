@@ -872,6 +872,14 @@ function tcGem(kind, value, title) {
   g.append(disc, digitArt(value)); return g;
 }
 const TEMPER_PIX = { hot: "hot", steady: "steady", sly: "sly" };
+// The day's number and how rare it is, on a small ink tag at the foot of the picture window: No.027 ★ SHINY.
+function tcNumber(d) {
+  if (!d.number && !d.rarity) return [];
+  const tag = el("div", "tcno" + (d.rare ? " " + d.rare : ""));
+  if (d.number) tag.appendChild(el("b", "", d.number));
+  if (d.rarity) tag.appendChild(el("span", "rar", d.rarity));
+  return [tag];
+}
 // The card, and the burst of rays it stands in. `fresh`: it has just hatched.
 function tradingCard(spec, fresh) {
   const d = spec.card, element = d.element, wrap = el("div", "tcwrap"), { W, F, WIN, PAPER } = TC;
@@ -883,6 +891,7 @@ function tradingCard(spec, fresh) {
   windowCreature(win, d.portrait, WIN, WIN, TC.FLOOR);
   card.appendChild(tcMedal(element));
   if (fresh) card.appendChild(tcNew(d.new_word));
+  card.appendChild(...tcNumber(d));
   const rib = tcNameRibbon(d.name, element, !!d.shiny, TC, 12); card.appendChild(rib);
   const stats = el("div", "tcstats"), labels = d.labels || {};
   for (const [kind, value] of d.facts) stats.appendChild(tcGem(kind, value, labels[kind]));

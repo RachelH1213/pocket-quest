@@ -26,6 +26,7 @@ to a *stage* -- `arena_stage.Terminal` or `arena_web.Browser`, which take the
 same calls -- and to a printer.
 """
 
+import datetime
 import json
 import os
 import random
@@ -43,6 +44,8 @@ import receipts
 import summoner
 from arena_words import name, name_of, rank, say
 
+COLLECTION_FILE = os.path.expanduser(os.environ.get("POCKETQUEST_COLLECTION") or "~/.pocketquest-collection.json")
+COLLECTION_CAP = 200     # the oldest go first
 LADDER_FILE = os.path.expanduser(
     os.environ.get("POCKETQUEST_LADDER") or "~/.pocketquest-ladder.json"
 )
@@ -108,6 +111,50 @@ class Attended:
 
 
 # ------------------------------------------------------------------ the ladder
+
+class Collection:
+    """Every creature hatched on this stand, newest last, kept between runs; and the day's running number.
+
+    Like the ladder it never takes a run down: a file that cannot be read starts empty, and one that cannot
+    be written is kept in memory. `path` None keeps it in memory only.
+    """
+
+    def __init__(self, path=COLLECTION_FILE):
+        self.path, self.day, self.today, self.cards = path, "", 0, []
+        if path:
+            try:
+                with open(path, encoding="utf-8") as file:
+                    saved = json.load(file)
+                self.day, self.today = str(saved["day"]), int(saved["today"])
+                self.cards = [card for card in saved["cards"] if Ladder._sound(card)][-COLLECTION_CAP:]
+            except Exception:
+                pass
+
+    def save(self):
+        if not self.path:
+            return
+        try:
+            scratch = self.path + ".new"
+            with open(scratch, "w", encoding="utf-8") as file:
+                json.dump({"day": self.day, "today": self.today, "cards": self.cards}, file, ensure_ascii=False, indent=1)
+            os.replace(scratch, self.path)
+        except Exception:
+            pass
+
+    def stamp(self, card, now):
+        """Give a new creature the day's next number and the time it hatched, and keep a copy of it."""
+        day = now.strftime("%Y-%m-%d")
+        if day != self.day:
+            self.day, self.today = day, 0
+        self.today += 1
+        card.update(no=self.today, day=day, at=now.strftime("%H:%M"))
+        self.cards.append(dict(card))
+        del self.cards[:-COLLECTION_CAP]
+        self.save()
+
+    def newest_first(self):
+        return list(reversed(self.cards))
+
 
 class Ladder:
     """The three seats, and the file that remembers them between runs.
@@ -186,6 +233,7 @@ def card_view(card):
         "special_name": name(card["special"]),
         "shiny": card["shiny"],
         "defended": card["defended"],
+        "number": number_of(card), "rarity": rarity_of(card), "rare": rare_kind(card),
         "pixels": drawing.pixels(),
         "blink": drawing.pixels(blink=True),
         "hue": drawing.hue,
@@ -194,6 +242,21 @@ def card_view(card):
         "span": drawing.span,
         "faces": drawing.faces,
     }
+
+
+def number_of(card):
+    """The day's running number, "No.027", for a creature hatched since numbers began; else nothing."""
+    return say("number", n=f"{card['no']:03d}") if card.get("no") else ""
+
+
+def rare_kind(card):
+    return "secret" if card.get("secret") else "shiny" if card.get("shiny") else ""
+
+
+def rarity_of(card):
+    """Nothing for an ordinary creature; ★ SHINY, or ★★ SECRET for a secret word."""
+    kind = rare_kind(card)
+    return say(f"rarity {kind}") if kind else ""
 
 
 def fighter_view(fighter):
@@ -250,6 +313,7 @@ def card_panel(card, fighter, lines=()):
         # the place it holds, for the medal on its portrait when somebody looks at it
         "place": None if fighter.seat_hp == 0 else rules.SEAT_HP.index(fighter.seat_hp),
         "new_word": say("you tag"),
+        "number": number_of(card), "rarity": rarity_of(card), "rare": rare_kind(card),
     }
     return {
         # the box under the stage explains what the card only names
@@ -329,7 +393,7 @@ def on_paper(text):
     The printer's Chinese font is GBK and its English one is a codepage, and
     neither has the star the screen uses for a shiny creature.
     """
-    return text.replace("✦", "*")
+    return text.replace("✦", "*").replace("★", "*")
 
 
 def fact_lines(fact):
@@ -364,6 +428,7 @@ def card_slip(card, fighter):
         "",
         creature.Picture.of(card),
         receipts.centre(name_of(card) + (" *" if card["shiny"] else "")),
+        *([receipts.centre("  ".join(part for part in (number_of(card), rarity_of(card)) if part))] if card.get("no") else []),
         receipts.centre(say("paper by model" if card["by"] == "model" else "paper by program")),
         receipts.rule(receipts.LIGHT),
     ]
@@ -546,8 +611,10 @@ def fight(stage, me, foe, seat, stats, rng):
 
 # ------------------------------------------------------------------ one run
 
-def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lambda message: None):
+def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lambda message: None,
+            book=None, clock=datetime.datetime.now):
     """One visitor: a word, a creature, as far up the ladder as it gets."""
+    book = book if book is not None else Collection(None)
     stage.track(None)
     first = ladder.cards[2]
     want = rules.counter_of(first["element"])
@@ -569,6 +636,7 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
 
     stage.egg(word, say("hatching", word=word))
     card = summon(word, log=note)
+    book.stamp(card, clock())       # its number, and a copy kept in the collection
     me = rules.Fighter(card)
     lines = [say("the model chose", word=word, element=name(card["element"]))
              if card["by"] == "model" else say("the program chose")]
@@ -811,7 +879,7 @@ def _other_language():
     language.choose("en" if language.chosen == "zh" else "zh")
 
 
-def one_visit(printer, stage, ladder, summon=summoner.summon, rng=random, note=lambda message: None):
+def one_visit(printer, stage, ladder, summon=summoner.summon, rng=random, note=lambda message: None, book=None):
     """One visitor, the whole way round: the title, how to play, a run, goodbye.
 
     Nobody there for long enough, anywhere after the title, and the visit is
@@ -839,7 +907,7 @@ def one_visit(printer, stage, ladder, summon=summoner.summon, rng=random, note=l
         at = max(0, at - 1) if answer == BACK else at + 1
     while True:
         try:
-            card = one_run(printer, stage, ladder, summon=summon, rng=rng, note=note)
+            card = one_run(printer, stage, ladder, summon=summon, rng=rng, note=note, book=book)
             break
         except Switch:
             _other_language()
@@ -869,13 +937,13 @@ def play(note=_to_the_log):
     """Run the arena until the program is stopped: one visitor after another."""
     printer, keys = hardware.get_hardware()
     stage = get_stage(keys)
-    ladder = Ladder()
+    ladder, book = Ladder(), Collection()
     # The model takes half a minute to load on the Pi. Start that now, while
     # the lobby is waiting for somebody, and keep it loaded between visitors.
     threading.Thread(target=summoner.keep_warm, kwargs={"log": note}, daemon=True).start()
     while True:
         try:
-            one_visit(printer, stage, ladder, note=note)
+            one_visit(printer, stage, ladder, note=note, book=book)
         except hardware.Restart:
             continue
         except Switch:

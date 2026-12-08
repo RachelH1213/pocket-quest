@@ -774,6 +774,9 @@ html[lang=en] .thanked .credits { font: 8px/8px "Block", monospace; }   /* the s
 .tcmedal.fire { --fill: var(--card-fire); } .tcmedal.water { --fill: var(--card-water); } .tcmedal.grass { --fill: var(--card-grass); }
 .tcmedal > .tcdisc { position: absolute; left: 0; top: 0; }
 .tcmedal > svg { position: relative; }
+.tcno { position: absolute; left: 10px; top: 131px; z-index: 2; height: 13px; display: flex; align-items: center; gap: 4px; padding: 0 4px; color: var(--card-white); background: var(--card-ink); clip-path: var(--round2); white-space: nowrap; }
+.tcno b, .tcno span { line-height: 13px; }
+.tcno.shiny .rar { color: var(--yellow); } .tcno.secret .rar { color: var(--lilac); }
 .tcnew { position: absolute; right: -10px; top: -4px; width: 33px; height: 27px; display: grid; place-items: center; }
 .tcnew > .tcstar { position: absolute; left: 0; top: 0; }
 .tcnew > b { position: relative; line-height: 12px; margin-top: 1px; }

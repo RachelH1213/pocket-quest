@@ -12,6 +12,7 @@ past its edge, the two stages take the same calls.
 """
 
 import collections
+import datetime
 import inspect
 import itertools
 import json
@@ -1820,6 +1821,54 @@ class SecretWords(unittest.TestCase):
             stage, _, _ = run(word, 1)
             self.assertEqual(stage.card_panel["card"]["flavour"], words.say("secret word"))
             self.assertIn("★", stage.card_panel["card"]["flavour"])
+
+
+class Numbers(unittest.TestCase):
+    """Round 19: every creature gets the day's running number, kept with it in the collection; a rarity mark beside it."""
+
+    def tearDown(self):
+        language.choose("en")
+
+    def test_numbers_run_through_a_day_and_start_again_the_next(self):
+        book, at = arena.Collection(None), datetime.datetime
+        cards = [rules.new_card(w) for w in ("a1", "b2", "c3")]
+        book.stamp(cards[0], at(2026, 12, 9, 9, 5)); book.stamp(cards[1], at(2026, 12, 9, 14, 32)); book.stamp(cards[2], at(2026, 12, 10, 8, 0))
+        self.assertEqual([c["no"] for c in cards], [1, 2, 1])
+        self.assertEqual((cards[1]["at"], arena.number_of(cards[1])), ("14:32", "No.002"))
+
+    def test_the_collection_is_kept_between_runs_capped_and_newest_first(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "book.json")
+            book = arena.Collection(path)
+            for i in range(arena.COLLECTION_CAP + 5):
+                book.stamp(rules.new_card(f"w{i}"), datetime.datetime(2026, 12, 9, 10, 0))
+            again = arena.Collection(path)
+            self.assertEqual(len(again.cards), arena.COLLECTION_CAP)
+            self.assertEqual(again.newest_first()[0]["word"], f"w{arena.COLLECTION_CAP + 4}")
+            self.assertEqual(again.today, arena.COLLECTION_CAP + 5)
+
+    def test_a_run_numbers_its_creature_and_never_keeps_a_blocked_word(self):
+        book = arena.Collection(None)
+        with tempfile.TemporaryDirectory() as folder:
+            ladder, stage, roll = arena.Ladder(os.path.join(folder, "l.json")), Script(["fuck", "hotpot"]), Roll()
+            arena.one_run(roll, stage, ladder, rng=random.Random(1), book=book, clock=lambda: datetime.datetime(2026, 12, 9, 14, 32))
+        self.assertEqual([c["word"] for c in book.cards], ["hotpot"])
+        self.assertEqual(stage.card["number"], "No.001")
+        slip = " ".join(line for line in roll.sheets[0] if isinstance(line, str))
+        self.assertIn("No.001", slip)
+
+    def test_rarity_marks_and_the_slip_text(self):
+        for chosen in ("en", "zh"):
+            language.choose(chosen)
+            plain, secret = rules.new_card("hotpot"), rules.new_card("showcase")
+            shiny = next(rules.new_card(w) for w in (f"x{i}" for i in range(200)) if rules.is_shiny(w) and not rules.is_secret(w))
+            for card in (plain, secret, shiny):
+                arena.Collection(None).stamp(card, datetime.datetime(2026, 12, 9, 14, 32))
+            self.assertEqual(arena.rarity_of(plain), "")
+            self.assertEqual(arena.rarity_of(shiny), words.say("rarity shiny"))
+            self.assertEqual(arena.rarity_of(secret), words.say("rarity secret"))
+            slip = [line for line in arena.card_slip(secret, rules.Fighter(secret)) if isinstance(line, str)]
+            self.assertIn("No.001  **", " ".join(slip))       # the star is printed as the printer can
 
 class RoundFifteen(unittest.TestCase):
     def setUp(self):
