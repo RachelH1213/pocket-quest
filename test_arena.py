@@ -1795,7 +1795,8 @@ class PodiumInspect(unittest.TestCase):
     def test_the_card_closes_from_its_own_corner_and_by_esc(self):
         with open(os.path.join(arena_web.PAGE, "game.js"), encoding="utf-8") as f:
             text = f.read()
-        self.assertIn('optButton(W.close, "close peekclose"', text)
+        self.assertIn('optButton(W.close, "close cornerclose peekclose"', text)
+        self.assertIn('"close cornerclose"', text.split("function closeButton()")[1].split("\n")[0])   # menus close from the same corner
         self.assertIn('panel.dataset.peek && e.key === "Escape"', text)
 
 class RoundFifteen(unittest.TestCase):
