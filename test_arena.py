@@ -398,17 +398,45 @@ class Words(unittest.TestCase):
                               "guards": 1, "rounds": 2}, None),):
             self.assertIn(f"title {rules.title_of(stats, seat)}", words.SAYS)
 
-    def test_every_button_can_say_what_it_would_do(self):
+    def test_a_buttons_note_is_the_same_whatever_the_foe_intends(self):
+        """Round 22: the note under a button is the rule of that move, never what this round will do."""
         for code in language.LANGUAGES:
             language.choose(code)
-            for sa, sb, ta, tb, theirs, act in itertools.product(
-                    rules.SPECIALS, rules.SPECIALS, rules.TEMPERS, rules.TEMPERS,
-                    rules.ACTS, rules.ACTS):
+            for sa, sb, ta, tb, act in itertools.product(
+                    rules.SPECIALS, rules.SPECIALS, rules.TEMPERS, rules.TEMPERS, rules.ACTS):
                 me = rules.Fighter(card("fire", temper=ta, special=sa))
                 foe = rules.Fighter(card("water", temper=tb, special=sb, word="b"))
-                self.assertTrue(words.foresee(me, foe, theirs, act))
-                self.assertTrue(all(words.intent(me, foe, theirs)))
+                self.assertTrue(words.button_note(me, act))
+                self.assertTrue(all(all(words.intent(me, foe, theirs)) for theirs in rules.ACTS))
+            self.assertEqual([words.button_note(me, act) for act in ("charge", "guard", "strike")],
+                             [words.say("note charge"), words.say("note guard"), words.say("note strike")])
         language.choose("en")
+        self.assertFalse(hasattr(words, "foresee"))
+
+    def test_the_fight_sends_each_button_the_same_note_every_round(self):
+        """Whatever the champion shows, a run's buttons carry one note each (or the needs line when off)."""
+        seen = collections.defaultdict(set)
+        for seed in range(1, 6):
+            stage, _, _ = run("hotpot", seed)
+            for _, _, options in stage.seen_turns:
+                for option in options:
+                    if not option["off"]:
+                        seen[option["act"]].add(option["note"])
+        self.assertTrue(seen)
+        for act, notes in seen.items():
+            self.assertEqual(len(notes), 1, (act, notes))
+
+    def test_every_rule_the_buttons_no_longer_tell_is_told_somewhere(self):
+        """Thorns, leech, steady, sly, mirror, pierce, and a guard halving burst and drain: each in one line."""
+        language.choose("en")
+        lines = {"steady": words.does("steady"), "sly": words.does("sly"), "mirror": words.does("mirror"),
+                 "pierce": words.does("pierce"), "burst": words.does("burst"), "drain": words.does("drain"),
+                 "thorns": words.say("reward thorns note", b=1), "leech": words.say("reward leech note", b=1)}
+        self.assertIn("back", lines["steady"]); self.assertIn("no energy", lines["sly"])
+        self.assertIn("back", lines["mirror"]); self.assertIn("through a guard", lines["pierce"])
+        for special in ("burst", "drain"):
+            self.assertIn("halved by a guard", lines[special])
+        self.assertIn("block", lines["thorns"]); self.assertIn("heals", lines["leech"])
 
 
 class Summoner(unittest.TestCase):
@@ -1015,10 +1043,15 @@ class Run(unittest.TestCase):
         hidden = [turn for turn in stage.seen_turns if turn[0] == words.say("hidden")]
         if stage.calls.count("open") >= 2:
             self.assertTrue(hidden)
+            # its buttons read as on any other round: the rule of each move, never a forecast
+            shown = {o["act"]: o["note"] for turn in stage.seen_turns if turn not in hidden
+                     for o in turn[2] if not o["off"]}
             for _, _, options in hidden:
                 for option in options:
                     if not option["off"]:
-                        self.assertEqual(option["note"], words.note(option["act"]))
+                        self.assertEqual(option["note"], shown.get(option["act"], option["note"]))
+                        if option["act"] != "special":
+                            self.assertEqual(option["note"], words.note(option["act"]))
 
     def test_the_ladder_is_remembered_and_a_broken_file_starts_it_over(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -2132,7 +2165,6 @@ class Weather(unittest.TestCase):
             self.assertEqual(rules.hit(me, foe), mine)
             steps = rules.resolve(me, foe, "strike", "charge")
             self.assertEqual([s["dmg"] for s in steps if s["kind"] == "strike"], [mine])
-            self.assertIn(str(mine), words.foresee(me, foe, "charge", "strike"))
         me, foe = rules.Fighter(fire), rules.Fighter(water)
         rules.set_weather("rainy", me, foe)
         self.assertEqual(rules.hit(foe, me), 5 + rules.EDGE + 1)       # its edge and the rain
@@ -2180,7 +2212,6 @@ class Perks(unittest.TestCase):
         steps = rules.resolve(me, foe, "guard", "strike")
         strike = [s for s in steps if s["kind"] == "strike"][0]
         self.assertEqual((strike["back"], foe.hp), (1, foe.max_hp - 1))
-        self.assertIn("thorns 1", words.foresee(me, foe, "strike", "guard"))
         self.assertTrue(any("hits back for 1" in line for line in words.lines_for(strike)))
 
     def test_leech_heals_a_landed_strike_and_never_past_full(self):
@@ -2190,7 +2221,6 @@ class Perks(unittest.TestCase):
         steps = rules.resolve(me, foe, "strike", "charge")
         self.assertEqual([s["heal"] for s in steps if s["kind"] == "strike"], [1])
         self.assertEqual(me.hp, me.max_hp - 2)
-        self.assertIn("♥+1", words.foresee(me, foe, "charge", "strike"))
         me.hp = me.max_hp
         steps = rules.resolve(me, foe, "strike", "charge")
         self.assertEqual([s["heal"] for s in steps if s["kind"] == "strike"], [0])

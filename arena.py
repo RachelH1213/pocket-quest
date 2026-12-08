@@ -573,7 +573,7 @@ def fight(stage, me, foe, seat, stats, rng, sky=None):
             if act not in can:
                 hint = say("needs 1" if act == "strike" else "needs 3")
             else:
-                hint = words.note(act) if secret else words.foresee(me, foe, theirs, act)
+                hint = words.button_note(me, act)
             options.append({"act": act, "label": label, "note": hint, "off": act not in can})
         mine = rules.ACTS[stage.turn(short, long, options)]
 

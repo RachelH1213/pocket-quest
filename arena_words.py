@@ -53,7 +53,7 @@ SAYS = {
     "steady does": {"zh": "挡住攻击时反震 1 点", "en": "blocking a strike hits back for 1"},
     "sly does": {"zh": "攻击被挡住时不扣气", "en": "a blocked strike costs no energy"},
     "burst does": {"zh": "8 点伤害，对方防御则减半", "en": "8 damage, halved by a guard"},
-    "drain does": {"zh": "4 点伤害，自己回同样多的血", "en": "4 damage, and heals you as much"},
+    "drain does": {"zh": "4 点伤害，自己回同样多的血；对方防御则减半", "en": "4 damage, heals you as much; halved by a guard"},
     "pierce does": {"zh": "5 点伤害，无视防御", "en": "5 damage, straight through a guard"},
     "venom does": {"zh": "之后每回合对方掉 2 点血", "en": "they lose 2 HP every round after"},
     "heal does": {"zh": "回 6 点血", "en": "heals 6 HP"},
@@ -254,36 +254,9 @@ SAYS = {
     "note charge": {"zh": "攒 1 点气", "en": "+1 energy"},
     "note guard": {"zh": "挡住攻击", "en": "blocks a strike"},
     "note strike": {"zh": "花 1 点气", "en": "costs 1 energy"},
-    "note special": {"zh": "花 3 点气", "en": "costs 3 energy"},
+    "note special": {"zh": "花 3 点气", "en": "costs 3 energy"},     # the how-to page's key; a fight's button says its "go" line
 
-    # ---- what pressing a button now would do, under each button
-    "take n": {"zh": "会挨 {n} 点", "en": "you take {n}"},
-    "block gain": {"zh": "挡住，气 +1", "en": "blocked, +1 energy"},
-    "block": {"zh": "挡住，不掉血", "en": "blocked, no damage"},
-    "and recoil": {"zh": "，反震 1", "en": ", hits back 1"},
-    "trade": {"zh": "对打：你 -{its}，它 -{mine}", "en": "trade: you -{its}, it -{mine}"},
-    "bounce strike": {"zh": "把它的攻击弹回去", "en": "sends its strike back"},
-    "and take n": {"zh": "{go}，同时挨 {n} 点", "en": "{go}, and you take {n}"},
-    "safe charge": {"zh": "它不打你，安全攒气", "en": "it will not hit: safe"},
-    "wasted guard": {"zh": "它不打你，白防", "en": "it will not hit: wasted"},
-    "open hit": {"zh": "它没防，打中 {n} 点", "en": "no guard: hits for {n}"},
-    "wasted mirror": {"zh": "它不打你，白放", "en": "nothing to send back"},
-    "and open": {"zh": "{go}，它没防", "en": "{go}, no guard"},
-    "guarding charge": {"zh": "它在防，安全攒气", "en": "it guards: safe"},
-    "both guard": {"zh": "都在防，没事发生", "en": "both guard: nothing"},
-    "blocked sly": {"zh": "会被挡住（你狡猾，不扣气）", "en": "blocked (sly: no cost)"},
-    "blocked": {"zh": "会被挡住，白花 1 点气", "en": "blocked: 1 energy wasted"},
-    "and recoiled": {"zh": "，还被反震 1", "en": ", and hit back 1"},
-    "through guard": {"zh": "无视它的防御", "en": "goes through its guard"},
-    "halved": {"zh": "会被挡掉一半", "en": "its guard halves it"},
-    "cannot block": {"zh": "{go}，它挡不了", "en": "{go}, it cannot block"},
-    "take special": {"zh": "会挨它的绝招 {n} 点", "en": "its special hits for {n}"},
-    "pierce beats guard": {"zh": "防不住穿刺", "en": "a guard will not stop it"},
-    "halve its special": {"zh": "它的绝招伤害减半", "en": "halves its special"},
-    "strike mirrored": {"zh": "会被弹回来，你 -{n}", "en": "sent back: you -{n}"},
-    "hit n": {"zh": "打中它 {n} 点", "en": "hits for {n}"},
-    "bounce special": {"zh": "把它的绝招弹回去", "en": "sends its special back"},
-    "mirrored": {"zh": "会被它弹回来", "en": "it will send it back"},
+    # ---- under the SPECIAL button: what its special does, in a few words
     "go burst": {"zh": "全力一击", "en": "one big hit"},
     "go drain": {"zh": "打它并回血", "en": "hit and heal"},
     "go pierce": {"zh": "一枪扎过去", "en": "a hit no guard stops"},
@@ -370,8 +343,6 @@ SAYS = {
     "reward thorns note": {"zh": "挡住攻击时，对方扎掉 {b} 点血", "en": "a strike you block costs the striker {b} HP"},
     "reward leech": {"zh": "吸血", "en": "LEECH"},
     "reward leech note": {"zh": "每次攻击打中，回 {b} 点血", "en": "every strike that lands heals you {b}"},
-    "and thorns": {"zh": "，荆棘扎它 {n}", "en": ", thorns {n}"},
-    "and leech": {"zh": " ♥+{n}", "en": " ♥+{n}"},
     "stop or go": {"zh": "收手，还是继续？", "en": "STOP HERE, OR GO ON?"},
     "above is": {"zh": "下一个对手 · {rank}", "en": "NEXT FOE · {rank}"},
     "your element beats": {"zh": "你的属性克它。", "en": "Your element beats it."},
@@ -708,65 +679,15 @@ def note(act):
     return say(f"note {act}")
 
 
-def foresee(me, foe, theirs, act):
-    """Under each button: press this now, and here is what the round does.
+def button_note(me, act):
+    """Under each button: the rule of that move, the same whatever the foe intends.
 
-    This is the game being honest about its own rules. The champion's move is
-    already on the screen, so what a button will do is knowable, and making a
-    player work it out from a rules card was the difference between somebody
-    playing and somebody pressing.
+    The foe's move is already on the screen; what pressing a button does against
+    it is for the player to work out, from the rules the help card teaches.
     """
-    mine, its = rules.hit(me, foe), rules.hit(foe, me)
-    my_sp, its_sp = me.card["special"], foe.card["special"]
-    its_big = rules.HURTS[its_sp] + rules.edge(foe, me) if its_sp in rules.HURTS else 0
-    go = say(f"go {my_sp}")
-    if theirs == "strike":
-        if act == "charge":
-            return say("take n", n=its)
-        if act == "guard":
-            return say("block gain" if me.qi < rules.MAX_QI else "block") + (
-                say("and recoil") if me.card["temper"] == "steady" else "") + (
-                say("and thorns", n=me.thorns) if me.thorns else "")
-        if act == "strike":
-            return say("trade", its=its, mine=mine) + (say("and leech", n=me.leech) if me.leech else "")
-        return say("bounce strike") if my_sp == "mirror" else say("and take n", go=go, n=its)
-    if theirs == "charge":
-        if act == "charge":
-            return say("safe charge")
-        if act == "guard":
-            return say("wasted guard")
-        if act == "strike":
-            return say("open hit", n=mine) + (say("and leech", n=me.leech) if me.leech else "")
-        return say("wasted mirror") if my_sp == "mirror" else say("and open", go=go)
-    if theirs == "guard":
-        if act == "charge":
-            return say("guarding charge")
-        if act == "guard":
-            return say("both guard")
-        if act == "strike":
-            return say("blocked sly" if me.card["temper"] == "sly" else "blocked") + (
-                say("and recoiled") if foe.card["temper"] == "steady" else "")
-        if my_sp == "pierce":
-            return say("through guard")
-        if my_sp in ("burst", "drain"):
-            return say("halved")
-        if my_sp == "mirror":
-            return say("wasted mirror")
-        return say("cannot block", go=go)
-    # the champion is using its special
-    if act == "charge":
-        return say("take special", n=its_big) if its_big else note(act)
-    if act == "guard":
-        if its_sp == "pierce":
-            return say("pierce beats guard")
-        return say("halve its special") if its_big else say("wasted guard")
-    if act == "strike":
-        return say("strike mirrored", n=mine) if its_sp == "mirror" else say("hit n", n=mine) + (say("and leech", n=me.leech) if me.leech else "")
-    if my_sp == "mirror" and (its_big or its_sp == "venom"):
-        return say("bounce special")
-    if its_sp == "mirror" and my_sp in ("burst", "drain", "pierce", "venom"):
-        return say("mirrored")
-    return go
+    if act == "special":
+        return say(f"go {me.card['special']}")
+    return note(act)
 
 
 # -------------------------------------------------------------- after a round
