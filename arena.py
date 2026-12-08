@@ -234,7 +234,7 @@ def card_panel(card, fighter, lines=()):
     blood = f"{max(0, fighter.hp)}/{fighter.max_hp}" if fighter.hp < fighter.max_hp else str(fighter.max_hp)
     # The same card for the page as one small collectible card:
     # portrait, name, what beats what, one row of numbers, then one tagged line each.
-    tagged = [{"tag": name(card["temper"]), "text": say(f"{card['temper']} line")},
+    tagged = [{"tag": name(card["temper"]), "text": say(f"{card['temper']} line"), "kind": card["temper"]},
               {"tag": name(card["special"]), "text": say(f"{card['special']} line"), "star": True}]
     if fighter.seat_hp:
         tagged.append({"tag": say("seat tag"), "text": say("seat short", n=fighter.seat_hp, rank=rank(rules.SEAT_HP.index(fighter.seat_hp)))})
@@ -251,7 +251,10 @@ def card_panel(card, fighter, lines=()):
         "new_word": say("you tag"),
     }
     return {
-        "kind": "card", "card": collectible, "say": " ".join(lines),
+        # the box under the stage explains what the card only names
+        "kind": "card", "card": collectible, "say": " ".join([say(
+            "card say", element=name(card["element"]), temper=name(card["temper"]), temper_line=say(f"{card['temper']} line"),
+            special=name(card["special"]), special_line=say(f"{card['special']} line"))] + [t["text"] for t in tagged[2:]]),
         "portrait": card_view(card),
         "name": name_of(card),
         "chips": chips,

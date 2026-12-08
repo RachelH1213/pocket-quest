@@ -36,7 +36,7 @@ function fit() {
   const k = Math.max(1, Math.floor(Math.min(innerWidth / 480, innerHeight / 270)));
   app.style.setProperty("--k", k);
   app.style.width = Math.floor(innerWidth / k) + "px"; app.style.height = Math.floor(innerHeight / k) + "px";
-  document.querySelectorAll(".ccpic").forEach(pic => pic.redraw?.());
+  document.querySelectorAll(".ccpic, .tcart").forEach(pic => pic.redraw?.());
 }
 // A window that takes its size only after the first drawing (a browser starting full screen) gets the stage laid out
 // again: the lobby's bubble and bunting, and the fighters against their plates, are placed by measuring.
@@ -62,6 +62,10 @@ const BITS = {
   again: ["..####.#", ".#....##", "#....###", "#.......", "#.......", "#......#", ".#....#.", "..####.."],
   sound: ["...#..#.", "..##...#", "####.#.#", "####.#.#", "####.#.#", "####.#.#", "..##...#", "...#..#."],
   size: ["...#...", "..###..", ".#####.", "...#...", "...#...", ".#####.", "..###..", "...#..."],
+  // the three tempers, for the card's line of each
+  hot: ["...#...", "..##...", "..###..", ".#####.", ".##o##.", ".#ooo#.", "..###.."],
+  steady: [".#####.", "#######", "##ooo##", "##ooo##", ".#ooo#.", "..#o#..", "...#..."],
+  sly: ["..###..", ".##....", "##.....", "##..#..", "##.....", ".##....", "..###.."],
   energy: ["..###..", ".#ooo#.", "#oowoo#", "#ooooo#", "#ooooo#", ".#ooo#.", "..###.."],
   // the three places, as pictures so a medal stays twelve pixels and holds no writing
   d1: ["..##..", ".###..", "..##..", "..##..", "..##..", "..##..", "..##..", ".####."],
@@ -730,6 +734,173 @@ function cardNode(spec, fresh) {
   body.append(pic, col); c.appendChild(body);
   return c;
 }
+// ------------------------------------------------------------ the collectible card (round 16)
+// A card standing on the stage, the one that prints: a pixel frame in its element's colour with gold studs, a picture
+// window with a little scene of its element and the creature standing in it, a ribbon with the name over the window's
+// lower edge, the element on a medallion at the top-left corner, three numbers as badges, the temper and the special
+// by name, and the model's line on a strip of the card's paper. Everything is drawn here, on whole game pixels.
+const TC = { W: 106, H: 140, F: 6, ART: 58, RIB: 57, STATS: 73, ABIL: 86, STRIP: 111 };
+const TC_INK = "#24305e";
+const TC_TONES = {
+  //        band base, light, dark,   sky three tones,                     far shapes, their edge, ground, ground deep
+  fire:  { band: ["#ff7d5e", "#ffb59c", "#d94b36"], sky: ["#fff1d9", "#ffdcb4", "#ffc493"], far: ["#ff9a6b", "#e8653f"], ground: ["#e0563a", "#b8402c"], bits: ["#ffe27a", "#ffb347"] },
+  water: { band: ["#5b9cf0", "#a3cdff", "#3b6fc4"], sky: ["#eefaff", "#d3efff", "#b4e1ff"], far: ["#7fc2f4", "#4f97de"], ground: ["#4a8fdc", "#336cb8"], bits: ["#ffffff", "#d6f1ff"] },
+  grass: { band: ["#4fbf7f", "#9fe6bf", "#2f8f57"], sky: ["#f2fbe7", "#dcf4cf", "#c2eabb"], far: ["#97dc9f", "#62bd78"], ground: ["#55b36d", "#3c8f52"], bits: ["#7fd49a", "#c4f0a8"] },
+  gold:  { band: ["#ffc93c", "#ffe597", "#d9962a"] },
+};
+// a canvas you paint with whole pixels
+function pxCanvas(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d");
+  return { c, g, dot(x, y, col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); }, rect(x, y, w, h, col) { g.fillStyle = col; g.fillRect(x, y, w, h); } }; }
+// The element's little scene, `w` by `h`, its ground line at `floor`: a sky in three tones dithered into each other,
+// shapes far off, the ground in two tones, a few bits in the air.
+function tcScene(element, w, h, floor) {
+  const t = TC_TONES[element] || TC_TONES.fire, p = pxCanvas(w, h);
+  for (let y = 0; y < floor; y++) for (let x = 0; x < w; x++) { const v = y / floor * 2.999 + (BAYER[y % 4][x % 4] / 16 - .5) * .9;
+    p.dot(x, y, t.sky[Math.max(0, Math.min(2, Math.floor(v)))]); }
+  // far off: lava hills, a band of waves, green hills
+  const top = x => element === "water" ? floor - 7 + Math.round(Math.sin(x / 4) * 1.5) : floor - 9 - Math.round(Math.abs(Math.sin(x / 13 + 1)) * 9);
+  for (let x = 0; x < w; x++) { const y0 = top(x); for (let y = y0; y < floor; y++) p.dot(x, y, y === y0 ? t.far[1] : t.far[0]); }
+  if (element === "water") for (let x = 0; x < w; x++) if (x % 8 < 3) p.dot(x, top(x) + 1, "#ffffff");      // the crests
+  if (element === "fire") for (const [x, y] of [[10, 2], [24, 4], [70, 3], [84, 1]]) { const yy = top(x) + y; p.rect(x, yy, 2, 1, t.bits[0]); }   // glow in the hills
+  // the ground: a light top row, then the deep tone dithered in
+  for (let y = floor; y < h; y++) for (let x = 0; x < w; x++) p.dot(x, y, y === floor ? t.far[0] : (y - floor) * 4 > BAYER[y % 4][x % 4] * (h - floor) / 4 + 6 ? t.ground[1] : t.ground[0]);
+  if (element === "grass") for (let x = 3; x < w; x += 9) { p.dot(x, floor - 1, t.ground[1]); p.dot(x + 2, floor - 1, t.ground[1]); p.dot(x + 1, floor - 2, t.ground[1]); }
+  // in the air: sparks, bubbles, leaves
+  const spots = [[8, 9], [w - 12, 6], [w - 8, 22], [6, 26], [w / 2 + 20, 14]];
+  spots.forEach(([x, y], i) => { x = Math.round(x); const c = t.bits[i % 2];
+    if (element === "water") { p.dot(x, y - 1, c); p.dot(x - 1, y, c); p.dot(x + 1, y, c); p.dot(x, y + 1, c); }
+    else if (element === "grass") { p.rect(x, y, 2, 1, t.far[1]); p.rect(x + 1, y - 1, 2, 1, c); }
+    else { p.dot(x, y, c); p.dot(x, y - 1, t.bits[0]); p.dot(x - 1, y, t.bits[0]); p.dot(x + 1, y, t.bits[0]); p.dot(x, y + 1, t.bits[0]); } });
+  return p.c;
+}
+// The frame, the paper, the strip and the picture, one canvas the size of the card and two pixels more for its shadow.
+function tcBody(element, shiny) {
+  const { W, H, F, ART, STRIP } = TC, band = (shiny ? TC_TONES.gold : TC_TONES[element] || TC_TONES.fire).band, p = pxCanvas(W + 2, H + 2);
+  p.rect(2, 2, W, H, TC_INK);                                             // the shadow
+  p.rect(0, 0, W, H, TC_INK);                                             // two pixels of outline
+  p.rect(2, 2, W - 4, H - 4, band[0]);                                    // the coloured band, lit from the top left
+  p.rect(2, 2, W - 4, 1, band[1]); p.rect(2, 2, 1, H - 4, band[1]);
+  p.rect(2, H - 3, W - 4, 1, band[2]); p.rect(W - 3, 2, 1, H - 4, band[2]);
+  p.rect(F - 1, F - 1, W - 2 * F + 2, H - 2 * F + 2, TC_INK);              // one pixel of outline inside it
+  // the paper, cream with a faint dither, and a strip of it a shade darker at the bottom
+  for (let y = F; y < H - F; y++) for (let x = F; x < W - F; x++) {
+    const strip = y >= STRIP; p.dot(x, y, strip ? ((x + y) % 4 ? "#f6e6c5" : "#efdcb6") : ((x * 3 + y) % 7 ? "#fff8e8" : "#f8edd6"));
+  }
+  p.rect(F, STRIP, W - 2 * F, 1, "#e6cf9f");
+  // gold studs in the four corners of the band
+  for (const [x, y] of [[1, 1], [W - 5, 1], [1, H - 5], [W - 5, H - 5]]) {
+    p.rect(x, y, 4, 4, TC_INK); p.rect(x + 1, y + 1, 2, 2, "#ffc93c"); p.dot(x + 1, y + 1, "#fff2b8");
+  }
+  // the picture: the scene, then its line along the bottom
+  p.g.drawImage(tcScene(element, W - 2 * F, ART, ART - 9), F, F);
+  p.rect(F, F + ART, W - 2 * F, 1, TC_INK);
+  p.c.className = "tcbody"; return p.c;
+}
+// The name's ribbon: a band as wide as the card with its ends folded behind, outlined.
+function tcRibbon(element, shiny) {
+  const w = TC.W + 6, h = 15, band = (shiny ? TC_TONES.gold : TC_TONES[element] || TC_TONES.fire).band, p = pxCanvas(w, h + 3);
+  // the folded tails, a shade darker, three pixels lower, notched
+  for (const side of [0, 1]) { const x0 = side ? w - 12 : 0;
+    p.rect(x0, 3, 12, h, TC_INK); p.rect(x0 + 1, 4, 10, h - 2, band[2]);
+    for (let k = 0; k < 4; k++) { const x = side ? w - 1 - k : k; p.rect(x, 3 + Math.floor(h / 2) - (3 - k), 1, 2 * (3 - k) + 1, "rgba(0,0,0,0)"); p.g.clearRect(x, 3 + Math.floor(h / 2) - (3 - k), 1, 2 * (3 - k) + 1); } }
+  p.rect(6, 0, w - 12, h, TC_INK); p.rect(7, 1, w - 14, h - 2, band[1]); p.rect(7, 1, w - 14, 1, "#ffffff"); p.rect(7, h - 2, w - 14, 1, band[0]);   // light, so the name reads in ink
+  p.c.className = "tcribbon"; return p.c;
+}
+// The element on a round medallion: outline, a gold ring, the element's colour, its picture in white.
+function tcMedal(element) {
+  const S = 19, m = S / 2, band = (TC_TONES[element] || TC_TONES.fire).band, p = pxCanvas(S, S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const d = Math.hypot(x + .5 - m, y + .5 - m);
+    if (d <= m) p.dot(x, y, d > m - 1.2 ? TC_INK : d > m - 3 ? (x + y < S - 2 ? "#ffe597" : "#ffc93c") : d > m - 4 ? TC_INK : band[0]); }
+  const box = el("span", "tcmedal " + element); p.c.className = "tcdisc"; box.appendChild(p.c);
+  const ic = pix(element); box.appendChild(ic); return box;
+}
+// NEW: a star-burst sticker with the word on it.
+function tcNew(word) {
+  const art = new Px(31, 25), m = [15.5, 12.5], pts = [];
+  for (let i = 0; i < 24; i++) { const r = i % 2 ? 9 : 12, t = i * Math.PI / 12; pts.push([m[0] + r * 1.2 * Math.cos(t), m[1] + r * .95 * Math.sin(t)]); }
+  art.poly(pts, "Y"); art.ink(1);
+  const box = el("span", "tcnew"), c = art.canvas(); c.className = "tcstar"; box.append(c, el("b", "", word)); return box;
+}
+// A number as a badge: a round gem with its picture, and the number beside it.
+function tcGem(kind, value, title) {
+  const colour = { hp: "#ff6f9f", atk: "#ff8a3d", qi: "#f2b01e" }[kind], S = 13, p = pxCanvas(S, S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const d = Math.hypot(x + .5 - S / 2, y + .5 - S / 2);
+    if (d <= S / 2) p.dot(x, y, d > S / 2 - 1.1 ? TC_INK : (x - 3) ** 2 + (y - 3) ** 2 < 3 ? "#ffffff" : colour); }
+  const g = el("span", "tcgem " + kind); g.title = title || ""; const disc = el("span", "tcdisc2"); p.c.className = "tcdisc"; disc.appendChild(p.c);
+  disc.appendChild(kind === "hp" ? pix("heart") : kind === "qi" ? pix("energy") : icon("strike"));
+  g.append(disc, el("b", "", value)); return g;
+}
+const TEMPER_PIX = { hot: "hot", steady: "steady", sly: "sly" };
+// The card itself, and the burst of rays it stands in. `fresh`: it has just hatched.
+function tradingCard(spec, fresh) {
+  const d = spec.card, element = d.element, wrap = el("div", "tcwrap");
+  wrap.appendChild(tcRays(element));
+  const card = el("div", "tcard " + element); wrap.appendChild(card);
+  card.appendChild(tcBody(element, !!d.shiny));
+  // the creature, as large as the window lets it stand
+  const win = el("div", "tcart"); card.appendChild(win);
+  windowCreature(win, d.portrait, TC.W - 2 * TC.F, TC.ART, TC.ART - 9);
+  card.appendChild(tcMedal(element));
+  if (fresh) card.appendChild(tcNew(d.new_word));
+  const rib = el("div", "tcname"); rib.appendChild(tcRibbon(element, !!d.shiny)); const nm = el("b", "", d.name); nm.title = d.name; rib.appendChild(nm); card.appendChild(rib);
+  const stats = el("div", "tcstats"), labels = d.labels || {};
+  for (const [kind, value] of d.facts) stats.appendChild(tcGem(kind, value, labels[kind]));
+  card.appendChild(stats);
+  const abil = el("div", "tcabil");
+  for (const line of d.lines.slice(0, 2)) {
+    const row = el("span", "tcline" + (line.star ? " star" : ""));
+    row.appendChild(line.star ? icon("special") : pix(TEMPER_PIX[line.kind] || "hot")); row.appendChild(el("b", "", line.tag)); row.title = line.text;
+    abil.appendChild(row);
+  }
+  card.appendChild(abil);
+  if (d.flavour) { const text = /[㐀-鿿]/.test(d.flavour) ? d.flavour.replace(/^"(.*)"$/, "「$1」") : d.flavour; const q = el("p", "tcquote", text); q.title = text; card.appendChild(q); }
+  return wrap;
+}
+// Rays behind the card, soft at their ends, and a few sparkles: the card stands in a burst of light, not on empty sky.
+function tcRays(element) {
+  const w = 236, h = 152, p = pxCanvas(w, h), cx = w / 2, cy = h / 2, light = "#ffffff", warm = (TC_TONES[element] || TC_TONES.fire).sky[1];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const a = Math.atan2(y + .5 - cy, x + .5 - cx), r = Math.hypot((x + .5 - cx) / 1.5, y + .5 - cy), on = Math.floor((a + Math.PI) / (Math.PI / 6) + .5) % 2 === 0;
+    if (!on || r > 72) continue;
+    const fade = Math.max(0, (r - 48) / 24), b = BAYER[y % 4][x % 4] / 16;
+    if (b < fade) continue;                             // solid by the card, dithered away toward the ends
+    p.dot(x, y, r < 60 ? light : warm);
+  }
+  p.c.className = "tcrays";
+  const box = el("div", "tcburst"); box.appendChild(p.c);
+  for (const [x, y, R, c] of [[28, 30, 3, "w"], [206, 40, 4, "y"], [40, 120, 2, "y"], [196, 118, 3, "w"], [12, 76, 2, "w"], [224, 80, 2, "y"]]) {
+    const art = FXART.sparkle(R, c), s = art.canvas(); s.style.left = Math.round(x - art.w / 2) + "px"; s.style.top = Math.round(y - art.h / 2) + "px"; box.appendChild(s); }
+  return box;
+}
+// A creature standing in a window `w` by `h`, feet on `floor`: cropped to its pixels and its white edge, its longer
+// side as large as the window allows (at least 85% of the window's height), each of its pixels whole screen pixels.
+function windowCreature(win, view, w, h, floor) {
+  win.style.width = w + "px"; win.style.height = h + "px";
+  const draw = () => {
+    const zk = parseFloat(app.style.getPropertyValue("--k")) || 1;
+    if (win.dataset.k === String(zk)) return; win.dataset.k = zk;
+    const bounds = (canvas, ink) => { const g = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+      let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+      for (let y = 0; y < canvas.height; y++) for (let x = 0; x < canvas.width; x++) {
+        const i = (y * canvas.width + x) * 4; if (!g[i + 3] || (ink && g[i] === HALO[0] && g[i + 1] === HALO[1] && g[i + 2] === HALO[2])) continue;
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      return { x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }; };
+    const cut = (canvas, b) => { const c = document.createElement("canvas"); c.width = b.w; c.height = b.h;
+      c.getContext("2d").drawImage(canvas, b.x0, b.y0, b.w, b.h, 0, 0, b.w, b.h); return c; };
+    const full = spriteOf(view, false), ink = bounds(full, true); if (ink.w < 1) return;
+    const roomH = floor - 4, roomW = w - 6, want = Math.min(roomH / ink.h, roomW / ink.w);
+    const p = want >= 1 ? Math.floor(want * zk + 0.05) : zk, u0 = p / zk;
+    let f = Math.min(1, want * zk / p), sprite, edge, u = u0;
+    for (;; f -= 0.02) { const whole = f > 0.97, src = whole ? full : smallSprite(view, f);
+      sprite = cut(src, bounds(src, false)); edge = whole ? 2 : 1;
+      if (((sprite.height - 2 * edge) * u <= roomH && (sprite.width - 2 * edge) * u <= roomW) || f < 0.3) break; }
+    const snap = v => Math.round(v * zk) / zk;
+    sprite.className = "tcsprite"; sprite.style.width = sprite.width * u + "px"; sprite.style.height = sprite.height * u + "px";
+    sprite.style.left = snap((w - sprite.width * u) / 2) + "px"; sprite.style.top = snap(floor + 1 - (sprite.height - edge) * u) + "px";
+    win.querySelector(".tcsprite")?.remove(); win.appendChild(sprite);
+  };
+  win.classList.add("ccpic-like"); win.redraw = draw; draw();
+}
 // A square portrait as tall as `beside`, redrawn whenever that changes size: the creature filling it (fillPortrait)
 // on its element's sky and floor, a few sparkles behind it.
 // `beside` may instead be a number: the portrait's own fixed side.
@@ -898,6 +1069,7 @@ function fitBanner() {
 // Where a panel goes: the end screen's banner in the sky, the challenge across the whole stage, the rest centred.
 const panelPlace = spec => spec.kind === "crowned" ? "sky" : spec.kind === "versus" ? "vs" : spec.where || "";
 function panelNode(spec) {
+  if (spec.kind === "card" && !spec.ribbon) return tradingCard(spec, spec.fresh);   // stop-or-go keeps its card for now
   if (spec.kind === "card") return cardNode(spec, spec.fresh);
   if (spec.kind === "versus") return versusNode(spec);
   if (spec.kind === "note") return noteNode(spec);

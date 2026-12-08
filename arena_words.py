@@ -369,6 +369,9 @@ SAYS = {
     "reward sharpen note short": {"zh": "攻击 {a} → {b}", "en": "strike {a} → {b}"},
     "reward toughen note short": {"zh": "上限 {a} → {b}", "en": "max {a} → {b}"},
     "reward focus note short": {"zh": "开场气 {a} → {b}", "en": "start {a} → {b}"},
+    # under the card, in the box below the stage: its element, then what its temper and special do
+    "card say": {"zh": "{element}属性。{temper}：{temper_line}。★{special}：{special_line}。",
+                 "en": "{element}. {temper}: {temper_line}. ★{special}: {special_line}."},
     "stop or go short": {"zh": "{odds}你现在 ♥{hp}/{max}，攻击 {atk}。", "en": "{odds} You have ♥{hp}/{max} and strike for {atk}."},
     "on the stage short": {"zh": "「{name}」守在台上了。{out}掉了下去。", "en": "\"{name}\" holds the seat now. {out} is off the ladder."},
     "after a seat": {"zh": "它会一直守着，直到有人打败它。", "en": "It holds the seat until someone beats it."},
