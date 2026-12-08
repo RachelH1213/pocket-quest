@@ -1870,6 +1870,27 @@ class Numbers(unittest.TestCase):
             slip = [line for line in arena.card_slip(secret, rules.Fighter(secret)) if isinstance(line, str)]
             self.assertIn("No.001  **", " ".join(slip))       # the star is printed as the printer can
 
+
+class WhoseSeat(unittest.TestCase):
+    """Round 19: a champion's card says whose it is, a visitor's (and when) or the house's; never a person's name."""
+
+    def test_origin_lines(self):
+        visitor, house = rules.new_card("lava"), rules.default_thrones()[0]
+        arena.Collection(None).stamp(visitor, datetime.datetime(2026, 12, 9, 14, 32))
+        self.assertEqual(arena.origin_of(visitor), words.say("origin visitor", at="14:32"))
+        self.assertIn("14:32", arena.origin_of(visitor, full=True))
+        self.assertEqual(arena.origin_of(house), words.say("origin house"))
+        self.assertEqual(arena.origin_of(rules.new_card("old")), words.say("origin someone"))
+
+    def test_the_podium_card_and_the_challenge_carry_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            ladder = arena.Ladder(os.path.join(folder, "l.json"))
+            self.assertEqual(arena.seat_views(ladder)[0]["panel"]["origin"], words.say("origin house"))
+            stage, _, _ = run("hotpot", 1, ladder=ladder)
+        versus = next(spec for spec in stage.panels if spec and spec.get("kind") == "versus")
+        self.assertEqual([side["origin"] for side in versus["sides"]][0], "")
+        self.assertTrue(versus["sides"][1]["origin"])
+
 class RoundFifteen(unittest.TestCase):
     def setUp(self):
         language.choose("zh")

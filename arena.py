@@ -249,6 +249,15 @@ def number_of(card):
     return say("number", n=f"{card['no']:03d}") if card.get("no") else ""
 
 
+def origin_of(card, full=False):
+    """Whose creature it is, never a person's name: the house's own, or a visitor's and when it hatched."""
+    if card.get("station"):
+        return say("origin house full" if full else "origin house")
+    if card.get("at"):
+        return say("origin visitor full" if full else "origin visitor", at=card["at"])
+    return say("origin someone")
+
+
 def rare_kind(card):
     return "secret" if card.get("secret") else "shiny" if card.get("shiny") else ""
 
@@ -343,7 +352,8 @@ def seat_views(ladder):
 def seat_panel(card, seat):
     """A creature on the podium, looked at: its card with the seat on its strip, and the box under the
     stage saying what its temper and special do."""
-    return dict(card_panel(card, rules.Fighter(card, seat)), over=say(f"seat role {seat}", rank=rank(seat)), say=say(
+    return dict(card_panel(card, rules.Fighter(card, seat)), over=say(f"seat role {seat}", rank=rank(seat)), origin=origin_of(card),
+                say=origin_of(card, full=True) + " " + say(
         "inspect says", name=name_of(card), temper=name(card["temper"]), temper_does=words.does(card["temper"]),
         special=name(card["special"]), special_does=words.does(card["special"])))
 
@@ -683,7 +693,9 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
                     "temper": name(f.card["temper"]),
                     "special_does": say(f'{f.card["special"]} card'), "temper_does": say(f'{f.card["temper"]} card'),
                     # the same card the hatch shows, drawn smaller: its numbers, temper and special
-                    "card": card_panel(f.card, f)["card"]}
+                    "card": card_panel(f.card, f)["card"],
+                    # whose it is, on the champion's strip under its place
+                    "origin": origin_of(f.card) if f is foe else ""}
         # who the elements favour, said once for the whole screen
         if rules.edge(me, foe):
             edge = {"who": "me", "text": say("edge yours", a=mine, b=its, n=rules.EDGE)}

@@ -799,6 +799,9 @@ html[lang=en] .thanked .credits { font: 8px/8px "Block", monospace; }   /* the s
 .tcwrap.wide { width: 402px; } .tcwrap.mid { width: 292px; }
 .tcard .tcseat { position: absolute; max-height: 30px; display: flex; align-items: flex-start; gap: 4px; overflow: hidden; }
 .tcseat > b { line-height: 15px; display: flex; flex-wrap: wrap; column-gap: 5px; } .tcseat > b > span { white-space: nowrap; }
+.tcard .tcseat.three { max-height: 42px; overflow: visible; } .tcseat.three > b { line-height: 13px; }
+.tcseat > b > .origin { flex-basis: 100%; margin-left: -19px; color: var(--card-quote); }
+.tvs .tcseat.three { margin-top: -3px; } .tvs .tcseat.three > b { line-height: 11px; } .tvs .tcseat.three .tcplace { margin-top: -2px; }
 .tcplace { position: relative; display: grid; place-items: center; width: 15px; height: 15px; flex: none; color: var(--card-ink); }
 .tcplace > canvas { position: absolute; left: 0; top: 0; } .tcplace > svg { position: relative; }
 .tcbanner { position: relative; height: 20px; flex: none; color: var(--card-ink); }

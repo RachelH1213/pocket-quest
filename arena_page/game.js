@@ -891,7 +891,7 @@ function tradingCard(spec, fresh) {
   windowCreature(win, d.portrait, WIN, WIN, TC.FLOOR);
   card.appendChild(tcMedal(element));
   if (fresh) card.appendChild(tcNew(d.new_word));
-  card.appendChild(...tcNumber(d));
+  card.append(...tcNumber(d));
   const rib = tcNameRibbon(d.name, element, !!d.shiny, TC, 12); card.appendChild(rib);
   const stats = el("div", "tcstats"), labels = d.labels || {};
   for (const [kind, value] of d.facts) stats.appendChild(tcGem(kind, value, labels[kind]));
@@ -904,7 +904,7 @@ function tradingCard(spec, fresh) {
   }
   card.appendChild(abil);
   // at stop-or-go the strip says which place this one holds, with its medal; otherwise it carries the model's line
-  if (spec.over) card.appendChild(tcSeat(d.place, spec.over, TC, STRIP));
+  if (spec.over) card.appendChild(tcSeat(d.place, spec.over, TC, STRIP, spec.origin));
   else if (d.flavour) { const text = /[㐀-鿿]/.test(d.flavour) ? d.flavour.replace(/^"(.*)"$/, "「$1」") : d.flavour; const q = el("p", "tcquote"); q.setAttribute("aria-label", text); card.appendChild(q); wrap.quote = [q, text]; }
   // once it is on the page: the ribbon as long as the name, and the quote cut at a word if it is too long
   wrap.fitText = () => {
@@ -941,11 +941,13 @@ function tcPlaceDisc(place) {
   const disc = el("span", "tcdisc2 tcplace"); p.c.className = "tcdisc"; disc.append(p.c, pix("d" + (place + 1))); return disc;
 }
 // The strip at the foot of the paper saying which place a card holds: its medal and its line.
-function tcSeat(place, text, D, strip) {
+function tcSeat(place, text, D, strip, origin) {
   const row = el("div", "tcseat"); row.style.left = D.PAPER + 8 + "px"; row.style.right = D.F + 6 + "px"; row.style.top = strip + 4 + "px";
   if (place != null) row.appendChild(tcPlaceDisc(place));
   // one line if it fits; otherwise it breaks only at its " · ", each half whole, one under the other
   const words = el("b"); String(text).split(/\s*·\s*/).forEach(part => words.appendChild(el("span", "", part)));
+  // whose creature it is, a line of its own under the place
+  if (origin) { words.appendChild(el("span", "origin", origin)); row.classList.add("three"); }
   row.appendChild(words); return row;
 }
 // The frame, paper, window, creature and medallion of a card `D`, its strip from `strip` down.
@@ -984,7 +986,7 @@ function versusCards(spec) {
     const rib = tcNameRibbon(d.name, d.element, !!d.shiny, TV, 9); card.appendChild(rib); fits.push(rib);
     card.appendChild(tcGems(d.facts, d.labels || {}, TV, 32));
     card.appendChild(tcLines(d.lines, TV, 52));
-    card.appendChild(tcSeat(d.place, s.tag, TV, STRIP));
+    card.appendChild(tcSeat(d.place, s.origin || s.tag, TV, STRIP));   // the place is on the title ribbon: the champion's strip says whose it is
     row.appendChild(card);
   });
   const edge = spec.edge || { text: "" }, words = el("span", "");
