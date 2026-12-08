@@ -219,8 +219,6 @@ i.to { width: 4px; height: 7px; margin-top: 3px; flex: none; background: var(--l
 .shield { position: absolute; inset: 0; opacity: 0; pointer-events: none; z-index: 1; }
 .actor .shield > canvas { position: absolute; inset: auto; width: auto; height: auto; image-rendering: pixelated; }
 .shield.on { opacity: 1; }
-.float { position: absolute; z-index: 9; padding: 2px 6px 0; height: 19px; white-space: nowrap; pointer-events: none; color: var(--white); background: var(--fire-ink); box-shadow: var(--frame); }
-.float.heal { background: var(--grass-ink); } .float.qi { color: var(--text); background: var(--yellow); } .float.note { color: var(--text); background: var(--white); }
 .dim { position: absolute; inset: 0; background: var(--veil); opacity: 0; z-index: 3; pointer-events: none; }
 .banner { position: absolute; left: 50%; top: 50%; z-index: 8; opacity: 0; pointer-events: none; }
 .egg { position: absolute; left: calc(50% - 30px); bottom: 22px; width: 60px; height: 78px; transform-origin: 50% 100%; }

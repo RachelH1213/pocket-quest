@@ -51,7 +51,7 @@
   // ------------------------------------------------------------ the effects, one recipe each
   const A = arena, keep = { me: { ...A.state.me }, foe: { ...A.state.foe } };
   const reset = async () => {
-    hidePanel(); fx.querySelectorAll(".fxp, .float").forEach(n => n.remove()); A.bubble.hidden = true;   // a round hides the bubble
+    hidePanel(); fx.querySelectorAll(".fxp, .fxpix").forEach(n => n.remove()); A.slots = { me: [], foe: [] }; A.bubble.hidden = true;   // a round hides the bubble
     for (const p of Object.values(A.parts)) { p.shield.classList.remove("on", "mirror"); p.shield.replaceChildren(); p.shield.dome = null;
       for (const n of [p.actor, p.body, p.shield]) { n.style.transform = ""; n.style.filter = ""; n.style.opacity = ""; } }
     A.sync({ ...keep.me, qi: 1, poisoned: false }, { ...keep.foe, qi: 1, poisoned: false });

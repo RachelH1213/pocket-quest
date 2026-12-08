@@ -264,12 +264,6 @@ function say(text, hot) { const lines = el("span", "lines"); lines.append(rich(t
   sayBox.classList.toggle("held", !!sayBanner); if (sayBanner) { sayBox.prepend(sayBanner); sayBanner = null; }
   // One line in a box for two sits in the middle; an odd leftover goes below it so the line stays on whole pixels.
   if ((sayBox.clientHeight - lines.offsetHeight) % 2) lines.style.marginBottom = "1px"; sayBox.dataset.text = text || ""; sayBox.classList.toggle("hot", !!hot && !!text); }
-function float(x, y, text, cls = "") {
-  const n = el("div", "float " + cls, text);
-  n.style.left = Math.round(x + rand(-6, 6)) + "px"; n.style.top = Math.max(FXTOP + 11, Math.round(y - 19)) + "px"; fx.appendChild(n);   // it rises 11 pixels and stays under the plates
-  const at = (up, s, o) => ({ t: `translate(-50%, ${-up}px) scale(${s})`, o });
-  pose(n, [at(0, .6), at(3, 1.2), at(5, 1), at(6, 1), at(7, 1), at(8, 1), at(9, 1), at(10, 1), at(11, 1, .5)], 100, true).then(() => n.remove());
-}
 // Confetti: small paper pieces, each outlined, tumbling down in steps -- never over the plates.
 function confetti(count) {
   const cols = ["R", "Y", "m", "v", "p", "b"], wide = stageEl.clientWidth, tall = stageEl.clientHeight;
@@ -356,30 +350,36 @@ const FXART = {
   ring(R, c = "y", t = 3) { const S = 2 * R + 5, p = new Px(S, S); p.ring(S / 2, S / 2, R, t, c); return p.ink(1).edge(); },
   heart(s = 1, c = "p") { const p = new Px(9 * s + 6, 8 * s + 6), o = 3;
     p.disc(o + 2.5 * s, o + 2.5 * s, 2.5 * s, c); p.disc(o + 6.5 * s, o + 2.5 * s, 2.5 * s, c); p.poly([[o, o + 3 * s], [o + 9 * s, o + 3 * s], [o + 4.5 * s, o + 8 * s]], c);
-    p.set(o + 2 * s, o + 2 * s, "w"); return p.ink(1).edge(); },
-  leaf(L = 7, c = "g", deg = 0) { const p = new Px(L + 6, L + 6), m = (L + 6) / 2;
+    p.set(o + 2 * s, o + 2 * s, "w"); return p.ink(s > 1 ? 2 : 1).edge(); },
+  leaf(L = 7, c = "g", deg = 0) { const p = new Px(L + 8, L + 8), m = (L + 8) / 2;
     p.fill((x, y) => { const u = (x - m) / (L / 2), v = (y - m) / (L / 4); return u * u + v * v <= 1; }, c); p.line(m - L / 2 + 1, m, m + L / 2 - 1, m, "G");
-    return p.turn(deg).ink(1).edge(); },
-  drop(s = 6, c = "b") { const p = new Px(s + 6, s * 1.5 + 6), m = (s + 6) / 2, cy = 3 + s; p.disc(m, cy, s / 2, c); p.poly([[m - s / 2 + .5, cy], [m + s / 2 - .5, cy], [m, 3]], c);
-    p.set(m - 1, cy - 1, "w"); return p.ink(1).edge(); },
-  flame(s = 6, c = "o") { const p = new Px(s + 6, s * 1.6 + 6), m = (s + 6) / 2, cy = 3 + s * 1.1; p.disc(m, cy, s / 2, c); p.poly([[m - s / 2, cy], [m + s / 2, cy], [m + s * .15, 3]], c);
-    p.disc(m, cy + 1, s / 4, "y"); return p.ink(1).edge(); },
+    return p.turn(deg).ink(L >= 12 ? 2 : 1).edge(); },
+  drop(s = 6, c = "b") { const p = new Px(s + 8, s * 1.5 + 8), m = (s + 6) / 2, cy = 3 + s; p.disc(m, cy, s / 2, c); p.poly([[m - s / 2 + .5, cy], [m + s / 2 - .5, cy], [m, 3]], c);
+    p.set(m - 1, cy - 1, "w"); return p.ink(s >= 8 ? 2 : 1).edge(); },
+  flame(s = 6, c = "o") { const p = new Px(s + 8, s * 1.6 + 8), m = (s + 6) / 2, cy = 3 + s * 1.1; p.disc(m, cy, s / 2, c); p.poly([[m - s / 2, cy], [m + s / 2, cy], [m + s * .15, 3]], c);
+    p.disc(m, cy + 1, s / 4, "y"); return p.ink(s >= 8 ? 2 : 1).edge(); },
   bubble(r = 3, c = "v") { const S = 2 * r + 5, p = new Px(S, S), m = S / 2; p.disc(m, m, r, c); p.set(m - r * .4, m - r * .4, "w"); return p.ink(1).edge(); },
   shard(s = 5, c = "n", deg = 0) { const p = new Px(s + 6, s + 6), m = (s + 6) / 2; p.poly([[m - s / 2, m + s / 3], [m + s / 2, m + s / 2], [m + s / 6, m - s / 2]], c); return p.turn(deg).ink(1).edge(); },
   // a slash: a crescent opening toward `dir`, swept from top to bottom
   slash(R, dir, c = "w") { const S = 2 * R + 7, p = new Px(S, S), m = S / 2;
     p.fill((x, y) => Math.hypot(x - m, y - m) <= R && Math.hypot(x - m + dir * R * .45, y - m) > R * .85, c);
-    return p.ink(1).edge(); },
+    p.fill((x, y) => Math.hypot(x - m, y - m) <= R - 2 && Math.hypot(x - m + dir * R * .45, y - m) > R * .85 + 2 && y < m, "w");   // a bright edge to the cut
+    return p.ink(2).edge(); },
   // a lance, pointing toward `dir`
-  lance(L, dir, c = "y") { const p = new Px(L + 6, 13), m = 6.5, tip = dir > 0 ? L + 3 : 3, tail = dir > 0 ? 3 : L + 3, neck = tip - dir * 8;
-    p.poly([[tail, m - 1.5], [neck, m - 1.5], [neck, m - 4], [tip, m], [neck, m + 4], [neck, m + 1.5], [tail, m + 1.5]], c);
-    p.line(tail + dir * 2, m - .5, neck, m - .5, "w"); return p.ink(1).edge(); },
+  lance(L, dir, c = "y") { const p = new Px(L + 8, 23), m = 11.5, tip = dir > 0 ? L + 4 : 4, tail = dir > 0 ? 4 : L + 4, neck = tip - dir * 14;
+    p.poly([[tail, m - 3], [neck, m - 3], [neck, m - 8], [tip, m], [neck, m + 8], [neck, m + 3], [tail, m + 3]], c);
+    p.line(tail + dir * 3, m - 1.5, neck, m - 1.5, "w", 2); p.line(neck, m - 5, tip - dir * 4, m - 1, "w"); return p.ink(2).edge(); },
   // a dome of light in front of a creature, `h` high, open at the back; `cracked` lines across it
-  dome(h, dir, c = "c", cracked = false) { const W = Math.round(h * .32) + 6, p = new Px(W, h + 6), cx = dir > 0 ? 3 : W - 3, cy = (h + 6) / 2, a = W - 6, b = h / 2;
-    p.fill((x, y) => { const u = (x - cx) / a, v = (y - cy) / b, d = u * u + v * v; return (x - cx) * dir >= 0 && d <= 1 && d >= .45; }, c);
-    p.fill((x, y) => { const u = (x - cx) / a, v = (y - cy) / b, d = u * u + v * v; return (x - cx) * dir >= 0 && d <= .62 && d >= .5 && v < -.1; }, "w");
-    if (cracked) { const x0 = cx + dir * a * .8; p.line(x0, cy - b * .55, x0 - dir * 2, cy - b * .2, "k").line(x0 - dir * 2, cy - b * .2, x0 + dir, cy + b * .1, "k").line(x0 + dir, cy + b * .1, x0 - dir * 2, cy + b * .5, "k"); }
-    return p.ink(1).edge(); },
+  dome(h, dir, c = "c", cracked = false) {
+    const W = Math.round(h * .5) + 8, p = new Px(W, h + 8), cx = dir > 0 ? 4 : W - 4, cy = (h + 8) / 2, a = W - 8, b = h / 2;
+    const glass = { c: "rgba(156, 214, 255, .55)", l: "rgba(196, 170, 255, .55)" }[c] || c, rim = { c: "#5b9cf0", l: "#a77be8" }[c] || c;
+    const d = (x, y) => { const u = (x - cx) / a, v = (y - cy) / b; return (x - cx) * dir >= -1 ? u * u + v * v : 9; };
+    p.fill((x, y) => d(x, y) <= 1, glass);
+    p.fill((x, y) => d(x, y) <= 1 && d(x, y) > .72, rim);                                   // a solid rim, so it reads as a shield
+    p.fill((x, y) => { const v = (y - cy) / b, k = d(x, y); return k <= .6 && k >= .42 && v < -.15; }, "#ffffff");   // the highlight streak
+    const ex = cx + dir * a * .45; p.poly([[ex, cy - 4], [ex + 3, cy], [ex, cy + 4], [ex - 3, cy]], "Y"); p.set(ex - .5, cy - 1.5, "w");   // the emblem
+    if (cracked) { const x0 = cx + dir * a * .7; p.line(x0, cy - b * .7, x0 - dir * 3, cy - b * .25, "k", 2).line(x0 - dir * 3, cy - b * .25, x0 + dir * 2, cy + b * .1, "k", 2).line(x0 + dir * 2, cy + b * .1, x0 - dir * 3, cy + b * .6, "k", 2); }
+    return p.ink(2).edge(); },
   // little stars going round a dazed head
   daze(t) { const p = new Px(48, 20); for (let i = 0; i < 3; i++) { const a = t + i * 2.1, x = 24 + Math.cos(a) * 17, y = 10 + Math.sin(a) * 5;
       const R = Math.sin(a) > 0 ? 3 : 2; for (let d = -R; d <= R; d++) { p.set(x + d, y, "Y"); p.set(x, y + d, "Y"); } p.set(x - 1, y - 1, "Y"); p.set(x + 1, y - 1, "Y"); p.set(x - 1, y + 1, "Y"); p.set(x + 1, y + 1, "Y"); p.set(x, y, "w"); }
@@ -395,6 +395,17 @@ function numberArt(text, c = "R", s = 2) {
   chars.forEach((ch, i) => { for (let k = 0; k < 15; k++) if (DIGITS[ch][k] === "1")
     for (let a = 0; a < s; a++) for (let b = 0; b < s; b++) p.set(4 + i * 4 * s + (k % 3) * s + a, 4 + Math.floor(k / 3) * s + b, c); });
   return p.ink(2).edge();
+}
+// Words as pixel letters: the page's own pixel font, each stroke doubled so the letters are chunky, in colour `c`,
+// with a one-pixel outline in the creatures' ink and the white sticker edge.
+function textArt(text, c = "w") {
+  // two pixels between letters, so the doubled strokes of one never touch the next
+  const m = document.createElement("canvas").getContext("2d"); m.font = '12px "Fusion"'; m.letterSpacing = "2px";
+  const w = Math.ceil(m.measureText(text).width) + 2, h = 15, t = document.createElement("canvas"); t.width = w; t.height = h;
+  const g = t.getContext("2d"); g.font = '12px "Fusion"'; g.letterSpacing = "2px"; g.textBaseline = "top"; g.fillStyle = "#000"; g.fillText(text, 0, 1);
+  const a = g.getImageData(0, 0, w, h).data, p = new Px(w + 5, h + 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a[(y * w + x) * 4 + 3] > 110) { p.set(x + 2, y + 2, c); p.set(x + 3, y + 2, c); }
+  return p.ink(1).edge();
 }
 // Shows `frames` one after another, `ms` each. A frame is a list of [art, x, y, alpha] -- art placed by its middle at
 // stage pixel x, y -- and may carry `then`, run as it shows. Nothing is drawn above `FXTOP` (the fight's plates).
@@ -415,7 +426,7 @@ async function flick(frames, ms = 80, layer = fx) {
 }
 // A node through a few poses, `ms` each, held exactly, then back as it was: {t: transform, f: filter, o: opacity}.
 async function pose(node, poses, ms = 70, keep = false) {
-  for (const p of poses) { node.style.transform = p.t || ""; node.style.filter = p.f || ""; node.style.opacity = p.o == null ? "" : p.o; FXSNAP?.(); await pause(FRAME(ms)); }
+  for (const p of poses) { node.style.transform = p.t || ""; node.style.filter = p.f || ""; node.style.opacity = p.o == null ? "" : p.o; FXSNAP?.(); await pause(FRAME(p.ms || ms)); }
   if (!keep) { node.style.transform = ""; node.style.filter = ""; node.style.opacity = ""; }
 }
 const FLASH = "brightness(0) invert(1)";
@@ -1246,7 +1257,19 @@ const arena = {
     this.bubble.textContent = text; this.bubble.hidden = !text;
     if (text) { sfx.pop(); anim(this.bubble, [{ transform: "scale(.4)" }, { transform: "scale(1.15)" }, { transform: "scale(1)" }], 280); }
   },
-  say(side, text, cls) { const [x, y] = this.head(side); float(x, y, text, cls); },
+  // Words over a fighter are drawn as chunky outlined pixel letters (textArt), beside its head on the side away from
+  // the other fighter, never on its face; two at once stand one under the other.
+  say(side, text, cls) { const c = { note: "w", qi: "Y", heal: "g" }[cls] || "R"; return this.label(side, textArt(text, c)); },
+  slots: { me: [], foe: [] },
+  async label(side, art) {
+    const g = this.where(side), slots = this.slots[side], i = (() => { let k = 0; while (slots[k]) k++; return k; })(); slots[i] = true;
+    const wide = stageEl.clientWidth, x = Math.max(art.w / 2 + 2, Math.min(wide - art.w / 2 - 2, g.x - g.dir * (g.w / 2 + art.w / 2 - 2)));
+    const y = Math.max(FXTOP + 4 + art.h / 2, g.top + 4) + i * (art.h - 3);
+    const c = art.canvas(); c.style.left = Math.round(x - art.w / 2) + "px"; c.style.top = Math.round(y - art.h / 2) + "px"; c.style.zIndex = 9; c.style.transformOrigin = "50% 0"; fx.appendChild(c);   // it grows downward, never up into the plate
+    // pops in at twice its size, settles, holds, rises a pixel or two and goes
+    await pose(c, [{ t: "scale(2)", ms: 60 }, { t: "scale(1)" }, {}, {}, {}, { t: "translateY(-1px)" }, { t: "translateY(-2px)", o: .5 }], 100, true);
+    c.remove(); slots[i] = false;
+  },
   // Where a fighter is, in stage pixels: across its middle, the top and bottom of its body, its front edge.
   where(side) {
     const p = this.parts[side], a = p.actor, b = boxOf(a), v = n => parseFloat(a.style.getPropertyValue(n));
@@ -1254,14 +1277,10 @@ const arena = {
     const top = b.y - b.h / 2 + b.h * a.spanTop, bot = b.y - b.h / 2 + b.h * a.spanBot;
     return { x: (left + right) / 2, top, bot, mid: (top + bot) / 2, w: right - left, h: bot - top, front: p.dir > 0 ? right : left, dir: p.dir, el: p.element };
   },
-  // A number over a head: it pops, rises a few pixels a frame and goes. Hits the element is good against: bigger, in its colour.
-  number(side, text, c, s = 2) {
-    // beside the head on its far side, away from the one that came at it, rising toward the plates
-    const g = this.where(side), art = numberArt(text, c, s), x = g.x - g.dir * (g.w / 2 + art.w / 2), y0 = Math.max(g.top + 6, FXTOP + 11 + art.h / 2);
-    return flick([0, 4, 7, 9, 10, 11].map((up, i) => [[art, x, y0 - up, i === 5 ? .5 : 1]]), 80);
-  },
+  // A number beside a head: the same place and queue as words. Hits the element is good against: bigger, in its colour.
+  number(side, text, c, s = 2) { return this.label(side, numberArt(text, c, s)); },
   // the pieces an element throws off a hit: sparks, drops or leaves
-  piece(element, i) { return element === "fire" ? FXART.flame(6, i % 2 ? "o" : "R") : element === "water" ? FXART.drop(6, i % 2 ? "b" : "B") : element === "grass" ? FXART.leaf(9, i % 2 ? "g" : "m", i * 50) : FXART.mote(3, "Y"); },
+  piece(element, i, s = 10) { return element === "fire" ? FXART.flame(s, i % 2 ? "o" : "R") : element === "water" ? FXART.drop(s, i % 2 ? "b" : "B") : element === "grass" ? FXART.leaf(s + 4, i % 2 ? "g" : "m", i * 50) : FXART.mote(Math.round(s / 3), "Y"); },
   async hurt(side, dmg, o = {}) {
     const p = this.parts[side], g = this.where(side), scale = o.scale || 1, big = scale > 1, small = scale < 1;
     this.state[side].hp -= dmg; this.paint(side); sfx.hit();
@@ -1270,19 +1289,21 @@ const arena = {
     const frames = [];
     if (small) [1, 2, 3, 2].forEach((R, i) => frames.push([[FXART.sparkle(R, o.color || "v"), ix, iy - i * 2]]));
     else {
-      const R = big ? 5 : 4, spread = [10, 17, 23, 27];
-      frames.push([[FXART.slash(big ? 16 : 13, -g.dir, "Y"), ix, iy]]);
-      frames.push([[FXART.star(R * 2, hue === "y" ? "Y" : hue), ix, iy]]);
-      frames.push([[FXART.star(R * 3, "w"), ix, iy], [FXART.star(R, "Y", 4), ix, iy]]);
+      // at their largest the slash is about the creature's height, the star two thirds of it, the pieces a fifth
+      const H = g.h * (big ? 1.15 : 1), S = Math.round(H * .2), spread = [.3, .5, .65, .75].map(f => f * H);
+      frames.push([[FXART.slash(Math.round(H * .48), -g.dir, "Y"), ix, iy]]);
+      frames.push([[FXART.star(Math.round(H * .22), hue === "y" ? "Y" : hue), ix, iy]]);
+      frames.push([[FXART.star(Math.round(H * .34), "w"), ix, iy], [FXART.star(Math.round(H * .14), hue === "y" ? "Y" : hue, 4), ix, iy]]);
       for (let i = 0; i < 4; i++) {
-        const f = i < 2 ? [[FXART.sparkle(i ? 3 : 5, "y"), ix, iy]] : [];
-        for (let k = 0; k < (big ? 8 : 5); k++) { const t = k / (big ? 8 : 5) * Math.PI * 2 + .4;
-          f.push([this.piece(o.by, k), ix + Math.cos(t) * spread[i], iy + Math.sin(t) * spread[i] * .8 + i * i, i === 3 ? .5 : 1]); }
+        const f = i < 2 ? [[FXART.sparkle(i ? 4 : 7, "y"), ix, iy]] : [];
+        for (let k = 0; k < (big ? 7 : 5); k++) { const t = k / (big ? 7 : 5) * Math.PI * 2 + .4;
+          f.push([this.piece(o.by, k, S), ix + Math.cos(t) * spread[i], iy + Math.sin(t) * spread[i] * .7 + i * i, i === 3 ? .5 : 1]); }
         frames.push(f);
       }
     }
     const k = Math.round((small ? 2 : big ? 6 : 4) * -g.dir);
-    const flinch = pose(p.body, [{ t: `translateX(${k}px)`, f: FLASH }, { t: `translateX(${k * 1.5}px)` }, { t: `translateX(${k}px)`, f: FLASH }, { t: `translateX(${k / 2}px)` }], 70);
+    // two short white flashes, then it shakes back to its place
+    const flinch = pose(p.body, [{ t: `translateX(${k}px)`, f: FLASH, ms: 40 }, { t: `translateX(${k * 1.5}px)` }, { t: `translateX(${k}px)`, f: FLASH, ms: 40 }, { t: `translateX(${k / 2}px)` }], 70);
     if (scale >= 1) pose(stageEl, [{ t: `translate(${2 * scale}px, -1px)` }, { t: `translate(${-2 * scale}px, 1px)` }, { t: "translate(1px, 0)" }], 40);
     const n = this.number(side, "-" + dmg, o.edge && col ? col[1] : small ? "V" : "R", o.edge || big ? 3 : 2);
     await Promise.all([flick(frames, 60), flinch, n]);
@@ -1292,7 +1313,7 @@ const arena = {
     const frames = [0, 1, 2, 3, 4, 5].map(i => { const f = [];
       for (let k = 0; k < 4; k++) { const t = (i - k * .7) / 4; if (t < 0 || t > 1) continue;
         const x = g.x + (k % 2 ? 1 : -1) * g.w * (.25 + .1 * k), y = lerp(g.bot - 4, g.top, t);
-        f.push([leaves && k % 2 ? FXART.leaf(7, "g", 30 + i * 25) : FXART.heart(1, "p"), x + Math.sin(i + k) * 2, y, t > .8 ? .5 : 1]); }
+        f.push([leaves && k % 2 ? FXART.leaf(12, "g", 30 + i * 25) : FXART.heart(2, "p"), x + Math.sin(i + k) * 2, y, t > .8 ? .5 : 1]); }
       return f; });
     await Promise.all([flick(frames, 80), this.number(side, "+" + n, "g", 2),
       pose(this.parts[side].body, [{ t: "translateY(-3px) scale(.96, 1.06)" }, { t: "translateY(-5px) scale(.97, 1.04)" }, { t: "translateY(-2px)" }], 80)]);
@@ -1303,7 +1324,7 @@ const arena = {
     // as tall as the creature and two pixels more, so its top stays clear of the plate above
     const p = this.parts[side], a = p.actor, v = n => parseFloat(a.style.getPropertyValue(n)), h = Math.round(v("--botx") - v("--topx") - 2);
     const art = FXART.dome(h, p.dir, mirror ? "l" : "c"), c = art.canvas();
-    c.style.left = (p.dir > 0 ? v("--rx") - 4 : v("--lx") - art.w + 4) + "px"; c.style.top = v("--topx") - 2 + "px";
+    c.style.left = (p.dir > 0 ? v("--rx") - 6 : v("--lx") - art.w + 6) + "px"; c.style.top = v("--topx") - 4 + "px";   // in front of it, its face clear
     p.shield.replaceChildren(c); p.shield.classList.add("on"); if (mirror) p.shield.classList.add("mirror");
     p.shield.dome = { h, mirror };
     pose(p.shield, [{ t: "scaleY(.4)", o: .6 }, { t: "scaleY(1.12)" }, { t: "scaleY(.96)" }], 50);
@@ -1369,9 +1390,9 @@ const arena = {
   },
   // Pierce: a lance from this one's front, straight through to the other.
   async lance(side) {
-    const g = this.where(side), t = this.where(this.other(side)), art = FXART.lance(30, g.dir), y = g.mid, x0 = g.front, x1 = t.x + g.dir * 10;
+    const g = this.where(side), t = this.where(this.other(side)), art = FXART.lance(Math.round(Math.max(40, g.h)), g.dir), y = g.mid, x0 = g.front, x1 = t.x + g.dir * 10;
     await flick([0, 1, 2, 3].map(i => { const x = lerp(x0, x1, i / 3), f = [[art, x, y]];
-      for (let k = 1; k <= 2; k++) f.push([FXART.sparkle(1, "w"), x - g.dir * (18 + k * 8), y + (k % 2 ? -4 : 4)]);
+      for (let k = 1; k <= 2; k++) f.push([FXART.sparkle(2, "w"), x - g.dir * (art.w / 2 + k * 8), y + (k % 2 ? -6 : 6)]);
       return f; }), 55);
   },
   // Burst: a blast of the element going out from the one hit.
@@ -1387,7 +1408,8 @@ const arena = {
   async drain(from, to) {
     const a = this.where(from), b = this.where(to);
     await flick([0, 1, 2, 3, 4, 5].map(i => [0, 1, 2, 3].map(k => { const t = (i - k * .6) / 3.5; if (t < 0 || t > 1) return null;
-      return [k % 2 ? FXART.mote(2, "p") : FXART.heart(1, "p"), lerp(a.x, b.x, t), lerp(a.mid, b.mid, t) - Math.sin(t * Math.PI) * 18 + (k - 1.5) * 3]; })), 70);
+      // hearts drawn out of it, growing as they go, the last as large as half the drainer
+      return [k % 2 ? FXART.mote(3, "p") : FXART.heart(t > .6 ? 3 : 2, "P"), lerp(a.x, b.x, t), lerp(a.mid, b.mid, t) - Math.sin(t * Math.PI) * 22 + (k - 1.5) * 4]; })), 70);
   },
   // Venom: bubbles over the one poisoned, rising and popping, a drop running down.
   async venom(side, n = 6) {
@@ -1977,24 +1999,33 @@ const handlers = {
     // two last shakes, harder; then the lid pops off, shell flies, a star goes off and the creature bounces up out of the cup
     for (const deg of [9, 15]) { sfx.crack(); await pose(egg, [-deg, deg, -deg, deg * .5, 0].map(d => ({ t: `rotate(${d}deg)` })), 55); await sleep(90); }
     const b = boxOf(egg), [lid, cup] = splitEgg(pic), cx = b.x, cy = b.y - b.h / 2 + 31;
-    const actor = actorOf(c.card, "solo"); actor.style.visibility = "hidden"; scene.appendChild(actor);   // in front of the cup it climbs out of
+    // the creature starts small inside the cup, behind its front, and climbs out over the rim
+    const actor = actorOf(c.card, "solo"); actor.style.visibility = "hidden"; scene.insertBefore(actor, egg);
     egg.replaceChildren(lid, cup);
     sfx.hatch(); tunes.play("born");
-    const shell = ["n", "s"], shards = flick([0, 1, 2, 3, 4, 5].map(i => [-150, -110, -70, -30, 20, 200, 160].map((a, k) => { const t = a * Math.PI / 180, r = 6 + i * 7;
-      return [FXART.shard(k % 2 ? 4 : 6, shell[k % 2], k * 60 + i * 35), cx + Math.cos(t) * r, cy + Math.sin(t) * r * .8 + i * i * 1.2, i === 5 ? .5 : 1]; })), 70);
-    const star = flick([[[FXART.star(8, "Y"), cx, cy]], [[FXART.star(14, "w"), cx, cy]], [[FXART.star(18, "Y"), cx, cy], [FXART.sparkle(3), cx - 22, cy - 6], [FXART.sparkle(3), cx + 22, cy - 4]],
-      [[FXART.ring(20, "y", 2), cx, cy], [FXART.sparkle(2), cx - 28, cy - 10], [FXART.sparkle(2), cx + 28, cy - 8]], [[FXART.ring(24, "y", 1), cx, cy, .5]]], 70);
-    const flip = (x, y, d) => ({ t: `translate(${x}px, ${y}px) rotate(${d}deg)` });
-    const lidGoes = pose(lid, [flip(-2, -8, -8), flip(-6, -18, -18), flip(-12, -25, -30), flip(-18, -28, -44), flip(-24, -26, -58), flip(-29, -20, -72), flip(-32, -12, -84)], 70, true);
+    const shell = ["n", "s"], shards = flick([0, 1, 2, 3, 4, 5].map(i => [-150, -110, -70, -30, 20, 200, 160].map((a, k) => { const t = a * Math.PI / 180, r = 8 + i * 9;
+      return [FXART.shard(k % 2 ? 6 : 8, shell[k % 2], k * 60 + i * 35), cx + Math.cos(t) * r, cy + Math.sin(t) * r * .8 + i * i * 1.5, i === 5 ? .5 : 1]; })), 70);
+    // a star as wide as the egg
+    const star = flick([[[FXART.star(12, "Y"), cx, cy]], [[FXART.star(24, "w"), cx, cy], [FXART.star(10, "Y", 4), cx, cy]], [[FXART.star(30, "Y"), cx, cy], [FXART.sparkle(5), cx - 36, cy - 8], [FXART.sparkle(5), cx + 36, cy - 6]],
+      [[FXART.ring(32, "y", 3), cx, cy], [FXART.sparkle(3), cx - 42, cy - 14], [FXART.sparkle(3), cx + 42, cy - 12]], [[FXART.ring(36, "y", 2), cx, cy, .5]]], 70);
+    // the lid flies off, turns over, falls to the ground, bounces once and fades
+    const flip = (x, y, d, o) => ({ t: `translate(${x}px, ${y}px) rotate(${d}deg)`, o });
+    const lidGoes = pose(lid, [flip(-2, -8, -8), flip(-6, -18, -18), flip(-12, -25, -32), flip(-18, -26, -50), flip(-24, -20, -70), flip(-29, -8, -95), flip(-33, 8, -120),
+      flip(-36, 26, -150), flip(-38, 40, -172), flip(-39, 34, -174), flip(-40, 40, -176), flip(-40, 40, -176, .6), flip(-40, 40, -176, .3)], 70, true);
     const cupSits = pose(cup, [{ t: "scale(1.1, .88)" }, { t: "scale(.96, 1.05)" }, {}], 70);
     await pause(FRAME(140));
+    const body = actor.querySelector(".body"); body.style.transformOrigin = `50% ${actor.spanBot * 100}%`;
     actor.style.visibility = "";
-    const body = actor.querySelector(".body");
-    const rises = pose(body, [{ t: "translateY(34%) scale(.6)" }, { t: "translateY(-6%) scale(.88, 1.14)" }, { t: "translateY(-14%) scale(.96, 1.04)" }, { t: "translateY(-8%)" },
-      { t: "scale(1.16, .84)" }, { t: "scale(.94, 1.06)" }, {}], 75);
-    const g = boxOf(actor), top = g.y - g.h / 2 + g.h * actor.spanTop, left = g.x - 30, right = g.x + 30;
+    const up = (y, sx = 1, sy = 1) => ({ t: `translateY(${-y}px) scale(${sx}, ${sy})` });
+    const rises = (async () => {
+      await pose(body, [up(0, .5, .5), up(12, .7, .74), up(34, .92, 1.08), up(50)], 75, true);
+      scene.appendChild(actor);                                   // over the rim: now in front of the cup
+      await pose(body, [up(46), up(30), up(10), up(0, 1.16, .84), up(0, .94, 1.06)], 75);
+      body.style.transformOrigin = "";
+    })();
+    const g = boxOf(actor), top = g.y - g.h / 2 + g.h * actor.spanTop - 40, left = g.x - 30, right = g.x + 30;
     const glitter = flick([0, 1, 2, 3, 4, 5].map(i => [[left, top + 6], [right, top + 2], [left + 8, top - 6], [right - 6, top + 18]].map(([x, y], k) =>
-      (i + k) % 3 === 2 ? null : [FXART.sparkle((i + k) % 3 ? 2 : 3, k % 2 ? "w" : "y"), x, y - i])), 80);
+      (i + k) % 3 === 2 ? null : [FXART.sparkle((i + k) % 3 ? 3 : 4, k % 2 ? "w" : "y"), x, y + i * 5])), 90);
     await Promise.all([shards, star, lidGoes, cupSits, rises, glitter]);
     await pose(egg, [{ o: .7 }, { o: .4 }, { o: .15 }], 80, true); egg.remove();
     if (c.shiny) { confetti(30); sfx.win(); say(c.shiny, true); await sleep(1300); }
