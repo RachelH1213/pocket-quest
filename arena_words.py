@@ -123,11 +123,10 @@ SAYS = {
     "at the printer": {"zh": "你的卡片和战绩在打印机那边", "en": "Your card and result are at the printer"},
     "no printer": {"zh": "每个词都会孵出新怪兽！", "en": "Each word hatches a new creature!"},
     # the game's last word in the box under the stage
-    "goodbye": {"zh": "谢谢游玩！再输入一个新词，孵出另一只 Wordling 吧。",
-                "en": "Thanks for playing! Type a new word to hatch another Wordling."},
-    # who made it, one small dim line at the foot of the goodbye; the name is MAKER's
-    "credits": {"zh": "制作：{maker} · 字体：Press Start 2P、Fusion Pixel",
-                "en": "Made by {maker} · fonts: Press Start 2P, Fusion Pixel"},
+    "goodbye": {"zh": "再输入一个新词，孵出另一只 Wordling 吧。",
+                "en": "Type a new word to hatch another Wordling."},
+    # who made it, one small dim line at the foot of the goodbye; the name is MAKER's (the fonts are credited in the README)
+    "credits": {"zh": "制作：{maker}", "en": "Made by {maker}"},
     "play again": {"zh": "再玩一次", "en": "PLAY AGAIN"},
     "the end": {"zh": "好了", "en": "DONE"},
     "back in": {"zh": "{n} 秒后回到开头", "en": "back to the start in {n} s"},
@@ -308,7 +307,7 @@ SAYS = {
     "reward focus": {"zh": "开场多 1 点气", "en": "START ENERGY +1"},
     "reward focus note": {"zh": "开场气 {a} → {b}", "en": "start {a} → {b}"},
     "stop or go": {"zh": "收手，还是继续？", "en": "STOP HERE, OR GO ON?"},
-    "above is": {"zh": "上面是{rank}", "en": "ABOVE YOU: {rank}"},
+    "above is": {"zh": "下一个对手 · {rank}", "en": "NEXT FOE · {rank}"},
     "your element beats": {"zh": "你的属性克它。", "en": "Your element beats it."},
     "its element beats": {"zh": "它的属性克你，会比较难打。",
                           "en": "Its element beats yours. This will be harder."},
@@ -371,7 +370,7 @@ SAYS = {
     "vs its tricks": {"zh": "{name}：★{special}，{special_does}；{temper}，{temper_does}。",
                       "en": "{name}: ★{special}, {special_does}; {temper}, {temper_does}."},
     "you now short": {"zh": "你现在 ♥{hp}/{max}，开场有 {qi} 点气。", "en": "You have ♥{hp}/{max} and start with {qi} energy."},
-    "rested short": {"zh": "休息：+{n} 血。血 {hp}/{max}。", "en": "You rest: +{n} HP. HP {hp}/{max}."},
+    "rested short": {"zh": "休息 +{n} 血 · 现在 {hp}/{max}", "en": "Rested +{n} HP · now {hp}/{max}"},
     "pick short": {"zh": "选一个奖励，这一趟都带着。", "en": "Pick a reward. It lasts this run."},
     "reward mend note short": {"zh": "♥{a} → {b}", "en": "♥{a} → {b}"},
     "reward sharpen note short": {"zh": "攻击 {a} → {b}", "en": "strike {a} → {b}"},

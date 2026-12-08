@@ -1547,7 +1547,7 @@ class RoundThirteen(unittest.TestCase):
                 self.assertNotEqual(lost[0]["badge"], words.say("title enough"))
 
     def test_the_rest_and_the_seat_bonus_are_said_plainly(self):
-        self.assertEqual(words.say("rested short", n=4, hp=8, max=8), "You rest: +4 HP. HP 8/8.")
+        self.assertEqual(words.say("rested short", n=4, hp=8, max=8), "Rested +4 HP · now 8/8")
         old_shell = rules.default_thrones()[1]
         card = arena.card_panel(old_shell, rules.Fighter(old_shell, 1))["card"]
         seat = [line for line in card["lines"] if line["tag"] == "SEAT BONUS"]

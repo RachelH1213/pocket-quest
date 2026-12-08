@@ -454,7 +454,8 @@ i.to.inline { display: inline-block; vertical-align: top; margin: 4px 3px 0 2px;
 .actor.wave .body { animation: wave 1s steps(4) infinite; transform-origin: 50% 90%; }
 @keyframes wave { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
 .atprinter { position: absolute; right: 12px; bottom: 30px; width: 140px; padding: 3px 6px; --fill: var(--yellow); z-index: 2; }
-.thanked .credits { position: absolute; left: 0; right: 0; bottom: 2px; z-index: 2; text-align: center; white-space: nowrap; color: var(--soft); opacity: .7; pointer-events: none; }
+.thanked .credits { position: absolute; left: 0; right: 0; bottom: 3px; z-index: 2; text-align: center; white-space: nowrap; color: var(--soft); opacity: .55; text-shadow: none; letter-spacing: 0; pointer-events: none; }
+html[lang=en] .thanked .credits { font: 8px/8px "Block", monospace; }   /* the smallest the pixel letters come in; Chinese needs the 12px face */
 
 /* ---- round 11: the big keys as pixel-art buttons, a podium of stone, how to play in one frame */
 /* A key: stepped corners, a light bevel along the top, a 1px inner highlight, the face in two tones with a row
@@ -789,7 +790,7 @@ i.to.inline { display: inline-block; vertical-align: top; margin: 4px 3px 0 2px;
 /* round 17: the card's parts on the other card screens -- the challenge, the reward, stop-or-go, the loss */
 .tcwrap.wide { width: 402px; } .tcwrap.mid { width: 292px; }
 .tcard .tcseat { position: absolute; max-height: 30px; display: flex; align-items: flex-start; gap: 4px; overflow: hidden; }
-.tcseat > b { line-height: 15px; }
+.tcseat > b { line-height: 15px; display: flex; flex-wrap: wrap; column-gap: 5px; } .tcseat > b > span { white-space: nowrap; }
 .tcplace { position: relative; display: grid; place-items: center; width: 15px; height: 15px; flex: none; color: var(--card-ink); }
 .tcplace > canvas { position: absolute; left: 0; top: 0; } .tcplace > svg { position: relative; }
 .tcbanner { position: relative; height: 20px; flex: none; color: var(--card-ink); }
@@ -809,3 +810,4 @@ i.to.inline { display: inline-block; vertical-align: top; margin: 4px 3px 0 2px;
 .tcard .tcrow { position: absolute; height: 20px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .tcart .tcspark { position: absolute; z-index: 1; }
 html[lang=zh] .tcseat > b { letter-spacing: 0; }   /* a Chinese seat line stays on one line, its medal beside it */
+.tvs .tcard.foe .tcmedal { left: auto; right: -7px; }   /* the champion's medallion on its outer corner, clear of the VS disc */

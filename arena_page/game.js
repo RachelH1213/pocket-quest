@@ -879,7 +879,9 @@ function tcPlaceDisc(place) {
 function tcSeat(place, text, D, strip) {
   const row = el("div", "tcseat"); row.style.left = D.PAPER + 8 + "px"; row.style.right = D.F + 6 + "px"; row.style.top = strip + 4 + "px";
   if (place != null) row.appendChild(tcPlaceDisc(place));
-  row.appendChild(el("b", "", text)); return row;
+  // one line if it fits; otherwise it breaks only at its " · ", each half whole, one under the other
+  const words = el("b"); String(text).split(/\s*·\s*/).forEach(part => words.appendChild(el("span", "", part)));
+  row.appendChild(words); return row;
 }
 // The frame, paper, window, creature and medallion of a card `D`, its strip from `strip` down.
 function tcShell(view, shiny, D, strip, cls = "") {

@@ -624,7 +624,7 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
                      "edge": edge, "labels": {key: say("stat " + key) for key in ("hp", "strike", "special", "temper")},
                      # the cards name the foe's special and temper; the box says what they do
                      "say": " ".join([say("you now short", hp=me.hp, max=me.max_hp, qi=me.open_qi), say(
-                         "vs its tricks", name=name_of(foe.card), special=name(foe.card["special"]), temper=name(foe.card["temper"]),
+                         "vs its tricks", name=name_of(foe.card).upper(), special=name(foe.card["special"]), temper=name(foe.card["temper"]),   # the name as its card writes it
                          special_does=say(f'{foe.card["special"]} card'), temper_does=say(f'{foe.card["temper"]} card'))])},
                     say("you now", hp=me.hp, max=me.max_hp, qi=me.open_qi))
         stage.choose([{"label": say("fight"), "kind": "go", "icon": "play"}])
