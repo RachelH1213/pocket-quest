@@ -1225,7 +1225,7 @@ function panelNode(spec) {
 let peekSaid = null;
 function inspect(spec) {
   if (!panel.hidden || !spec) return;
-  const node = panelNode(spec), shut = optButton(W.close, "close peekclose", () => closePeek());
+  const node = panelNode(spec), shut = optButton(W.close, "close cornerclose peekclose", () => closePeek());
   keycap(shut, W.key_esc); shut.prepend(shut.lastChild);
   (node.querySelector(".tcard") || node).appendChild(shut);
   peekSaid = [sayBox.dataset.text || "", sayBox.classList.contains("hot")];
@@ -2346,7 +2346,7 @@ function sheet(kind, w, h, title) {
   return card;
 }
 function optButton(text, cls, act) { const b = el("button", "opt pill " + (cls || "")); b.type = "button"; b.appendChild(el("span", "", text)); b.addEventListener("click", act); return b; }
-function closeButton() { const b = optButton(W.help.close, "close", () => closeMenu()); keycap(b, W.key_esc); b.prepend(b.lastChild); return b; }
+function closeButton() { const b = optButton(W.help.close, "close cornerclose", () => closeMenu()); keycap(b, W.key_esc); b.prepend(b.lastChild); return b; }
 // two choices side by side, the chosen one filled
 function seg(choices, now, act, off) {
   const g = el("span", "seg");
@@ -2354,13 +2354,13 @@ function seg(choices, now, act, off) {
   return g;
 }
 function settingsCard() {
-  const M = W.menu, card = sheet("settings", 444, 148, M.settings), rows = el("div", "sheetrows");
+  const M = W.menu, card = sheet("settings", 296, 148, M.settings), rows = el("div", "sheetrows");
   const row = (label, ...control) => { rows.append(el("span", "slabel", label), (() => { const c = el("span", "sctl"); c.append(...control); return c; })()); };
   const onoff = kind => seg([[true, M.on], [false, M.off]], sound[kind], v => { setSound(kind, v); menuSync(); });
   row(M.music, onoff("music"));
   row(M.effects, onoff("effects"));
   const here = !$("lang").hidden, now = W.language;
-  row(M.language_row, seg([["en", M.english], ["zh", M.chinese]], now, v => { if (v !== now) switchLanguage(); }, !here), ...(here ? [] : [el("small", "snote", M.on_the_title)]));
+  row(M.language_row, here ? seg([["en", M.english], ["zh", M.chinese]], now, v => { if (v !== now) switchLanguage(); }) : el("small", "snote", M.on_the_title));
   row(M.how_to_play_row, optButton(M.show, "go", () => openMenu("help", false, "settings")));
   if (fullAble()) row(M.full_screen_row, seg([[true, M.on], [false, M.off]], fullNow(), v => setFull(v)));
   const again = optButton(armed && Date.now() - armed < 3000 ? M.sure : M.restart, "danger" + (armed ? " sure" : ""), () => {
@@ -2368,36 +2368,36 @@ function settingsCard() {
     armed = Date.now(); menuSync(); setTimeout(() => { if (Date.now() - armed >= 3000) { armed = 0; menuSync(); } }, 3100); });
   row(M.start_over, again);
   card.appendChild(rows);
-  const foot = el("div", "sheetfoot"); foot.append(...M.foot.split(" · ").map(line => el("small", "", line)), closeButton()); card.appendChild(foot);
+  const foot = el("div", "sheetfoot"); foot.append(el("small", "", M.foot)); card.append(foot, closeButton());
   return card;
 }
 // The help card has three pages on three tabs: how to play, the tempers, the specials (← → or a click).
 let helpPage = 0;
 function helpCard() {
-  const H = W.help, card = sheet("help", 470, 148, H.tabs[helpPage]), cols = el("div", "helpcols p" + helpPage);
+  const H = W.help, card = sheet("help", 486, 148, H.tabs[helpPage]), cols = el("div", "helpcols p" + helpPage);
   const col = (head, ...items) => { const c = el("div", "hcol"); c.append(el("b", "hhead", head), ...items); cols.appendChild(c); };
-  const shut = closeButton(); shut.classList.add("hclose");
+  card.appendChild(closeButton());
   if (helpPage === 0) {
-    const wheel = el("span", "hwheel"); H.wheel.forEach((e, i) => { if (i) { const to = el("i", "to"); to.setAttribute("aria-label", H.beats); wheel.appendChild(to); } wheel.appendChild(elementChip(e)); });
-    col(H.elements, wheel, el("span", "hline", H.edge), shut);
+    col(H.elements, ...H.chain.map(([a, an, b, bn]) => { const r = el("span", "hrow chain"); r.append(elementChip(a), el("b", "", an), el("span", "", H.beats), elementChip(b), el("b", "", bn)); return r; }),
+      el("span", "hline", H.edge));
     col(H.moves, ...H.actions.map(([act, name, line]) => { const r = el("span", "hrow " + ACT_CLS[act]); r.append(icon(act), el("b", "", name), el("span", "", line)); return r; }));
     col(H.controls, ...H.keys.filter(([key]) => key !== "F" || fullAble()).map(([key, what]) => { const r = el("span", "hrow keyrow"); const k = el("span", "kslot"); keycap(k, key); r.append(k, el("span", "", what)); return r; }));
   } else {
     const list = helpPage === 1 ? H.tempers : H.specials, rows = el("div", "glossary");
     for (const [id, name, line] of list) { const r = el("span", "hrow"); r.append(helpPage === 1 ? pix(TEMPER_PIX[id]) : icon("special"), el("b", "", name), el("span", "", line)); rows.appendChild(r); }
-    cols.append(rows, shut);
+    cols.append(rows);
   }
   card.appendChild(cols);
   // the tabs along the top edge, the page shown lit, with the keys that turn them at either end
   card.querySelector(".sheettitle").remove();
-  const tabs = el("div", "helptabs"), ribs = H.tabs.map((text, i) => {
+  const tabs = el("div", "helptabs left"), ribs = H.tabs.map((text, i) => {
     const r = tcBanner("helptab" + (i === helpPage ? " on" : ""), "water", false, text);
     r.setAttribute("role", "tab"); r.setAttribute("aria-selected", i === helpPage);
     r.addEventListener("click", () => { if (helpPage !== i) { helpPage = i; sfx.tick(); menuSync(); } });
     return r; });
   const end = text => { const k = el("span", "tabkey"); keycap(k, text); return k; };
   tabs.append(end(H.page_keys[0]), ...ribs, end(H.page_keys[1])); card.appendChild(tabs);
-  card.fitText = () => { ribs.forEach(r => r.fit()); tabs.style.left = Math.round((470 - tabs.offsetWidth) / 2) + "px"; };
+  card.fitText = () => ribs.forEach(r => r.fit());   // the tabs from the left corner, CLOSE on the right one
   return card;
 }
 // Full screen, where the browser offers it: the row and the F key both say what the document really is.

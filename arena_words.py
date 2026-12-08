@@ -107,14 +107,14 @@ SAYS = {
     "language row": {"zh": "语言", "en": "LANGUAGE"},
     "english": {"zh": "English", "en": "English"},
     "chinese": {"zh": "中文", "en": "中文"},
-    "on the title": {"zh": "在标题画面切换", "en": "change on the title screen"},
+    "on the title": {"zh": "在标题画面切换", "en": "on the title screen"},
     "how to play row": {"zh": "玩法", "en": "HOW TO PLAY"},
     "full screen row": {"zh": "全屏", "en": "FULL SCREEN"},
     "show": {"zh": "打开", "en": "OPEN"},
     "restart": {"zh": "重新开始", "en": "RESTART"},
     "settings foot": {"zh": "Wordlings · {credits}", "en": "Wordlings · {credits}"},
     "help elements": {"zh": "属性相克", "en": "ELEMENTS"},
-    "help edge": {"zh": "克制：伤害 +{n}", "en": "beats it: +{n} damage"},
+    "help edge": {"zh": "克制的一方伤害 +{n}", "en": "the stronger element hits +{n}"},
     "help moves": {"zh": "招式", "en": "MOVES"},
     "help controls": {"zh": "按键", "en": "CONTROLS"},
     "help tempers": {"zh": "性格", "en": "TEMPERS"},
@@ -573,6 +573,8 @@ def help_card():
     return {
         "title": say("how to play row"),
         "elements": say("help elements"), "wheel": wheel, "beats": say("beats"),
+        # the wheel written out: each element, the word, the one it beats
+        "chain": [[a, name(a), b, name(b)] for a, b in zip(wheel, wheel[1:])],
         "edge": say("help edge", n=rules.EDGE),
         "moves": say("help moves"),
         "actions": [[act, name(act), say(note)] for act, note in (
