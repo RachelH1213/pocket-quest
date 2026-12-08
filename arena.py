@@ -97,8 +97,8 @@ class Attended:
                 if not self.stage.still_there(still_spec(self.grace), wait=self.grace):
                     raise Abandoned()
 
-    def ask_word(self, placeholder, button, refusal=""):
-        return self._asked(self.stage.ask_word, placeholder, button, refusal)
+    def ask_word(self, placeholder, button, refusal="", back=""):
+        return self._asked(self.stage.ask_word, placeholder, button, refusal, back)
 
     def choose(self, options):
         return self._asked(self.stage.choose, options)
@@ -661,7 +661,7 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
 
     refusal = ""
     while True:
-        word = tidy(stage.ask_word(say("type a word"), say("summon"), refusal))
+        word = tidy(stage.ask_word(say("type a word"), say("summon"), refusal, say("back to title")))
         if not word:
             refusal = say("no word")
         elif rules.blocked(word):        # before the model, the ladder, the log or the paper sees it
@@ -683,6 +683,7 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
     if card.get("secret"):   # a secret word's strip says so first, then the model's line if any
         tail = f' "{card['line']}"' if card["line"] else ""
         panel["card"] = dict(panel["card"], flavour=say("secret word") + tail)
+    running(stage, True)        # from here a run is under way: leaving it for the title is asked first
     stage.hatched(card_view(card), panel,
                   say("it is secret") if card.get("secret") else say("it is shiny") if card["shiny"] else "")
     stage.printing(printer.print_lines(card_slip(card, me)))
@@ -854,11 +855,12 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
                      "tips": words.tips(me, foe, tally), "say": say("after a loss")})
         slip = result_slip(card, None, title, lost=lost, why=why)
     stage.printing(printer.print_lines(slip))
-    stage.choose([{"label": say("next"), "kind": "go", "icon": "play"}])
+    # the end of a run: its one way on is also Esc's, so no screen after the last fight is a dead end
+    stage.choose([{"label": say("next"), "kind": "go", "icon": "play", "esc": True}])
     stage.panel(None)
     # the title it earned, stamped on its own: why, and how many of them this stand has found
     stage.panel(title_spec_of(key, title, why, found, new, card))
-    stage.choose([{"label": say("the end"), "kind": "go", "icon": "play"}])
+    stage.choose([{"label": say("the end"), "kind": "go", "icon": "play", "esc": True}])
     stage.panel(None)
     return card
 
@@ -923,7 +925,7 @@ def howto_specs(ladder):
     for n, page in enumerate(pages, 1):
         page.update(title=say("how to play", n=n, of=len(pages)), step=n, of=len(pages),
                     next=say("lets go") if n == len(pages) else say("next"), skip=say("skip"),
-                    back=say("back"), can_back=n > 1)
+                    back=say("back"), can_back=True)      # BACK on the first page is the way to the title
     return pages
 
 
@@ -1031,33 +1033,47 @@ def one_visit(printer, stage, ladder, summon=summoner.summon, rng=random, note=l
     stage = Attended(stage)
     book = book if book is not None else Collection(None)
     while True:
+        # While nobody presses start, the title asks again, with other creatures. The collection goes from it and back.
+        while True:
+            try:
+                if stage.title(title_spec(rng), wait=ATTRACT_EVERY) == "collection":
+                    browse(stage, book)
+                    continue
+                break
+            except arena_stage.Idle:
+                continue
+            except Switch:
+                _other_language()
+        # How to play: NEXT, SKIP the rest, or BACK a page; BACK from the first page is the title again.
+        pages, at = howto_specs(ladder), 0
+        while 0 <= at < len(pages):
+            answer = stage.howto(pages[at])
+            if answer == SKIP:
+                break
+            at = at - 1 if answer == BACK else at + 1
+        if at < 0:
+            continue
         try:
-            # While nobody presses start, the title asks again, with other creatures. The collection goes from it and back.
+            card = None
             while True:
                 try:
-                    if stage.title(title_spec(rng), wait=ATTRACT_EVERY) == "collection":
-                        browse(stage, book)
-                        continue
+                    card = one_run(printer, stage, ladder, summon=summon, rng=rng, note=note, book=book)
                     break
-                except arena_stage.Idle:
-                    continue
-            break
-        except Switch:
-            _other_language()
-    # How to play: NEXT, SKIP the rest, or BACK a page (not from the first).
-    pages, at = howto_specs(ladder), 0
-    while at < len(pages):
-        answer = stage.howto(pages[at])
-        if answer == SKIP:
-            break
-        at = max(0, at - 1) if answer == BACK else at + 1
-    while True:
-        try:
-            card = one_run(printer, stage, ladder, summon=summon, rng=rng, note=note, book=book)
-            break
-        except Switch:
-            _other_language()
+                except Switch:
+                    _other_language()
+        except arena_stage.Home:     # BACK beside the word box: nothing hatched yet, so nothing to lose
+            continue
+        finally:
+            running(stage, False)
+        break
     stage.thanks(thanks_spec(card, printed=getattr(printer, "real", False)), wait=THANKS_FOR)
+
+
+def running(stage, on):
+    """Tell a stage whether a run is under way, if it keeps track (the page asks before leaving one)."""
+    tell = getattr(stage, "running", None)
+    if tell:
+        tell(on)
 
 
 def get_stage(keys):

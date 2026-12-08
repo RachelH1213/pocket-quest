@@ -142,7 +142,7 @@ function bunting(width, skip = []) {
 }
 
 let W = { elements: {}, ranks: [] };      // the few words the page says on its own; the game sends them
-let RUN = "", LAST = 0, ART = [];
+let RUN = "", LAST = 0, ART = [], INRUN = false;   // INRUN: the game says a run is under way (leaving it is asked first)
 
 // ------------------------------------------------------------ sound: a few synthesised beeps, no files
 const sfx = (() => {
@@ -660,6 +660,7 @@ function choose(options, layout = "") {
       b.setAttribute("aria-label", [o.label, o.note].filter(Boolean).join(": "));   // the whole of both, if either has to be cut
       // A pressed button stays where it is and goes grey, so the stage above it does not jump.
       if (o.role) b.dataset.role = o.role;
+      if (o.esc) b.dataset.esc = "1";     // the game marks a screen's one way on as Esc's too
       b.addEventListener("click", () => { closePeek(); sfx.tick(); for (const k of keys.children) k.disabled = true; b.classList.add("picked"); if (o.icon === "plus") rewardPicked(); done({ pick: o.pick ?? i }); });
       keys.appendChild(b);
     });
@@ -677,9 +678,9 @@ function rewardPicked() {
   flick([0, 1, 2, 3, 4, 5].map(i => [[-.6, 0], [.6, .2], [-.3, .5], [.35, .7]].map(([fx_, d], k) => { const t = (i - k * .7) / 3.5; if (t < 0 || t > 1) return null;
     return [k % 2 ? FXART.sparkle(2, "y") : plus("g"), g.x + fx_ * g.w * .7, g.y + g.h * (.45 - t * .8) + d, t > .8 ? .5 : 1]; })), 80, panel);
 }
-function askWord(placeholder, button) {
+function askWord(placeholder, button, back) {
   return new Promise(done => {
-    keys.className = "ask"; keys.replaceChildren();
+    keys.className = back ? "ask back" : "ask"; keys.replaceChildren();
     const field = el("label", "field pill"), box = el("input"), b = el("button", "key pill go solo");
     box.id = "word"; box.type = "text"; box.maxLength = 16; box.autocomplete = "off"; box.spellcheck = false;
     box.placeholder = placeholder; box.setAttribute("aria-label", placeholder); thinBox(box);
@@ -689,6 +690,13 @@ function askWord(placeholder, button) {
     // With a Chinese input method, Enter is choosing a character, not sending the word.
     box.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) go(); });
     keys.append(field, b); centred(b.firstChild); keycap(b, W.key_enter);
+    // BACK beside the box goes to the title (nothing is hatched yet); Esc in the box is the same
+    if (back) {
+      const home = el("button", "key pill calm solo"), top = el("b"); home.type = "button"; top.append(icon("back"), el("span", "", back)); home.appendChild(top);
+      home.addEventListener("click", () => { closePeek(); sfx.tick(); box.disabled = true; b.disabled = true; home.disabled = true; post({ home: true }); });
+      box.addEventListener("keydown", e => { if (e.key === "Escape" && !e.isComposing && !panel.dataset.peek) { e.preventDefault(); home.click(); } });
+      keys.prepend(home); centred(top); keycap(home, W.key_esc);
+    }
     box.focus({ preventScroll: true });
   });
 }
@@ -738,11 +746,16 @@ document.addEventListener("input", e => { if (e.target.tagName === "INPUT") thin
 document.addEventListener("keydown", e => {
   const on = e.target && e.target.tagName;
   if (on === "INPUT") return;
-  if (e.key === "!") { startOver(); return; }
+  if (e.key === "!") { backToTitle(); return; }
   // Enter and Space on a focused button are that button's; every other key (Esc to skip, the left arrow, a digit)
   // still works, so a header button left focused by a click cannot swallow them
   if (on === "BUTTON" && (e.key === "Enter" || e.key === " ")) return;
   const live = [...keys.querySelectorAll("button.key")];
+  // Esc is the button that shows ESC on its tab, or the one way out a screen marks as Esc's (PLAY AGAIN on the goodbye)
+  if (e.key === "Escape" && !keys.dataset.enter) {
+    const out = live.find(b => !b.disabled && (b.dataset.esc || b.querySelector(".keycap")?.dataset.key === W.key_esc));
+    if (out) { e.preventDefault(); out.click(); return; }
+  }
   const n = "1234".indexOf(e.key);
   if (n >= 0 && live[n] && !live[n].disabled) { live[n].click(); return; }
   // how to play: Enter goes on, Esc skips, the left arrow goes back a page
@@ -2341,7 +2354,7 @@ const handlers = {
   async ask_word(c) {
     if (c.refusal) say(c.refusal, true);
     $("lang").hidden = false;
-    await question(c, askWord(c.placeholder, c.button));
+    await question(c, askWord(c.placeholder, c.button, c.back));
     $("lang").hidden = true;
   },
   // The title: the name, a few creatures that change while nobody is there, and any key or click to start.
@@ -2475,7 +2488,8 @@ const handlers = {
     scene.appendChild(el("div", "credits", s.credits));   // who made it: one small dim line at the foot of the stage
     say(s.line);
     confetti(28); tunes.play("calm");
-    await question(c, frameKey(s.button, "go", { go: true }, s.note));
+    const again = frameKey(s.button, "go", { go: true }, s.note); keys.firstChild.dataset.esc = "1";   // Esc goes back to the title too
+    await question(c, again);
   },
   egg(c) { hidePanel(); keys.className = ""; keys.replaceChildren(waitKey()); eggScene(); say(c.message); sfx.crack(); tunes.play("hatch"); },
   // The egg has been wobbling for as long as the model took to read the word.
@@ -2538,7 +2552,7 @@ const handlers = {
     say(was, hot);
   },
   async choose(c) {
-    await question(c, choose(c.options.map(o => ({ label: o.label, note: o.note, cls: o.kind, icon: o.icon }))));
+    await question(c, choose(c.options.map(o => ({ label: o.label, note: o.note, cls: o.kind, icon: o.icon, esc: o.esc }))));
   },
   async open(c) { hidePanel(); keys.className = "four"; keys.replaceChildren(); say(""); await arena.open(c.me, c.foe, false); setWeather(c.weather); },
   async turn(c) {
@@ -2587,7 +2601,7 @@ async function perform() {
     await arrival();
     const c = inbox.shift(), handler = handlers[c.do];
     if (c.do !== "title" && c.do !== "ask_word" && c.do !== "still_there") $("lang").hidden = true;
-    app.classList.toggle("ontitle", c.do === "title");   // the title shows the big name only: the header's small one steps aside
+    app.classList.toggle("ontitle", c.do === "title"); INRUN = !!c.inrun;   // the title shows the big name only: the header's small one steps aside
     try { if (handler) await handler(c); } catch (e) { console.error(c.do, e); }
   }
 }
@@ -2603,9 +2617,16 @@ function applyWords(words) {
   const wheel = $("wheel"); wheel.replaceChildren();
   ["fire", "grass", "water", "fire"].forEach((e, i) => { if (i) { const to = el("i", "to"); to.setAttribute("aria-label", W.beats); wheel.appendChild(to); } wheel.appendChild(elementChip(e)); });
 }
-// Starting over is asked for twice, in the settings menu: a stray press should not throw away somebody's fight.
-// The ! key opens the menu with it asked; a second ! (or the button again) within three seconds does it.
-function startOver() { openMenu("settings", true); }
+// Back to the title, from the settings menu or the ! key, on every screen after the title. Before a creature is
+// hatched it goes at once; during a run (the game says so: INRUN) the menu asks once, LEAVE THIS RUN? YES / NO.
+let leaving = false;
+const goHome = () => post({ restart: true }).then(() => setTimeout(() => location.reload(), 400));
+function backToTitle() {
+  if (app.classList.contains("ontitle")) return;
+  if (!INRUN) { goHome(); return; }
+  if (menuShown() !== "settings") openMenu("settings");
+  leaving = true; menuSync();
+}
 $("gear").addEventListener("click", () => menuShown() === "settings" ? closeMenu() : openMenu("settings"));
 $("lang").addEventListener("click", switchLanguage);
 function switchLanguage() { post({ switch: true }).then(() => setTimeout(() => location.reload(), 400)); }
@@ -2615,7 +2636,7 @@ $("mute").addEventListener("click", () => { const on = !(sound.music || sound.ef
 // Both the page's own: drawn over the stage with the card's material, the game dimmed behind and left exactly as it
 // was. While one is open the game's keys do nothing; Esc closes it, ? or H opens the help.
 const veil = el("div", "menuveil"); veil.hidden = true; app.appendChild(veil);
-let menuFrom = null, armed = 0, alive = null;
+let menuFrom = null, alive = null;
 const menuShown = () => veil.hidden ? null : veil.dataset.kind;
 // A frame in the card's material, `w` by `h`: the ink line and its shadow, the band, a paper inside, gold corners.
 function sheetBody(w, h, element = "water") {
@@ -2650,15 +2671,16 @@ function settingsCard() {
   row(M.effects, onoff("effects"));
   const here = !$("lang").hidden, now = W.language;
   row(M.language_row, here ? seg([["en", M.english], ["zh", M.chinese]], now, v => { if (v !== now) switchLanguage(); }) : el("small", "snote", M.on_the_title));
-  row(M.how_to_play_row, optButton(M.show, "go", () => openMenu("help", false, "settings")));
+  row(M.how_to_play_row, optButton(M.show, "go", () => openMenu("help", "settings")));
   // the collection opens from the title; anywhere else the row says so
   const shelf = keys.querySelector("button[data-coll]");
   row(M.collection, shelf ? optButton(M.show, "go", () => { closeMenu(); shelf.click(); }) : el("small", "snote", M.on_the_title));
   if (fullAble()) row(M.full_screen_row, seg([[true, M.on], [false, M.off]], fullNow(), v => setFull(v)));
-  const again = optButton(armed && Date.now() - armed < 3000 ? M.sure : M.restart, "danger" + (armed ? " sure" : ""), () => {
-    if (armed && Date.now() - armed < 3000) { post({ restart: true }).then(() => setTimeout(() => location.reload(), 400)); return; }
-    armed = Date.now(); menuSync(); setTimeout(() => { if (Date.now() - armed >= 3000) { armed = 0; menuSync(); } }, 3100); });
-  row(M.start_over, again);
+  // back to the title, on every screen after it: at once before a creature is hatched, asked once during a run
+  if (!app.classList.contains("ontitle")) {
+    if (leaving && INRUN) row(M.leave_run, optButton(M.yes, "danger", goHome), optButton(M.no, "", () => { leaving = false; menuSync(); }));   // the question in the label's place
+    else row(M.back_to_title, optButton(M.go, "go", () => { if (INRUN) { leaving = true; menuSync(); } else goHome(); }));
+  }
   // as tall as its rows need, at the normal 16px a row and 4px between: it may cover more of the stage than the help
   const n = rows.children.length / 2, h = 22 + n * 16 + (n - 1) * 4 + 30;
   card.style.height = h + "px"; card.querySelector(".tcbody").replaceWith(sheetBody(296, h));
@@ -2711,10 +2733,8 @@ function placeSheet(card) {
   const x = (s.left - a.left) / k + (s.width / k - card.offsetWidth) / 2, y = (s.top - a.top) / k + (s.height / k - card.offsetHeight) / 2;
   card.style.left = Math.round(x) + "px"; card.style.top = Math.round(y) + "px";
 }
-function openMenu(kind, arm = false, from = null) {
-  if (kind === "settings" && arm) { if (menuShown() === "settings" && armed && Date.now() - armed < 3000) { post({ restart: true }).then(() => setTimeout(() => location.reload(), 400)); return; }
-    armed = Date.now(); setTimeout(() => { if (Date.now() - armed >= 3000) { armed = 0; menuSync(); } }, 3100); }
-  if (kind === "settings" && !arm && menuShown() !== "settings") armed = 0;
+function openMenu(kind, from = null) {
+  if (kind === "settings" && menuShown() !== "settings") leaving = false;
   if (kind === "help" && menuShown() !== "help") helpPage = 0;
   menuFrom = from; veil.dataset.kind = kind; veil.hidden = false; app.classList.add("menued");
   menuSync(true);
@@ -2729,7 +2749,7 @@ function menuSync(fresh) {
 }
 function closeMenu() {
   if (menuFrom) { const back = menuFrom; menuFrom = null; veil.dataset.kind = back; menuSync(true); return; }
-  veil.hidden = true; veil.replaceChildren(); app.classList.remove("menued"); clearInterval(alive); armed = 0; sfx.tick();
+  veil.hidden = true; veil.replaceChildren(); app.classList.remove("menued"); clearInterval(alive); leaving = false; sfx.tick();
 }
 veil.addEventListener("pointerdown", e => { if (e.target === veil) closeMenu(); });
 // Ahead of the game's own keys: while a menu is open they go to it alone; ? and H open the help from anywhere.
@@ -2743,8 +2763,8 @@ addEventListener("keydown", e => {
   }
   e.stopImmediatePropagation();
   if (e.key === "Escape") { e.preventDefault(); closeMenu(); }
-  else if (e.key === "?" || e.key === "h" || e.key === "H") { e.preventDefault(); if (open !== "help") openMenu("help", false, open); }
-  else if (e.key === "!") { e.preventDefault(); openMenu("settings", true); }
+  else if (e.key === "?" || e.key === "h" || e.key === "H") { e.preventDefault(); if (open !== "help") openMenu("help", open); }
+  else if (e.key === "!") { e.preventDefault(); backToTitle(); }
   else if (open === "help" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { e.preventDefault(); helpPage = (helpPage + (e.key === "ArrowLeft" ? 2 : 1)) % 3; sfx.tick(); menuSync(); }
   else if ((e.key === "f" || e.key === "F") && !typing) { e.preventDefault(); setFull(!fullNow()); }
 }, true);

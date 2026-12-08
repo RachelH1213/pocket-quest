@@ -92,12 +92,14 @@ SAYS = {
     "shiny": {"zh": "✦ 闪亮", "en": "✦ SHINY"},
     "poisoned": {"zh": "中毒", "en": "POISONED"},
     "close": {"zh": "关闭", "en": "CLOSE"},
-    "start over": {"zh": "从头再来", "en": "START OVER"},
+    "back to title": {"zh": "回到标题", "en": "BACK TO TITLE"},
     "sound on": {"zh": "声音 开", "en": "SOUND ON"},
     "sound off": {"zh": "声音 关", "en": "SOUND OFF"},
     "other language": {"zh": "English", "en": "中文"},
     "printing": {"zh": "纸正在出来，在打印机那边", "en": "PAPER IS COMING OUT OF THE PRINTER"},
-    "sure": {"zh": "确定从头再来？", "en": "REALLY START OVER?"},
+    "leave run": {"zh": "离开这一局？", "en": "LEAVE THIS RUN?"},
+    "yes": {"zh": "是", "en": "YES"},
+    "no": {"zh": "否", "en": "NO"},
     "look at": {"zh": "看卡片", "en": "LOOK AT THE CARD OF"},
     # ---- the settings menu (the gear in the top bar) and the help card (? or H, any time); the page draws both itself
     "settings": {"zh": "设置", "en": "SETTINGS"},
@@ -112,7 +114,6 @@ SAYS = {
     "how to play row": {"zh": "玩法", "en": "HOW TO PLAY"},
     "full screen row": {"zh": "全屏", "en": "FULL SCREEN"},
     "show": {"zh": "打开", "en": "OPEN"},
-    "restart": {"zh": "重新开始", "en": "RESTART"},
     "settings foot": {"zh": "Wordlings · {credits}", "en": "Wordlings · {credits}"},
     "help elements": {"zh": "属性相克", "en": "ELEMENTS"},
     "help edge": {"zh": "克制的一方伤害 +{n}", "en": "the stronger element hits +{n}"},
@@ -124,7 +125,7 @@ SAYS = {
     "ctl confirm": {"zh": "确定", "en": "confirm"},
     "ctl skip": {"zh": "跳过 / 关闭", "en": "skip / close"},
     "ctl help": {"zh": "帮助", "en": "help"},
-    "ctl start over": {"zh": "从头再来", "en": "start over"},
+    "ctl back to title": {"zh": "回到标题", "en": "back to title"},
     "ctl full screen": {"zh": "全屏", "en": "full screen"},
     # the keys a button answers to, on a small keycap at its left: a keyboard's own labels, the same in both languages
     "key enter": {"zh": "ENTER", "en": "ENTER"},
@@ -621,8 +622,8 @@ def for_the_page():
     keys = ("float edge", "float blocked", "float bounced", "float pierced",
             "float halved", "float qi", "float poisoned", "float no target",
             "float full", "hp", "poisoned", "you", "champion", "close",
-            "start over", "sound on", "sound off", "other language", "arena",
-            "beats", "fight it first", "printing", "sure", "look at", "waiting", "tab title", "energy",
+            "back to title", "sound on", "sound off", "other language", "arena",
+            "beats", "fight it first", "printing", "leave run", "look at", "waiting", "tab title", "energy",
             "key enter", "key esc", "key back", "key next", "key tab")
     words = {key.replace(" ", "_"): say(key) for key in keys}
     words["elements"] = {element: name(element) for element in rules.ELEMENTS}
@@ -630,7 +631,7 @@ def for_the_page():
     words["language"] = language.chosen
     words["menu"] = {key.replace(" ", "_"): say(key) for key in (
         "settings", "music", "effects", "on", "off", "language row", "english", "chinese", "on the title",
-        "how to play row", "full screen row", "collection", "show", "start over", "restart", "sure", "close")}
+        "how to play row", "full screen row", "collection", "show", "back to title", "leave run", "yes", "no", "go", "close")}
     words["menu"]["foot"] = say("settings foot", credits=credits())
     words["help"] = help_card()
     return words
@@ -656,7 +657,7 @@ def help_card():
             ("charge", "note charge"), ("guard", "note guard"), ("strike", "note strike"), ("special", "needs 3"))],
         "controls": say("help controls"),
         "keys": [["1-4", say("ctl choose")], [say("key enter"), say("ctl confirm")], [say("key esc"), say("ctl skip")],
-                 ["?", say("ctl help")], ["F", say("ctl full screen")], ["!", say("ctl start over")]],
+                 ["?", say("ctl help")], ["F", say("ctl full screen")], ["!", say("ctl back to title")]],
         "close": say("close"),
         # two more pages: each temper and each special in one line, the lines the game already uses for them
         "tabs": [say("how to play row"), say("help tempers"), say("help specials")],

@@ -58,6 +58,9 @@ class Roll:
         return 0
 
 
+HOME = object()      # a Script's word that is BACK beside the word box: the title again
+
+
 class Script:
     """A stage with nobody watching: it answers, and remembers what it saw.
 
@@ -136,8 +139,19 @@ class Script:
         self.calls.append("lobby")
         self.seats = seats
 
-    def ask_word(self, placeholder, button, refusal="", wait=None):
+    def running(self, on):
+        self.calls.append("running")
+        self.in_run = on
+
+    def ask_word(self, placeholder, button, refusal="", back="", wait=None):
         self.calls.append("ask_word")
+        self.back_label = back
+        if self.word == HOME or (isinstance(self.word, list) and self.word and self.word[0] == HOME):
+            if isinstance(self.word, list):
+                self.word.pop(0)
+            else:
+                self.word = "hotpot"
+            raise arena_stage.Home()
         self._clock("ask_word", wait)
         self.asked += 1
         self.refusal = refusal
@@ -164,6 +178,9 @@ class Script:
         self._clock("choose", wait)
         labels = [o["label"] for o in options]
         self.last_options = options
+        self.all_options = getattr(self, "all_options", []) + list(options)
+        if any(o.get("esc") for o in options):
+            self.esc_sets = getattr(self, "esc_sets", []) + [options]
         for index, option in enumerate(options):
             if self._seat is not None and option["label"] == words.say(
                     "stop", rank=words.rank(self._seat)):
@@ -1219,20 +1236,16 @@ class Visit(unittest.TestCase):
         for spec in arena.howto_specs(arena.Ladder(os.path.join(tempfile.gettempdir(), "no", "l.json"))):
             self.assertLessEqual(len(spec["text"]), 20, spec["text"])
 
-    def test_how_to_play_goes_back_a_page_from_the_second_on_and_never_from_the_first(self):
-        stage = Script("hotpot", pages=[arena.NEXT, arena.BACK, arena.BACK, arena.NEXT, arena.NEXT, arena.BACK, arena.NEXT, arena.NEXT])
+    def test_how_to_play_goes_back_a_page_and_from_the_first_to_the_title(self):
+        stage = Script("hotpot", pages=[arena.NEXT, arena.BACK, arena.BACK, arena.NEXT, arena.NEXT, arena.BACK, arena.NEXT, arena.NEXT, arena.NEXT])
         visit(stage)
         self.assertEqual([spec["kind"] for spec in stage.howtos],
                          ["hatch", "ring", "hatch", "hatch", "ring", "podium", "ring", "podium", "fight"])
+        self.assertEqual(stage.calls.count("title"), 2)                # BACK on the first page was the title again
         self.assertEqual(stage.calls.count("howto"), 9)                # then on to the run
         specs = arena.howto_specs(arena.Ladder(os.path.join(tempfile.gettempdir(), "no", "l.json")))
-        self.assertEqual([spec["can_back"] for spec in specs], [False, True, True, True])
+        self.assertEqual([spec["can_back"] for spec in specs], [True, True, True, True])
         self.assertTrue(all(spec["back"] == words.say("back") for spec in specs))
-        # the page takes BACK only where it is allowed; the terminal offers it as a third choice there
-        page = arena_web.Browser.__new__(arena_web.Browser)
-        read_first, read_second = page._pick(3, {0, 1}), page._pick(3)
-        self.assertIsNone(read_first({"pick": 2}))
-        self.assertEqual(read_second({"pick": 2}), 2)
         offered = []
 
         class Keys:
@@ -1242,16 +1255,17 @@ class Visit(unittest.TestCase):
 
         terminal = arena_stage.Terminal(Keys())
         terminal._line = lambda *a: None
-        self.assertEqual(terminal.howto(specs[0]), arena.SKIP)
+        self.assertEqual(terminal.howto(specs[0]), arena.BACK)
         self.assertEqual(terminal.howto(specs[1]), arena.BACK)
-        self.assertEqual(offered, [[specs[0]["next"], specs[0]["skip"]], [specs[1]["next"], specs[1]["skip"], specs[1]["back"]]])
+        self.assertEqual(offered, [[specs[n]["next"], specs[n]["skip"], specs[n]["back"]] for n in (0, 1)])
 
     def test_nobody_there_mid_fight_goes_back_to_the_title_and_prints_and_saves_nothing(self):
         stage = Script("hotpot", quiet={"turn"}, there=False)
         roll, ladder, before, ended = visit(stage)
         self.assertIsInstance(ended, arena.Abandoned)
         self.assertIsInstance(ended, hardware.Restart)       # what play() starts over on
-        self.assertEqual(stage.calls[-1], "still_there")
+        self.assertEqual(stage.calls[-2:], ["still_there", "running"])   # given up, and the run is over
+        self.assertFalse(stage.in_run)
         self.assertEqual(len(roll.sheets), 1)                # the card, printed at the hatching; no result
         self.assertEqual(json.dumps(ladder.cards, sort_keys=True), before)
         self.assertNotIn("thanks", stage.calls)
@@ -2263,6 +2277,90 @@ class Balance(unittest.TestCase):
             for value, rate in got["by"][key].items():
                 self.assertGreaterEqual(rate, 0.38, (key, value, rate))
         self.assertEqual([key for key, share in got["titles"].items() if not share], [])
+
+
+class BackToTitle(unittest.TestCase):
+    """Round 22: every screen after the title has a way back to it, and Esc does what that way's button does."""
+
+    def tearDown(self):
+        language.choose("en")
+
+    def page(self):
+        import collections as _c
+        import queue as _q
+        import threading as _t
+        page = arena_web.Browser.__new__(arena_web.Browser)
+        page._last, page._commands, page._changed = 0, _c.deque(maxlen=80), _t.Condition()
+        page._typed, page._backdrop, page._in_run = _q.Queue(), {"pending": None}, False
+        return page
+
+    def test_a_visit_walks_back_to_the_title_from_the_collection_how_to_play_and_the_word_box(self):
+        stage = Script(["hotpot"], pages=[arena.BACK, arena.SKIP])
+        stage.word = [HOME, "hotpot"]
+        stage.title_answers = ["collection", True, True, True]
+        stage.browsing = ["back"]
+        visit(stage)
+        trail = [c for c in stage.calls if c in ("title", "collection", "howto", "ask_word", "running", "thanks")]
+        self.assertEqual(trail[:9], ["title", "collection", "title",        # the collection's BACK: the title
+                                     "howto", "title",                      # how to play's first BACK: the title
+                                     "howto", "ask_word", "running", "title"])   # BACK by the word box: the title
+        self.assertEqual(trail[-1], "thanks")                               # and the goodbye goes on to the title (play)
+        self.assertFalse(stage.in_run)                                      # a run over is a run over
+        self.assertEqual(stage.back_label, words.say("back to title"))
+
+    def test_the_game_says_when_a_run_is_under_way_and_every_page_command_carries_it(self):
+        stage = Script("hotpot", skip=True)
+        seen = []
+        stage.running = lambda on: seen.append(on)
+        visit(stage)
+        self.assertEqual(seen, [True, False])                               # from the hatching to the end of the run
+        page = self.page()
+        page._send("panel", {"spec": None})
+        page.running(True)
+        page._send("panel", {"spec": None})
+        self.assertEqual([c["inrun"] for c in page._commands], [False, True])
+
+    def test_back_to_title_from_the_menu_ends_any_question_and_the_word_box_back_only_there(self):
+        page = self.page()
+        page._typed.put({"restart": True})                                  # BACK TO TITLE in the settings menu
+        with self.assertRaises(hardware.Restart):
+            page.choose([{"label": "A"}], wait=1)
+        page._typed.put({"home": True})                                     # BACK beside the word box
+        with self.assertRaises(arena_stage.Home):
+            page.ask_word("x", "y", back="BACK TO TITLE", wait=1)
+        page._typed.put({"home": True})                                     # ...means nothing anywhere else
+        page._typed.put({"id": page._last + 1, "pick": 0})
+        self.assertEqual(page.choose([{"label": "A"}], wait=1), 0)
+
+    def test_the_terminal_goes_back_from_the_word_box_and_how_to_plays_first_page(self):
+        terminal = arena_stage.Terminal(unittest.mock.Mock(**{"prompt.return_value": "<"}))
+        terminal._line = lambda *a: None
+        with self.assertRaises(arena_stage.Home):
+            terminal.ask_word("type", "go", back="BACK TO TITLE")
+        self.assertEqual(terminal.ask_word("type", "go"), "<")              # with no way back offered, "<" is a word
+
+    def test_the_menu_row_the_keys_and_esc(self):
+        with open(os.path.join(arena_web.PAGE, "game.js"), encoding="utf-8") as f:
+            js = f.read()
+        for code in language.LANGUAGES:
+            language.choose(code)
+            menu = words.for_the_page()["menu"]
+            for key in ("back_to_title", "leave_run", "yes", "no", "go"):
+                self.assertTrue(menu[key], key)
+            self.assertEqual(words.help_card()["keys"][-1], ["!", words.say("ctl back to title")])
+        self.assertNotIn("start_over", js)                                  # one row back to the title, not two
+        self.assertIn("if (!INRUN) { goHome(); return; }", js)              # before a hatching: at once
+        self.assertIn("row(M.leave_run, optButton(M.yes, \"danger\", goHome), optButton(M.no", js)   # during a run: asked once
+        self.assertIn("b.querySelector(\".keycap\")?.dataset.key === W.key_esc", js)   # Esc is the ESC tab's button
+        self.assertIn("keys.firstChild.dataset.esc = \"1\"", js)          # and the goodbye's PLAY AGAIN
+        self.assertIn("if (o.esc) b.dataset.esc = \"1\";", js)            # and a run's last screens' one way on
+
+    def test_the_screens_after_the_last_fight_mark_their_one_way_on_as_esc(self):
+        stage = Script("hotpot", stop_at=2)
+        visit(stage)
+        ends = [o for o in stage.all_options if o.get("esc")]
+        self.assertGreaterEqual(len(ends), 2)                               # the result's NEXT and the stamp's THE END
+        self.assertTrue(all(len(options) == 1 for options in stage.esc_sets))
 
 
 class Round22Page(unittest.TestCase):

@@ -29,6 +29,16 @@ class Switch(Exception):
     """
 
 
+class Home(Exception):
+    """The visitor asked for the title, before there was a creature to lose.
+
+    Raised by a stage out of `ask_word` (BACK beside the word box, Esc, or
+    "<" typed on the terminal) and caught by `arena.one_visit`, which shows
+    the title again. During a run the way back is the settings menu's BACK TO
+    TITLE, which asks first and starts the visit over.
+    """
+
+
 class Idle(Exception):
     """Nobody answered a question in the time the game gave it.
 
@@ -128,10 +138,8 @@ class Terminal:
         for line in spec["plain"]:
             self._line("    " + line)
         self._line("  " + spec["text"])
-        # NEXT is 1, SKIP 2, and BACK 3 from the second page on; the game reads 0, 1, 2
-        options = [{"label": spec["next"]}, {"label": spec["skip"]}]
-        if spec.get("can_back"):
-            options.append({"label": spec["back"]})
+        # NEXT is 1, SKIP 2, and BACK 3 (the title, from the first page); the game reads 0, 1, 2
+        options = [{"label": spec["next"]}, {"label": spec["skip"]}, {"label": spec["back"]}]
         return self.choose(options, wait)
 
     def collection(self, spec, wait=None):
@@ -180,14 +188,19 @@ class Terminal:
         self._keys.prompt("", limit=40)
         return True
 
-    def ask_word(self, placeholder, button, refusal="", wait=None):
+    def ask_word(self, placeholder, button, refusal="", back="", wait=None):
         if refusal:
             self._line("  " + refusal)
         self._wait_or_idle(wait)
-        typed = self._keys.prompt(f"  {placeholder} > ", limit=40)
+        typed = self._keys.prompt(f"  {placeholder}" + (f"  (< {back})" if back else "") + " > ", limit=40)
         if typed.strip() == "?":
             raise Switch()
+        if back and typed.strip() == "<":
+            raise Home()
         return typed
+
+    def running(self, on):
+        pass  # the terminal has no menu to leave a run from: Ctrl-C ends the program
 
     def egg(self, word, message):
         self._line()

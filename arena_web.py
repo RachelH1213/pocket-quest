@@ -47,7 +47,7 @@ import arena_words as words
 import hardware
 import language
 import web
-from arena_stage import Idle, Switch
+from arena_stage import Home, Idle, Switch
 
 PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "arena_page")
 FILES = {
@@ -150,6 +150,7 @@ class Browser:
     def __init__(self):
         self._run = uuid.uuid4().hex[:8]  # which run of the program a page is talking to
         self._last = 0
+        self._in_run = False     # set by the game (`running`): a creature hatched and its run not over
         self._commands = collections.deque(maxlen=KEPT)
         self._changed = threading.Condition()
         self._typed = queue.Queue()
@@ -281,7 +282,7 @@ class Browser:
         """
         with self._changed:
             self._last += 1
-            command = dict(args, do=do, id=self._last)
+            command = dict(args, do=do, id=self._last, inrun=getattr(self, "_in_run", False))   # a run under way: leaving it is asked first
             self._commands.append(command)
             self._backdrop.update(backdrop)
             if question:
@@ -289,7 +290,7 @@ class Browser:
             self._changed.notify_all()
         return command
 
-    def _ask(self, do, args, read, switch=False, wait=None, touched=None, any_id=False, **backdrop):
+    def _ask(self, do, args, read, switch=False, wait=None, touched=None, any_id=False, home=False, **backdrop):
         """A command that is a question: send it, and wait for its answer.
 
         `read` turns what the page posted into the answer, or into None when
@@ -312,6 +313,8 @@ class Browser:
                 raise hardware.Restart()
             if sent.get("switch") and switch:
                 raise Switch()
+            if sent.get("home") and home:
+                raise Home()
             if sent.get("touch"):
                 if touched is not None:
                     with self._changed:
@@ -377,6 +380,10 @@ class Browser:
         # NEXT 0, SKIP 1, BACK 2; no BACK on the first page
         return self._ask("howto", {"spec": spec}, self._pick(3, None if spec.get("can_back") else {0, 1}), wait=wait, **CLEAR)
 
+    def running(self, on):
+        """The game says whether a run is under way, so the page asks before leaving one for the title."""
+        self._in_run = bool(on)
+
     def still_there(self, spec, wait=None):
         try:
             return self._ask("still_there", {"spec": spec}, lambda sent: True if sent.get("here") else None,
@@ -391,12 +398,12 @@ class Browser:
         except Idle:
             return False
 
-    def ask_word(self, placeholder, button, refusal="", wait=None):
+    def ask_word(self, placeholder, button, refusal="", back="", wait=None):
         said = {"say": refusal} if refusal else {}
         return self._ask(
-            "ask_word", {"placeholder": placeholder, "button": button, "refusal": refusal},
+            "ask_word", {"placeholder": placeholder, "button": button, "refusal": refusal, "back": back},
             lambda sent: sent["text"] if isinstance(sent.get("text"), str) else None,
-            switch=True, wait=wait, **said)
+            switch=True, home=bool(back), wait=wait, **said)
 
     def egg(self, word, message):
         args = {"word": word, "message": message}
