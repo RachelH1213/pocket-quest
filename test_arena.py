@@ -1550,8 +1550,6 @@ class Look(unittest.TestCase):
 
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class RoundTwelve(unittest.TestCase):
@@ -2235,3 +2233,18 @@ class Balance(unittest.TestCase):
             for value, rate in got["by"][key].items():
                 self.assertGreaterEqual(rate, 0.38, (key, value, rate))
         self.assertEqual([key for key, share in got["titles"].items() if not share], [])
+
+
+class TheFileRunsWhole(unittest.TestCase):
+    def test_running_a_test_file_directly_runs_all_of_it(self):
+        """`python3 test_arena.py` once ran 103 of its tests: unittest.main() sat in the middle of the file, and no
+        class after it was ever defined. Its main block must be the last thing in each test file."""
+        import ast
+        for name in ("test_arena.py", "test_chapter.py"):
+            tree = ast.parse(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), name), encoding="utf-8").read())
+            mains = [i for i, node in enumerate(tree.body) if isinstance(node, ast.If) and "__main__" in ast.unparse(node.test)]
+            self.assertEqual(mains, [len(tree.body) - 1], name)
+
+
+if __name__ == "__main__":
+    unittest.main()
