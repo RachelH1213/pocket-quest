@@ -44,8 +44,8 @@
     try { await r.run(); } finally { FXSNAP = null; clearInterval(tick); }
     await new Promise(done => setTimeout(done, 20));
     if (r.after) await r.after();
-    // a fight's sheet shows the fighters and the lower edge of their plates (nothing may cover those)
-    return lay(name, r.crop || [0, FXTOP - 26 > 0 ? FXTOP - 26 : 0, stageEl.clientWidth, stageEl.clientHeight - (FXTOP - 26 > 0 ? FXTOP - 26 : 0)], r.s || 2);
+    // a fight's sheet shows the whole stage: the words over the fighters stand up over their plates' lower edge
+    return lay(name, r.crop || [0, 0, stageEl.clientWidth, stageEl.clientHeight], r.s || 2);
   };
 
   // ------------------------------------------------------------ the effects, one recipe each
@@ -67,6 +67,9 @@
     "guard-raise": { before: reset, run: () => { A.raise("foe", false); return new Promise(d => setTimeout(d, 250)); } },
     "guard-clang": { before: async () => { await reset(); A.raise("foe", false); await new Promise(d => setTimeout(d, 300)); },
       run: () => A.play({ who: "me", kind: "strike", blocked: true, gain: true, back: 1, dmg: 0, qi: qi(1, 2) }) },
+    "guard-raise-me": { before: reset, run: () => { A.raise("me", false); return new Promise(d => setTimeout(d, 250)); } },
+    "guard-clang-me": { before: async () => { await reset(); A.raise("me", false); await new Promise(d => setTimeout(d, 300)); },
+      run: () => A.play({ who: "foe", kind: "strike", blocked: true, gain: true, back: 1, dmg: 0, qi: qi(2, 1) }) },
     "guard-crack": { before: async () => { await reset(); A.raise("foe", false); await new Promise(d => setTimeout(d, 300)); },
       run: () => A.play(special("pierce", { guarded: true, dmg: 3 })) },
     burst: { before: reset, run: () => A.play(special("burst", { dmg: 4 })) },

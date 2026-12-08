@@ -369,16 +369,24 @@ const FXART = {
   lance(L, dir, c = "y") { const p = new Px(L + 8, 23), m = 11.5, tip = dir > 0 ? L + 4 : 4, tail = dir > 0 ? 4 : L + 4, neck = tip - dir * 14;
     p.poly([[tail, m - 3], [neck, m - 3], [neck, m - 8], [tip, m], [neck, m + 8], [neck, m + 3], [tail, m + 3]], c);
     p.line(tail + dir * 3, m - 1.5, neck, m - 1.5, "w", 2); p.line(neck, m - 5, tip - dir * 4, m - 1, "w"); return p.ink(2).edge(); },
-  // a dome of light in front of a creature, `h` high, open at the back; `cracked` lines across it
-  dome(h, dir, c = "c", cracked = false) {
-    const W = Math.round(h * .5) + 8, p = new Px(W, h + 8), cx = dir > 0 ? 4 : W - 4, cy = (h + 8) / 2, a = W - 8, b = h / 2;
-    const glass = { c: "rgba(156, 214, 255, .55)", l: "rgba(196, 170, 255, .55)" }[c] || c, rim = { c: "#5b9cf0", l: "#a77be8" }[c] || c;
-    const d = (x, y) => { const u = (x - cx) / a, v = (y - cy) / b; return (x - cx) * dir >= -1 ? u * u + v * v : 9; };
-    p.fill((x, y) => d(x, y) <= 1, glass);
-    p.fill((x, y) => d(x, y) <= 1 && d(x, y) > .72, rim);                                   // a solid rim, so it reads as a shield
-    p.fill((x, y) => { const v = (y - cy) / b, k = d(x, y); return k <= .6 && k >= .42 && v < -.15; }, "#ffffff");   // the highlight streak
-    const ex = cx + dir * a * .45; p.poly([[ex, cy - 4], [ex + 3, cy], [ex, cy + 4], [ex - 3, cy]], "Y"); p.set(ex - .5, cy - 1.5, "w");   // the emblem
-    if (cracked) { const x0 = cx + dir * a * .7; p.line(x0, cy - b * .7, x0 - dir * 3, cy - b * .25, "k", 2).line(x0 - dir * 3, cy - b * .25, x0 + dir * 2, cy + b * .1, "k", 2).line(x0 + dir * 2, cy + b * .1, x0 - dir * 3, cy + b * .6, "k", 2); }
+  // A held shield, the classic heater shape: a flat top, straight sides that curve in to a point at the bottom.
+  // `h` tall; a metal rim, a blue face (lilac for the mirror) lit on the upper corner away from the foe, a star in
+  // the middle. `flash`: all white, the frame a blow lands. `cracked`: dark lines across it.
+  heater(h, dir, kind = "c", flash = false, cracked = false) {
+    const W = Math.round(h * .78) | 1, p = new Px(W + 6, h + 6), cx = (W + 6) / 2, top = 3, hw = W / 2, sh = h * .42;
+    const half = y => { const v = y - top; if (v < 0 || v > h) return -1; if (v <= sh) return hw; const t = (v - sh) / (h - sh); return hw * Math.pow(Math.cos(t * Math.PI / 2), .8); };
+    const inside = (x, y, inset) => { const w = half(y < top + inset ? -99 : y + (y - top > sh ? inset * .6 : 0)); return w >= 0 && Math.abs(x - cx) <= w - inset; };
+    const face = kind === "l" ? ["#b69cff", "#d9ccff", "#8f6fe0"] : ["#4f8fe8", "#8ec2ff", "#3a6fc4"];   // face, bevel, shade
+    const R = Math.max(2, Math.round(h * .07));
+    p.fill((x, y) => inside(x, y, 0), flash ? "w" : "#c9d2de");                    // the metal rim
+    p.fill((x, y) => inside(x, y, 0) && (x - cx) * dir > hw * .55 && y > top + h * .5, flash ? "w" : "#8d99ab");   // the rim's shaded lower side
+    p.fill((x, y) => inside(x, y, R), flash ? "w" : face[0]);                         // the face
+    p.fill((x, y) => inside(x, y, R) && (x - cx) * dir < 0 && y < top + R + h * .38 && (x - cx) * -dir + (top + R + h * .38 - y) > hw * .7, flash ? "w" : face[1]);   // the bevel, lit from the back corner
+    p.fill((x, y) => inside(x, y, R) && (x - cx) * dir > hw * .35 && y > top + h * .55, flash ? "w" : face[2]);   // the shade at the front point
+    if (!flash) { const s5 = h * .16, sy = top + h * .42, pts = [];                    // the emblem: a gold star
+      for (let k = 0; k < 10; k++) { const r = k % 2 ? s5 * .45 : s5, q = k * Math.PI / 5 - Math.PI / 2; pts.push([cx + r * Math.cos(q), sy + r * Math.sin(q)]); }
+      p.poly(pts, "Y"); p.disc(cx - s5 * .2, sy - s5 * .25, Math.max(.6, s5 * .18), "w"); }
+    if (cracked) { const x0 = cx + dir * hw * .25; p.line(x0, top + 1, x0 - dir * 3, top + h * .3, "k", 2).line(x0 - dir * 3, top + h * .3, x0 + dir * 2, top + h * .55, "k", 2).line(x0 + dir * 2, top + h * .55, x0 - dir, top + h * .85, "k", 2); }
     return p.ink(2).edge(); },
   // little stars going round a dazed head, as wide as the head (`w`) and each a fifth of `w` across
   daze(t, w = 48) { const R0 = Math.max(3, Math.round(w * .1)), H = Math.round(w * .45) + 2 * R0 + 6, p = new Px(w + 2 * R0 + 6, H), cx = p.w / 2, cy = H / 2;
@@ -1334,39 +1342,55 @@ const arena = {
       pose(this.parts[side].body, [{ t: "translateY(-3px) scale(.96, 1.06)" }, { t: "translateY(-5px) scale(.97, 1.04)" }, { t: "translateY(-2px)" }], 80)]);
     const s = this.state[side]; s.hp = Math.min(s.max, s.hp + n); this.paint(side);
   },
-  // The dome a guarding creature holds up in front of it: drawn for its size, raised in three steps.
+  // The shield a guarding creature holds in front of it, on the side facing the other one: two thirds of its
+  // height, overlapping its front edge a little, popped in with a small bounce; it stays while it guards.
   raise(side, mirror) {
-    // as tall as the creature and two pixels more, so its top stays clear of the plate above
-    const p = this.parts[side], a = p.actor, v = n => parseFloat(a.style.getPropertyValue(n)), h = Math.round(v("--botx") - v("--topx") - 2);
-    const art = FXART.dome(h, p.dir, mirror ? "l" : "c"), c = art.canvas();
-    c.style.left = (p.dir > 0 ? v("--rx") - 6 : v("--lx") - art.w + 6) + "px"; c.style.top = v("--topx") - 4 + "px";   // in front of it, its face clear
+    const p = this.parts[side], a = p.actor, v = n => parseFloat(a.style.getPropertyValue(n)), body = v("--botx") - v("--topx");
+    const h = Math.round(body * .66), kind = mirror ? "l" : "c", art = FXART.heater(h, p.dir, kind), c = art.canvas();
+    const over = Math.round(art.w * .3);
+    c.style.left = (p.dir > 0 ? v("--rx") - over : v("--lx") - art.w + over) + "px";
+    c.style.top = Math.round(v("--topx") + body * .58 - art.h / 2) + "px";
+    c.style.transformOrigin = "50% 100%"; c.style.zIndex = 2;
     p.shield.replaceChildren(c); p.shield.classList.add("on"); if (mirror) p.shield.classList.add("mirror");
-    p.shield.dome = { h, mirror };
-    pose(p.shield, [{ t: "scaleY(.4)", o: .6 }, { t: "scaleY(1.12)" }, { t: "scaleY(.96)" }], 50);
+    p.shield.dome = { h, kind, art: c };
+    pose(c, [{ t: "translateY(-3px) scale(.5)" }, { t: "translateY(-2px) scale(1.12, .92)" }, { t: "scale(.96, 1.05)" }, {}], 50, true);
   },
-  // A strike on the dome: a clang of light where it lands, the dome knocked back a pixel.
+  // The shield goes: it drops down out of the hand and fades.
+  async lower(side) {
+    const p = this.parts[side], d = p.shield.dome; if (!d) return;
+    p.shield.dome = null;
+    await pose(d.art, [{ t: "translateY(2px)" }, { t: "translateY(5px)", o: .7 }, { t: "translateY(9px)", o: .35 }], 60, true);
+    if (!p.shield.dome) { p.shield.classList.remove("on", "mirror"); p.shield.replaceChildren(); }
+  },
+  // A blow on the shield: it flashes white for a frame and is pushed back, sparks fly from where the blow landed.
   async clang(side, colour = "y") {
-    const p = this.parts[side], g = this.where(side), x = g.front + g.dir * 8, y = g.mid; sfx.block();
+    const p = this.parts[side], g = this.where(side), d = p.shield.dome; sfx.block();
+    let x = g.front + g.dir * 8, y = g.mid;
+    if (d) { const b = boxOf(d.art); x = b.x + g.dir * b.w * .3; y = b.y - b.h * .1;
+      const white = FXART.heater(d.h, p.dir, d.kind, true).canvas(), keep = d.art.getContext("2d").getImageData(0, 0, d.art.width, d.art.height);
+      d.art.getContext("2d").putImageData(white.getContext("2d").getImageData(0, 0, white.width, white.height), 0, 0);
+      d.back = () => { d.art.getContext("2d").putImageData(keep, 0, 0); d.back = null; }; }
     const sp = (R, d) => [[FXART.sparkle(R, "w"), x + d, y - d], [FXART.sparkle(R, "w"), x - d * .5, y + d], [FXART.sparkle(R, "w"), x + d * .3, y + d * .9]];
     await Promise.all([
-      flick([[[FXART.sparkle(4), x, y]], [[FXART.star(10, colour, 4), x, y]], [[FXART.star(14, "w", 8), x, y], [FXART.star(6, colour, 4), x, y], ...sp(3, 12)], [[FXART.sparkle(7, colour), x, y], ...sp(2, 18)], [...sp(1, 22)]], 60),
+      flick([[[FXART.sparkle(4), x, y]], Object.assign([[FXART.star(10, colour, 4), x, y]], { then: () => d?.back?.() }), [[FXART.star(14, "w", 8), x, y], [FXART.star(6, colour, 4), x, y], ...sp(3, 12)], [[FXART.sparkle(7, colour), x, y], ...sp(2, 18)], [...sp(1, 22)]], 60),
       pose(p.shield, [{ t: `translateX(${-g.dir * 2}px)` }, { t: `translateX(${g.dir}px)` }, {}], 55, true),
     ]);
   },
-  // A special through the dome: it cracks, breaks into pieces that fall, and is gone.
+  // A special through the shield: it cracks, breaks into pieces that fall, and is gone.
   async crack(side) {
     const p = this.parts[side], d = p.shield.dome; if (!d) return;
-    const art = FXART.dome(d.h, p.dir, d.mirror ? "l" : "c", true), c = art.canvas(), old = p.shield.firstChild;
-    if (old) { c.style.cssText = old.style.cssText; old.replaceWith(c); }
+    const c = FXART.heater(d.h, p.dir, d.kind, false, true).canvas();
+    d.art.getContext("2d").drawImage(c, 0, 0); p.shield.dome = null;
     sfx.crack(); await pause(FRAME(120));
     const g = this.where(side), x = g.front + g.dir * 4;
     p.shield.classList.remove("on");
-    await flick([0, 1, 2, 3, 4].map(i => [-.4, -.15, .1, .35].map((f, k) => [FXART.shard(5, d.mirror ? "l" : "c", k * 70 + i * 40), x + g.dir * (i * (k + 1)), g.mid + f * g.h + i * i * 1.5, i === 4 ? .4 : 1])), 70);
+    await flick([0, 1, 2, 3, 4].map(i => [-.4, -.15, .1, .35].map((f, k) => [FXART.shard(Math.max(5, Math.round(d.h * .18)), d.kind === "l" ? "l" : "b", k * 70 + i * 40), x + g.dir * (i * (k + 1)), g.mid + f * g.h + i * i * 1.5, i === 4 ? .4 : 1])), 70);
   },
   async block(side, word, step) {
     const g = this.where(side), p = this.parts[side];
     this.say(side, word, "note");
     await this.clang(side, p.shield.classList.contains("mirror") ? "l" : "y");
+    this.lower(side);
     if (step && step.gain) {
       await flick([0, 1, 2, 3].map(i => [0, 1, 2].map(k => [FXART.mote(i > 2 ? 1 : 2, "y"), lerp(g.front + g.dir * 14 + k * 4, g.x, i / 3), lerp(g.mid - 10 + k * 10, g.mid, i / 3)])), 60);
       this.qi(side, step); this.say(side, W.float_qi, "qi"); this.popPip(side); sfx.pop();
@@ -1508,7 +1532,7 @@ const arena = {
       if (plain.length === 2 && plain.includes(step)) continue;
       show(step); await this.play(step); await held(); await sleep(140);
     }
-    for (const p of Object.values(this.parts)) { p.badge.classList.remove("on"); p.shield.classList.remove("on", "mirror"); p.shield.replaceChildren(); p.shield.dome = null; }
+    for (const [side, p] of Object.entries(this.parts)) { p.badge.classList.remove("on"); if (p.shield.dome) this.lower(side); else { p.shield.classList.remove("on", "mirror"); p.shield.replaceChildren(); } }
     this.sync(c.me, c.foe);
     if (c.verdict.text) { tick(c.verdict.text, c.verdict.mood); say(c.verdict.text, c.verdict.mood === "bad"); shown = Date.now(); await held(); }
   },
