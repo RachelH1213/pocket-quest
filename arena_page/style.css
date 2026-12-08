@@ -768,7 +768,7 @@ i.to.inline { display: inline-block; vertical-align: top; margin: 4px 3px 0 2px;
 .tcmedal.fire { --fill: var(--card-fire); } .tcmedal.water { --fill: var(--card-water); } .tcmedal.grass { --fill: var(--card-grass); }
 .tcmedal > .tcdisc { position: absolute; left: 0; top: 0; }
 .tcmedal > svg { position: relative; }
-.tcnew { position: absolute; right: -10px; top: -8px; width: 33px; height: 27px; display: grid; place-items: center; }
+.tcnew { position: absolute; right: -10px; top: -4px; width: 33px; height: 27px; display: grid; place-items: center; }
 .tcnew > .tcstar { position: absolute; left: 0; top: 0; }
 .tcnew > b { position: relative; line-height: 12px; margin-top: 1px; }
 .tcname { position: absolute; top: 12px; height: 20px; }
