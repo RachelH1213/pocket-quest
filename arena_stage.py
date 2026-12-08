@@ -56,6 +56,7 @@ class Terminal:
         self._keys = keys
         self._me = self._foe = None
         self._title = None
+        self._helped = False
 
     def _answered_within(self, wait):
         """Whether a line was typed within `wait` seconds.
@@ -211,6 +212,13 @@ class Terminal:
 
     def open(self, me, foe):
         self._me, self._foe = me, foe
+        if not self._helped:            # the page's help card (? or H), said once before the first fight
+            self._helped = True
+            card = words.help_card()
+            self._line()
+            self._line("  == " + card["title"] + " ==")
+            self._line("  " + card["elements"] + ": " + " > ".join(words.name(e) for e in card["wheel"]) + "  (" + card["edge"] + ")")
+            self._line("  " + card["moves"] + ": " + " · ".join(f"{name} {line}" for _, name, line in card["actions"]))
         self._line()
         self._line("-" * 44)
         self._line(_status(say("you"), me))

@@ -822,3 +822,41 @@ html[lang=zh] .tcseat > b { letter-spacing: 0; }   /* a Chinese seat line stays 
 .keycap svg { width: 8px; height: 8px; margin-top: 1px; }
 .key.solo .keycap, .key.solo.go .keycap { margin-top: -9px; }
 .key:disabled:not(.picked) .keycap { opacity: .5; }
+
+/* ---- Round 18: the settings menu and the help card. The page's own, over the stage in the card's material. */
+.menuveil { position: absolute; inset: 0; z-index: 40; background: color-mix(in srgb, var(--card-ink) 45%, transparent); }
+#app.menued #top { position: relative; z-index: 41; }
+.sheet { position: absolute; color: var(--card-ink); }
+.sheet .sheettitle { position: absolute; top: -3px; }
+.sheetrows { position: absolute; left: 16px; right: 16px; top: 23px; display: grid; grid-template-columns: max-content 1fr; column-gap: 14px; row-gap: 3px; align-items: center; }
+.sheet.settings .sheetrows { left: 22px; }
+.slabel { height: 15px; white-space: nowrap; }
+.sctl { display: flex; align-items: center; gap: 6px; min-width: 0; height: 16px; }
+.snote { color: var(--soft); white-space: nowrap; }
+.seg { display: flex; gap: 2px; }
+.opt { height: 16px; padding: 0 7px; display: grid; place-items: center; white-space: nowrap; cursor: pointer; --fill: var(--card-white); color: var(--card-ink); background: var(--card-ink); }
+.opt span { line-height: 15px; }
+.opt.on { --fill: var(--yellow); }
+.opt.go { --fill: var(--mint); }
+.opt.danger { --fill: var(--rose); }
+.opt:disabled { --fill: var(--grey); color: var(--soft); cursor: default; }
+.opt:disabled.on { --fill: color-mix(in srgb, var(--yellow) 45%, var(--grey)); }
+.opt:focus-visible::after { box-shadow: inset 0 0 0 1px var(--card-ink); }
+.opt.close { height: 19px; padding: 0 7px 0 2px; display: flex; align-items: center; gap: 4px; }
+.opt.close .keycap { position: relative; left: 0; top: 0; margin: 0; }
+.opt:active:not(:disabled) { transform: translateY(1px); }
+.sheetfoot { position: absolute; left: 22px; right: 16px; bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sheetfoot small { color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.helpcols { position: absolute; left: 16px; right: 16px; top: 23px; display: grid; grid-template-columns: max-content max-content max-content; justify-content: space-between; }
+.hcol { display: flex; flex-direction: column; gap: 2px; height: 113px; }
+.hclose { margin-top: auto; align-self: flex-start; }
+.hrow > span:last-child { color: var(--soft); }
+.hhead { height: 15px; color: var(--soft); }
+.hwheel { display: flex; gap: 3px; align-items: flex-start; height: 16px; }
+.hline { height: 15px; white-space: nowrap; }
+.hrow { display: flex; align-items: center; gap: 4px; height: 16px; white-space: nowrap; }
+.hrow > svg { width: 8px; height: 8px; flex: none; }
+.hrow > b { min-width: 0; }
+.hrow > b::after { content: ""; }
+.keyrow .kslot { position: relative; display: block; width: 44px; height: 16px; flex: none; }
+.keyrow .kslot .keycap { left: 0; }

@@ -1358,7 +1358,34 @@ class Music(unittest.TestCase):
         self.assertIn("/music.js", arena_web.FILES)
 
     def test_one_button_silences_the_effects_and_the_music_together(self):
-        self.assertIn("const on = sfx.toggle(); tunes.set(on);", self.game)
+        # the speaker in the top bar is the master over the settings menu's two switches
+        self.assertIn('const on = !(sound.music || sound.effects); setSound("music", on); setSound("effects", on);', self.game)
+
+    def test_music_and_effects_are_remembered_and_mute_for_tests_saves_nothing(self):
+        self.assertIn('if (!MUTED) localStorage[kind] = on ? "1" : "0";', self.game)
+        self.assertIn('MUTED ? false : localStorage.music !== "0"', self.game)
+
+
+class Menu(unittest.TestCase):
+    """The settings menu and the help card: the page draws them, the words are the game's, in both languages."""
+
+    def test_both_languages_have_every_word_of_the_menu_and_the_help(self):
+        for chosen in ("en", "zh"):
+            language.chosen = chosen
+            try:
+                page = words.for_the_page()
+                self.assertTrue(all(page["menu"].values()), chosen)
+                self.assertEqual(len(page["help"]["actions"]), 4)
+                self.assertEqual(page["help"]["wheel"], ["fire", "grass", "water", "fire"])
+                self.assertIn(str(rules.EDGE), page["help"]["edge"])
+                self.assertIn(words.MAKER[chosen], page["menu"]["foot"])
+            finally:
+                language.chosen = "en"
+
+    def test_the_help_says_the_moves_as_the_buttons_do(self):
+        card = words.help_card()
+        self.assertEqual([line for _, _, line in card["actions"]],
+                         [words.say(k) for k in ("note charge", "note guard", "note strike", "needs 3")])
 
 
 class Look(unittest.TestCase):

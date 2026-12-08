@@ -92,6 +92,29 @@ SAYS = {
     "printing": {"zh": "纸正在出来，在打印机那边", "en": "PAPER IS COMING OUT OF THE PRINTER"},
     "sure": {"zh": "确定从头再来？", "en": "REALLY START OVER?"},
     "look at": {"zh": "看卡片", "en": "LOOK AT THE CARD OF"},
+    # ---- the settings menu (the gear in the top bar) and the help card (? or H, any time); the page draws both itself
+    "settings": {"zh": "设置", "en": "SETTINGS"},
+    "music": {"zh": "音乐", "en": "MUSIC"},
+    "effects": {"zh": "音效", "en": "SOUND EFFECTS"},
+    "on": {"zh": "开", "en": "ON"},
+    "off": {"zh": "关", "en": "OFF"},
+    "language row": {"zh": "语言", "en": "LANGUAGE"},
+    "english": {"zh": "English", "en": "English"},
+    "chinese": {"zh": "中文", "en": "中文"},
+    "on the title": {"zh": "在标题画面切换", "en": "change on the title screen"},
+    "how to play row": {"zh": "玩法", "en": "HOW TO PLAY"},
+    "show": {"zh": "打开", "en": "OPEN"},
+    "restart": {"zh": "重新开始", "en": "RESTART"},
+    "settings foot": {"zh": "Wordlings · {credits}", "en": "Wordlings · {credits}"},
+    "help elements": {"zh": "属性相克", "en": "ELEMENTS"},
+    "help edge": {"zh": "克制：伤害 +{n}", "en": "beats it: +{n} damage"},
+    "help moves": {"zh": "招式", "en": "MOVES"},
+    "help controls": {"zh": "按键", "en": "CONTROLS"},
+    "ctl choose": {"zh": "选招", "en": "choose"},
+    "ctl confirm": {"zh": "确定", "en": "confirm"},
+    "ctl skip": {"zh": "跳过 / 关闭", "en": "skip / close"},
+    "ctl help": {"zh": "帮助", "en": "help"},
+    "ctl start over": {"zh": "从头再来", "en": "start over"},
     # the keys a button answers to, on a small keycap at its left: a keyboard's own labels, the same in both languages
     "key enter": {"zh": "ENTER", "en": "ENTER"},
     "key esc": {"zh": "ESC", "en": "ESC"},
@@ -518,7 +541,35 @@ def for_the_page():
     words["elements"] = {element: name(element) for element in rules.ELEMENTS}
     words["ranks"] = [rank(seat) for seat in range(3)]
     words["language"] = language.chosen
+    words["menu"] = {key.replace(" ", "_"): say(key) for key in (
+        "settings", "music", "effects", "on", "off", "language row", "english", "chinese", "on the title",
+        "how to play row", "show", "start over", "restart", "sure", "close")}
+    words["menu"]["foot"] = say("settings foot", credits=credits())
+    words["help"] = help_card()
     return words
+
+
+def help_card():
+    """The help card, every word written: the wheel, the four moves, the keys.
+
+    The moves' lines are the ones under the buttons in a fight, so the two never disagree.
+    """
+    wheel, element = [], "fire"
+    for _ in range(4):
+        wheel.append(element)
+        element = rules.BEATS[element]
+    return {
+        "title": say("how to play row"),
+        "elements": say("help elements"), "wheel": wheel, "beats": say("beats"),
+        "edge": say("help edge", n=rules.EDGE),
+        "moves": say("help moves"),
+        "actions": [[act, name(act), say(note)] for act, note in (
+            ("charge", "note charge"), ("guard", "note guard"), ("strike", "note strike"), ("special", "needs 3"))],
+        "controls": say("help controls"),
+        "keys": [["1-4", say("ctl choose")], [say("key enter"), say("ctl confirm")], [say("key esc"), say("ctl skip")],
+                 ["?", say("ctl help")], ["!", say("ctl start over")]],
+        "close": say("close"),
+    }
 
 
 # ------------------------------------------------------------ before a round

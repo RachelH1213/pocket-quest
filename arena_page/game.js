@@ -80,6 +80,7 @@ const BITS = {
   // times a creature turned a challenger away from its seat: a shield, a times sign and the number
   heldshield: ["#######", "#ooooo#", "#ooooo#", "#ooooo#", ".#ooo#.", ".#ooo#.", "..#o#..", "...#..."],
   times: ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"],
+  gear: ["#..##..#", ".######.", ".##..##.", "###..###", "###..###", ".##..##.", ".######.", "#..##..#"],
   mute: ["...#....", "..##....", "####.#.#", "####..#.", "####..#.", "####.#.#", "..##....", "...#...."],
 };
 function pix(name) {
@@ -1190,7 +1191,21 @@ function peekable(node, view) {
 const HAS_MUSIC = typeof music !== "undefined";
 const tunes = HAS_MUSIC ? music : { play() {}, stop() {}, hurry() {}, set() {} };
 // For testing only: ?mute=1 starts the page silent (the speaker key still turns it back on). A player's page is never muted.
-if (new URLSearchParams(location.search).has("mute")) { sfx.toggle(); tunes.set(false); }
+// Music and effects are remembered on this browser (the settings menu); ?mute=1 starts both off, for testing, and
+// saves nothing, so a player's page keeps its own choice.
+const MUTED = new URLSearchParams(location.search).has("mute");
+const sound = { music: MUTED ? false : localStorage.music !== "0", effects: MUTED ? false : localStorage.effects !== "0" };
+if (!sound.effects) sfx.toggle();
+tunes.set(sound.music);
+function setSound(kind, on) {
+  sound[kind] = on;
+  if (kind === "effects" && sfx.on !== on) sfx.toggle();
+  if (kind === "music") tunes.set(on);
+  if (!MUTED) localStorage[kind] = on ? "1" : "0";
+  speaker();
+}
+// The speaker in the top bar is the master: lit while either plays; pressed, it silences both, or brings both back.
+function speaker() { const on = sound.music || sound.effects, b = $("mute"); b.replaceChildren(pix(on ? "sound" : "mute")); b.title = on ? W.sound_on : W.sound_off; }
 // Which place is being fought for: 0 is first place, and has its own music.
 let SEAT = null;
 
@@ -2201,27 +2216,117 @@ function applyWords(words) {
   document.documentElement.lang = W.language;
   $("logo").textContent = W.arena; document.title = W.tab_title;
   if (HAN.test(W.arena)) document.fonts.load("12px Fusion").then(() => drawTitle($("logo"), W.arena));
-  $("again").replaceChildren(pix("again")); $("again").title = W.start_over;
+  $("gear").replaceChildren(pix("gear")); $("gear").title = W.menu.settings;
   $("lang").replaceChildren(el("span", "", W.other_language));
-  $("mute").replaceChildren(pix(sfx.on ? "sound" : "mute")); $("mute").title = sfx.on ? W.sound_on : W.sound_off;
+  speaker();
   const wheel = $("wheel"); wheel.replaceChildren();
   ["fire", "grass", "water", "fire"].forEach((e, i) => { if (i) { const to = el("i", "to"); to.title = W.beats; wheel.appendChild(to); } wheel.appendChild(elementChip(e)); });
 }
-// Starting over is asked for twice: the button is small and at the top, and a
-// stray press should not throw away somebody's fight.
-let sure = 0;
-function startOver() {
-  const b = $("again");
-  if (Date.now() - sure > 3000) {
-    sure = Date.now(); b.textContent = W.sure; b.classList.add("sure");
-    setTimeout(() => { if (Date.now() - sure >= 3000) { b.replaceChildren(pix("again")); b.classList.remove("sure"); } }, 3100);
+// Starting over is asked for twice, in the settings menu: a stray press should not throw away somebody's fight.
+// The ! key opens the menu with it asked; a second ! (or the button again) within three seconds does it.
+function startOver() { openMenu("settings", true); }
+$("gear").addEventListener("click", () => menuShown() === "settings" ? closeMenu() : openMenu("settings"));
+$("lang").addEventListener("click", switchLanguage);
+function switchLanguage() { post({ switch: true }).then(() => setTimeout(() => location.reload(), 400)); }
+$("mute").addEventListener("click", () => { const on = !(sound.music || sound.effects); setSound("music", on); setSound("effects", on); menuSync(); });
+
+// ------------------------------------------------------------ the settings menu and the help card
+// Both the page's own: drawn over the stage with the card's material, the game dimmed behind and left exactly as it
+// was. While one is open the game's keys do nothing; Esc closes it, ? or H opens the help.
+const veil = el("div", "menuveil"); veil.hidden = true; app.appendChild(veil);
+let menuFrom = null, armed = 0, alive = null;
+const menuShown = () => veil.hidden ? null : veil.dataset.kind;
+// A frame in the card's material, `w` by `h`: the ink line and its shadow, the band, a paper inside, gold corners.
+function sheetBody(w, h, element = "water") {
+  const band = TC_TONES[element].band, F = 7, p = pxCanvas(w + 2, h + 2);
+  p.rect(2, 2, w, h, TC_INK); p.rect(0, 0, w, h, TC_INK); p.rect(2, 2, w - 4, h - 4, band[0]);
+  p.rect(2, 2, w - 4, 1, band[1]); p.rect(2, 2, 1, h - 4, band[1]); p.rect(2, h - 3, w - 4, 1, band[2]); p.rect(w - 3, 2, 1, h - 4, band[2]);
+  p.rect(F - 1, F - 1, w - 2 * F + 2, h - 2 * F + 2, TC_INK);
+  for (let y = F; y < h - F; y++) for (let x = F; x < w - F; x++) p.dot(x, y, (x * 3 + y) % 7 ? "#fff8e8" : "#f8edd6");
+  for (const [x, y] of [[1, 1], [w - 5, 1], [1, h - 5], [w - 5, h - 5]]) { p.rect(x, y, 4, 4, TC_INK); p.rect(x + 1, y + 1, 2, 2, "#ffc93c"); p.dot(x + 1, y + 1, "#fff2b8"); }
+  p.c.className = "tcbody"; return p.c;
+}
+function sheet(kind, w, h, title) {
+  const card = el("div", "sheet " + kind); card.style.width = w + "px"; card.style.height = h + "px";
+  card.appendChild(sheetBody(w, h));
+  const rib = tcBanner("sheettitle", "water", false, title); card.appendChild(rib);
+  card.fitText = () => { rib.fit(); rib.style.left = Math.round((w - rib.offsetWidth) / 2) + "px"; };
+  return card;
+}
+function optButton(text, cls, act) { const b = el("button", "opt pill " + (cls || "")); b.type = "button"; b.appendChild(el("span", "", text)); b.addEventListener("click", act); return b; }
+function closeButton() { const b = optButton(W.help.close, "close", () => closeMenu()); keycap(b, W.key_esc); b.prepend(b.lastChild); return b; }
+// two choices side by side, the chosen one filled
+function seg(choices, now, act, off) {
+  const g = el("span", "seg");
+  for (const [value, text] of choices) { const b = optButton(text, value === now ? "on" : "", () => act(value)); b.disabled = !!off; b.setAttribute("aria-pressed", value === now); g.appendChild(b); }
+  return g;
+}
+function settingsCard() {
+  const M = W.menu, card = sheet("settings", 444, 148, M.settings), rows = el("div", "sheetrows");
+  const row = (label, ...control) => { rows.append(el("span", "slabel", label), (() => { const c = el("span", "sctl"); c.append(...control); return c; })()); };
+  const onoff = kind => seg([[true, M.on], [false, M.off]], sound[kind], v => { setSound(kind, v); menuSync(); });
+  row(M.music, onoff("music"));
+  row(M.effects, onoff("effects"));
+  const here = !$("lang").hidden, now = W.language;
+  row(M.language_row, seg([["en", M.english], ["zh", M.chinese]], now, v => { if (v !== now) switchLanguage(); }, !here), ...(here ? [] : [el("small", "snote", M.on_the_title)]));
+  row(M.how_to_play_row, optButton(M.show, "go", () => openMenu("help", false, "settings")));
+  const again = optButton(armed && Date.now() - armed < 3000 ? M.sure : M.restart, "danger" + (armed ? " sure" : ""), () => {
+    if (armed && Date.now() - armed < 3000) { post({ restart: true }).then(() => setTimeout(() => location.reload(), 400)); return; }
+    armed = Date.now(); menuSync(); setTimeout(() => { if (Date.now() - armed >= 3000) { armed = 0; menuSync(); } }, 3100); });
+  row(M.start_over, again);
+  card.appendChild(rows);
+  const foot = el("div", "sheetfoot"); foot.append(el("small", "", M.foot), closeButton()); card.appendChild(foot);
+  return card;
+}
+function helpCard() {
+  const H = W.help, card = sheet("help", 470, 148, H.title), cols = el("div", "helpcols");
+  const col = (head, ...items) => { const c = el("div", "hcol"); c.append(el("b", "hhead", head), ...items); cols.appendChild(c); };
+  const wheel = el("span", "hwheel"); H.wheel.forEach((e, i) => { if (i) { const to = el("i", "to"); to.title = H.beats; wheel.appendChild(to); } wheel.appendChild(elementChip(e)); });
+  const shut = closeButton(); shut.classList.add("hclose");
+  col(H.elements, wheel, el("span", "hline", H.edge), shut);
+  col(H.moves, ...H.actions.map(([act, name, line]) => { const r = el("span", "hrow " + ACT_CLS[act]); r.append(icon(act), el("b", "", name), el("span", "", line)); return r; }));
+  col(H.controls, ...H.keys.map(([key, what]) => { const r = el("span", "hrow keyrow"); const k = el("span", "kslot"); keycap(k, key); r.append(k, el("span", "", what)); return r; }));
+  card.appendChild(cols);
+  return card;
+}
+// Over the middle of the stage, on whole pixels.
+function placeSheet(card) {
+  const k = app.getBoundingClientRect().width / app.offsetWidth, a = app.getBoundingClientRect(), s = stageEl.getBoundingClientRect();
+  const x = (s.left - a.left) / k + (s.width / k - card.offsetWidth) / 2, y = (s.top - a.top) / k + (s.height / k - card.offsetHeight) / 2;
+  card.style.left = Math.round(x) + "px"; card.style.top = Math.round(y) + "px";
+}
+function openMenu(kind, arm = false, from = null) {
+  if (kind === "settings" && arm) { if (menuShown() === "settings" && armed && Date.now() - armed < 3000) { post({ restart: true }).then(() => setTimeout(() => location.reload(), 400)); return; }
+    armed = Date.now(); setTimeout(() => { if (Date.now() - armed >= 3000) { armed = 0; menuSync(); } }, 3100); }
+  if (kind === "settings" && !arm && menuShown() !== "settings") armed = 0;
+  menuFrom = from; veil.dataset.kind = kind; veil.hidden = false; app.classList.add("menued");
+  menuSync(true);
+  // the menu is somebody there: the game's clock (arena.py, IDLE_AFTER) is told so while it stays open
+  clearInterval(alive); alive = setInterval(() => { touched = 0; touch(); }, 20000); touched = 0; touch();
+}
+function menuSync(fresh) {
+  if (veil.hidden) return;
+  const card = veil.dataset.kind === "help" ? helpCard() : settingsCard();
+  veil.replaceChildren(card); card.fitText(); document.fonts.ready.then(() => { card.fitText(); placeSheet(card); }); placeSheet(card);
+  if (fresh) { sfx.tick(); anim(card, [{ transform: "translateY(12px) scale(.94)", opacity: 0 }, { transform: "none", opacity: 1 }], 200, { easing: "cubic-bezier(.3, 1.5, .5, 1)" }); }
+}
+function closeMenu() {
+  if (menuFrom) { const back = menuFrom; menuFrom = null; veil.dataset.kind = back; menuSync(true); return; }
+  veil.hidden = true; veil.replaceChildren(); app.classList.remove("menued"); clearInterval(alive); armed = 0; sfx.tick();
+}
+veil.addEventListener("pointerdown", e => { if (e.target === veil) closeMenu(); });
+// Ahead of the game's own keys: while a menu is open they go to it alone; ? and H open the help from anywhere.
+addEventListener("keydown", e => {
+  const open = menuShown(), typing = e.target && e.target.tagName === "INPUT";
+  if (!open) {
+    if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === "?" || e.key === "h" || e.key === "H")) { e.preventDefault(); e.stopImmediatePropagation(); openMenu("help"); }
     return;
   }
-  post({ restart: true }).then(() => setTimeout(() => location.reload(), 400));
-}
-$("again").addEventListener("click", startOver);
-$("lang").addEventListener("click", () => post({ switch: true }).then(() => setTimeout(() => location.reload(), 400)));
-$("mute").addEventListener("click", e => { const on = sfx.toggle(); tunes.set(on); e.currentTarget.replaceChildren(pix(on ? "sound" : "mute")); e.currentTarget.title = on ? W.sound_on : W.sound_off; });
+  e.stopImmediatePropagation();
+  if (e.key === "Escape") { e.preventDefault(); closeMenu(); }
+  else if (e.key === "?" || e.key === "h" || e.key === "H") { e.preventDefault(); if (open !== "help") openMenu("help", false, open); }
+  else if (e.key === "!") { e.preventDefault(); openMenu("settings", true); }
+}, true);
 
 // A page that has just loaded is handed what is standing on the stage and
 // draws it without moving anything, then joins the commands from there.
