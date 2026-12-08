@@ -185,6 +185,8 @@ SAYS = {
     "hatching": {"zh": "「{word}」正在孵化…", "en": "\"{word}\" is hatching…"},
     "it is shiny": {"zh": "是闪亮的！大约八只里才有一只。",
                     "en": "A shiny one! About one word in eight."},
+    "secret word": {"zh": "彩蛋词！★", "en": "A secret word! ★"},
+    "it is secret": {"zh": "彩蛋词！它一定是闪亮的。", "en": "A secret word! It always hatches shiny."},
     "shiny does": {"zh": "闪亮的怪兽多 {n} 点血。", "en": "A shiny creature has {n} more HP."},
     "seat does": {"zh": "它坐在擂台上，比挑战者多 {n} 点血。",
                   "en": "Sitting on a seat gives it {n} more HP."},

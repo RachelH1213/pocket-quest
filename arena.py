@@ -575,8 +575,10 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
     panel = dict(card_panel(card, me, lines), fresh=True)
     if card["line"]:     # the model's line is the card's flavour text; the bubble keeps the reading
         panel["card"] = dict(panel["card"], flavour=f'"{card['line']}"')
+    if card.get("secret"):   # a secret word's strip says so, in place of the model's line
+        panel["card"] = dict(panel["card"], flavour=say("secret word"))
     stage.hatched(card_view(card), panel,
-                  say("it is shiny") if card["shiny"] else "")
+                  say("it is secret") if card.get("secret") else say("it is shiny") if card["shiny"] else "")
     stage.printing(printer.print_lines(card_slip(card, me)))
     stage.choose([{"label": say("go"), "note": say("go note", rank=rank(2)), "kind": "go", "icon": "play"}])
     stage.panel(None)

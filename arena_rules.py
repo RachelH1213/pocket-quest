@@ -167,8 +167,21 @@ def picks_for(word):
     return picks
 
 
+# Words that always hatch shiny, in either language. Add or take away freely.
+SECRET_WORDS = (
+    "wordlings", "rachel", "parsons", "raspberry pi", "showcase",
+    "词兽", "黄新钥", "帕森斯", "树莓派", "展览",
+)
+
+
+def is_secret(word):
+    """A secret word, however it was spaced or capitalised: "Raspberry Pi", "raspberrypi"."""
+    plain = "".join((word or "").casefold().split())
+    return any(plain == "".join(secret.casefold().split()) for secret in SECRET_WORDS)
+
+
 def is_shiny(word):
-    return _number("shiny:" + word) % SHINY_ODDS == 0
+    return is_secret(word) or _number("shiny:" + word) % SHINY_ODDS == 0
 
 
 def new_card(word, picks=None, line="", by="program", station=False):
@@ -195,6 +208,7 @@ def new_card(word, picks=None, line="", by="program", station=False):
         "line": line,
         "by": by,
         "shiny": (not station) and is_shiny(word),
+        "secret": (not station) and is_secret(word),
         "station": station,
         "crowned": False,   # has stood on the first seat
         "defended": 0,      # challengers turned away while on a seat

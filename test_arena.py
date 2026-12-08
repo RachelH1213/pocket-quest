@@ -1799,6 +1799,28 @@ class PodiumInspect(unittest.TestCase):
         self.assertIn('"close cornerclose"', text.split("function closeButton()")[1].split("\n")[0])   # menus close from the same corner
         self.assertIn('panel.dataset.peek && e.key === "Escape"', text)
 
+
+class SecretWords(unittest.TestCase):
+    """Round 19: a few words always hatch shiny, and the card's strip says it was a secret."""
+
+    def tearDown(self):
+        language.choose("en")
+
+    def test_secret_words_are_shiny_in_both_languages_however_typed(self):
+        for word in ("wordlings", "Rachel", "PARSONS", "Raspberry Pi", "raspberrypi", "showcase", "树莓派", "展览"):
+            card = rules.new_card(word)
+            self.assertTrue(card["secret"] and card["shiny"], word)
+            self.assertEqual(rules.Fighter(card).max_hp, rules.SIZE_STATS[card["size"]][0] + rules.SHINY_HP)
+        self.assertFalse(rules.new_card("rachel", station=True)["shiny"])
+        self.assertFalse(rules.is_secret("hotpot"))
+
+    def test_the_strip_says_a_secret_word(self):
+        for chosen, word in (("en", "showcase"), ("zh", "树莓派")):
+            language.choose(chosen)
+            stage, _, _ = run(word, 1)
+            self.assertEqual(stage.card_panel["card"]["flavour"], words.say("secret word"))
+            self.assertIn("★", stage.card_panel["card"]["flavour"])
+
 class RoundFifteen(unittest.TestCase):
     def setUp(self):
         language.choose("zh")
