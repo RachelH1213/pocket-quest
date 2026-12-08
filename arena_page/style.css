@@ -839,8 +839,8 @@ html[lang=zh] .tcseat > b { letter-spacing: 0; }   /* a Chinese seat line stays 
 #app.menued #top { position: relative; z-index: 41; }
 .sheet { position: absolute; color: var(--card-ink); }
 .sheet .sheettitle { position: absolute; top: -3px; }
-.sheetrows { position: absolute; left: 18px; right: 18px; top: 21px; display: grid; grid-template-columns: max-content 1fr; column-gap: 14px; row-gap: 1px; align-items: center; }
-.sheetrows .sctl { justify-content: flex-end; }
+.sheetrows { position: absolute; left: 18px; right: 18px; top: 18px; display: grid; grid-template-columns: max-content 1fr; column-gap: 14px; row-gap: 1px; align-items: center; }
+.sheetrows .sctl { justify-content: flex-end; height: 15px; } .sheetrows .opt { height: 15px; } .sheetrows .slabel { height: 15px; line-height: 15px; }
 /* one place to close every overlay: the frame's top-right corner, over every layer of the scene */
 .sheet > .cornerclose, .tcard > .cornerclose { position: absolute; right: 8px; top: -6px; z-index: 6; }
 .slabel { height: 15px; white-space: nowrap; }
@@ -859,7 +859,7 @@ html[lang=zh] .tcseat > b { letter-spacing: 0; }   /* a Chinese seat line stays 
 .opt.close { height: 19px; padding: 0 7px 0 2px; display: flex; align-items: center; gap: 4px; }
 .opt.close .keycap { position: relative; left: 0; top: 0; margin: 0; }
 .opt:active:not(:disabled) { transform: translateY(1px); }
-.sheetfoot { position: absolute; left: 12px; right: 12px; bottom: 8px; display: flex; justify-content: center; }
+.sheetfoot { position: absolute; left: 12px; right: 12px; bottom: 6px; display: flex; justify-content: center; }
 .sheetfoot small { color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .helpcols { position: absolute; left: 16px; right: 16px; top: 23px; display: grid; grid-template-columns: max-content max-content max-content; justify-content: space-between; }
 .hcol { display: flex; flex-direction: column; gap: 2px; height: 113px; }
@@ -895,3 +895,21 @@ html[lang=zh] .tcseat > b { letter-spacing: 0; }   /* a Chinese seat line stays 
 /* ---- Round 18: the first frame, before the scene arrives: the name, LOADING in the box, the egg on the stage */
 #app:has(#say.loading) #tools { visibility: hidden; }
 #app:has(#say.loading) #stage { background-image: url("favicon.png"); background-position: center; background-size: 96px; background-repeat: no-repeat; image-rendering: pixelated; }
+
+/* ---- Round 19: the collection, from the title: framed tiles, four by two, newest first */
+#keys.titled { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr) 190px; }
+.coll { position: relative; width: 476px; height: 146px; color: var(--card-ink); }
+.coll .collhead { position: absolute; top: 0; }
+.collgrid { position: absolute; left: 8px; top: 21px; display: grid; grid-template-columns: repeat(4, 112px); grid-auto-rows: 56px; gap: 4px; }
+.ctile { position: relative; width: 112px; height: 56px; padding: 0; border: 0; background: none; cursor: pointer; color: inherit; font: inherit; }
+.ctile .tcard { position: absolute; left: 0; top: 0; }
+.ctile .keycap { left: -3px; top: -3px; margin: 0; z-index: 3; }
+.ctile:hover .tcard, .ctile:focus-visible .tcard { transform: translateY(-1px); }
+.tileno { position: absolute; left: 60px; top: 25px; display: flex; flex-direction: column; align-items: flex-start; gap: 0; white-space: nowrap; }
+.tileno b { line-height: 13px; }
+.tileno.shiny .rar { color: var(--card-temper); } .tileno.secret .rar { color: var(--card-special); }
+.colldots { position: absolute; left: 0; right: 0; bottom: 1px; display: flex; justify-content: center; gap: 4px; }
+.colldots i { width: 6px; height: 6px; background: var(--off); clip-path: var(--round1); } .colldots i.on { background: var(--rose); }
+.collempty { position: absolute; left: 0; right: 0; top: 30px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.collempty .eggpic { width: 64px; height: 64px; background-image: url("favicon.png"); background-size: 64px; image-rendering: pixelated; }
+.collempty p { color: var(--card-ink); }

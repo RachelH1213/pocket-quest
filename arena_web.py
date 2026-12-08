@@ -359,8 +359,19 @@ class Browser:
                    say=hint, pending=None)
 
     def title(self, spec, wait=None):
-        return self._ask("title", {"spec": spec}, lambda sent: True if sent.get("go") else None,
+        return self._ask("title", {"spec": spec},
+                         lambda sent: "collection" if sent.get("collection") else True if sent.get("go") else None,
                          switch=True, wait=wait, any_id=True, **CLEAR)
+
+    def collection(self, spec, wait=None):
+        # "prev", "next", "back", or the number of a tile on the page
+        def read(sent):
+            move = sent.get("move")
+            if move in ("prev", "next", "back"):
+                return move
+            tile = sent.get("tile")
+            return tile if isinstance(tile, int) and not isinstance(tile, bool) and 0 <= tile < 8 else None
+        return self._ask("collection", {"spec": spec}, read, wait=wait, **CLEAR)
 
     def howto(self, spec, wait=None):
         # NEXT 0, SKIP 1, BACK 2; no BACK on the first page

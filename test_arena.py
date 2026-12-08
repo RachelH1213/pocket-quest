@@ -72,6 +72,7 @@ class Script:
         self.skip, self.quiet, self.there, self.idle_titles = skip, set(quiet or ()), there, idle_titles
         self.waits, self.titles, self.howtos, self.goodbye = {}, [], [], None
         self.pages = list(pages or ())      # answers to how to play, in turn: 0 NEXT, 1 SKIP, 2 BACK
+        self.title_answers, self.browsing, self.collections = [], [], []    # "collection" from the title; moves in it
 
     def _clock(self, name, wait):
         self.waits.setdefault(name, wait)
@@ -86,7 +87,13 @@ class Script:
         if self.idle_titles:
             self.idle_titles -= 1
             raise arena_stage.Idle()
-        return True
+        return self.title_answers.pop(0) if self.title_answers else True
+
+    def collection(self, spec, wait=None):
+        self.calls.append("collection")
+        self.collections.append(spec)
+        self._clock("collection", wait)
+        return self.browsing.pop(0) if self.browsing else "back"
 
     def howto(self, spec, wait=None):
         self.calls.append("howto")
@@ -1890,6 +1897,48 @@ class WhoseSeat(unittest.TestCase):
         versus = next(spec for spec in stage.panels if spec and spec.get("kind") == "versus")
         self.assertEqual([side["origin"] for side in versus["sides"]][0], "")
         self.assertTrue(versus["sides"][1]["origin"])
+
+
+class CollectionPage(unittest.TestCase):
+    """Round 19: from the title, every creature hatched on this stand, eight to a page, newest first; a card opens."""
+
+    def tearDown(self):
+        language.choose("en")
+
+    def book(self, n):
+        book = arena.Collection(None)
+        for i in range(n):
+            book.stamp(rules.new_card("showcase" if i == 3 else f"word{i}"), datetime.datetime(2026, 12, 9, 10, i))
+        return book
+
+    def test_pages_of_eight_newest_first_with_a_count_of_the_rare_ones(self):
+        book = self.book(11)
+        first, second = arena.collection_spec(book, 0), arena.collection_spec(book, 1)
+        self.assertEqual((first["of"], len(first["tiles"]), len(second["tiles"])), (2, 8, 3))
+        self.assertEqual(first["tiles"][0]["name"], "WORD10")
+        self.assertEqual(first["tiles"][0]["number"], "No.011")
+        self.assertIn("11", first["head"]); self.assertIn("★★1", first["head"])
+        self.assertEqual(arena.collection_spec(book, 9)["page"], 1)        # past the end: the last page
+
+    def test_the_empty_collection_says_how_to_start_one(self):
+        for chosen in ("en", "zh"):
+            language.choose(chosen)
+            spec = arena.collection_spec(arena.Collection(None))
+            self.assertEqual((spec["tiles"], spec["empty"]), ([], words.say("collection empty")))
+
+    def test_a_visit_goes_to_the_collection_from_the_title_and_back(self):
+        book = self.book(10)
+        stage = Script("hotpot", skip=True)
+        stage.title_answers = ["collection"]
+        stage.browsing = ["next", 1, "back", "prev", "back"]
+        with tempfile.TemporaryDirectory() as folder:
+            arena.one_visit(Roll(), stage, arena.Ladder(os.path.join(folder, "l.json")), rng=random.Random(1), book=book)
+        pages = [spec["page"] for spec in stage.collections]
+        self.assertEqual(pages, [0, 1, 1, 1, 0])
+        opened = stage.collections[2]["open"]
+        self.assertEqual(opened["card"]["name"], "WORD0")                    # page 2, second tile: the 10th newest
+        self.assertEqual(stage.calls.count("title"), 2)       # back at the title, and then the run
+        self.assertEqual(book.cards[-1]["word"], "hotpot")     # the visit's own creature joins it
 
 class RoundFifteen(unittest.TestCase):
     def setUp(self):

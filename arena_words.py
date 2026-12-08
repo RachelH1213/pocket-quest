@@ -185,6 +185,15 @@ SAYS = {
     "hatching": {"zh": "「{word}」正在孵化…", "en": "\"{word}\" is hatching…"},
     "it is shiny": {"zh": "是闪亮的！大约八只里才有一只。",
                     "en": "A shiny one! About one word in eight."},
+    "collection": {"zh": "图鉴", "en": "COLLECTION"},
+    "collection head": {"zh": "图鉴 · {n} · ★{shiny} · ★★{secret}", "en": "COLLECTION · {n} · ★{shiny} · ★★{secret}"},
+    "collection empty": {"zh": "还没有词兽。打一个词，孵出第一只吧。", "en": "No Wordlings yet. Type a word to hatch the first one."},
+    "collection say": {"zh": "这个摊位孵出的每一只，最新的在前。点一张看卡片。", "en": "Every Wordling hatched here, newest first. Pick one to see its card."},
+    "collection back": {"zh": "返回", "en": "BACK"},
+    "page prev": {"zh": "上一页", "en": "PREV"},
+    "page next": {"zh": "下一页", "en": "NEXT"},
+    "mark shiny": {"zh": "★", "en": "★"},
+    "mark secret": {"zh": "★★", "en": "★★"},
     "origin house": {"zh": "驻场", "en": "house champion"},
     "origin house full": {"zh": "驻场擂主。", "en": "One of the house champions."},
     "origin visitor": {"zh": "观众孵出 · {at}", "en": "visitor · {at}"},
@@ -558,14 +567,14 @@ def for_the_page():
             "float full", "hp", "poisoned", "you", "champion", "close",
             "start over", "sound on", "sound off", "other language", "arena",
             "beats", "fight it first", "printing", "sure", "look at", "waiting", "tab title", "energy",
-            "key enter", "key esc", "key back")
+            "key enter", "key esc", "key back", "key next")
     words = {key.replace(" ", "_"): say(key) for key in keys}
     words["elements"] = {element: name(element) for element in rules.ELEMENTS}
     words["ranks"] = [rank(seat) for seat in range(3)]
     words["language"] = language.chosen
     words["menu"] = {key.replace(" ", "_"): say(key) for key in (
         "settings", "music", "effects", "on", "off", "language row", "english", "chinese", "on the title",
-        "how to play row", "full screen row", "show", "start over", "restart", "sure", "close")}
+        "how to play row", "full screen row", "collection", "show", "start over", "restart", "sure", "close")}
     words["menu"]["foot"] = say("settings foot", credits=credits())
     words["help"] = help_card()
     return words

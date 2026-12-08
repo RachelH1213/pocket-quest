@@ -549,6 +549,7 @@ const ICON = {
   back: ["......#.", ".....##.", "....###.", "...####.", "...####.", "....###.", ".....##.", "......#."],
   stop: ["........", ".######.", ".######.", ".######.", ".######.", ".######.", ".######.", "........"],
   rarrow: ["........", ".....#..", ".....##.", ".#######", ".....##.", ".....#..", "........", "........"],
+  book: ["........", "###.###.", "#.#.#.#.", "#.#.#.#.", "#.#.#.#.", "###.###.", "........", "........"],
   look: [".####...", "#....#..", "#....#..", "#....#..", "#....#..", ".####...", ".....##.", "......##"],
   larrow: ["........", "..#.....", ".##.....", "#######.", ".##.....", "..#.....", "........", "........"],
   plus: ["...##...", "...##...", "...##...", "########", "########", "...##...", "...##...", "...##..."],
@@ -563,7 +564,7 @@ function icon(name) {
 // The key that presses a button, on a small keycap at its left edge: a digit on a row of choices, ENTER on a single
 // button, the arrow and ESC on how-to's BACK and SKIP. Outside the flow, so the words stay centred in the button.
 function keycap(b, text) { if (!text) return; const k = el("span", "keycap"); k.setAttribute("aria-hidden", "true"); k.appendChild(text === "←" ? icon("larrow") : text === "→" ? icon("rarrow") : el("i", "", text)); b.appendChild(k); }
-const ROLE_KEY = { back: "key_back", next: "key_enter", skip: "key_esc" };
+const ROLE_KEY = { back: "key_back", next: "key_enter", skip: "key_esc", prev: "key_back", fwd: "key_next" };
 const ACT_CLS = { charge: "charge", guard: "guard", strike: "attack", special: "special" };
 function choose(options, layout = "") {
   return new Promise(done => {
@@ -2154,12 +2155,21 @@ const handlers = {
     $("lang").hidden = false;
     let off = () => {};
     const pressed = new Promise(done => {
-      const go = e => { if (e.type === "keydown" && (e.key === "!" || e.metaKey || e.ctrlKey || e.altKey || e.key === "Tab")) return; sfx.tick(); done({ go: true }); };
+      const go = e => { if (e.type === "keydown" && (e.key === "!" || e.metaKey || e.ctrlKey || e.altKey || e.key === "Tab")) return;
+        sfx.tick(); done(e.type === "keydown" && (e.key === "c" || e.key === "C") && s.collection ? { collection: true } : { go: true }); };
       document.addEventListener("keydown", go); stageEl.addEventListener("pointerdown", go);
       off = () => { document.removeEventListener("keydown", go); stageEl.removeEventListener("pointerdown", go); };
     });
     const key = frameKey(s.start, "go start", { go: true });
-    await question(c, Promise.race([pressed, key]));
+    // the collection, beside PRESS START, on the C key
+    let book = new Promise(() => {});
+    if (s.collection) {
+      keys.className = "titled";
+      const b = el("button", "key pill solo calm"), top = el("b"); b.type = "button"; b.dataset.coll = "1"; top.append(icon("book"), el("span", "", s.collection)); b.appendChild(top);
+      keys.appendChild(b); centred(top); keycap(b, "C");
+      book = new Promise(done => b.addEventListener("click", e => { e.stopPropagation(); sfx.tick(); done({ collection: true }); }));
+    }
+    await question(c, Promise.race([pressed, key, book]));
     off();
   },
   // How to play: one idea a panel, with its picture; NEXT, or SKIP for the whole of it.
@@ -2176,6 +2186,52 @@ const handlers = {
       { label: s.next, cls: "go", icon: "play", pick: 0, role: "next" }, { label: s.skip, cls: "calm", icon: "skip", pick: 1, role: "skip" }], "three");
     keys.dataset.enter = "1";
     await question(c, asking);
+  },
+  // The collection: a page of tiles, newest first, or one card opened from it. ← → turn the pages, 1-8 open a tile,
+  // Esc goes back (to the page from a card, to the title from a page).
+  async collection(c) {
+    const s = c.spec;
+    if (!stageEl.classList.contains("collected")) { frameScene("collected"); tunes.play("calm"); }
+    let pick, picked = new Promise(done => pick = done);
+    if (s.open) {
+      const node = panelNode(Object.assign({}, s.open, { fresh: false }));
+      showPanel(node); say(s.say);
+      const k = choose([{ label: s.back, cls: "calm", icon: "back", role: "skip" }], "");
+      k.then(() => pick({ move: "back" }));
+    } else {
+      const box = el("div", "coll"), head = tcBanner("collhead", "water", false, s.head), grid = el("div", "collgrid");
+      box.appendChild(head);
+      if (s.empty) { const egg = el("div", "collempty"); const img = el("i", "eggpic"); egg.append(img, el("p", "", s.empty)); box.appendChild(egg); }
+      s.tiles.forEach((t, i) => {
+        const D = tcDims(112, 56, 4), { card } = tcShell(t.card, !!t.card.shiny, D, 56, "tile");
+        card.querySelector(".tcmedal")?.remove();
+        const rib = tcNameRibbon(t.name, t.card.element, !!t.card.shiny, D, 4); card.appendChild(rib);
+        const no = el("div", "tileno" + (t.rare ? " " + t.rare : "")); no.append(el("b", "", t.number), ...(t.mark ? [el("span", "rar", t.mark)] : [])); card.appendChild(no);
+        const tile = el("button", "ctile"); tile.type = "button"; tile.appendChild(card); keycap(tile, String(i + 1));
+        tile.setAttribute("aria-label", `${t.name} ${t.number}`);
+        tile.addEventListener("click", () => { sfx.tick(); pick({ tile: i }); });
+        grid.appendChild(tile); tile.fit = rib.fit;
+      });
+      box.appendChild(grid);
+      const dots = el("div", "hdots colldots"); for (let i = 0; i < s.of; i++) dots.appendChild(el("i", i === s.page ? "on" : "")); box.appendChild(dots);
+      box.fitText = () => { head.fit(); head.style.left = Math.round((box.offsetWidth - head.offsetWidth) / 2) + "px"; grid.querySelectorAll(".ctile").forEach(t => t.fit()); };
+      showPanel(box, "", false); say(s.say);
+      const k = choose([{ label: s.prev, cls: "calm", icon: "back", off: s.page === 0, role: "prev" },
+        { label: s.back, cls: "go", icon: "stop", role: "skip" },
+        { label: s.next, cls: "calm", icon: "play", off: s.page >= s.of - 1, role: "fwd" }], "three");
+      k.then(({ pick: p }) => pick({ move: ["prev", "back", "next"][p] }));
+    }
+    // its own keys, ahead of the game's: the arrows, Esc, and 1-8
+    const keyed = e => {
+      if (menuShown() || (e.target && e.target.tagName === "INPUT")) return;
+      const press = role => { const b = keys.querySelector(`button.key[data-role=${role}]`); if (b && !b.disabled) { e.preventDefault(); e.stopImmediatePropagation(); b.click(); } };
+      if (e.key === "Escape" || e.key === "Backspace") press("skip");
+      else if (e.key === "ArrowLeft" && !s.open) press("prev");
+      else if (e.key === "ArrowRight" && !s.open) press("fwd");
+      else if (!s.open && /^[1-8]$/.test(e.key)) { const t = panel.querySelectorAll(".ctile")[+e.key - 1]; if (t) { e.preventDefault(); e.stopImmediatePropagation(); t.click(); } }
+    };
+    addEventListener("keydown", keyed, true);
+    try { await question(c, picked); } finally { removeEventListener("keydown", keyed, true); }
   },
   // Nobody has touched anything for a while: a countdown over whatever is on the screen.
   async still_there(c) {
@@ -2373,6 +2429,9 @@ function settingsCard() {
   const here = !$("lang").hidden, now = W.language;
   row(M.language_row, here ? seg([["en", M.english], ["zh", M.chinese]], now, v => { if (v !== now) switchLanguage(); }) : el("small", "snote", M.on_the_title));
   row(M.how_to_play_row, optButton(M.show, "go", () => openMenu("help", false, "settings")));
+  // the collection opens from the title; anywhere else the row says so
+  const shelf = keys.querySelector("button[data-coll]");
+  row(M.collection, shelf ? optButton(M.show, "go", () => { closeMenu(); shelf.click(); }) : el("small", "snote", M.on_the_title));
   if (fullAble()) row(M.full_screen_row, seg([[true, M.on], [false, M.off]], fullNow(), v => setFull(v)));
   const again = optButton(armed && Date.now() - armed < 3000 ? M.sure : M.restart, "danger" + (armed ? " sure" : ""), () => {
     if (armed && Date.now() - armed < 3000) { post({ restart: true }).then(() => setTimeout(() => location.reload(), 400)); return; }

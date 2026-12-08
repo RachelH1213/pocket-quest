@@ -113,12 +113,13 @@ class Terminal:
             self._line("*" * 44)
             self._line("  " + "  ".join(spec["plain"]))
             self._line()
-            self._line(f"  {spec['start']}  (Enter)")
+            self._line(f"  {spec['start']}  (Enter)    {spec.get('collection', '')}  (c)")
         self._wait_or_idle(wait)
         self._title = None
-        if self._keys.prompt("", limit=40).strip() == "?":
+        typed = self._keys.prompt("", limit=40).strip()
+        if typed == "?":
             raise Switch()
-        return True
+        return "collection" if typed.lower() in ("c", "collection") else True
 
     def howto(self, spec, wait=None):
         self._line()
@@ -131,6 +132,26 @@ class Terminal:
         if spec.get("can_back"):
             options.append({"label": spec["back"]})
         return self.choose(options, wait)
+
+    def collection(self, spec, wait=None):
+        self._line()
+        self._line("  == " + spec["head"] + f"  ({spec['page'] + 1}/{spec['of']}) ==")
+        if spec.get("open"):
+            self.panel(spec["open"])
+            self._wait_or_idle(wait)
+            self._keys.prompt(f"  [Enter] {spec['back']} > ", limit=40)
+            return "back"
+        for line in spec["plain"] or [spec["empty"]]:
+            self._line("    " + line)
+        self._wait_or_idle(wait)
+        typed = self._keys.prompt(f"  1-{len(spec['plain']) or 1} · < {spec['prev']} · > {spec['next']} · [Enter] {spec['back']} > ", limit=40).strip()
+        if typed in ("<", ",", "p"):
+            return "prev"
+        if typed in (">", ".", "n"):
+            return "next"
+        if typed.isdigit() and 1 <= int(typed) <= len(spec["plain"]):
+            return int(typed) - 1
+        return "back"
 
     def still_there(self, spec, wait=None):
         self._line()

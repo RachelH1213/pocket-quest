@@ -109,6 +109,9 @@ class Attended:
     def howto(self, spec):
         return self._asked(self.stage.howto, spec)
 
+    def collection(self, spec):
+        return self._asked(self.stage.collection, spec)
+
 
 # ------------------------------------------------------------------ the ladder
 
@@ -843,7 +846,7 @@ def title_spec(rng=random):
     picked = rng.sample(TITLE_CAST, ON_THE_TITLE)
     cards = [dict(rules.new_card(word, {"element": element, "size": "medium"}), shiny=False) for word, element in picked]
     picked = [word for word, _ in picked]
-    return {"logo": say("arena"), "tagline": say("tagline"), "start": say("press start"),
+    return {"logo": say("arena"), "tagline": say("tagline"), "start": say("press start"), "collection": say("collection"),
             "creatures": [card_view(card) for card in cards], "plain": picked}
 
 
@@ -878,6 +881,52 @@ def howto_specs(ladder):
 
 
 NEXT, SKIP, BACK = 0, 1, 2      # what a how-to page can answer
+PER_PAGE = 8                    # the collection's tiles on a page: four across, two down
+
+
+def collection_spec(book, page=0, opened=None):
+    """The collection as a stage draws it: one page of tiles, newest first, or one card opened from it."""
+    cards = book.newest_first()
+    pages = max(1, -(-len(cards) // PER_PAGE))
+    page = max(0, min(page, pages - 1))
+    shown = cards[page * PER_PAGE:(page + 1) * PER_PAGE]
+    secret = sum(1 for card in cards if card.get("secret"))
+    shiny = sum(1 for card in cards if card.get("shiny") and not card.get("secret"))
+    spec = {
+        "head": say("collection head", n=len(cards), shiny=shiny, secret=secret),
+        "page": page, "of": pages, "count": len(cards),
+        "tiles": [{"card": card_view(card), "name": name_of(card), "number": number_of(card),
+                   "mark": say(f"mark {rare_kind(card)}") if rare_kind(card) else "", "rare": rare_kind(card)}
+                  for card in shown],
+        "empty": say("collection empty") if not cards else "",
+        "prev": say("page prev"), "next": say("page next"), "back": say("collection back"),
+        "plain": [f"{index + 1}. {name_of(card)}  {number_of(card)}  {rarity_of(card)}".rstrip() for index, card in enumerate(shown)],
+    }
+    if opened is not None and 0 <= opened < len(cards):
+        card = cards[opened]
+        spec["open"] = dict(card_panel(card, rules.Fighter(card)), over=origin_of(card))
+        spec["say"] = spec["open"]["say"]
+    else:
+        spec["say"] = spec["empty"] or say("collection say")
+    return spec
+
+
+def browse(stage, book):
+    """The collection, from the title: page through it, open a card, and back to the title."""
+    page, opened = 0, None
+    while True:
+        move = stage.collection(collection_spec(book, page, opened))
+        if opened is not None:          # from an opened card, anything goes back to its page
+            opened = None
+            continue
+        if move == "back":
+            return
+        if move == "prev":
+            page = max(0, page - 1)
+        elif move == "next":
+            page = min(page + 1, max(0, (len(book.cards) - 1) // PER_PAGE))
+        elif isinstance(move, int) and 0 <= move < PER_PAGE and page * PER_PAGE + move < len(book.cards):
+            opened = page * PER_PAGE + move
 
 
 def thanks_spec(card, printed=False):
@@ -898,12 +947,15 @@ def one_visit(printer, stage, ladder, summon=summoner.summon, rng=random, note=l
     given up (`Abandoned`) and the next one starts at the title.
     """
     stage = Attended(stage)
+    book = book if book is not None else Collection(None)
     while True:
         try:
-            # While nobody presses start, the title asks again, with other creatures.
+            # While nobody presses start, the title asks again, with other creatures. The collection goes from it and back.
             while True:
                 try:
-                    stage.title(title_spec(rng), wait=ATTRACT_EVERY)
+                    if stage.title(title_spec(rng), wait=ATTRACT_EVERY) == "collection":
+                        browse(stage, book)
+                        continue
                     break
                 except arena_stage.Idle:
                     continue
