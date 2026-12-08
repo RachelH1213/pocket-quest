@@ -924,7 +924,7 @@ class Run(unittest.TestCase):
         self.assertEqual([c["word"] for c in ladder.cards],
                          ["blaze", "old shell", "clover"])
         self.assertEqual(ladder.cards[2]["defended"], 1)
-        reasons = stage.panels[-1]["list"]
+        reasons = [spec for spec in stage.panels if spec.get("kind") == "lost"][-1]["list"]
         self.assertTrue(any("GRASS" in reason for reason in reasons))   # the element
         self.assertTrue(any("without a guard" in reason for reason in reasons))
         printed = " ".join(line for line in roll.sheets[-1] if isinstance(line, str))
@@ -1619,10 +1619,10 @@ class RoundThirteen(unittest.TestCase):
         language.choose("en")
 
     def test_quit_while_ahead_only_comes_from_stopping(self):
-        stats = {"wins": 1, "hits_taken": 2, "blocks": 1, "specials": 0, "guards": 2, "rounds": 4}
+        stats = {"wins": 1, "hits_taken": 2, "blocks": 1, "specials": 0, "guards": 2, "rounds": 4, "strikes": 2}
         self.assertEqual(rules.title_of(stats, 2), "enough")          # stopped on 3rd place
         self.assertEqual(rules.title_of(stats, None), "went for it")  # went on and lost
-        self.assertEqual(words.say("title went for it"), "WENT FOR IT")
+        self.assertEqual(words.say("title went for it"), "ALL IN")
         for seed in range(12):        # whole runs: a lost run with a win in it never says it quit
             stage, roll, ladder = run("hotpot", seed, stop_at=-1)
             lost = [spec for spec in stage.panels if spec.get("kind") == "lost"]
@@ -1972,3 +1972,107 @@ class RoundFifteen(unittest.TestCase):
         self.assertNotIn(creature.GOLD, top["bare"]["pixels"])
         self.assertIn(creature.GOLD, top["pixels"])
         self.assertFalse(any("bare" in seat["card"] for seat in stage.seats[1:]))
+
+
+class Titles(unittest.TestCase):
+    """Round 20: seventeen titles, the first that fits in a fixed order, each with a line made from the run's numbers."""
+
+    def tearDown(self):
+        language.choose("en")
+
+    def stats(self, **over):
+        return dict(dict(rules.fresh_stats(), strikes=1, hits_taken=1, guards=1, rounds=2), **over)
+
+    def test_every_title_can_be_earned_and_the_order_decides(self):
+        cases = {
+            "champion": (self.stats(wins=3), 0),
+            "untouched": (self.stats(wins=1, hits_taken=0), 2),
+            "comeback": (self.stats(wins=1, low=2, quick=5), None),
+            "lightning": (self.stats(wins=1, low=6, quick=3), None),
+            "underdog": (self.stats(wins=1, low=6, quick=5, underdog=1), None),
+            "poisoner": (self.stats(poisons=1), None),
+            "wall": (self.stats(blocks=4), None),
+            "showoff": (self.stats(specials=3), None),
+            "reckless": (self.stats(guards=0, rounds=3, strikes=2), None),
+            "hoarder": (self.stats(charges=6), None),
+            "marathon": (self.stats(sudden=True), None),
+            "lucky": (self.stats(shiny=True), None),
+            "codebreaker": (self.stats(shiny=True, secret=True), None),
+            "pacifist": (self.stats(strikes=0), None),
+            "enough": (self.stats(wins=1, low=6, quick=5), 2),
+            "went for it": (self.stats(wins=1, low=6, quick=5), None),
+            "one round": (self.stats(), None),
+        }
+        self.assertEqual(set(cases), set(rules.TITLE_IDS))
+        self.assertEqual(len(rules.TITLE_IDS), 17)
+        for key, (stats, seat) in cases.items():
+            self.assertEqual(rules.title_of(stats, seat), key)
+        # a champion is named champion whatever else it did; untouched before a close win
+        self.assertEqual(rules.title_of(self.stats(wins=3, hits_taken=0, blocks=9), 0), "champion")
+
+    def test_every_title_has_a_name_a_reason_and_a_hint_in_both_languages(self):
+        for code in language.LANGUAGES:
+            language.choose(code)
+            for key, fits, fill in rules.TITLES:
+                for kind in ("title", "why", "hint"):
+                    self.assertIn(f"{kind} {key}", words.SAYS)
+                said = words.say(f"why {key}", **fill(dict(rules.fresh_stats(), low=1, quick=2)))
+                self.assertNotIn("{", said)
+
+    def test_a_run_counts_what_happened_and_ends_on_the_stamp(self):
+        book = arena.Collection(None)
+        with tempfile.TemporaryDirectory() as folder:
+            ladder, stage, roll = arena.Ladder(os.path.join(folder, "l.json")), Script("hotpot"), Roll()
+            arena.one_run(roll, stage, ladder, rng=random.Random(3), book=book,
+                          clock=lambda: datetime.datetime(2026, 12, 9, 14, 32))
+        stamp = [spec for spec in stage.panels if spec.get("kind") == "title"]
+        self.assertEqual(len(stamp), 1)
+        stamp = stamp[0]
+        self.assertIn(stamp["key"], rules.TITLE_IDS)
+        self.assertEqual(stamp["found"], "TITLES FOUND 1/17")
+        self.assertEqual(stamp["new"], "NEW!")
+        self.assertEqual(book.cards[-1]["title"], stamp["key"])
+        printed = " ".join(" ".join(line.split()) for line in roll.sheets[-1] if isinstance(line, str))
+        self.assertIn(" ".join(stamp["why"].split()[:2]), printed)
+
+    def test_titles_found_are_kept_between_runs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "book.json")
+            book = arena.Collection(path)
+            card = rules.new_card("hotpot")
+            book.stamp(card, datetime.datetime(2026, 12, 9, 10, 0))
+            self.assertTrue(book.entitle(card, "wall", {"n": 5}))
+            self.assertFalse(book.entitle(card, "wall", {"n": 6}))
+            again = arena.Collection(path)
+            self.assertEqual(again.titles["wall"]["fill"], {"n": 5})
+            self.assertEqual(again.cards[-1]["title"], "wall")
+
+    def test_the_titles_album_shows_found_ones_and_hints_for_the_rest(self):
+        book = arena.Collection(None)
+        card = rules.new_card("hotpot")
+        book.stamp(card, datetime.datetime(2026, 12, 9, 10, 0))
+        book.entitle(card, "wall", {"n": 5})
+        spec = arena.collection_spec(book, 0, tab="titles")
+        self.assertEqual(spec["head"], "TITLES · 1 OF 17 FOUND")
+        self.assertEqual(spec["other"], "WORDLINGS 1")
+        self.assertEqual(spec["of"], 3)
+        rows = {row["key"]: row for page in range(3) for row in arena.collection_spec(book, page, tab="titles")["titles"]}
+        self.assertEqual(list(rows), list(rules.TITLE_IDS))
+        self.assertEqual((rows["wall"]["name"], rows["wall"]["line"]), ("IRON WALL", "Blocked 5 strikes."))
+        self.assertEqual((rows["lucky"]["name"], rows["lucky"]["line"]), ("???", "Hatch a shiny creature."))
+        cards = arena.collection_spec(book, 0)
+        self.assertEqual(cards["other"], "TITLES 1/17")
+        self.assertEqual(cards["tiles"][0]["title"], "wall")
+        self.assertEqual(arena.collection_spec(book, 0, opened=0)["open"]["title"]["name"], "IRON WALL")
+
+    def test_tab_goes_between_the_creatures_and_the_titles(self):
+        class Album:
+            def __init__(self): self.moves, self.seen = ["tab", "next", "next", "next", 0, "tab", "back"], []
+            def collection(self, spec, wait=None):
+                self.seen.append((spec["tab"], spec["page"], bool(spec.get("open"))))
+                return self.moves.pop(0)
+        book, stage = arena.Collection(None), Album()
+        book.stamp(rules.new_card("hotpot"), datetime.datetime(2026, 12, 9, 10, 0))
+        arena.browse(stage, book)
+        self.assertEqual(stage.seen, [("cards", 0, False), ("titles", 0, False), ("titles", 1, False), ("titles", 2, False),
+                                      ("titles", 2, False), ("titles", 2, False), ("cards", 0, False)])

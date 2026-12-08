@@ -434,22 +434,74 @@ def rewards_for(fighter, rng=random):
     return offered[:2]
 
 
+def fresh_stats(card=None):
+    """What a run counts as it goes, for the title at its end."""
+    return {"wins": 0, "blocks": 0, "hits_taken": 0, "specials": 0, "guards": 0, "rounds": 0,
+            "charges": 0, "strikes": 0, "poisons": 0, "sudden": False,
+            "low": None,        # the least blood a won fight ended with
+            "quick": None,      # the fewest rounds a won fight took
+            "underdog": 0,      # fights won against an element that beats yours
+            "shiny": bool(card and card.get("shiny")), "secret": bool(card and card.get("secret"))}
+
+
+def count_round(stats, me, foe, mine, theirs, steps):
+    """One round into the run's counts. The page and a simulation count the same way."""
+    if theirs == "strike" and mine == "guard":
+        stats["blocks"] += 1
+    stats["guards"] += mine == "guard"
+    stats["specials"] += mine == "special"
+    stats["charges"] += mine == "charge"
+    stats["strikes"] += mine == "strike"
+    stats["rounds"] += 1
+    stats["poisons"] += any(step["kind"] == "special" and step["who"] is me and step.get("poison") is foe
+                            for step in steps)
+
+
+def count_win(stats, me, foe, rounds):
+    """A fight won: how close, how quick, and whether the elements were against it."""
+    stats["wins"] += 1
+    stats["low"] = me.hp if stats["low"] is None else min(stats["low"], me.hp)
+    stats["quick"] = rounds if stats["quick"] is None else min(stats["quick"], rounds)
+    stats["underdog"] += bool(edge(foe, me))
+
+
+# Every title a run can earn, the first that fits in this order, and the numbers its line is made from.
+# The order is the point: a rare thing done is named before a common one.
+TITLES = (
+    ("champion", lambda s, seat: seat == 0, lambda s: {"n": s["wins"]}),
+    ("untouched", lambda s, seat: s["wins"] >= 1 and s["hits_taken"] == 0, lambda s: {"n": s["wins"]}),
+    ("comeback", lambda s, seat: s["low"] is not None and s["low"] <= 2, lambda s: {"n": s["low"]}),
+    ("lightning", lambda s, seat: s["quick"] is not None and s["quick"] <= 3, lambda s: {"n": s["quick"]}),
+    ("underdog", lambda s, seat: s["underdog"] >= 1, lambda s: {"n": s["underdog"]}),
+    ("poisoner", lambda s, seat: s["poisons"] >= 1, lambda s: {"n": s["poisons"]}),
+    ("wall", lambda s, seat: s["blocks"] >= 4, lambda s: {"n": s["blocks"]}),
+    ("showoff", lambda s, seat: s["specials"] >= 3, lambda s: {"n": s["specials"]}),
+    ("reckless", lambda s, seat: s["guards"] == 0 and s["rounds"] >= 3 and s["strikes"] + s["specials"] >= 2,
+     lambda s: {"n": s["rounds"]}),
+    ("hoarder", lambda s, seat: s["charges"] >= 6, lambda s: {"n": s["charges"]}),
+    ("marathon", lambda s, seat: s["sudden"], lambda s: {"n": s["rounds"]}),
+    ("lucky", lambda s, seat: s["shiny"] and not s["secret"], lambda s: {}),
+    ("codebreaker", lambda s, seat: s["secret"], lambda s: {}),
+    ("pacifist", lambda s, seat: seat is None and s["strikes"] == 0 and s["specials"] == 0, lambda s: {"n": s["rounds"]}),
+    # Quitting while ahead is what stopping is; a player who went on and lost went for it.
+    ("enough", lambda s, seat: seat is not None, lambda s: {"n": s["wins"]}),
+    ("went for it", lambda s, seat: s["wins"] >= 1, lambda s: {"n": s["wins"]}),
+    ("one round", lambda s, seat: True, lambda s: {}),
+)
+TITLE_IDS = tuple(key for key, _, _ in TITLES)
+
+
+def title_with(stats, seat):
+    """The title a run earned and the numbers that say why."""
+    counts = dict(fresh_stats(), **stats)
+    for key, fits, fill in TITLES:
+        if fits(counts, seat):
+            return key, fill(counts)
+
+
 def title_of(stats, seat):
     """What kind of run that was, from what the player actually did."""
-    if seat == 0:
-        return "champion"
-    if stats["wins"] >= 1 and stats["hits_taken"] == 0:
-        return "untouched"
-    if stats["blocks"] >= 4:
-        return "wall"
-    if stats["specials"] >= 3:
-        return "showoff"
-    if stats["guards"] == 0 and stats["rounds"] >= 3:
-        return "reckless"
-    if stats["wins"] == 0:
-        return "one round"
-    # Quitting while ahead is what stopping is; a player who went on and lost went for it.
-    return "enough" if seat is not None else "went for it"
+    return title_with(stats, seat)[0]
 
 
 # The station's three were once called these; a ladder saved then still loads,

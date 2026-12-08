@@ -367,7 +367,7 @@ class Browser:
         # "prev", "next", "back", or the number of a tile on the page
         def read(sent):
             move = sent.get("move")
-            if move in ("prev", "next", "back"):
+            if move in ("prev", "next", "back", "tab"):
                 return move
             tile = sent.get("tile")
             return tile if isinstance(tile, int) and not isinstance(tile, bool) and 0 <= tile < 8 else None

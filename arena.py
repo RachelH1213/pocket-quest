@@ -123,13 +123,15 @@ class Collection:
     """
 
     def __init__(self, path=COLLECTION_FILE):
-        self.path, self.day, self.today, self.cards = path, "", 0, []
+        self.path, self.day, self.today, self.cards, self.titles = path, "", 0, [], {}
         if path:
             try:
                 with open(path, encoding="utf-8") as file:
                     saved = json.load(file)
                 self.day, self.today = str(saved["day"]), int(saved["today"])
                 self.cards = [card for card in saved["cards"] if Ladder._sound(card)][-COLLECTION_CAP:]
+                self.titles = {key: dict(found) for key, found in saved.get("titles", {}).items()
+                               if key in rules.TITLE_IDS and isinstance(found, dict)}
             except Exception:
                 pass
 
@@ -139,7 +141,7 @@ class Collection:
         try:
             scratch = self.path + ".new"
             with open(scratch, "w", encoding="utf-8") as file:
-                json.dump({"day": self.day, "today": self.today, "cards": self.cards}, file, ensure_ascii=False, indent=1)
+                json.dump({"day": self.day, "today": self.today, "cards": self.cards, "titles": self.titles}, file, ensure_ascii=False, indent=1)
             os.replace(scratch, self.path)
         except Exception:
             pass
@@ -154,6 +156,18 @@ class Collection:
         self.cards.append(dict(card))
         del self.cards[:-COLLECTION_CAP]
         self.save()
+
+    def entitle(self, card, key, fill):
+        """The title a run earned, on its creature's copy and in the album. True the first time it is found."""
+        for kept in reversed(self.cards):
+            if kept.get("no") == card.get("no") and kept.get("day") == card.get("day") and kept["word"] == card["word"]:
+                kept.update(title=key, title_fill=fill)
+                break
+        new = key not in self.titles
+        if new:
+            self.titles[key] = {"fill": fill, "no": card.get("no"), "word": card["word"], "day": card.get("day", "")}
+        self.save()
+        return new
 
     def newest_first(self):
         return list(reversed(self.cards))
@@ -462,7 +476,7 @@ def card_slip(card, fighter):
     return [on_paper(line) if isinstance(line, str) else line for line in lines]
 
 
-def result_slip(card, seat, title, out=None, lost=None):
+def result_slip(card, seat, title, out=None, lost=None, why=""):
     """How the run ended. The second and last thing a run prints."""
     lines = [receipts.rule(), receipts.centre(say("arena")), receipts.centre(say("paper result")), ""]
     if seat is not None:
@@ -473,6 +487,7 @@ def result_slip(card, seat, title, out=None, lost=None):
             receipts.centre(say("paper took top") if seat == 0
                             else say("paper took rank", rank=rank(seat))),
             receipts.centre(say("title", title=title)),
+            *[receipts.centre(line) for line in receipts.wrap([why] if why else [])],
             receipts.rule(receipts.LIGHT),
         ]
         lines += receipts.wrap([say("paper next"), say("paper out", name=name_of(out))])
@@ -482,6 +497,7 @@ def result_slip(card, seat, title, out=None, lost=None):
             receipts.centre(name_of(card)),
             receipts.centre(say("paper no seat")),
             receipts.centre(say("title", title=title)),
+            *[receipts.centre(line) for line in receipts.wrap([why] if why else [])],
             receipts.rule(receipts.LIGHT),
         ]
         lines += receipts.wrap(
@@ -519,7 +535,7 @@ def tidy(typed):
 def fight(stage, me, foe, seat, stats, rng):
     """One fight on the ladder. Returns (won, tally): the tally is what the
     player did wrong, counted as it happened, for the slip if they lose."""
-    tally = {"hits": 0, "lost": 0, "big": 0, "wasted": 0, "poisoned": False, "sudden": False}
+    tally = {"hits": 0, "lost": 0, "big": 0, "wasted": 0, "poisoned": False, "sudden": False, "rounds": 0}
     stage.open(fighter_view(me), fighter_view(foe))
     won = None
     for round_number in range(1, 40):
@@ -556,7 +572,6 @@ def fight(stage, me, foe, seat, stats, rng):
         verdict, mood = "", ""
         if theirs == "strike" and mine == "guard":
             verdict, mood = say("you blocked"), "good"
-            stats["blocks"] += 1
         elif theirs == "strike" and bounce:
             verdict, mood = say("you bounced strike"), "good"
         elif theirs == "strike":
@@ -587,9 +602,8 @@ def fight(stage, me, foe, seat, stats, rng):
             verdict, mood = say("you hit open"), "good"
         elif mine == "guard":
             verdict = say("you guarded nothing")
-        stats["guards"] += mine == "guard"
-        stats["specials"] += mine == "special"
-        stats["rounds"] += 1
+        rules.count_round(stats, me, foe, mine, theirs, steps)
+        tally["rounds"] = round_number
 
         acts = {
             "me": {"act": mine, "label": options[rules.ACTS.index(mine)]["label"],
@@ -606,7 +620,7 @@ def fight(stage, me, foe, seat, stats, rng):
             foe.hp -= rules.SQUEEZE
             stage.squeeze(not tally["sudden"], rules.SQUEEZE, fighter_view(me), fighter_view(foe),
                           say("ring shrinks", n=rules.SQUEEZE), say("banner shrink"))
-            tally["sudden"] = True
+            tally["sudden"] = stats["sudden"] = True
         if me.hp <= 0 and foe.hp <= 0:
             won = False  # a tie goes to whoever was sitting there
             stage.finish(False, fighter_view(me), fighter_view(foe), say("banner lost"), say("both down"))
@@ -664,7 +678,7 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
     stage.choose([{"label": say("go"), "note": say("go note", rank=rank(2)), "kind": "go", "icon": "play"}])
     stage.panel(None)
 
-    stats = {"wins": 0, "blocks": 0, "hits_taken": 0, "specials": 0, "guards": 0, "rounds": 0}
+    stats = rules.fresh_stats(card)
     seat, lost = None, None
     for k in (2, 1, 0):
         foe = rules.Fighter(ladder.cards[k], k)
@@ -736,7 +750,7 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
             seat = None
             break
         seat = k
-        stats["wins"] += 1
+        rules.count_win(stats, me, foe, tally["rounds"])
         if k == 0:
             break
 
@@ -791,7 +805,10 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
             break
 
     stage.track(None)
-    title = say(f"title {rules.title_of(stats, seat)}")
+    key, fill = rules.title_with(stats, seat)
+    title, why = say(f"title {key}"), say(f"why {key}", **fill)
+    new = book.entitle(card, key, fill)
+    found = say("titles found", n=len(book.titles), of=len(rules.TITLE_IDS))
     chips = [{"text": say("title", title=title), "kind": "gold"}]
     if seat is not None:
         out = ladder.take(seat, card)
@@ -809,7 +826,7 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
                      "kind": "crowned", "badge": say("title", title=title), "seat": seat, "mark": say("you tag"),
                      "text": say("on the stage short", name=name_of(card), out=name_of(out)),
                      "say": say("after a seat")})
-        slip = result_slip(card, seat, title, out=out)
+        slip = result_slip(card, seat, title, out=out, why=why)
     else:
         me, foe, tally, k = lost
         stage.panel({"title": say("lost to", rank=rank(k)), "chips": chips,
@@ -818,11 +835,22 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
                      "kind": "lost", "portrait": card_view(card), "name": name_of(card), "badge": title,
                      "hp": f"{max(0, me.hp)}/{me.max_hp}", "hp_label": say("stat hp"),
                      "tips": words.tips(me, foe, tally), "say": say("after a loss")})
-        slip = result_slip(card, None, title, lost=lost)
+        slip = result_slip(card, None, title, lost=lost, why=why)
     stage.printing(printer.print_lines(slip))
+    stage.choose([{"label": say("next"), "kind": "go", "icon": "play"}])
+    stage.panel(None)
+    # the title it earned, stamped on its own: why, and how many of them this stand has found
+    stage.panel(title_spec_of(key, title, why, found, new, card))
     stage.choose([{"label": say("the end"), "kind": "go", "icon": "play"}])
     stage.panel(None)
     return card
+
+
+def title_spec_of(key, title, why, found, new, card):
+    """The stamp at the end of a run."""
+    return {"kind": "title", "key": key, "title": say("title earned"), "name": title, "why": why,
+            "found": found, "new": say("title new") if new else "", "element": card["element"],
+            "paras": [{"bold": title, "text": why}, {"text": found}], "say": f"{title}: {why}"}
 
 
 # ------------------------------------------------------------- round a visit
@@ -882,10 +910,32 @@ def howto_specs(ladder):
 
 NEXT, SKIP, BACK = 0, 1, 2      # what a how-to page can answer
 PER_PAGE = 8                    # the collection's tiles on a page: four across, two down
+TITLES_PER_PAGE = 6             # the titles album's rows on a page
 
 
-def collection_spec(book, page=0, opened=None):
+def titles_spec(book, page=0):
+    """The titles album: every title in its order, found ones with why, locked ones with how."""
+    pages = -(-len(rules.TITLE_IDS) // TITLES_PER_PAGE)
+    page = max(0, min(page, pages - 1))
+    found = len(book.titles)
+    entries = []
+    for key in rules.TITLE_IDS[page * TITLES_PER_PAGE:(page + 1) * TITLES_PER_PAGE]:
+        got = book.titles.get(key)
+        entries.append({"key": key, "found": bool(got),
+                        "name": say(f"title {key}") if got else say("title locked"),
+                        "line": say(f"why {key}", **got["fill"]) if got else say(f"hint {key}")})
+    return {"tab": "titles", "head": say("titles head", n=found, of=len(rules.TITLE_IDS)),
+            "other": say("creatures tab", n=len(book.cards)), "page": page, "of": pages, "count": found,
+            "titles": entries, "tiles": [], "empty": "",
+            "prev": say("page prev"), "next": say("page next"), "back": say("collection back"),
+            "plain": [f"{index + 1}. {entry['name']}  {entry['line']}" for index, entry in enumerate(entries)],
+            "say": say("titles say")}
+
+
+def collection_spec(book, page=0, opened=None, tab="cards"):
     """The collection as a stage draws it: one page of tiles, newest first, or one card opened from it."""
+    if tab == "titles":
+        return titles_spec(book, page)
     cards = book.newest_first()
     pages = max(1, -(-len(cards) // PER_PAGE))
     page = max(0, min(page, pages - 1))
@@ -893,10 +943,13 @@ def collection_spec(book, page=0, opened=None):
     secret = sum(1 for card in cards if card.get("secret"))
     shiny = sum(1 for card in cards if card.get("shiny") and not card.get("secret"))
     spec = {
-        "head": say("collection head", n=len(cards), shiny=shiny, secret=secret),
+        "head": say("collection head", n=len(cards), shiny=shiny, secret=secret), "tab": "cards",
+        "other": say("titles tab", n=len(book.titles), of=len(rules.TITLE_IDS)),
         "page": page, "of": pages, "count": len(cards),
         "tiles": [{"card": card_view(card), "name": name_of(card), "number": number_of(card),
-                   "mark": say(f"mark {rare_kind(card)}") if rare_kind(card) else "", "rare": rare_kind(card)}
+                   "mark": say(f"mark {rare_kind(card)}") if rare_kind(card) else "", "rare": rare_kind(card),
+                   "title": card.get("title") if card.get("title") in rules.TITLE_IDS else "",
+                   "title_name": say(f"title {card['title']}") if card.get("title") in rules.TITLE_IDS else ""}
                   for card in shown],
         "empty": say("collection empty") if not cards else "",
         "prev": say("page prev"), "next": say("page next"), "back": say("collection back"),
@@ -906,6 +959,10 @@ def collection_spec(book, page=0, opened=None):
         card = cards[opened]
         spec["open"] = dict(card_panel(card, rules.Fighter(card)), over=origin_of(card))
         spec["say"] = spec["open"]["say"]
+        if card.get("title") in rules.TITLE_IDS:     # the title its run earned, and why
+            title = say(f"title {card['title']}")
+            spec["open"]["title"] = {"key": card["title"], "name": title,
+                                     "why": say(f"why {card['title']}", **card.get("title_fill", {}))}
     else:
         spec["say"] = spec["empty"] or say("collection say")
     return spec
@@ -913,18 +970,23 @@ def collection_spec(book, page=0, opened=None):
 
 def browse(stage, book):
     """The collection, from the title: page through it, open a card, and back to the title."""
-    page, opened = 0, None
+    page, opened, tab = 0, None, "cards"
     while True:
-        move = stage.collection(collection_spec(book, page, opened))
+        move = stage.collection(collection_spec(book, page, opened, tab))
         if opened is not None:          # from an opened card, anything goes back to its page
             opened = None
             continue
         if move == "back":
             return
-        if move == "prev":
+        if move == "tab":
+            page, tab = 0, "titles" if tab == "cards" else "cards"
+        elif move == "prev":
             page = max(0, page - 1)
         elif move == "next":
-            page = min(page + 1, max(0, (len(book.cards) - 1) // PER_PAGE))
+            last, per = (len(rules.TITLE_IDS), TITLES_PER_PAGE) if tab == "titles" else (len(book.cards), PER_PAGE)
+            page = min(page + 1, max(0, (last - 1) // per))
+        elif tab == "titles":
+            continue
         elif isinstance(move, int) and 0 <= move < PER_PAGE and page * PER_PAGE + move < len(book.cards):
             opened = page * PER_PAGE + move
 

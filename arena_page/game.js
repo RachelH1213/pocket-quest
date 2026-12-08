@@ -168,6 +168,8 @@ const sfx = (() => {
     crack: () => tone(900, 300, 60, "square", .05),
     pop: () => tone(500, 1100, 110, "sine", .08),
     alarm: () => [0, 180].forEach(d => tone(620, 480, 150, "square", .06, d)),
+    // a rubber stamp: a low thud and the snap of it lifting
+    stamp: () => { tone(150, 45, 180, "square", .13); tone(90, 40, 220, "sawtooth", .07); tone(2400, 1300, 45, "square", .04, 150); },
   };
 })();
 
@@ -1029,6 +1031,78 @@ function lostCard(spec) {
   wrap.fitText = () => { rib.fit(); badge.fit(); };
   return wrap;
 }
+// ------------------------------------------------------------ titles
+// Each title's own picture, twelve pixels square: # the ink, o its colour, w a glint. Drawn at two to a pixel in the
+// middle of a rosette, so a title is known by its shape before its words are read.
+const TITLE_PIX = {
+  "champion": ["............", "#....##....#", "##..#oo#..##", "#o#.#oo#.#o#", "#oo##oo##oo#", "#oooooooooo#", "#oowoooowoo#", "#oooooooooo#", "############", "#oooooooooo#", "############", "............"],
+  "untouched": [".##########.", "#oooooooooo#", "#oooowoooo#.", "#oooowoooo#.", "#owwwwwwwo#.", "#oooowoooo#.", ".#ooowooo#..", ".#oooooo#...", "..#ooooo#...", "...#ooo#....", "....###.....", "............"],
+  "comeback": ["............", ".###....###.", "#...#..#...#", "#....##....#", "#..........#", "#..........#", ".#oooooooo#.", "..#oooooo#..", "...#oooo#...", "....#oo#....", ".....##.....", "............"],
+  "lightning": ["......####..", ".....#oo#...", "....#oo#....", "...#oo#.....", "..#oooo####.", ".#######oo#.", ".....#oo#...", "....#oo#....", "...#oo#.....", "..#o#.......", "..##........", "............"],
+  "underdog": [".....##.....", "....#oo#....", "...#oooo#...", "..#oooooo#..", ".#oooooooo#.", "####oooo####", "...#oooo#...", "...#oooo#...", "...#oooo#...", "...#oooo#...", "...######...", "............"],
+  "poisoner": ["....####....", "....#..#....", "....#..#....", "...#....#...", "..#......#..", ".#oooooooo#.", "#oowoooowoo#", "#ooooowoooo#", "#owoooooowo#", ".#oooooooo#.", "..########..", "............"],
+  "wall": ["############", "#ooo#ooo#oo#", "#ooo#ooo#oo#", "############", "#o#ooo#ooo##", "#o#ooo#ooo##", "############", "#ooo#ooo#oo#", "#ooo#ooo#oo#", "############", "............", "............"],
+  "showoff": [".....##.....", ".....##.....", "..#..##..#..", "...#oooo#...", "...#owwo#...", "####owwo####", "####owwo####", "...#owwo#...", "...#oooo#...", "..#..##..#..", ".....##.....", ".....##....."],
+  "reckless": ["#.........#.", ".#.......#..", "..#.....#...", "...#...#....", "....#.#.....", ".....#......", "....#.#.....", "...#...#....", "..##...##...", ".#oo...oo#..", "#oo.....oo#.", "............"],
+  "hoarder": ["............", "..########..", ".#oooooooo#.", "#oooooooooo#", "############", "#ooo#ww#ooo#", "#ooo#ww#ooo#", "#oooo##oooo#", "#oooooooooo#", "############", "............", "............"],
+  "marathon": ["..########..", "..#......#..", "...#oooo#...", "....#oo#....", ".....##.....", ".....##.....", "....#..#....", "...#....#...", "..#..oo..#..", "..#oooooo#..", "..########..", "............"],
+  "lucky": [".....##.....", "....#oo#....", "....#oo#....", "#####ow#####", "#oooooooooo#", ".#oooooooo#.", "..#oooooo#..", "..#oo##oo#..", ".#oo#..#oo#.", ".###....###.", "............", "............"],
+  "codebreaker": [".####.......", "#oooo#......", "#o..o#......", "#o..o#######", "#oooo#oooooo", ".####.##.#.#", "........#.#.", "............", "............", "............", "............", "............"],
+  "pacifist": ["....####....", "...#oooo#...", ".###oooo###.", "#ooo#oo#ooo#", "#oooowwoooo#", ".###owwo###.", "#ooo#oo#ooo#", ".###oooo###.", "...#oooo#...", "....####....", ".....#......", ".....#......"],
+  "enough": ["....####....", "..##oooo##..", ".#oooooooo#.", ".#ooooooo#o#", "#oooooooo#o#", "#o#oooooo#o#", "#oo#oooo#oo#", "#ooo#oo#ooo#", ".#ooo##ooo#.", ".#oooooooo#.", "..##oooo##..", "....####...."],
+  "went for it": ["..########..", ".#oooooooo#.", ".#o##oo##o#.", ".#o##oo##o#.", ".#oooooooo#.", ".#oooooooo#.", ".#o##oo##o#.", ".#o##oo##o#.", ".#oooooooo#.", "..########..", "............", "............"],
+  "one round": ["............", ".###....###.", "#ooo#..#ooo#", "#oooo##oooo#", ".#ooo##ooo#.", "..###.#.###.", ".....##.....", ".....##.....", ".....##.....", "..########..", ".#oooooooo#.", "..########.."]
+};
+// A rosette: a ring of scallops round a gold disc, two ribbon tails under it, the title's picture in the middle.
+function rosette(key, element, locked) {
+  const [lt, dk] = (ELCOL[element] || ELCOL.fire), W2 = 64, H2 = 78, p = new Px(W2, H2), cx = 32, cy = 31;
+  const gold = locked ? "s" : "Y", face = locked ? "n" : "y", tail = locked ? "s" : lt;
+  if (!locked) for (const [x0, lean] of [[16, -1], [36, 1]]) p.poly([[x0, 46], [x0 + 12, 46], [x0 + 12 + lean * 4, 74], [x0 + 6 + lean * 4, 68], [x0 + lean * 4, 74]], tail);
+  for (let i = 0; i < 14; i++) { const a = i * Math.PI * 2 / 14; p.disc(cx + Math.cos(a) * 23, cy + Math.sin(a) * 23, 6.5, gold); }
+  p.disc(cx, cy, 23, gold); p.disc(cx, cy, 19, face); if (!locked) p.ring(cx, cy, 19, 2, "o");
+  const art = TITLE_PIX[key] || TITLE_PIX["one round"];
+  art.forEach((row, y) => [...row].forEach((dot, x) => { if (dot === ".") return;
+    const c = locked ? (dot === "#" ? "s" : "s") : dot === "#" ? "k" : dot === "w" ? "w" : dk;
+    for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) p.set(cx - 12 + x * 2 + a, cy - 12 + y * 2 + b, c); }));
+  const c = p.ink(2).edge().canvas(); c.classList.add("rosette"); return c;
+}
+// A title's small mark: its picture on a gold disc, twenty pixels across, for a tile, a card and the album.
+function titleMark(key, element, locked, bare) {
+  const n = bare ? 14 : 20, o = (n - 12) / 2, p = new Px(n, n), [, dk] = ELCOL[element] || ELCOL.fire;
+  if (!bare) { p.disc(10, 10, 9.5, locked ? "s" : "Y"); p.disc(10, 10, 8, locked ? "n" : "y"); }
+  (TITLE_PIX[key] || []).forEach((row, y) => [...row].forEach((dot, x) => { if (dot !== ".") p.set(o + x, o + y, locked ? "s" : dot === "#" ? "k" : dot === "w" ? "w" : bare ? "Y" : dk); }));
+  const c = (bare ? p.edge() : p.ink(1)).canvas(); c.classList.add("tmark"); return c;
+}
+// The end of a run: the title it earned slammed on like a rubber stamp, why on the line under it, and how many of the
+// titles this stand has found.
+function titleStamp(spec) {
+  const card = sheet("tstamp", 400, 126, spec.title || "");
+  const slam = el("div", "tslam " + (spec.element || "fire"));
+  const medal = rosette(spec.key, spec.element), name = el("div", "tname", spec.name || "");
+  slam.append(medal, name); card.appendChild(slam);
+  const why = el("div", "twhy", spec.why || ""), foot = el("div", "tfoot");
+  foot.appendChild(el("span", "tfound", spec.found || ""));
+  if (spec.new) foot.appendChild(el("span", "tnew", spec.new));
+  card.append(why, foot);
+  const fit = card.fitText; card.fitText = () => { fit(); for (let px = 24; px > 12 && name.scrollWidth > name.clientWidth; px -= 2) name.style.fontSize = px + "px"; };
+  return card;
+}
+// It lands: dropped from above the screen, squashed flat on the paper, a ring of stars thrown out, a thud.
+async function stampDown(node) {
+  const slam = node.querySelector(".tslam"); if (!slam) return;
+  const after = node.querySelectorAll(".twhy, .tfoot"); after.forEach(n => n.style.visibility = "hidden");
+  await anim(slam, [{ transform: "rotate(-4deg) scale(2.6)", opacity: 0 }, { transform: "rotate(-4deg) scale(1)", opacity: 1, offset: .55 },
+    { transform: "rotate(-4deg) scale(1.12, .84)", offset: .72 }, { transform: "rotate(-4deg) scale(.97, 1.04)", offset: .86 }, { transform: "rotate(-4deg)" }], 420, { easing: "ease-in" });
+  sfx.stamp();
+  const medal = slam.querySelector(".rosette"), box = node.getBoundingClientRect(), m = medal.getBoundingClientRect(), k = box.width / node.offsetWidth;
+  const cx = (m.left - box.left + m.width / 2) / k, cy = (m.top - box.top + m.height * .4) / k;
+  for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, art = FXART.star(4, i % 2 ? "y" : "p", 5).canvas(); art.classList.add("tstar");
+    art.style.left = Math.round(cx - art.width / 2) + "px"; art.style.top = Math.round(cy - art.height / 2) + "px"; node.appendChild(art);
+    anim(art, [{ transform: "translate(0,0)", opacity: 1 }, { transform: `translate(${Math.round(Math.cos(a) * 58)}px, ${Math.round(Math.sin(a) * 44)}px)`, opacity: 1, offset: .7 },
+      { transform: `translate(${Math.round(Math.cos(a) * 66)}px, ${Math.round(Math.sin(a) * 50)}px)`, opacity: 0 }], 620).then(() => art.remove()); }
+  after.forEach(n => n.style.visibility = "");
+  const tag = node.querySelector(".tnew"); if (tag) anim(tag, [{ transform: "scale(0)" }, { transform: "scale(1.3)", offset: .6 }, { transform: "none" }], 260, { delay: 120, fill: "backwards" });
+}
 // A burst of light behind the card: rays all round in two light tones, turning a step at a time, sparkles over them.
 function tcRays(element) {
   const w = 490, h = 152, cx = w / 2, cy = h / 2, tones = (TC_TONES[element] || TC_TONES.fire).ray.map(rgb), N = 14;
@@ -1196,6 +1270,7 @@ function panelNode(spec) {
   if (spec.kind === "versus") return versusCards(spec);
   if (spec.kind === "note") return rewardCard(spec);
   if (spec.kind === "lost") return lostCard(spec);
+  if (spec.kind === "title") return titleStamp(spec);
   if (spec.kind === "crowned") return bannerNode(spec);
   const c = el("div", "card pill");
   if (spec.title) c.appendChild(el("h2", "", spec.title));
@@ -2195,26 +2270,38 @@ const handlers = {
     let pick, picked = new Promise(done => pick = done);
     if (s.open) {
       const node = panelNode(Object.assign({}, s.open, { fresh: false }));
+      if (s.open.title) { const t = el("div", "ctitle"); t.append(titleMark(s.open.title.key, s.open.card.portrait?.element), el("b", "", s.open.title.name)); t.setAttribute("aria-label", `${s.open.title.name}: ${s.open.title.why}`); (node.querySelector(".tcard") || node).appendChild(t); }
       showPanel(node); say(s.say);
       const k = choose([{ label: s.back, cls: "calm", icon: "back", role: "skip" }], "");
       k.then(() => pick({ move: "back" }));
     } else {
-      const box = el("div", "coll"), head = tcBanner("collhead", "water", false, s.head), grid = el("div", "collgrid");
-      box.appendChild(head);
+      const box = el("div", "coll " + s.tab), head = tcBanner("collhead", "water", false, s.head), grid = el("div", s.tab === "titles" ? "albumgrid" : "collgrid");
+      // the other tab beside it, dimmed, with its key: TAB goes between the creatures and the titles
+      const other = el("button", "colltab"); other.type = "button"; other.appendChild(tcBanner("collhead off", "water", false, s.other)); keycap(other, W.key_tab);
+      other.setAttribute("aria-label", s.other); other.addEventListener("click", () => { sfx.tick(); pick({ move: "tab" }); });
+      box.append(head, other);
+      (s.titles || []).forEach(t => {
+        const row = el("div", "atitle" + (t.found ? "" : " locked"));
+        row.append(titleMark(t.key, "fire", !t.found, true), el("b", "", t.name), el("span", "", t.line));
+        row.setAttribute("aria-label", `${t.name}: ${t.line}`); grid.appendChild(row);
+      });
       if (s.empty) { const egg = el("div", "collempty"); const img = el("i", "eggpic"); egg.append(img, el("p", "", s.empty)); box.appendChild(egg); }
       s.tiles.forEach((t, i) => {
         const D = tcDims(112, 56, 4), { card } = tcShell(t.card, !!t.card.shiny, D, 56, "tile");
         card.querySelector(".tcmedal")?.remove();
         const rib = tcNameRibbon(t.name, t.card.element, !!t.card.shiny, D, 4); card.appendChild(rib);
         const no = el("div", "tileno" + (t.rare ? " " + t.rare : "")); no.append(el("b", "", t.number), ...(t.mark ? [el("span", "rar", t.mark)] : [])); card.appendChild(no);
+        if (t.title) { const m = titleMark(t.title, t.card.element, false, true); m.classList.add("tiletitle"); card.appendChild(m); }
         const tile = el("button", "ctile"); tile.type = "button"; tile.appendChild(card); keycap(tile, String(i + 1));
-        tile.setAttribute("aria-label", `${t.name} ${t.number}`);
+        tile.setAttribute("aria-label", `${t.name} ${t.number}${t.title_name ? " · " + t.title_name : ""}`);
         tile.addEventListener("click", () => { sfx.tick(); pick({ tile: i }); });
         grid.appendChild(tile); tile.fit = rib.fit;
       });
       box.appendChild(grid);
       const dots = el("div", "hdots colldots"); for (let i = 0; i < s.of; i++) dots.appendChild(el("i", i === s.page ? "on" : "")); box.appendChild(dots);
-      box.fitText = () => { head.fit(); head.style.left = Math.round((box.offsetWidth - head.offsetWidth) / 2) + "px"; grid.querySelectorAll(".ctile").forEach(t => t.fit()); };
+      box.fitText = () => { head.fit(); other.firstChild.fit();
+        const both = head.offsetWidth + 30 + other.offsetWidth, x = Math.round((box.offsetWidth - both) / 2);
+        head.style.left = x + "px"; other.style.left = x + head.offsetWidth + 30 + "px"; grid.querySelectorAll(".ctile").forEach(t => t.fit()); };
       showPanel(box, "", false); say(s.say);
       const k = choose([{ label: s.prev, cls: "calm", icon: "back", off: s.page === 0, role: "prev" },
         { label: s.back, cls: "go", icon: "stop", role: "skip" },
@@ -2226,6 +2313,7 @@ const handlers = {
       if (menuShown() || (e.target && e.target.tagName === "INPUT")) return;
       const press = role => { const b = keys.querySelector(`button.key[data-role=${role}]`); if (b && !b.disabled) { e.preventDefault(); e.stopImmediatePropagation(); b.click(); } };
       if (e.key === "Escape" || e.key === "Backspace") press("skip");
+      else if ((e.key === "Tab" || e.key === "t" || e.key === "T") && !s.open) { const b = panel.querySelector(".colltab"); if (b) { e.preventDefault(); e.stopImmediatePropagation(); b.click(); } }
       else if (e.key === "ArrowLeft" && !s.open) press("prev");
       else if (e.key === "ArrowRight" && !s.open) press("fwd");
       else if (!s.open && /^[1-8]$/.test(e.key)) { const t = panel.querySelectorAll(".ctile")[+e.key - 1]; if (t) { e.preventDefault(); e.stopImmediatePropagation(); t.click(); } }
@@ -2304,7 +2392,8 @@ const handlers = {
   async panel(c) {
     if (!c.spec) { hidePanel(); say(c.message); return; }
     if (c.spec.celebrate) { sfx.win(); confetti(c.spec.celebrate); await sleep(900); }
-    showPanel(panelNode(c.spec), panelPlace(c.spec), c.spec.kind !== "versus"); say(c.spec.say || c.message);
+    showPanel(panelNode(c.spec), panelPlace(c.spec), !/versus|title/.test(c.spec.kind || "")); say(c.spec.say || c.message);
+    if (c.spec.kind === "title") stampDown(panel.firstChild);
     if (c.spec.kind === "crowned") markNew(c.spec);
     if (c.spec.kind === "note" || c.spec.kind === "crowned" || c.spec.kind === "lost") sprinkle(c.spec.kind);
   },

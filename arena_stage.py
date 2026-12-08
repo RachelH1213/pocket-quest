@@ -144,7 +144,9 @@ class Terminal:
         for line in spec["plain"] or [spec["empty"]]:
             self._line("    " + line)
         self._wait_or_idle(wait)
-        typed = self._keys.prompt(f"  1-{len(spec['plain']) or 1} · < {spec['prev']} · > {spec['next']} · [Enter] {spec['back']} > ", limit=40).strip()
+        typed = self._keys.prompt(f"  1-{len(spec['plain']) or 1} · < {spec['prev']} · > {spec['next']} · t {spec['other']} · [Enter] {spec['back']} > ", limit=40).strip()
+        if typed in ("t", "T"):
+            return "tab"
         if typed in ("<", ",", "p"):
             return "prev"
         if typed in (">", ".", "n"):
