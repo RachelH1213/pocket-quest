@@ -407,15 +407,15 @@ function numberArt(text, c = "R", s = 2) {
   return p.ink(2).edge();
 }
 // Words as pixel letters: the page's own pixel font, each stroke doubled so the letters are chunky, in colour `c`,
-// with a one-pixel outline in the creatures' ink and the white sticker edge.
+// with a two-pixel outline in the creatures' ink and the white sticker edge.
 function textArt(text, c = "w") {
   // two pixels between letters, so the doubled strokes of one never touch the next
   const m = document.createElement("canvas").getContext("2d"); m.font = '12px "Fusion"'; m.letterSpacing = "2px";
   const w = Math.ceil(m.measureText(text).width) + 2, h = 15, t = document.createElement("canvas"); t.width = w; t.height = h;
   const g = t.getContext("2d"); g.font = '12px "Fusion"'; g.letterSpacing = "2px"; g.textBaseline = "top"; g.fillStyle = "#000"; g.fillText(text, 0, 1);
-  const a = g.getImageData(0, 0, w, h).data, p = new Px(w + 5, h + 4);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a[(y * w + x) * 4 + 3] > 110) { p.set(x + 2, y + 2, c); p.set(x + 3, y + 2, c); }
-  return p.ink(1).edge();
+  const a = g.getImageData(0, 0, w, h).data, p = new Px(w + 7, h + 6);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a[(y * w + x) * 4 + 3] > 110) { p.set(x + 3, y + 3, c); p.set(x + 4, y + 3, c); }
+  return p.ink(2).edge();   // a two-pixel outline: the words stand over the plates' lower edge and must read on white
 }
 // Shows `frames` one after another, `ms` each. A frame is a list of [art, x, y, alpha] -- art placed by its middle at
 // stage pixel x, y -- and may carry `then`, run as it shows. Nothing is drawn above `FXTOP` (the fight's plates).
@@ -1277,18 +1277,19 @@ const arena = {
     this.bubble.textContent = text; this.bubble.hidden = !text;
     if (text) { sfx.pop(); anim(this.bubble, [{ transform: "scale(.4)" }, { transform: "scale(1.15)" }, { transform: "scale(1)" }], 280); }
   },
-  // Words over a fighter are drawn as chunky outlined pixel letters (textArt), beside its head on the side away from
-  // the other fighter, never on its face; two at once stand one under the other.
+  // Words over a fighter are drawn as chunky outlined pixel letters (textArt), standing just above its head, clear of
+  // it; two at once stand one above the other.
   say(side, text, cls) { const c = { note: "w", qi: "Y", heal: "g" }[cls] || "R"; return this.label(side, textArt(text, c)); },
   slots: { me: [], foe: [] },
   async label(side, art) {
     const g = this.where(side), slots = this.slots[side], i = (() => { let k = 0; while (slots[k]) k++; return k; })(); slots[i] = true;
-    const wide = stageEl.clientWidth, x = Math.max(art.w / 2 + 2, Math.min(wide - art.w / 2 - 2, g.x - g.dir * (g.w / 2 + art.w / 2 - 2)));
-    const y = Math.max(FXTOP + 4 + art.h / 2, g.top + 4) + i * (art.h - 3), L = Math.round(x - art.w / 2);
-    // It pops in at twice its size, growing downward (never up into the plate) and, near a side of the stage, away
-    // from that side, so at every size it stays inside the stage: the point it grows from is chosen to keep it there.
-    const f = Math.max((L + 2 * art.w - wide + 2) / art.w, Math.min((L - 2) / art.w, .5));
-    const c = art.canvas(); c.style.left = L + "px"; c.style.top = Math.round(y - art.h / 2) + "px"; c.style.zIndex = 9; c.style.transformOrigin = `${Math.round(Math.max(0, Math.min(1, f)) * 100)}% 0`; fx.appendChild(c);
+    // Its foot two pixels over the top of the creature, centred on it, at least EDGE pixels from every side of the stage
+    // at every size: it pops in at twice its size, growing up from its foot and, near a side, away from that side.
+    const EDGE = 6, wide = stageEl.clientWidth, W2 = 2 * art.w, H2 = 2 * art.h;
+    const foot = Math.max(EDGE + H2, Math.round(g.top - 2 - i * (art.h - 3)));
+    const L = Math.round(Math.max(EDGE, Math.min(wide - EDGE - art.w, g.x - art.w / 2)));
+    const f = Math.max(0, Math.min(1, Math.max((L + W2 - wide + EDGE) / art.w, Math.min((L - EDGE) / art.w, .5))));
+    const c = art.canvas(); c.style.left = L + "px"; c.style.top = foot - art.h + "px"; c.style.zIndex = 9; c.style.transformOrigin = `${Math.round(f * 100)}% 100%`; fx.appendChild(c);
     // pops in at twice its size, settles, holds, rises a pixel or two and goes
     await pose(c, [{ t: "scale(2)", ms: 60 }, { t: "scale(1)" }, {}, {}, {}, { t: "translateY(-1px)" }, { t: "translateY(-2px)", o: .5 }], 100, true);
     c.remove(); slots[i] = false;
