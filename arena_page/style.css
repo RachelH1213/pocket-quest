@@ -774,15 +774,17 @@ html[lang=en] .thanked .credits { font: 8px/8px "Block", monospace; }   /* the s
 .tcmedal.fire { --fill: var(--card-fire); } .tcmedal.water { --fill: var(--card-water); } .tcmedal.grass { --fill: var(--card-grass); }
 .tcmedal > .tcdisc { position: absolute; left: 0; top: 0; }
 .tcmedal > svg { position: relative; }
-.tcno { position: absolute; left: 10px; top: 131px; z-index: 2; height: 13px; display: flex; align-items: center; gap: 4px; padding: 0 4px; color: var(--card-white); background: var(--card-ink); clip-path: var(--round2); white-space: nowrap; }
+.tcno { position: absolute; left: 0; top: 0; z-index: 2; height: 13px; display: flex; align-items: center; gap: 4px; padding: 0 4px; color: var(--card-white); background: var(--card-ink); clip-path: var(--round2); white-space: nowrap; }
 .tcno b, .tcno span { line-height: 13px; }
 .tcno.shiny .rar { color: var(--yellow); } .tcno.secret .rar { color: var(--lilac); }
-.tcnew { position: absolute; right: -10px; top: -4px; width: 33px; height: 27px; display: grid; place-items: center; }
+.tcnew { position: absolute; right: -14px; top: -6px; z-index: 5; width: 33px; height: 27px; display: grid; place-items: center; }   /* over the frame and the ribbon, whole */
 .tcnew > .tcstar { position: absolute; left: 0; top: 0; }
 .tcnew > b { position: relative; line-height: 12px; margin-top: 1px; }
 .tcname { position: absolute; top: 12px; height: 20px; }
 .tcname > canvas { position: absolute; left: 0; top: 0; }
-.tcname > b { position: absolute; left: 14px; right: 14px; top: 1px; height: 15px; line-height: 15px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
+.tcname > b { position: absolute; left: 14px; right: 14px; top: 1px; height: 15px; line-height: 15px; text-align: center; white-space: nowrap; overflow: hidden; text-transform: uppercase; }
+.tcname.small > b { font: 8px/15px "Block", "Fusion", monospace; letter-spacing: 0; text-shadow: none; padding-top: 1px; }   /* a long name in the small letters before it is ever cut */
+.tcname.two > b { height: 19px; white-space: normal; line-height: 9px; padding-top: 1px; }   /* or in two lines of them */
 .tcstats { position: absolute; left: 141px; right: 12px; top: 38px; height: 15px; display: flex; justify-content: space-between; align-items: center; }
 .tcgem { display: flex; align-items: center; gap: 3px; height: 15px; }
 .tcgem .tcdisc2 { position: relative; display: grid; place-items: center; width: 15px; height: 15px; color: var(--card-white); --fill: var(--card-white); }
@@ -819,7 +821,11 @@ html[lang=en] .thanked .credits { font: 8px/8px "Block", monospace; }   /* the s
 .tcard .tclines .tline { line-height: 13px; min-height: 13px; white-space: normal; gap: 3px; }
 .tcard .tclines .tline > .t { padding-top: 0; } .tcard .tclines .tline .ticon { padding-top: 2px; color: var(--card-ink); }
 .tcard .tcrow { position: absolute; height: 20px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.ell { font-style: normal; text-shadow: none; }   /* the "…" a cut ends with: dots, not dashes */
 .tcart .tcspark { position: absolute; z-index: 1; }
+/* a rare card twinkles: four sparkles over its window, each fading in and out on its own slow beat */
+.tcart .tctwinkle { position: absolute; z-index: 1; opacity: 0; animation: twinkle 3.6s steps(6, end) infinite; pointer-events: none; }
+@keyframes twinkle { 0%, 100% { opacity: 0; } 30%, 50% { opacity: 1; } 75% { opacity: 0; } }
 html[lang=zh] .tcseat > b { letter-spacing: 0; }   /* a Chinese seat line stays on one line, its medal beside it */
 .tvs .tcard.foe .tcmedal { left: auto; right: -7px; }   /* the champion's medallion on its outer corner, clear of the VS disc */
 
@@ -839,8 +845,8 @@ html[lang=zh] .tcseat > b { letter-spacing: 0; }   /* a Chinese seat line stays 
 #app.menued #top { position: relative; z-index: 41; }
 .sheet { position: absolute; color: var(--card-ink); }
 .sheet .sheettitle { position: absolute; top: -3px; }
-.sheetrows { position: absolute; left: 18px; right: 18px; top: 18px; display: grid; grid-template-columns: max-content 1fr; column-gap: 14px; row-gap: 1px; align-items: center; }
-.sheetrows .sctl { justify-content: flex-end; height: 15px; } .sheetrows .opt { height: 15px; } .sheetrows .slabel { height: 15px; line-height: 15px; }
+.sheetrows { position: absolute; left: 18px; right: 18px; top: 22px; display: grid; grid-template-columns: max-content 1fr; grid-auto-rows: 16px; column-gap: 14px; row-gap: 4px; align-items: center; }
+.sheetrows .sctl { justify-content: flex-end; } .sheetrows .slabel { height: 16px; line-height: 16px; }
 /* one place to close every overlay: the frame's top-right corner, over every layer of the scene */
 .sheet > .cornerclose, .tcard > .cornerclose { position: absolute; right: 8px; top: -6px; z-index: 6; }
 .slabel { height: 15px; white-space: nowrap; }
@@ -859,7 +865,7 @@ html[lang=zh] .tcseat > b { letter-spacing: 0; }   /* a Chinese seat line stays 
 .opt.close { height: 19px; padding: 0 7px 0 2px; display: flex; align-items: center; gap: 4px; }
 .opt.close .keycap { position: relative; left: 0; top: 0; margin: 0; }
 .opt:active:not(:disabled) { transform: translateY(1px); }
-.sheetfoot { position: absolute; left: 12px; right: 12px; bottom: 6px; display: flex; justify-content: center; }
+.sheetfoot { position: absolute; left: 12px; right: 12px; bottom: 9px; display: flex; justify-content: center; }
 .sheetfoot small { color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .helpcols { position: absolute; left: 16px; right: 16px; top: 23px; display: grid; grid-template-columns: max-content max-content max-content; justify-content: space-between; }
 .hcol { display: flex; flex-direction: column; gap: 2px; height: 113px; }

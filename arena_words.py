@@ -202,7 +202,7 @@ SAYS = {
     "number": {"zh": "No.{n}", "en": "No.{n}"},
     "rarity shiny": {"zh": "★ 闪光", "en": "★ SHINY"},
     "rarity secret": {"zh": "★★ 彩蛋", "en": "★★ SECRET"},
-    "secret word": {"zh": "彩蛋词！★", "en": "A secret word! ★"},
+    "secret word": {"zh": "彩蛋词！", "en": "A secret word!"},
     "it is secret": {"zh": "彩蛋词！它一定是闪亮的。", "en": "A secret word! It always hatches shiny."},
     "shiny does": {"zh": "闪亮的怪兽多 {n} 点血。", "en": "A shiny creature has {n} more HP."},
     "seat does": {"zh": "它坐在擂台上，比挑战者多 {n} 点血。",

@@ -7,7 +7,7 @@
 //   portraits - each creature in a box: its drawn pixels (white edge left out) as a share of the box,
 //               how far its middle is from the box's middle, and how high its feet are over the box's bottom
 // The rules it reports against: rows level, padding equal, panels centred, at most three kinds of writing,
-// creature about 85% of its box, centred, feet about 10% up.
+// creature about 85% of its box, centred, feet about 10% up, a NEW burst whole and on top, plates and tile ribbons inside their card.
 function layoutCheck() {
   const stage = document.getElementById("stage");
   const k = stage.getBoundingClientRect().width / stage.clientWidth;
@@ -81,6 +81,19 @@ function layoutCheck() {
     const gap = cap ? Math.min(...words.map(w => box(w).x)) - (box(cap).x + box(cap).w) : null;
     const dx = words.length ? n(words.map(w => box(w).x + box(w).w / 2).reduce((a, c) => a + c, 0) / words.length - (bb.x + bb.w / 2)) : 0;
     return { key: label(b), cap: cap ? cap.textContent || "←" : "", gap: gap == null ? null : n(gap), dx, cut, ok: (!cap || gap >= 2) && !cut && Math.abs(dx) <= 1 };
+  });
+  // the NEW burst on a fresh card: whole inside the stage (nothing cuts it) and drawn over everything under it
+  // (the frame, the ribbon), so each of its corners and its middle are the burst itself when looked at from above
+  report.bursts = [...document.querySelectorAll(".tcnew")].filter(shown).map(b => {
+    const r = b.getBoundingClientRect(), bb = box(b), on = (x, y) => b.contains(document.elementFromPoint(x, y));
+    const whole = bb.x >= S.x - .1 && bb.y >= S.y - .1 && bb.x + bb.w <= S.x + S.w + .1 && bb.y + bb.h <= S.y + S.h + .1;
+    const top = [[.5, .5], [.3, .3], [.7, .3], [.3, .7], [.7, .7]].every(([fx, fy]) => on(r.left + fx * r.width, r.top + fy * r.height));
+    return { burst: n(bb.x) + "," + n(bb.y) + " " + n(bb.w) + "x" + n(bb.h), whole, top, ok: whole && top };
+  });
+  // the number plate and a tile's name ribbon: inside their own card's outline
+  report.inside = [...document.querySelectorAll(".tcno, .ctile .tcname")].filter(shown).map(e => {
+    const c = box(e.closest(".tcard")), b = box(e);
+    return { what: label(e), ok: b.x >= c.x - .1 && b.y >= c.y - .1 && b.x + b.w <= c.x + c.w + .1 && b.y + b.h <= c.y + c.h + .1 };
   });
   return report;
 }

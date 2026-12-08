@@ -1830,8 +1830,8 @@ class SecretWords(unittest.TestCase):
         for chosen, word in (("en", "showcase"), ("zh", "树莓派")):
             language.choose(chosen)
             stage, _, _ = run(word, 1)
-            self.assertEqual(stage.card_panel["card"]["flavour"], words.say("secret word"))
-            self.assertIn("★", stage.card_panel["card"]["flavour"])
+            self.assertTrue(stage.card_panel["card"]["flavour"].startswith(words.say("secret word")))
+            self.assertNotIn("★", words.say("secret word"))   # the ★★ SECRET plate says it
 
 
 class Numbers(unittest.TestCase):
