@@ -74,5 +74,13 @@ function layoutCheck() {
       feet: Math.round(100 * (inner.y + inner.h - (ink.y + ink.h)) / inner.h) + "%",
       clipped: ink.x < inner.x - .1 || ink.y < inner.y - .1 || ink.x + ink.w > inner.x + inner.w + .1 || ink.y + ink.h > inner.y + inner.h + .1 });
   }
+  // the buttons: the keycap clear of the words (2px at least), the words centred in the button, nothing cut off
+  report.keys = [...document.querySelectorAll("#keys .key, .stillcard .key")].filter(shown).map(b => {
+    const cap = b.querySelector(".keycap"), bb = box(b), words = [...b.querySelectorAll(":scope > b, :scope > small")].filter(shown);
+    const cut = [...b.querySelectorAll("span, small")].some(e => e.scrollWidth > e.clientWidth + 1);
+    const gap = cap ? Math.min(...words.map(w => box(w).x)) - (box(cap).x + box(cap).w) : null;
+    const dx = words.length ? n(words.map(w => box(w).x + box(w).w / 2).reduce((a, c) => a + c, 0) / words.length - (bb.x + bb.w / 2)) : 0;
+    return { key: label(b), cap: cap ? cap.textContent || "←" : "", gap: gap == null ? null : n(gap), dx, cut, ok: (!cap || gap >= 2) && !cut && Math.abs(dx) <= 1 };
+  });
   return report;
 }

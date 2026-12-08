@@ -504,6 +504,7 @@ const ICON = {
   play: [".#......", ".##.....", ".###....", ".####...", ".####...", ".###....", ".##.....", ".#......"],
   back: ["......#.", ".....##.", "....###.", "...####.", "...####.", "....###.", ".....##.", "......#."],
   stop: ["........", ".######.", ".######.", ".######.", ".######.", ".######.", ".######.", "........"],
+  larrow: ["........", "..#.....", ".##.....", "#######.", ".##.....", "..#.....", "........", "........"],
   plus: ["...##...", "...##...", "...##...", "########", "########", "...##...", "...##...", "...##..."],
   skip: ["#...#...", "##..##..", "###.###.", "########", "########", "###.###.", "##..##..", "#...#..."],
 };
@@ -513,6 +514,10 @@ function icon(name) {
   holder.innerHTML = `<svg viewBox="0 0 8 8" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">${dots.join("")}</svg>`;
   return holder.firstChild;
 }
+// The key that presses a button, on a small keycap at its left edge: a digit on a row of choices, ENTER on a single
+// button, the arrow and ESC on how-to's BACK and SKIP. Outside the flow, so the words stay centred in the button.
+function keycap(b, text) { if (!text) return; const k = el("span", "keycap"); k.setAttribute("aria-hidden", "true"); k.appendChild(text === "←" ? icon("larrow") : el("i", "", text)); b.appendChild(k); }
+const ROLE_KEY = { back: "key_back", next: "key_enter", skip: "key_esc" };
 const ACT_CLS = { charge: "charge", guard: "guard", strike: "attack", special: "special" };
 function choose(options, layout = "") {
   return new Promise(done => {
@@ -532,8 +537,9 @@ function choose(options, layout = "") {
       b.addEventListener("click", () => { closePeek(); sfx.tick(); for (const k of keys.children) k.disabled = true; b.classList.add("picked"); if (o.icon === "plus") rewardPicked(); done({ pick: o.pick ?? i }); });
       keys.appendChild(b);
     });
-    // Centred once all the keys are in, when each has its final width.
+    // Centred once all the keys are in, when each has its final width; the keycaps after, outside that.
     for (const b of keys.children) for (const part of b.children) centred(part);
+    [...keys.children].forEach((b, i) => keycap(b, b.dataset.role ? W[ROLE_KEY[b.dataset.role]] : options.length === 1 ? W.key_enter : String(i + 1)));
   });
 }
 // A reward picked: the creature on the card bobs, and small plus signs and sparkles rise round it.
@@ -556,7 +562,7 @@ function askWord(placeholder, button) {
     b.addEventListener("click", go);
     // With a Chinese input method, Enter is choosing a character, not sending the word.
     box.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) go(); });
-    keys.append(field, b); centred(b.firstChild);
+    keys.append(field, b); centred(b.firstChild); keycap(b, W.key_enter);
     box.focus({ preventScroll: true });
   });
 }
@@ -1896,7 +1902,7 @@ function frameKey(label, cls, answer, note, pic = "play") {
   else { if (pic) top.appendChild(icon(pic)); top.appendChild(el("span", "", label)); }
   b.appendChild(top);
   if (note) { b.classList.remove("solo"); const small = el("small"); small.append(rich(note)); b.appendChild(small); }
-  keys.replaceChildren(b); for (const part of b.children) centred(part);
+  keys.replaceChildren(b); for (const part of b.children) centred(part); keycap(b, W.key_enter);
   return new Promise(done => b.addEventListener("click", () => { sfx.tick(); b.disabled = true; b.classList.add("picked"); done(answer); }));
 }
 // The creatures on the title, a new few each time the game sends them, spread along the ground.

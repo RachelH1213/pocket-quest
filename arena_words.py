@@ -92,6 +92,10 @@ SAYS = {
     "printing": {"zh": "纸正在出来，在打印机那边", "en": "PAPER IS COMING OUT OF THE PRINTER"},
     "sure": {"zh": "确定从头再来？", "en": "REALLY START OVER?"},
     "look at": {"zh": "看卡片", "en": "LOOK AT THE CARD OF"},
+    # the keys a button answers to, on a small keycap at its left: a keyboard's own labels, the same in both languages
+    "key enter": {"zh": "ENTER", "en": "ENTER"},
+    "key esc": {"zh": "ESC", "en": "ESC"},
+    "key back": {"zh": "←", "en": "←"},
     "waiting": {"zh": "连不上游戏，正在重连…", "en": "CONNECTION LOST. RECONNECTING…"},
 
     # ---- the frame round a visit: the title, how to play, nobody there, the end
@@ -508,7 +512,8 @@ def for_the_page():
             "float halved", "float qi", "float poisoned", "float no target",
             "float full", "hp", "poisoned", "you", "champion", "close",
             "start over", "sound on", "sound off", "other language", "arena",
-            "beats", "fight it first", "printing", "sure", "look at", "waiting", "tab title", "energy")
+            "beats", "fight it first", "printing", "sure", "look at", "waiting", "tab title", "energy",
+            "key enter", "key esc", "key back")
     words = {key.replace(" ", "_"): say(key) for key in keys}
     words["elements"] = {element: name(element) for element in rules.ELEMENTS}
     words["ranks"] = [rank(seat) for seat in range(3)]

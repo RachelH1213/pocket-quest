@@ -197,7 +197,7 @@ i.to { width: 4px; height: 7px; margin-top: 3px; flex: none; background: var(--l
 
 #say::after { background: none; }
 #keys { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; }
-#keys.ask { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr) 121px; }
+#keys.ask { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr) 190px; }
 /* A toy key: icon and word on the first row, what it would do under it, a darker lip, and it goes down two pixels when pressed. */
 .key { height: 38px; min-width: 0; padding: 3px 7px 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0; cursor: pointer; --fill: var(--yellow); --lip: 2px; color: var(--text); }
 .key.solo { justify-content: center; padding: 0 7px 3px; }
@@ -811,3 +811,14 @@ html[lang=en] .thanked .credits { font: 8px/8px "Block", monospace; }   /* the s
 .tcart .tcspark { position: absolute; z-index: 1; }
 html[lang=zh] .tcseat > b { letter-spacing: 0; }   /* a Chinese seat line stays on one line, its medal beside it */
 .tvs .tcard.foe .tcmedal { left: auto; right: -7px; }   /* the champion's medallion on its outer corner, clear of the VS disc */
+
+/* ---- Round 18: the key that presses a button, on a small keycap at its left edge (cream face, navy outline, a lip
+   under it like the card's gems). Outside the flow: the words stay centred in the button. */
+.keycap { position: absolute; left: 4px; top: 50%; margin-top: -8px; height: 15px; min-width: 13px; padding: 0 2px 2px; display: grid; place-items: center;
+  background: var(--card-ink); clip-path: var(--round2); isolation: isolate; color: var(--card-ink); pointer-events: none; }
+.keycap::before { content: ""; position: absolute; inset: 1px; clip-path: var(--round2); z-index: -1;
+  background: linear-gradient(var(--card-white) 0 calc(100% - 2px), color-mix(in srgb, var(--card-white) 72%, var(--card-ink)) calc(100% - 2px)); }
+.keycap i { font: 8px/8px "Block", monospace; font-style: normal; letter-spacing: 0; padding-top: 1px; }
+.keycap svg { width: 8px; height: 8px; margin-top: 1px; }
+.key.solo .keycap, .key.solo.go .keycap { margin-top: -9px; }
+.key:disabled:not(.picked) .keycap { opacity: .5; }
