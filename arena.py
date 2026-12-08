@@ -271,9 +271,17 @@ def seat_views(ladder):
          "sub": name(card["temper"]) + (
              # how many it turned away, on a player's creature only: the house's own count from games before means nothing
              " · " + say("held", n=card["defended"]) if card["defended"] and not card.get("station") else ""),
-         "panel": card_panel(card, rules.Fighter(card, seat))}
+         "panel": seat_panel(card, seat)}
         for seat, card in enumerate(ladder.cards)
     ]
+
+
+def seat_panel(card, seat):
+    """A creature on the podium, looked at: its card with the seat on its strip, and the box under the
+    stage saying what its temper and special do."""
+    return dict(card_panel(card, rules.Fighter(card, seat)), over=say(f"seat role {seat}", rank=rank(seat)), say=say(
+        "inspect says", name=name_of(card), temper=name(card["temper"]), temper_does=words.does(card["temper"]),
+        special=name(card["special"]), special_does=words.does(card["special"])))
 
 
 def step_view(step, me):

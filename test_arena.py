@@ -1764,6 +1764,31 @@ class FirstFrame(unittest.TestCase):
             finally:
                 language.choose("en")
 
+
+class PodiumInspect(unittest.TestCase):
+    """Round 18: a creature on the podium, looked at, says which seat it holds and what its temper and special do."""
+
+    def test_each_seat_s_card_carries_its_place_and_an_explanation(self):
+        with tempfile.TemporaryDirectory() as folder:
+            ladder = arena.Ladder(os.path.join(folder, "ladder.json"))
+            for chosen in ("en", "zh"):
+                language.choose(chosen)
+                try:
+                    for seat, view in enumerate(arena.seat_views(ladder)):
+                        panel, card = view["panel"], ladder.cards[seat]
+                        self.assertTrue(panel["over"].startswith(words.rank(seat)))
+                        self.assertEqual(panel["card"]["place"], seat)
+                        for part in (words.does(card["temper"]), words.does(card["special"])):
+                            self.assertIn(part, panel["say"])
+                finally:
+                    language.choose("en")
+
+    def test_the_card_closes_from_its_own_corner_and_by_esc(self):
+        with open(os.path.join(arena_web.PAGE, "game.js"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn('optButton(W.close, "close peekclose"', text)
+        self.assertIn('panel.dataset.peek && e.key === "Escape"', text)
+
 class RoundFifteen(unittest.TestCase):
     def setUp(self):
         language.choose("zh")

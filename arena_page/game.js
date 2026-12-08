@@ -549,6 +549,7 @@ const ICON = {
   back: ["......#.", ".....##.", "....###.", "...####.", "...####.", "....###.", ".....##.", "......#."],
   stop: ["........", ".######.", ".######.", ".######.", ".######.", ".######.", ".######.", "........"],
   rarrow: ["........", ".....#..", ".....##.", ".#######", ".....##.", ".....#..", "........", "........"],
+  look: [".####...", "#....#..", "#....#..", "#....#..", "#....#..", ".####...", ".....##.", "......##"],
   larrow: ["........", "..#.....", ".##.....", "#######.", ".##.....", "..#.....", "........", "........"],
   plus: ["...##...", "...##...", "...##...", "########", "########", "...##...", "...##...", "...##..."],
   skip: ["#...#...", "##..##..", "###.###.", "########", "########", "###.###.", "##..##..", "#...#..."],
@@ -701,7 +702,11 @@ function showPanel(node, where = "", pop = true) {
   if (pop) anim(node, [{ transform: "translateY(30px) scale(.9)", opacity: 0 }, { transform: "none", opacity: 1 }], 260, { easing: "cubic-bezier(.3, 1.5, .5, 1)" });
 }
 function hidePanel() { panel.hidden = true; panel.replaceChildren(); panel.onclick = null; delete panel.dataset.peek; stageEl.classList.remove("carded"); }
-function closePeek() { if (panel.dataset.peek) hidePanel(); }
+function closePeek() {
+  if (!panel.dataset.peek) return;
+  hidePanel(); if (peekSaid) { say(...peekSaid); peekSaid = null; }
+  keys.querySelector("input:not(:disabled)")?.focus({ preventScroll: true });
+}
 // A panel is described by the game and built here: a title, two portraits
 // facing each other, one portrait with a name and chips, numbers, paragraphs,
 // a list. Any of them may be missing.
@@ -1214,15 +1219,20 @@ function panelNode(spec) {
   if (spec.list && spec.list.length) { const list = el("ul"); for (const item of spec.list) { const li = el("li"); li.append(STANDIN.sentence(item)); list.appendChild(li); } c.appendChild(list); }
   return c;
 }
-// Looking at somebody's card: only when nothing else is in the way.
+// Looking at somebody's card: only when nothing else is in the way. One CLOSE on the card's top-right corner,
+// above every layer of the scene; Esc or a click off the card closes it too. The word box keeps its focus, so
+// typing goes on, and the box under the stage says what the creature's temper and special do until it closes.
+let peekSaid = null;
 function inspect(spec) {
   if (!panel.hidden || !spec) return;
-  const node = panelNode(spec), close = el("button", "key pill close solo"); close.appendChild(el("b", "", W.close));
-  close.type = "button";
-  const row = node.querySelector(".cchead, .cside > .crow"); if (row) { row.appendChild(close); } else node.prepend(close);
-  showPanel(node); panel.dataset.peek = "1";
-  close.addEventListener("click", hidePanel);
-  panel.onclick = e => { if (e.target === panel) hidePanel(); };
+  const node = panelNode(spec), shut = optButton(W.close, "close peekclose", () => closePeek());
+  keycap(shut, W.key_esc); shut.prepend(shut.lastChild);
+  (node.querySelector(".tcard") || node).appendChild(shut);
+  peekSaid = [sayBox.dataset.text || "", sayBox.classList.contains("hot")];
+  showPanel(node); panel.dataset.peek = "1"; sfx.tick();
+  if (spec.say) say(spec.say);
+  panel.onclick = e => { if (!e.target.closest(".tcard")) closePeek(); };
+  keys.querySelector("input:not(:disabled)")?.focus({ preventScroll: true });
 }
 function peekable(node, view) {
   node.tabIndex = 0; node.setAttribute("role", "button"); node.setAttribute("aria-label", `${W.look_at} ${view.name}`);
@@ -1820,7 +1830,8 @@ function drawLobby(c, still) {
     p.append(el("i", "groundshadow"), actor, block);
     peekable(p, { name: seat.card.name, panel: seat.panel });
     made[i] = { p, actor, block };
-    if (i === c.next) actor.appendChild(el("div", "arrow", W.fight_it_first));
+    if (i === c.next) { const [head, hint] = W.fight_it_first.split(" · "), tag = el("div", "arrow" + (hint ? " two" : ""));
+      tag.append(el("span", "", head), ...(hint ? [el("small", "", hint)] : [])); actor.appendChild(tag); }
     if (i === c.drop && !still) { actor.style.transform = "translateY(-260%)"; made[i].bare = bare; }
   });
   // Second, first, third from the left: the highest in the middle.
@@ -1843,7 +1854,10 @@ function drawLobby(c, still) {
         return r.right + m <= l || r.left - m >= rr || r.bottom + m <= c.top + (parseFloat(a.style.getPropertyValue("--topx")) || 0) * zk; }); };
     if (high()) { arrow.classList.add("side", arrow.closest(".podium.p2") ? "right" : "left");
       // too wide there: the same words on two lines, the first word above the rest
-      const words = arrow.textContent.split(" ");
+      const words = arrow.classList.contains("two") ? [] : arrow.textContent.split(" ");
+      if (arrow.classList.contains("two")) { arrow.classList.add("stack"); arrow.setAttribute("aria-label", W.fight_it_first);
+        // too wide for its two lines: the hint becomes a magnifier beside the name for it
+        if (!free()) { arrow.classList.remove("two", "stack"); arrow.querySelector("small").replaceWith(icon("look")); } }
       if (!free() && words.length > 1) { arrow.classList.add("stack"); arrow.replaceChildren(el("span", "", words[0]), el("span", "", words.slice(1).join(" "))); }
       if (!free() && words.length > 2) arrow.replaceChildren(...words.map(w => el("span", "", w)));   // and then a word a line
       if (arrow.classList.contains("stack")) { even(arrow);
@@ -1855,7 +1869,7 @@ function drawLobby(c, still) {
         const over = tops.length ? Math.ceil((r.bottom + 6 * zk - Math.min(...tops)) / zk - .01) : 0;
         if (over > 0) arrow.style.top = `calc(var(--topx) + ${6 - over}px)`; }
       // Only names too long for the plates leave no room at either place: then the steps come closer in height.
-      if (!free()) { arrow.classList.remove("side", "left", "right", "stack"); arrow.replaceChildren(words.join(" "));
+      if (!free()) { arrow.classList.remove("side", "left", "right", "stack"); if (words.length) arrow.replaceChildren(words.join(" "));
         for (let inc = STEP_INC - 2; inc >= 0 && high(); inc -= 2) sizeSteps(inc);
         if (high()) arrow.classList.add("side", arrow.closest(".podium.p2") ? "right" : "left"); } } }
   // bunting over the top, and a few specks in the sky that keep off the creatures, plates and the arrow
@@ -2425,6 +2439,7 @@ veil.addEventListener("pointerdown", e => { if (e.target === veil) closeMenu(); 
 // Ahead of the game's own keys: while a menu is open they go to it alone; ? and H open the help from anywhere.
 addEventListener("keydown", e => {
   const open = menuShown(), typing = e.target && e.target.tagName === "INPUT";
+  if (!open && panel.dataset.peek && e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); closePeek(); return; }
   if (!open) {
     if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === "?" || e.key === "h" || e.key === "H")) { e.preventDefault(); e.stopImmediatePropagation(); openMenu("help"); }
     else if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === "f" || e.key === "F") && fullAble()) { e.preventDefault(); e.stopImmediatePropagation(); setFull(!fullNow()); }
