@@ -347,7 +347,7 @@ const FXART = {
     return p.ink(R >= 6 ? 2 : 1).edge(); },
   // a small diamond of energy
   mote(r = 2, c = "y") { const S = 2 * r + 5, p = new Px(S, S), m = S / 2; p.poly([[m, m - r - .5], [m + r + .5, m], [m, m + r + .5], [m - r - .5, m]], c); p.set(m - .5, m - .5, "w"); return p.ink(1).edge(); },
-  ring(R, c = "y", t = 3) { const S = 2 * R + 5, p = new Px(S, S); p.ring(S / 2, S / 2, R, t, c); return p.ink(1).edge(); },
+  ring(R, c = "y", t = 3) { const S = 2 * R + 7, p = new Px(S, S); p.ring(S / 2, S / 2, R, t, c); return p.ink(R >= 14 ? 2 : 1).edge(); },
   heart(s = 1, c = "p") { const p = new Px(9 * s + 6, 8 * s + 6), o = 3;
     p.disc(o + 2.5 * s, o + 2.5 * s, 2.5 * s, c); p.disc(o + 6.5 * s, o + 2.5 * s, 2.5 * s, c); p.poly([[o, o + 3 * s], [o + 9 * s, o + 3 * s], [o + 4.5 * s, o + 8 * s]], c);
     p.set(o + 2 * s, o + 2 * s, "w"); return p.ink(s > 1 ? 2 : 1).edge(); },
@@ -358,7 +358,7 @@ const FXART = {
     p.set(m - 1, cy - 1, "w"); return p.ink(s >= 8 ? 2 : 1).edge(); },
   flame(s = 6, c = "o") { const p = new Px(s + 8, s * 1.6 + 8), m = (s + 6) / 2, cy = 3 + s * 1.1; p.disc(m, cy, s / 2, c); p.poly([[m - s / 2, cy], [m + s / 2, cy], [m + s * .15, 3]], c);
     p.disc(m, cy + 1, s / 4, "y"); return p.ink(s >= 8 ? 2 : 1).edge(); },
-  bubble(r = 3, c = "v") { const S = 2 * r + 5, p = new Px(S, S), m = S / 2; p.disc(m, m, r, c); p.set(m - r * .4, m - r * .4, "w"); return p.ink(1).edge(); },
+  bubble(r = 3, c = "v") { const S = 2 * r + 7, p = new Px(S, S), m = S / 2; p.disc(m, m, r, c); p.disc(m - r * .4, m - r * .4, Math.max(.5, r * .2), "w"); return p.ink(r >= 5 ? 2 : 1).edge(); },
   shard(s = 5, c = "n", deg = 0) { const p = new Px(s + 6, s + 6), m = (s + 6) / 2; p.poly([[m - s / 2, m + s / 3], [m + s / 2, m + s / 2], [m + s / 6, m - s / 2]], c); return p.turn(deg).ink(1).edge(); },
   // a slash: a crescent opening toward `dir`, swept from top to bottom
   slash(R, dir, c = "w") { const S = 2 * R + 7, p = new Px(S, S), m = S / 2;
@@ -380,10 +380,12 @@ const FXART = {
     const ex = cx + dir * a * .45; p.poly([[ex, cy - 4], [ex + 3, cy], [ex, cy + 4], [ex - 3, cy]], "Y"); p.set(ex - .5, cy - 1.5, "w");   // the emblem
     if (cracked) { const x0 = cx + dir * a * .7; p.line(x0, cy - b * .7, x0 - dir * 3, cy - b * .25, "k", 2).line(x0 - dir * 3, cy - b * .25, x0 + dir * 2, cy + b * .1, "k", 2).line(x0 + dir * 2, cy + b * .1, x0 - dir * 3, cy + b * .6, "k", 2); }
     return p.ink(2).edge(); },
-  // little stars going round a dazed head
-  daze(t) { const p = new Px(48, 20); for (let i = 0; i < 3; i++) { const a = t + i * 2.1, x = 24 + Math.cos(a) * 17, y = 10 + Math.sin(a) * 5;
-      const R = Math.sin(a) > 0 ? 3 : 2; for (let d = -R; d <= R; d++) { p.set(x + d, y, "Y"); p.set(x, y + d, "Y"); } p.set(x - 1, y - 1, "Y"); p.set(x + 1, y - 1, "Y"); p.set(x - 1, y + 1, "Y"); p.set(x + 1, y + 1, "Y"); p.set(x, y, "w"); }
-    return p.ink(1).edge(); },
+  // little stars going round a dazed head, as wide as the head (`w`) and each a fifth of `w` across
+  daze(t, w = 48) { const R0 = Math.max(3, Math.round(w * .1)), H = Math.round(w * .45) + 2 * R0 + 6, p = new Px(w + 2 * R0 + 6, H), cx = p.w / 2, cy = H / 2;
+    for (let i = 0; i < 3; i++) { const a = t + i * 2.1, x = cx + Math.cos(a) * w * .38, y = cy + Math.sin(a) * w * .14, R = Math.sin(a) > 0 ? R0 : Math.round(R0 * .7), pts = [];
+      for (let k = 0; k < 10; k++) { const r = k % 2 ? R * .45 : R, q = k * Math.PI / 5 - Math.PI / 2; pts.push([x + r * Math.cos(q), y + r * Math.sin(q)]); }
+      p.poly(pts, "Y"); p.disc(x, y, Math.max(.5, R * .22), "w"); }
+    return p.ink(2).edge(); },
   crown(c = "Y") { const p = new Px(28, 20), o = 3; p.poly([[o, o + 15], [o + 22, o + 15], [o + 22, o + 3], [o + 16.5, o + 9], [o + 11, o + 1], [o + 5.5, o + 9], [o, o + 3]], c);
     p.line(o + 1, o + 12, o + 21, o + 12, "w"); p.set(o + 11, o + 6, "p"); p.set(o + 12, o + 6, "p"); return p.ink(2).edge(); },
 };
@@ -1274,8 +1276,11 @@ const arena = {
   async label(side, art) {
     const g = this.where(side), slots = this.slots[side], i = (() => { let k = 0; while (slots[k]) k++; return k; })(); slots[i] = true;
     const wide = stageEl.clientWidth, x = Math.max(art.w / 2 + 2, Math.min(wide - art.w / 2 - 2, g.x - g.dir * (g.w / 2 + art.w / 2 - 2)));
-    const y = Math.max(FXTOP + 4 + art.h / 2, g.top + 4) + i * (art.h - 3);
-    const c = art.canvas(); c.style.left = Math.round(x - art.w / 2) + "px"; c.style.top = Math.round(y - art.h / 2) + "px"; c.style.zIndex = 9; c.style.transformOrigin = "50% 0"; fx.appendChild(c);   // it grows downward, never up into the plate
+    const y = Math.max(FXTOP + 4 + art.h / 2, g.top + 4) + i * (art.h - 3), L = Math.round(x - art.w / 2);
+    // It pops in at twice its size, growing downward (never up into the plate) and, near a side of the stage, away
+    // from that side, so at every size it stays inside the stage: the point it grows from is chosen to keep it there.
+    const f = Math.max((L + 2 * art.w - wide + 2) / art.w, Math.min((L - 2) / art.w, .5));
+    const c = art.canvas(); c.style.left = L + "px"; c.style.top = Math.round(y - art.h / 2) + "px"; c.style.zIndex = 9; c.style.transformOrigin = `${Math.round(Math.max(0, Math.min(1, f)) * 100)}% 0`; fx.appendChild(c);
     // pops in at twice its size, settles, holds, rises a pixel or two and goes
     await pose(c, [{ t: "scale(2)", ms: 60 }, { t: "scale(1)" }, {}, {}, {}, { t: "translateY(-1px)" }, { t: "translateY(-2px)", o: .5 }], 100, true);
     c.remove(); slots[i] = false;
@@ -1385,8 +1390,10 @@ const arena = {
     const motes = [-.4, -.12, .16, .38, -.26, .27];
     const frames = [0, 1, 2, 3, 4, 5, 6].map(i => { const f = [];
       motes.forEach((m, j) => { const t = (i - j * .45) / 3.5; if (t < 0 || t > 1) return;
-        f.push([FXART.mote(t > .75 ? 2 : 3, j % 2 ? "w" : "Y"), lerp(g.x + m * g.w * 1.3, g.x, t * t), lerp(g.bot + 2, g.mid, t)]); });
-      if (i >= 4) f.push([FXART.ring(Math.round(g.w * (.3 + (i - 4) * .22)), "Y", 3), g.x, g.mid, i === 6 ? .5 : 1]);
+        const r = Math.max(2, Math.round(g.h * (t > .75 ? .05 : .08)));
+        f.push([FXART.mote(r, j % 2 ? "w" : "Y"), lerp(g.x + m * g.w * 1.3, g.x, t * t), lerp(g.bot + 2, g.mid, t)]); });
+      // the ring goes out from half the creature's height to its full height
+      if (i >= 4) f.push([FXART.ring(Math.round(g.h * [.25, .38, .5][i - 4]), "Y", 4), g.x, g.mid, i === 6 ? .5 : 1]);
       return f; });
     frames[4].then = () => pose(p.body, [{ t: "scale(1.1, .9)" }, { t: "scale(.94, 1.08)" }, {}], 60);
     await flick(frames, 70);
@@ -1426,7 +1433,8 @@ const arena = {
     const g = this.where(side);
     await flick([0, 1, 2, 3, 4, 5].slice(0, n).map(i => { const f = [];
       for (let k = 0; k < 4; k++) { const t = (i - k * .8) / 3; if (t < 0 || t > 1) continue;
-        f.push([t > .85 ? FXART.sparkle(2, "v") : FXART.bubble(k % 2 ? 2 : 3, k % 2 ? "l" : "v"), g.x + (k - 1.5) * g.w * .25, lerp(g.mid + 6, g.top - 2, t)]); }
+        const r = Math.max(3, Math.round(g.h * (k % 2 ? .09 : .13)));   // the bubbles together are about the creature's height
+        f.push([t > .85 ? FXART.sparkle(Math.max(2, Math.round(r * .7)), "v") : FXART.bubble(r, k % 2 ? "l" : "v"), g.x + (k - 1.5) * g.w * .28, Math.max(FXTOP + r + 3, lerp(g.mid + g.h * .2, g.top - r, t))]); }
       return f; }), 80);
   },
   // Mirror: a glint runs down the raised mirror.
@@ -1521,7 +1529,7 @@ const arena = {
       const p = this.parts[side], g = this.where(side), d = -p.dir;
       p.actor.querySelector(".shadow").style.opacity = 0;      // the shadow does not fall over with it
       await pose(p.body, [{ t: "scale(1.2, .75)", f: FLASH }, { t: "scale(1.25, .7)" }, { t: "scale(.9, 1.1)" }], 70);
-      const daze = flick([0, 1, 2, 3, 4, 5].map(i => [[FXART.daze(i * .9), g.x, g.top + 4]]), 90);   // round its head, under the plate
+      const dw = Math.round(Math.max(40, Math.min(g.w * .9, g.h * 1.1))), daze = flick([0, 1, 2, 3, 4, 5].map(i => [[FXART.daze(i * .9, dw), g.x, Math.max(FXTOP + dw * .3, g.top + 2)]]), 90);   // round its head, under the plate
       await pose(p.actor, [{ t: `rotate(${8 * d}deg)` }, { t: `rotate(${-6 * d}deg)` }, { t: `rotate(${10 * d}deg)` }, { t: `rotate(${30 * d}deg) translateY(4%)` },
         { t: `rotate(${60 * d}deg) translateY(8%)` }, { t: `rotate(${90 * d}deg) translateY(10%)` }], 80, true);
       await daze;
