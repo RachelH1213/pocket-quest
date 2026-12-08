@@ -313,6 +313,7 @@ SAYS = {
     "special mirrored": {"zh": "{name}使出【{special}】-{n}，被弹了回来",
                          "en": "{name} uses {special} for {n}, and it comes back."},
     "drained": {"zh": "{name}回血 +{n}", "en": "{name} heals {n}."},
+    "leeched": {"zh": "{name}吸血 +{n}", "en": "{name} drinks back {n}."},
     "poison ticks": {"zh": "{name}毒发 -{n}", "en": "{name} takes {n} from poison."},
     "ring shrinks": {"zh": "擂台缩小，双方各掉 {n} 点血",
                      "en": "The ring shrinks: both lose {n} HP"},
@@ -364,6 +365,12 @@ SAYS = {
     "reward toughen note": {"zh": "上限 {a} → {b}", "en": "max {a} → {b}"},
     "reward focus": {"zh": "开场多 1 点气", "en": "START ENERGY +1"},
     "reward focus note": {"zh": "开场气 {a} → {b}", "en": "start {a} → {b}"},
+    "reward thorns": {"zh": "荆棘", "en": "THORNS"},
+    "reward thorns note": {"zh": "挡住攻击时，对方扎掉 {b} 点血", "en": "a strike you block costs the striker {b} HP"},
+    "reward leech": {"zh": "吸血", "en": "LEECH"},
+    "reward leech note": {"zh": "每次攻击打中，回 {b} 点血", "en": "every strike that lands heals you {b}"},
+    "and thorns": {"zh": "，荆棘扎它 {n}", "en": ", thorns {n}"},
+    "and leech": {"zh": " ♥+{n}", "en": " ♥+{n}"},
     "stop or go": {"zh": "收手，还是继续？", "en": "STOP HERE, OR GO ON?"},
     "above is": {"zh": "下一个对手 · {rank}", "en": "NEXT FOE · {rank}"},
     "your element beats": {"zh": "你的属性克它。", "en": "Your element beats it."},
@@ -434,6 +441,8 @@ SAYS = {
     "reward sharpen note short": {"zh": "攻击 {a} → {b}", "en": "strike {a} → {b}"},
     "reward toughen note short": {"zh": "上限 {a} → {b}", "en": "max {a} → {b}"},
     "reward focus note short": {"zh": "开场气 {a} → {b}", "en": "start {a} → {b}"},
+    "reward thorns note short": {"zh": "挡住时它 -{b}", "en": "block: it -{b}"},
+    "reward leech note short": {"zh": "打中回 {b} 血", "en": "hit: +{b} HP"},
     # under the card, in the box below the stage: its element, then what its temper and special do
     "card say": {"zh": "{element}属性。{temper}：{temper_line}。★{special}：{special_line}。",
                  "en": "{element}. {temper}: {temper_line}. ★{special}: {special_line}."},
@@ -713,9 +722,10 @@ def foresee(me, foe, theirs, act):
             return say("take n", n=its)
         if act == "guard":
             return say("block gain" if me.qi < rules.MAX_QI else "block") + (
-                say("and recoil") if me.card["temper"] == "steady" else "")
+                say("and recoil") if me.card["temper"] == "steady" else "") + (
+                say("and thorns", n=me.thorns) if me.thorns else "")
         if act == "strike":
-            return say("trade", its=its, mine=mine)
+            return say("trade", its=its, mine=mine) + (say("and leech", n=me.leech) if me.leech else "")
         return say("bounce strike") if my_sp == "mirror" else say("and take n", go=go, n=its)
     if theirs == "charge":
         if act == "charge":
@@ -723,7 +733,7 @@ def foresee(me, foe, theirs, act):
         if act == "guard":
             return say("wasted guard")
         if act == "strike":
-            return say("open hit", n=mine)
+            return say("open hit", n=mine) + (say("and leech", n=me.leech) if me.leech else "")
         return say("wasted mirror") if my_sp == "mirror" else say("and open", go=go)
     if theirs == "guard":
         if act == "charge":
@@ -748,7 +758,7 @@ def foresee(me, foe, theirs, act):
             return say("pierce beats guard")
         return say("halve its special") if its_big else say("wasted guard")
     if act == "strike":
-        return say("strike mirrored", n=mine) if its_sp == "mirror" else say("hit n", n=mine)
+        return say("strike mirrored", n=mine) if its_sp == "mirror" else say("hit n", n=mine) + (say("and leech", n=me.leech) if me.leech else "")
     if my_sp == "mirror" and (its_big or its_sp == "venom"):
         return say("bounce special")
     if its_sp == "mirror" and my_sp in ("burst", "drain", "pierce", "venom"):
@@ -779,7 +789,10 @@ def lines_for(step):
             return out
         if step.get("reflected"):
             return [say("strike reflected", name=who, n=step["dmg"])]
-        return [say("did strike", name=who, n=step["dmg"])]
+        out = [say("did strike", name=who, n=step["dmg"])]
+        if step.get("heal"):
+            out.append(say("leeched", name=who, n=step["heal"]))
+        return out
     special = name(step["special"])
     if step["special"] == "heal":
         if step["heal"]:

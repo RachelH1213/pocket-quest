@@ -81,6 +81,9 @@ const BITS = {
   heldshield: ["#######", "#ooooo#", "#ooooo#", "#ooooo#", ".#ooo#.", ".#ooo#.", "..#o#..", "...#..."],
   times: ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"],
   gear: ["#..##..#", ".######.", ".##..##.", "###..###", "###..###", ".##..##.", ".######.", "#..##..#"],
+  // the rewards that change a round: a spiked shield, a drop of blood drunk back
+  thorns: ["#.#.#.#", "#######", "#ooooo#", "#ooooo#", ".#ooo#.", "..#o#..", "...#..."],
+  leech: ["...#...", "..#o#..", ".#ooo#.", "#ooooo#", "#owooo#", ".#ooo#.", "..###.."],
   // the field's weather, for its badge
   sunny: ["#..#..#.", ".#.#.#..", "..###...", "###o###.", "..###...", ".#.#.#..", "#..#..#.", "........"],
   rainy: ["..###...", ".#ooo##.", "#oooooo#", "########", "........", ".#..#..#", "#..#..#.", "........"],
@@ -812,7 +815,7 @@ function tline(line) {
   const row = el("div", "tline");
   if (line.beats) row.appendChild(beats(line.beats));
   else if (line.icon) { const i = el("span", "ticon"); i.appendChild(line.icon === "heart" ? pix("heart") : icon(line.icon)); row.appendChild(i); }
-  if (line.tag) { const t = el("span", "chip tag"); if (line.star) t.appendChild(icon("special")); t.append(line.tag); row.appendChild(t); }
+  if (line.tag) { const t = el("span", "chip tag" + (line.perk ? " perk " + line.perk : "")); if (line.star) t.appendChild(icon("special")); if (line.perk) t.appendChild(pix(line.perk)); t.append(line.tag); row.appendChild(t); }
   const words = el("span", "t"); words.append(rich(line.text)); row.appendChild(words);
   return row;
 }
@@ -1410,6 +1413,8 @@ const arena = {
       // The name and its element chip are one run of words: a long name breaks into two even lines and the chip rides on the last.
       const line = el("span", "nmline"); const nm = el("span", "nm pill hudname"); const nb = el("b", "name2"); nb.append(nameParts(view.name)); nm.appendChild(nb); line.append(nm, elementChip(view.card.element));
       r1.append(el("span", "tagchip" + (side === "me" ? " mine" : ""), side === "me" ? W.you : W.champion), line);
+      // the rewards that change a round, as small icons after the name: THORNS, LEECH
+      for (const perk of view.perks || []) { const p = el("span", "perk " + perk.key); p.appendChild(pix(perk.key)); p.setAttribute("aria-label", `${perk.name}: ${perk.text}`); line.appendChild(p); }
       const [temper, special] = String(view.traits).split(/\s*·\s*/);
       life.append(pix("heart"), segs, hp, tag); tag.hidden = true;
       // The special by its name and the star; the word "special" is what the star says.
@@ -1756,7 +1761,7 @@ const arena = {
       await this.lunge(me, async () => {
         if (step.blocked) { await this.block(foe, W.float_blocked, step); if (step.back) await this.hurt(me, step.back, { scale: .6, color: "w" }); }
         else if (step.reflected) { await this.block(foe, W.float_bounced); await this.hurt(me, step.dmg, { by: kind }); }
-        else await this.hurt(foe, step.dmg, { by: kind, edge: step.edge });
+        else { await this.hurt(foe, step.dmg, { by: kind, edge: step.edge }); if (step.heal) await this.mend(me, step.heal); }   // leech
       });
       return this.qi(me, step);
     }
@@ -1791,6 +1796,7 @@ const arena = {
       this.lunge(b.who, () => this.hurt(a.who, b.dmg, { by: this.parts[b.who].element, edge: b.edge }), true),
     ]);
     this.qi(a.who, a); this.qi(b.who, b);
+    for (const s of [a, b]) if (s.heal) await this.mend(s.who, s.heal);   // leech
   },
   // Both moves are shown first, then the steps play in the order the rules settled them.
   async round(c) {
@@ -2428,6 +2434,7 @@ const handlers = {
   },
   async panel(c) {
     if (!c.spec) { hidePanel(); say(c.message); return; }
+    setWeather(null);       // the weather was the last fight's; the next challenge shows its own
     if (c.spec.celebrate) { sfx.win(); confetti(c.spec.celebrate); await sleep(900); }
     showPanel(panelNode(c.spec), panelPlace(c.spec), !/versus|title/.test(c.spec.kind || "")); say(c.spec.say || c.message);
     if (c.spec.kind === "title") stampDown(panel.firstChild);
@@ -2670,7 +2677,7 @@ async function start() {
   else if (s.solo) soloScene(s.solo);
   else backdrop("lobby");
   if (!s.fight) tunes.play(s.egg ? "hatch" : s.lobby ? "lobby" : "calm");
-  if (s.panel) { const sp = s.panel.spec; showPanel(panelNode(sp), panelPlace(sp), false); if (sp.kind === "crowned") markNew(sp); if (/note|crowned|lost/.test(sp.kind || "")) sprinkle(sp.kind); }
+  if (s.panel) { setWeather(null); const sp = s.panel.spec; showPanel(panelNode(sp), panelPlace(sp), false); if (sp.kind === "crowned") markNew(sp); if (/note|crowned|lost/.test(sp.kind || "")) sprinkle(sp.kind); }
   say(s.panel && s.panel.spec.say || s.say);
   if (s.pending) inbox.push(s.pending);
   listen(); perform();

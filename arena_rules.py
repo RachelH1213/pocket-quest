@@ -240,6 +240,8 @@ class Fighter:
         self.qi = qi
         self.poisoned = False
         self.boost = 0      # what this fight's weather adds to its strikes
+        self.thorns = 0     # a reward: what a strike it blocks costs the striker
+        self.leech = 0      # a reward: the blood each strike it lands brings back
 
     @property
     def open_qi(self):
@@ -333,7 +335,7 @@ def resolve(a, b, act_a, act_b):
             if theirs == "guard":
                 if me.card["temper"] != "sly":
                     me.qi -= 1
-                back = RECOIL if foe.card["temper"] == "steady" else 0
+                back = (RECOIL if foe.card["temper"] == "steady" else 0) + foe.thorns
                 gain = 1 if foe.qi < MAX_QI else 0
                 foe.qi += gain          # blocking a strike is worth a qi
                 hurt(me, back)
@@ -348,7 +350,7 @@ def resolve(a, b, act_a, act_b):
                 me.qi -= 1
                 hurt(foe, damage)
                 steps.append({"kind": "strike", "who": me, "foe": foe, "dmg": damage,
-                              "edge": extra, "boost": me.boost})
+                              "edge": extra, "boost": me.boost, "heal": mend(me, me.leech)})
         elif mine == "special":
             me.qi = 0
             mirrored = theirs == "special" and foe.card["special"] == "mirror"
@@ -449,6 +451,10 @@ REWARDS = (
      lambda f: setattr(f, "atk", f.atk + 1)),
     ("toughen", lambda f: True,
      lambda f: (setattr(f, "max_hp", f.max_hp + 3), setattr(f, "hp", f.hp + 3))),
+    ("thorns", lambda f: f.thorns == 0,
+     lambda f: setattr(f, "thorns", f.thorns + 1)),
+    ("leech", lambda f: f.leech == 0,
+     lambda f: setattr(f, "leech", f.leech + 1)),
     ("focus", lambda f: f.open_qi < MAX_QI,
      lambda f: setattr(f, "bonus_qi", f.bonus_qi + 1)),
 )

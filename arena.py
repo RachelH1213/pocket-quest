@@ -285,6 +285,12 @@ def rarity_of(card):
     return say(f"rarity {kind}") if kind else ""
 
 
+def perks_of(fighter):
+    """The rewards a fighter carries that change how a round goes, for the icons on its plate."""
+    return [{"key": key, "name": say(f"reward {key}"), "text": say(f"reward {key} note short", a=count - 1, b=count)}
+            for key, count in (("thorns", fighter.thorns), ("leech", fighter.leech)) if count]
+
+
 def fighter_view(fighter):
     card = fighter.card
     return {
@@ -294,6 +300,7 @@ def fighter_view(fighter):
         "qi": fighter.qi,
         "poisoned": fighter.poisoned,
         "traits": f"{name(card['temper'])} · {say('special')} {name(card['special'])}",
+        "perks": perks_of(fighter),
         "card": card_view(card),
         # Its whole card, for a stage that lets the player look at one in the
         # middle of a fight.
@@ -769,12 +776,14 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
         notes = {
             "mend": (me.hp, min(me.max_hp, me.hp + 5)), "sharpen": (me.atk, me.atk + 1),
             "toughen": (me.max_hp, me.max_hp + 3), "focus": (me.open_qi, me.open_qi + 1),
+            "thorns": (me.thorns, me.thorns + 1), "leech": (me.leech, me.leech + 1),
         }
         stage.panel({"title": say("you beat rank", rank=rank(k)), "paras": [
             {"text": say("rested", n=rules.REST, hp=me.hp, max=me.max_hp)},
             {"text": say("pick a reward")}],
             "kind": "note", "portrait": card_view(me.card), "card": card_panel(me.card, me)["card"],
-            "lines": [{"text": say("rested short", n=rules.REST, hp=me.hp, max=me.max_hp)}],
+            "lines": [{"text": say("rested short", n=rules.REST, hp=me.hp, max=me.max_hp)}] + [
+                {"tag": perk["name"], "text": perk["text"], "perk": perk["key"]} for perk in perks_of(me)],
             "say": say("pick short"), "celebrate": 18})
         picked = offered[stage.choose([
             {"label": say(f"reward {key}"), "kind": "calm", "icon": "plus",

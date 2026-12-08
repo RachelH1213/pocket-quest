@@ -198,6 +198,8 @@ class Script:
                     self.shown[who] -= step["dmg"]
                 else:
                     self.shown[other[who]] -= step["dmg"]
+                    if step.get("heal"):        # leech: a landed strike brings blood back
+                        self.shown[who] = min(self.max[who], self.shown[who] + step["heal"])
             elif step["kind"] == "special":
                 if "dmg" in step:
                     self.shown[who if step["mirrored"] else other[who]] -= step["dmg"]
@@ -2116,3 +2118,49 @@ class Weather(unittest.TestCase):
             language.choose(code)
             for weather in rules.WEATHERS:
                 self.assertNotIn("{", arena.weather_view(weather)["line"])
+
+
+class Perks(unittest.TestCase):
+    """Round 20: two rewards that change a round. THORNS: a strike you block costs the striker 1. LEECH: a strike you land heals 1."""
+
+    def tearDown(self):
+        language.choose("en")
+
+    def pair(self):
+        a = rules.Fighter(rules.new_card("p1", {"element": "fire", "size": "medium", "temper": "hot"}))
+        b = rules.Fighter(rules.new_card("p2", {"element": "fire", "size": "medium", "temper": "hot"}))
+        return a, b
+
+    def test_thorns_hurt_whoever_strikes_into_the_guard(self):
+        me, foe = self.pair()
+        dict(((k, f) for k, _, f in rules.REWARDS))["thorns"](me)
+        steps = rules.resolve(me, foe, "guard", "strike")
+        strike = [s for s in steps if s["kind"] == "strike"][0]
+        self.assertEqual((strike["back"], foe.hp), (1, foe.max_hp - 1))
+        self.assertIn("thorns 1", words.foresee(me, foe, "strike", "guard"))
+        self.assertTrue(any("hits back for 1" in line for line in words.lines_for(strike)))
+
+    def test_leech_heals_a_landed_strike_and_never_past_full(self):
+        me, foe = self.pair()
+        dict(((k, f) for k, _, f in rules.REWARDS))["leech"](me)
+        me.hp = me.max_hp - 3
+        steps = rules.resolve(me, foe, "strike", "charge")
+        self.assertEqual([s["heal"] for s in steps if s["kind"] == "strike"], [1])
+        self.assertEqual(me.hp, me.max_hp - 2)
+        self.assertIn("♥+1", words.foresee(me, foe, "charge", "strike"))
+        me.hp = me.max_hp
+        steps = rules.resolve(me, foe, "strike", "charge")
+        self.assertEqual([s["heal"] for s in steps if s["kind"] == "strike"], [0])
+
+    def test_each_is_offered_until_taken_and_shown_on_the_plate(self):
+        me, _ = self.pair()
+        offer = {key: may for key, may, _ in rules.REWARDS}
+        self.assertTrue(offer["thorns"](me) and offer["leech"](me))
+        dict(((k, f) for k, _, f in rules.REWARDS))["thorns"](me)
+        self.assertFalse(offer["thorns"](me))
+        perks = arena.fighter_view(me)["perks"]
+        self.assertEqual([(p["key"], p["name"], p["text"]) for p in perks], [("thorns", "THORNS", "block: it -1")])
+        for code in language.LANGUAGES:
+            language.choose(code)
+            for key in ("thorns", "leech"):
+                self.assertNotIn("{", words.say(f"reward {key} note short", a=0, b=1))

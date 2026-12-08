@@ -963,3 +963,8 @@ html[lang=zh] .tstamp .twhy { top: 77px; }
 .wxlayer .wxsun { left: 244px; top: 6px; }
 @keyframes wxrain { from { background-position: 0 0; } to { background-position: -12px 64px; } }
 @keyframes wxwind { from { background-position: 0 0; } to { background-position: 64px 0; } }
+/* ---- Round 20: THORNS and LEECH, on the plate after the name and on the reward card's lines */
+.hudbox .perk { display: inline-grid; place-items: center; width: 13px; height: 13px; margin-left: 2px; background: var(--card-white); box-shadow: inset 0 0 0 1px var(--card-ink); clip-path: var(--round1); color: var(--card-ink); vertical-align: middle; }
+.perk.thorns .pix, .chip.perk.thorns .pix { --fill: var(--mint); }
+.perk.leech .pix, .chip.perk.leech .pix { --fill: var(--coral); }
+.chip.perk { display: inline-flex; align-items: center; gap: 2px; }
