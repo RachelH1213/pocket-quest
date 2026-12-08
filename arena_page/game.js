@@ -1177,6 +1177,8 @@ function peekable(node, view) {
 // between its sound effects and otherwise the same.
 const HAS_MUSIC = typeof music !== "undefined";
 const tunes = HAS_MUSIC ? music : { play() {}, stop() {}, hurry() {}, set() {} };
+// For testing only: ?mute=1 starts the page silent (the speaker key still turns it back on). A player's page is never muted.
+if (new URLSearchParams(location.search).has("mute")) { sfx.toggle(); tunes.set(false); }
 // Which place is being fought for: 0 is first place, and has its own music.
 let SEAT = null;
 
