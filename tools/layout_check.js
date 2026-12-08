@@ -7,7 +7,7 @@
 //   portraits - each creature in a box: its drawn pixels (white edge left out) as a share of the box,
 //               how far its middle is from the box's middle, and how high its feet are over the box's bottom
 // The rules it reports against: rows level, padding equal, panels centred, at most three kinds of writing,
-// creature about 85% of its box, centred, feet about 10% up, a NEW burst whole and on top, plates and tile ribbons inside their card.
+// creature about 85% of its box, centred, feet about 10% up, a NEW burst whole, on top and clear of the name's ribbon, plates and tile ribbons inside their card, every "…" unsmeared, the keys painted, and a title after a run the same as the first.
 function layoutCheck() {
   const stage = document.getElementById("stage");
   const k = stage.getBoundingClientRect().width / stage.clientWidth;
@@ -88,12 +88,34 @@ function layoutCheck() {
     const r = b.getBoundingClientRect(), bb = box(b), on = (x, y) => b.contains(document.elementFromPoint(x, y));
     const whole = bb.x >= S.x - .1 && bb.y >= S.y - .1 && bb.x + bb.w <= S.x + S.w + .1 && bb.y + bb.h <= S.y + S.h + .1;
     const top = [[.5, .5], [.3, .3], [.7, .3], [.3, .7], [.7, .7]].every(([fx, fy]) => on(r.left + fx * r.width, r.top + fy * r.height));
-    return { burst: n(bb.x) + "," + n(bb.y) + " " + n(bb.w) + "x" + n(bb.h), whole, top, ok: whole && top };
+    const over = (a, c) => a.x < c.x + c.w && c.x < a.x + a.w && a.y < c.y + c.h && c.y < a.y + a.h;
+    const clear = ![...b.parentElement.querySelectorAll(".tcname")].some(nm => over(bb, box(nm)));   // never over the name's ribbon
+    return { burst: n(bb.x) + "," + n(bb.y) + " " + n(bb.w) + "x" + n(bb.h), whole, top, clear, ok: whole && top && clear };
   });
   // the number plate and a tile's name ribbon: inside their own card's outline
   report.inside = [...document.querySelectorAll(".tcno, .ctile .tcname")].filter(shown).map(e => {
     const c = box(e.closest(".tcard")), b = box(e);
     return { what: label(e), ok: b.x >= c.x - .1 && b.y >= c.y - .1 && b.x + b.w <= c.x + c.w + .1 && b.y + b.h <= c.y + c.h + .1 };
   });
+  // the keys painted: each one's fill (its ::before) is not its own navy, and its words are not the fill's colour.
+  // On the title, the keys as a whole are compared with the first title this tab saw (kept in sessionStorage): a title
+  // reached after a run must look the same as a fresh one. PRESS START's blink is left out (it is meant to go off).
+  const keySig = b => { const f = getComputedStyle(b, "::before"), w = b.querySelector(":scope > b");
+    return [b.className.replace(/\bpicked\b/, "").trim(), b.disabled, f.backgroundColor, f.content, getComputedStyle(b).isolation, w ? getComputedStyle(w).color : "", b.textContent.trim()].join("|"); };
+  report.keysPainted = [...document.querySelectorAll("#keys button")].filter(shown).map(b => {
+    const fill = getComputedStyle(b, "::before").backgroundColor, w = b.querySelector(":scope > b");
+    return { key: label(b), ok: fill !== getComputedStyle(b).backgroundColor && fill !== "rgba(0, 0, 0, 0)" && (!w || getComputedStyle(w).color !== fill) };
+  });
+  if (stage.classList.contains("titled")) {
+    const now = [document.getElementById("keys").className, ...[...document.querySelectorAll("#keys button")].map(keySig)].join("\n");
+    const first = sessionStorage.getItem("layoutCheck.title");
+    if (!first) sessionStorage.setItem("layoutCheck.title", now);
+    report.title = { ok: !first || first === now, first: !first, ...(first && first !== now ? { was: first, now } : {}) };
+  }
+  // every "…" on the page drawn without the 1px shadow (with it, the dots smear into dashes)
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), smeared = [];
+  while (walk.nextNode()) { const t = walk.currentNode;
+    if (t.nodeValue.includes("…") && t.parentElement && shown(t.parentElement) && getComputedStyle(t.parentElement).textShadow !== "none") smeared.push(label(t.parentElement)); }
+  report.ellipses = { ok: !smeared.length, smeared };
   return report;
 }

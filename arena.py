@@ -983,7 +983,8 @@ def collection_spec(book, page=0, opened=None, tab="cards"):
             spec["open"]["title"] = {"key": card["title"], "name": title,
                                      "why": say(f"why {card['title']}", **card.get("title_fill", {}))}
     else:
-        spec["say"] = spec["empty"] or say("collection say")
+        # an empty book's stage already says how to fill it: the box says what the book is for
+        spec["say"] = say("collection kept") if spec["empty"] else say("collection say")
     return spec
 
 

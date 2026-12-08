@@ -777,7 +777,7 @@ html[lang=en] .thanked .credits { font: 8px/8px "Block", monospace; }   /* the s
 .tcno { position: absolute; left: 0; top: 0; z-index: 2; height: 13px; display: flex; align-items: center; gap: 4px; padding: 0 4px; color: var(--card-white); background: var(--card-ink); clip-path: var(--round2); white-space: nowrap; }
 .tcno b, .tcno span { line-height: 13px; }
 .tcno.shiny .rar { color: var(--yellow); } .tcno.secret .rar { color: var(--lilac); }
-.tcnew { position: absolute; right: -14px; top: -6px; z-index: 5; width: 33px; height: 27px; display: grid; place-items: center; }   /* over the frame and the ribbon, whole */
+.tcnew { position: absolute; right: -38px; top: -6px; z-index: 5; width: 33px; height: 27px; display: grid; place-items: center; }   /* at the frame's top-right corner, past the ribbon's end: never over the name, whole */
 .tcnew > .tcstar { position: absolute; left: 0; top: 0; }
 .tcnew > b { position: relative; line-height: 12px; margin-top: 1px; }
 .tcname { position: absolute; top: 12px; height: 20px; }

@@ -288,13 +288,23 @@ function tick(text, cls = "") { ticker.appendChild(el("div", cls, text)); while 
 // A sentence with its pictures: element names in colour, "♥" as the pixel heart, "→" as the pixel arrow.
 function rich(text) {
   const out = STANDIN.sentence(text || ""), walk = document.createTreeWalker(out, NodeFilter.SHOW_TEXT), found = [];
-  while (walk.nextNode()) if (/[♥→]/.test(walk.currentNode.nodeValue)) found.push(walk.currentNode);
+  while (walk.nextNode()) if (/[♥→…]/.test(walk.currentNode.nodeValue)) found.push(walk.currentNode);
+  // a "…" is drawn without the letters' 1px shadow, which would smear its dots into dashes
   for (const t of found) {
-    const parts = t.nodeValue.split(/([♥→])/).map(part => part === "♥" ? inlinePix("heart") : part === "→" ? el("i", "to inline") : document.createTextNode(part));
+    const parts = t.nodeValue.split(/([♥→…])/).map(part => part === "♥" ? inlinePix("heart") : part === "→" ? el("i", "to inline") : part === "…" ? el("i", "ell", "…") : document.createTextNode(part));
     t.replaceWith(...parts);
   }
   return out;
 }
+// Every "…" on the page, however it got there (a word set straight into a button, a cut), is drawn the same way:
+// the font's own dots in a span without the 1px shadow. One watcher on the whole page, so no part can forget.
+function unsmear(root) {
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), found = [];
+  while (walk.nextNode()) { const t = walk.currentNode; if (t.nodeValue.includes("…") && !t.parentElement?.classList.contains("ell")) found.push(t); }
+  for (const t of found) t.replaceWith(...t.nodeValue.split(/(…)/).filter(Boolean).map(part => part === "…" ? el("i", "ell", "…") : document.createTextNode(part)));
+}
+new MutationObserver(changes => { for (const c of changes) unsmear(c.type === "characterData" ? c.target.parentNode || document.body : c.target); })
+  .observe(document.body, { childList: true, subtree: true, characterData: true });
 function inlinePix(name) { const holder = el("span", "inpix"); holder.appendChild(pix(name)); return holder; }
 let sayBanner = null;
 function say(text, hot) { const lines = el("span", "lines"); lines.append(rich(text)); sayBox.replaceChildren(lines);
@@ -2374,15 +2384,16 @@ const handlers = {
         grid.appendChild(tile); tile.fit = rib.fit;
       });
       box.appendChild(grid);
-      const dots = el("div", "hdots colldots"); for (let i = 0; i < s.of; i++) dots.appendChild(el("i", i === s.page ? "on" : "")); box.appendChild(dots);
+      const dots = el("div", "hdots colldots"); if (s.of > 1) for (let i = 0; i < s.of; i++) dots.appendChild(el("i", i === s.page ? "on" : "")); box.appendChild(dots);
       box.fitText = () => { head.fit(); other.firstChild.fit();
         const both = head.offsetWidth + 30 + other.offsetWidth, x = Math.round((box.offsetWidth - both) / 2);
         head.style.left = x + "px"; other.style.left = x + head.offsetWidth + 30 + "px"; grid.querySelectorAll(".ctile").forEach(t => t.fit()); };
       showPanel(box, "", false); say(s.say);
-      const k = choose([{ label: s.prev, cls: "calm", icon: "back", off: s.page === 0, role: "prev" },
-        { label: s.back, cls: "go", icon: "stop", role: "skip" },
-        { label: s.next, cls: "calm", icon: "play", off: s.page >= s.of - 1, role: "fwd" }], "three");
-      k.then(({ pick: p }) => pick({ move: ["prev", "back", "next"][p] }));
+      // PREV and NEXT only when there is another page to turn to; one page, or none, has BACK alone
+      const paged = s.of > 1, back = { label: s.back, cls: "go", icon: "stop", role: "skip" };
+      const k = paged ? choose([{ label: s.prev, cls: "calm", icon: "back", off: s.page === 0, role: "prev" }, back,
+        { label: s.next, cls: "calm", icon: "play", off: s.page >= s.of - 1, role: "fwd" }], "three") : choose([back]);
+      k.then(({ pick: p }) => pick({ move: paged ? ["prev", "back", "next"][p] : "back" }));
     }
     // its own keys, ahead of the game's: the arrows, Esc, and 1-8
     const keyed = e => {

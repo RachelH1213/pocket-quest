@@ -643,7 +643,8 @@ def _turtle(s):
     _face(s, head, [(18, 52), (30, 51)], "sleepy", (24, 60, "smirk"), takes=("big", "angry"),
           blush=[(14, 58), (34, 57)], size=0.95)
     s.patch = None
-    s.head_x = 56
+    s.head_x = 56                        # its hat sits on the shell...
+    s.looks = "left"                     # ...but its head is out on the left
     del shell
 
 
@@ -1648,6 +1649,7 @@ def _draw(card):
 
     s = Sketch(scale)
     s.head_x, s.dots, s.gloss, s.paint = CX, [], None, []
+    s.looks = None                       # set by a drawing whose head is not where its hat goes (the turtle's)
     if plan:
         _invented(s, plan)
     else:
@@ -1960,7 +1962,7 @@ def _draw(card):
     # which way its head is turned, for a fight to turn it toward its opponent: a creature drawn from the side
     # (a turtle, a slug) looks left; one seen from the front looks at nobody in particular
     hx = s.x(s.head_x)
-    drawn.faces = "left" if hx < CX - 6 else "right" if hx > CX + 6 else None
+    drawn.faces = s.looks or ("left" if hx < CX - 6 else "right" if hx > CX + 6 else None)
     drawn.topper = "crown" if crowned else character
     drawn.face_clear = face_clear
     return drawn

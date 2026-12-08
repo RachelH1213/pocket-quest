@@ -188,6 +188,7 @@ SAYS = {
     "collection": {"zh": "图鉴", "en": "COLLECTION"},
     "collection head": {"zh": "图鉴 · {n} · ★{shiny} · ★★{secret}", "en": "COLLECTION · {n} · ★{shiny} · ★★{secret}"},
     "collection empty": {"zh": "还没有词兽。打一个词，孵出第一只吧。", "en": "No Wordlings yet. Type a word to hatch the first one."},
+    "collection kept": {"zh": "在这里孵出的每一只词兽，都会收进这本图鉴。", "en": "Every Wordling hatched here is kept in this book."},
     "collection say": {"zh": "这个摊位孵出的每一只，最新的在前。点一张看卡片。", "en": "Every Wordling hatched here, newest first. Pick one to see its card."},
     "collection back": {"zh": "返回", "en": "BACK"},
     "page prev": {"zh": "上一页", "en": "PREV"},

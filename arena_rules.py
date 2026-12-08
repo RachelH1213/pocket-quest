@@ -409,7 +409,7 @@ def champion_move(me, foe, rng=random):
     if me.qi >= MAX_QI:
         special, want = me.card["special"], 6.0
         if special == "heal" and me.hp > me.max_hp - 4:
-            want = 0.5
+            want = 0 if me.hp >= me.max_hp else 0.5     # never at full: it would read as a mistake
         if special == "mirror" and not foe_can_hit:
             want = 0
         if special == "venom" and foe.poisoned:

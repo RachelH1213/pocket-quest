@@ -23,6 +23,7 @@ import struct
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 os.environ["POCKETQUEST_SUMMONER"] = "off"
 
@@ -804,6 +805,26 @@ class Creature(unittest.TestCase):
         self.assertEqual(arena.card_view(rules.new_card("slug"))["faces"], "left")
         self.assertIn(creature.draw(rules.new_card("king")).faces, (None, "left", "right"))
 
+    def test_every_creature_says_the_way_its_eyes_look(self):
+        """Its eyes are the pixels a blink changes: well left of the middle, it says left, and a fight turns it on
+        either side (OLD SHELL on the right looked away); near the middle it says nobody and is never turned."""
+        def where(card):
+            d = creature.draw(card); a, b = d.pixels(), d.pixels(blink=True)
+            xs = [i % creature.W for i in range(len(a)) if a[i] != b[i]]
+            return d.faces, sum(xs) / len(xs) - creature.CX
+        rng = random.Random(7)
+        cards = rules.default_thrones() + [rules.new_card(w) for w in ("slug", "turtle", "snail", "worm", "dino", "horse", "lizard")]
+        cards += [rules.new_card("".join(rng.choice("abcdefghijklmnoprstuvwy") for _ in range(rng.randint(3, 8)))) for _ in range(150)]
+        for card in cards:
+            faces, dx = where(card)
+            with self.subTest(word=card["word"], faces=faces, eyes=round(dx, 1)):
+                self.assertEqual(faces, "left" if dx < -6 else "right" if dx > 6 else None)
+                # the page turns it to look at its opponent: the player's to the right, the champion's to the left
+                for side, looks in (("me", "right"), ("foe", "left")):
+                    turned = faces if faces in (None, looks) else looks
+                    self.assertIn(turned, (None, looks), side)
+        self.assertEqual(where(rules.default_thrones()[1])[0], "left")
+
     def test_a_blink_changes_the_eyes_and_nothing_else_about_the_shape(self):
         drawing = creature.draw(rules.new_card("blink", {"eyes": "big"}))
         open_, shut = drawing.pixels(), drawing.pixels(blink=True)
@@ -1551,6 +1572,15 @@ class RoundTwelve(unittest.TestCase):
         language.choose("zh")
         self.assertEqual([words.name_of(c) for c in thrones], ["烈焰", "老壳", "三叶"])
 
+    def test_the_page_leaves_a_creatures_name_in_a_sentence_as_its_card_shows_it(self):
+        """'Old Shell will guard' beside a plate saying OLD SHELL: the page re-cased names; it must not."""
+        js = open(os.path.join(os.path.dirname(__file__), "arena_page", "standin.js"), encoding="utf-8").read()
+        names = js[js.index("const NAMES"):js.index("];", js.index("const NAMES"))]
+        for c in rules.default_thrones():
+            self.assertNotIn(words.name_of(c), names)
+        self.assertNotIn("title(name)", js)
+        self.assertEqual(words.say("did guard", name=words.name_of(rules.default_thrones()[1])), "OLD SHELL guards.")
+
     def test_a_ladder_saved_with_the_old_house_names_still_loads_renamed(self):
         old = rules.default_thrones()
         for card, was in zip(old, ["last train", "night guard", "training dummy"]):
@@ -2110,6 +2140,20 @@ class Weather(unittest.TestCase):
         self.assertEqual(rules.hit(foe, me), 5 + rules.EDGE + 1)       # its edge and the rain
         self.assertIn(str(5 + rules.EDGE + 1), words.intent(me, foe, "strike")[0])
 
+    def test_the_weather_is_rolled_for_each_fight_not_once_a_run(self):
+        """Two RAINY fights in a row is chance: each fight rolls its own, and shows the one it rolled."""
+        for seed in range(1, 40):
+            rolled = []
+            def roll(rng=None):
+                rolled.append(("sunny", "rainy", "windy")[len(rolled) % 3]); return rolled[-1]
+            with unittest.mock.patch.object(rules, "pick_weather", side_effect=roll):
+                stage, _, _ = run("hotpot", seed)
+            if len(stage.weathers) >= 2:
+                break
+        self.assertGreaterEqual(len(stage.weathers), 2)
+        self.assertEqual(len(rolled), len(stage.weathers))              # one roll a fight
+        self.assertEqual([w["key"] for w in stage.weathers], rolled)    # each fight shows its own
+
     def test_every_fight_has_weather_on_the_challenge_and_the_fight(self):
         stage, roll, ladder = run("hotpot", 4)
         self.assertTrue(stage.weathers and all(w["key"] in rules.WEATHERS for w in stage.weathers))
@@ -2165,6 +2209,18 @@ class Perks(unittest.TestCase):
             language.choose(code)
             for key in ("thorns", "leech"):
                 self.assertNotIn("{", words.say(f"reward {key} note short", a=0, b=1))
+
+
+class ChampionHeal(unittest.TestCase):
+    def test_a_champion_never_heals_at_full_hp_and_now_and_then_when_a_little_hurt(self):
+        """'uses HEAL, but is already at full HP' read as a bug."""
+        card = rules.new_card("medic", {"special": "heal", "temper": "steady"})
+        rng = random.Random(3)
+        for hurt, want in ((0, False), (2, True)):
+            me, foe = rules.Fighter(card), rules.Fighter(rules.new_card("poke"))
+            me.qi, foe.qi, me.hp = rules.MAX_QI, 1, me.max_hp - hurt
+            picks = {rules.champion_move(me, foe, rng) for _ in range(800)}
+            self.assertEqual("special" in picks, want, hurt)
 
 
 class Balance(unittest.TestCase):
