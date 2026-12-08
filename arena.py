@@ -867,7 +867,9 @@ def title_spec_of(key, title, why, found, new, card):
     """The stamp at the end of a run."""
     return {"kind": "title", "key": key, "title": say("title earned"), "name": title, "why": why,
             "found": found, "new": say("title new") if new else "", "element": card["element"],
-            "paras": [{"bold": title, "text": why}, {"text": found}], "say": f"{title}: {why}"}
+            "paras": [{"bold": title, "text": why}, {"text": found}],
+            # the box under it does not repeat the stamp: it says there are more to find
+            "say": say("title hook new" if new else "title hook", hook=say("title hook", of=len(rules.TITLE_IDS)), of=len(rules.TITLE_IDS))}
 
 
 # ------------------------------------------------------------- round a visit

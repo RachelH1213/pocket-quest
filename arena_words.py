@@ -526,6 +526,8 @@ SAYS = {
     "titles found": {"zh": "已获称号 {n}/{of}", "en": "TITLES FOUND {n}/{of}"},
     "title earned": {"zh": "你的称号", "en": "YOUR TITLE"},
     "title new": {"zh": "新!", "en": "NEW!"},
+    "title hook": {"zh": "一共有 {of} 个称号。再玩一局，赢下一个！", "en": "{of} titles to find. Play again for another one!"},
+    "title hook new": {"zh": "发现新称号！{hook}", "en": "New title found! {hook}"},
     "title locked": {"zh": "???", "en": "???"},
     "titles tab": {"zh": "称号 {n}/{of}", "en": "TITLES {n}/{of}"},
     "creatures tab": {"zh": "怪兽 {n}", "en": "WORDLINGS {n}"},
