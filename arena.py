@@ -691,7 +691,11 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
     chips = [{"text": say("title", title=title), "kind": "gold"}]
     if seat is not None:
         out = ladder.take(seat, card)
-        stage.lobby(seat_views(ladder), None, seat, "")
+        seats = seat_views(ladder)
+        if seat == 0:   # the page drops it in bare and lets the crown land on it
+            bare = creature.draw(dict(card, crowned=False))
+            seats[0]["card"]["bare"] = {"pixels": bare.pixels(), "blink": bare.pixels(blink=True), "span": bare.span}
+        stage.lobby(seats, None, seat, "")
         paras = [{"text": say("on the stage now", name=name_of(card), out=name_of(out))}]
         if seat == 0:
             paras.append({"text": say("grew a crown"), "soft": True})

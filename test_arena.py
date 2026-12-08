@@ -1649,3 +1649,19 @@ class RoundFifteen(unittest.TestCase):
         self.assertEqual(stage.asked, 2)
         self.assertEqual(stage.refusal, words.say("no word"))
         self.assertEqual(stage.egg_word, "啊；啊")
+
+    def test_a_new_champion_is_handed_over_bare_so_its_crown_can_land(self):
+        """Round 15 E: the page drops the new champion in without its crown and lets the crown land on it,
+        so the lobby that seats it carries the same creature drawn bare; no other seat carries one."""
+        language.choose("en")
+        for seed in range(40):
+            stage, _, ladder = run("hotpot", seed)
+            if stage.won and ladder.cards[0]["word"] == "hotpot":
+                break
+        else:
+            self.fail("forty careful runs and nobody reached the top")
+        top = stage.seats[0]["card"]
+        self.assertIn("bare", top)
+        self.assertNotIn(creature.GOLD, top["bare"]["pixels"])
+        self.assertIn(creature.GOLD, top["pixels"])
+        self.assertFalse(any("bare" in seat["card"] for seat in stage.seats[1:]))
