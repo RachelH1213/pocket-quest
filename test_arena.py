@@ -1388,6 +1388,29 @@ class Menu(unittest.TestCase):
                          [words.say(k) for k in ("note charge", "note guard", "note strike", "needs 3")])
 
 
+    def test_the_help_has_a_glossary_of_every_temper_and_special_in_the_game_s_own_lines(self):
+        for chosen in ("en", "zh"):
+            language.chosen = chosen
+            try:
+                card = words.help_card()
+                self.assertEqual(len(card["tabs"]), 3)
+                self.assertEqual([t for t, _, _ in card["tempers"]], list(rules.TEMPERS))
+                self.assertEqual([sp for sp, _, _ in card["specials"]], list(rules.SPECIALS))
+                for ident, shown, line in card["tempers"] + card["specials"]:
+                    self.assertEqual((shown, line), (words.name(ident), words.does(ident)))
+            finally:
+                language.chosen = "en"
+
+    def test_full_screen_is_a_row_of_the_settings_and_the_f_key(self):
+        page = words.for_the_page()
+        self.assertTrue(page["menu"]["full_screen_row"])
+        self.assertIn("F", [key for key, _ in page["help"]["keys"]])
+        with open(os.path.join(arena_web.PAGE, "game.js"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("requestFullscreen", text)
+        self.assertIn("fullscreenchange", text)
+        self.assertIn("if (fullAble()) row(M.full_screen_row", text)   # hidden where the browser cannot
+
     def test_no_native_tooltips_anywhere(self):
         """A hovering browser tooltip is not the game's own look: names for screen readers go in aria-label."""
         import re

@@ -845,10 +845,24 @@ html[lang=zh] .tcseat > b { letter-spacing: 0; }   /* a Chinese seat line stays 
 .opt.close { height: 19px; padding: 0 7px 0 2px; display: flex; align-items: center; gap: 4px; }
 .opt.close .keycap { position: relative; left: 0; top: 0; margin: 0; }
 .opt:active:not(:disabled) { transform: translateY(1px); }
-.sheetfoot { position: absolute; left: 22px; right: 16px; bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sheetfoot { position: absolute; right: 16px; bottom: 10px; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.sheetfoot .close { margin-top: 4px; }
 .sheetfoot small { color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .helpcols { position: absolute; left: 16px; right: 16px; top: 23px; display: grid; grid-template-columns: max-content max-content max-content; justify-content: space-between; }
 .hcol { display: flex; flex-direction: column; gap: 2px; height: 113px; }
+.hcol:last-child { gap: 0; }
+.helptabs { position: absolute; top: -3px; display: flex; align-items: center; gap: 3px; }
+.helptab { cursor: pointer; }
+.helptab:not(.on) { filter: saturate(.35) brightness(.92); }
+.helptab:not(.on) .tcbwords { color: var(--soft); }
+.tabkey { position: relative; width: 15px; height: 15px; }
+.tabkey .keycap { left: 0; }
+.helpcols.p1, .helpcols.p2 { display: block; }
+.glossary { display: grid; grid-template-columns: max-content max-content 1fr; column-gap: 6px; row-gap: 3px; align-items: center; }
+.helpcols.p1 .glossary { row-gap: 12px; margin-top: 10px; }
+.glossary .hrow { display: contents; }
+.glossary .hrow > svg { width: 8px; height: 8px; }
+.helpcols.p1 .hclose, .helpcols.p2 .hclose { position: absolute; right: 0; top: 94px; }
 .hclose { margin-top: auto; align-self: flex-start; }
 .hrow > span:last-child { color: var(--soft); }
 .hhead { height: 15px; color: var(--soft); }

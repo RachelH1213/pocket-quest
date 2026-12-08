@@ -103,6 +103,7 @@ SAYS = {
     "chinese": {"zh": "中文", "en": "中文"},
     "on the title": {"zh": "在标题画面切换", "en": "change on the title screen"},
     "how to play row": {"zh": "玩法", "en": "HOW TO PLAY"},
+    "full screen row": {"zh": "全屏", "en": "FULL SCREEN"},
     "show": {"zh": "打开", "en": "OPEN"},
     "restart": {"zh": "重新开始", "en": "RESTART"},
     "settings foot": {"zh": "Wordlings · {credits}", "en": "Wordlings · {credits}"},
@@ -110,15 +111,19 @@ SAYS = {
     "help edge": {"zh": "克制：伤害 +{n}", "en": "beats it: +{n} damage"},
     "help moves": {"zh": "招式", "en": "MOVES"},
     "help controls": {"zh": "按键", "en": "CONTROLS"},
+    "help tempers": {"zh": "性格", "en": "TEMPERS"},
+    "help specials": {"zh": "绝招", "en": "SPECIALS"},
     "ctl choose": {"zh": "选招", "en": "choose"},
     "ctl confirm": {"zh": "确定", "en": "confirm"},
     "ctl skip": {"zh": "跳过 / 关闭", "en": "skip / close"},
     "ctl help": {"zh": "帮助", "en": "help"},
     "ctl start over": {"zh": "从头再来", "en": "start over"},
+    "ctl full screen": {"zh": "全屏", "en": "full screen"},
     # the keys a button answers to, on a small keycap at its left: a keyboard's own labels, the same in both languages
     "key enter": {"zh": "ENTER", "en": "ENTER"},
     "key esc": {"zh": "ESC", "en": "ESC"},
     "key back": {"zh": "←", "en": "←"},
+    "key next": {"zh": "→", "en": "→"},
     "waiting": {"zh": "连不上游戏，正在重连…", "en": "CONNECTION LOST. RECONNECTING…"},
 
     # ---- the frame round a visit: the title, how to play, nobody there, the end
@@ -543,7 +548,7 @@ def for_the_page():
     words["language"] = language.chosen
     words["menu"] = {key.replace(" ", "_"): say(key) for key in (
         "settings", "music", "effects", "on", "off", "language row", "english", "chinese", "on the title",
-        "how to play row", "show", "start over", "restart", "sure", "close")}
+        "how to play row", "full screen row", "show", "start over", "restart", "sure", "close")}
     words["menu"]["foot"] = say("settings foot", credits=credits())
     words["help"] = help_card()
     return words
@@ -567,8 +572,13 @@ def help_card():
             ("charge", "note charge"), ("guard", "note guard"), ("strike", "note strike"), ("special", "needs 3"))],
         "controls": say("help controls"),
         "keys": [["1-4", say("ctl choose")], [say("key enter"), say("ctl confirm")], [say("key esc"), say("ctl skip")],
-                 ["?", say("ctl help")], ["!", say("ctl start over")]],
+                 ["?", say("ctl help")], ["F", say("ctl full screen")], ["!", say("ctl start over")]],
         "close": say("close"),
+        # two more pages: each temper and each special in one line, the lines the game already uses for them
+        "tabs": [say("how to play row"), say("help tempers"), say("help specials")],
+        "tempers": [[t, name(t), does(t)] for t in rules.TEMPERS],
+        "specials": [[sp, name(sp), does(sp)] for sp in rules.SPECIALS],
+        "page_keys": [say("key back"), say("key next")],
     }
 
 

@@ -548,6 +548,7 @@ const ICON = {
   play: [".#......", ".##.....", ".###....", ".####...", ".####...", ".###....", ".##.....", ".#......"],
   back: ["......#.", ".....##.", "....###.", "...####.", "...####.", "....###.", ".....##.", "......#."],
   stop: ["........", ".######.", ".######.", ".######.", ".######.", ".######.", ".######.", "........"],
+  rarrow: ["........", ".....#..", ".....##.", ".#######", ".....##.", ".....#..", "........", "........"],
   larrow: ["........", "..#.....", ".##.....", "#######.", ".##.....", "..#.....", "........", "........"],
   plus: ["...##...", "...##...", "...##...", "########", "########", "...##...", "...##...", "...##..."],
   skip: ["#...#...", "##..##..", "###.###.", "########", "########", "###.###.", "##..##..", "#...#..."],
@@ -560,7 +561,7 @@ function icon(name) {
 }
 // The key that presses a button, on a small keycap at its left edge: a digit on a row of choices, ENTER on a single
 // button, the arrow and ESC on how-to's BACK and SKIP. Outside the flow, so the words stay centred in the button.
-function keycap(b, text) { if (!text) return; const k = el("span", "keycap"); k.setAttribute("aria-hidden", "true"); k.appendChild(text === "←" ? icon("larrow") : el("i", "", text)); b.appendChild(k); }
+function keycap(b, text) { if (!text) return; const k = el("span", "keycap"); k.setAttribute("aria-hidden", "true"); k.appendChild(text === "←" ? icon("larrow") : text === "→" ? icon("rarrow") : el("i", "", text)); b.appendChild(k); }
 const ROLE_KEY = { back: "key_back", next: "key_enter", skip: "key_esc" };
 const ACT_CLS = { charge: "charge", guard: "guard", strike: "attack", special: "special" };
 function choose(options, layout = "") {
@@ -2346,25 +2347,54 @@ function settingsCard() {
   const here = !$("lang").hidden, now = W.language;
   row(M.language_row, seg([["en", M.english], ["zh", M.chinese]], now, v => { if (v !== now) switchLanguage(); }, !here), ...(here ? [] : [el("small", "snote", M.on_the_title)]));
   row(M.how_to_play_row, optButton(M.show, "go", () => openMenu("help", false, "settings")));
+  if (fullAble()) row(M.full_screen_row, seg([[true, M.on], [false, M.off]], fullNow(), v => setFull(v)));
   const again = optButton(armed && Date.now() - armed < 3000 ? M.sure : M.restart, "danger" + (armed ? " sure" : ""), () => {
     if (armed && Date.now() - armed < 3000) { post({ restart: true }).then(() => setTimeout(() => location.reload(), 400)); return; }
     armed = Date.now(); menuSync(); setTimeout(() => { if (Date.now() - armed >= 3000) { armed = 0; menuSync(); } }, 3100); });
   row(M.start_over, again);
   card.appendChild(rows);
-  const foot = el("div", "sheetfoot"); foot.append(el("small", "", M.foot), closeButton()); card.appendChild(foot);
+  const foot = el("div", "sheetfoot"); foot.append(...M.foot.split(" · ").map(line => el("small", "", line)), closeButton()); card.appendChild(foot);
   return card;
 }
+// The help card has three pages on three tabs: how to play, the tempers, the specials (← → or a click).
+let helpPage = 0;
 function helpCard() {
-  const H = W.help, card = sheet("help", 470, 148, H.title), cols = el("div", "helpcols");
+  const H = W.help, card = sheet("help", 470, 148, H.tabs[helpPage]), cols = el("div", "helpcols p" + helpPage);
   const col = (head, ...items) => { const c = el("div", "hcol"); c.append(el("b", "hhead", head), ...items); cols.appendChild(c); };
-  const wheel = el("span", "hwheel"); H.wheel.forEach((e, i) => { if (i) { const to = el("i", "to"); to.setAttribute("aria-label", H.beats); wheel.appendChild(to); } wheel.appendChild(elementChip(e)); });
   const shut = closeButton(); shut.classList.add("hclose");
-  col(H.elements, wheel, el("span", "hline", H.edge), shut);
-  col(H.moves, ...H.actions.map(([act, name, line]) => { const r = el("span", "hrow " + ACT_CLS[act]); r.append(icon(act), el("b", "", name), el("span", "", line)); return r; }));
-  col(H.controls, ...H.keys.map(([key, what]) => { const r = el("span", "hrow keyrow"); const k = el("span", "kslot"); keycap(k, key); r.append(k, el("span", "", what)); return r; }));
+  if (helpPage === 0) {
+    const wheel = el("span", "hwheel"); H.wheel.forEach((e, i) => { if (i) { const to = el("i", "to"); to.setAttribute("aria-label", H.beats); wheel.appendChild(to); } wheel.appendChild(elementChip(e)); });
+    col(H.elements, wheel, el("span", "hline", H.edge), shut);
+    col(H.moves, ...H.actions.map(([act, name, line]) => { const r = el("span", "hrow " + ACT_CLS[act]); r.append(icon(act), el("b", "", name), el("span", "", line)); return r; }));
+    col(H.controls, ...H.keys.filter(([key]) => key !== "F" || fullAble()).map(([key, what]) => { const r = el("span", "hrow keyrow"); const k = el("span", "kslot"); keycap(k, key); r.append(k, el("span", "", what)); return r; }));
+  } else {
+    const list = helpPage === 1 ? H.tempers : H.specials, rows = el("div", "glossary");
+    for (const [id, name, line] of list) { const r = el("span", "hrow"); r.append(helpPage === 1 ? pix(TEMPER_PIX[id]) : icon("special"), el("b", "", name), el("span", "", line)); rows.appendChild(r); }
+    cols.append(rows, shut);
+  }
   card.appendChild(cols);
+  // the tabs along the top edge, the page shown lit, with the keys that turn them at either end
+  card.querySelector(".sheettitle").remove();
+  const tabs = el("div", "helptabs"), ribs = H.tabs.map((text, i) => {
+    const r = tcBanner("helptab" + (i === helpPage ? " on" : ""), "water", false, text);
+    r.setAttribute("role", "tab"); r.setAttribute("aria-selected", i === helpPage);
+    r.addEventListener("click", () => { if (helpPage !== i) { helpPage = i; sfx.tick(); menuSync(); } });
+    return r; });
+  const end = text => { const k = el("span", "tabkey"); keycap(k, text); return k; };
+  tabs.append(end(H.page_keys[0]), ...ribs, end(H.page_keys[1])); card.appendChild(tabs);
+  card.fitText = () => { ribs.forEach(r => r.fit()); tabs.style.left = Math.round((470 - tabs.offsetWidth) / 2) + "px"; };
   return card;
 }
+// Full screen, where the browser offers it: the row and the F key both say what the document really is.
+const fullAble = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+const fullNow = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function setFull(on) {
+  if (!fullAble() || on === fullNow()) return;
+  const d = document, root = d.documentElement;
+  const done = on ? (root.requestFullscreen || root.webkitRequestFullscreen).call(root) : (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+  if (done && done.catch) done.catch(() => menuSync());
+}
+for (const ev of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(ev, () => menuSync());
 // Over the middle of the stage, on whole pixels.
 function placeSheet(card) {
   const k = app.getBoundingClientRect().width / app.offsetWidth, a = app.getBoundingClientRect(), s = stageEl.getBoundingClientRect();
@@ -2375,6 +2405,7 @@ function openMenu(kind, arm = false, from = null) {
   if (kind === "settings" && arm) { if (menuShown() === "settings" && armed && Date.now() - armed < 3000) { post({ restart: true }).then(() => setTimeout(() => location.reload(), 400)); return; }
     armed = Date.now(); setTimeout(() => { if (Date.now() - armed >= 3000) { armed = 0; menuSync(); } }, 3100); }
   if (kind === "settings" && !arm && menuShown() !== "settings") armed = 0;
+  if (kind === "help" && menuShown() !== "help") helpPage = 0;
   menuFrom = from; veil.dataset.kind = kind; veil.hidden = false; app.classList.add("menued");
   menuSync(true);
   // the menu is somebody there: the game's clock (arena.py, IDLE_AFTER) is told so while it stays open
@@ -2396,12 +2427,15 @@ addEventListener("keydown", e => {
   const open = menuShown(), typing = e.target && e.target.tagName === "INPUT";
   if (!open) {
     if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === "?" || e.key === "h" || e.key === "H")) { e.preventDefault(); e.stopImmediatePropagation(); openMenu("help"); }
+    else if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === "f" || e.key === "F") && fullAble()) { e.preventDefault(); e.stopImmediatePropagation(); setFull(!fullNow()); }
     return;
   }
   e.stopImmediatePropagation();
   if (e.key === "Escape") { e.preventDefault(); closeMenu(); }
   else if (e.key === "?" || e.key === "h" || e.key === "H") { e.preventDefault(); if (open !== "help") openMenu("help", false, open); }
   else if (e.key === "!") { e.preventDefault(); openMenu("settings", true); }
+  else if (open === "help" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { e.preventDefault(); helpPage = (helpPage + (e.key === "ArrowLeft" ? 2 : 1)) % 3; sfx.tick(); menuSync(); }
+  else if ((e.key === "f" || e.key === "F") && !typing) { e.preventDefault(); setFull(!fullNow()); }
 }, true);
 
 // A page that has just loaded is handed what is standing on the stage and
