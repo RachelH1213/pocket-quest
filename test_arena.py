@@ -961,7 +961,7 @@ class Run(unittest.TestCase):
         first = roll.sheets[0]
         self.assertTrue(any(isinstance(line, creature.Picture) for line in first))
         text = " ".join(line for line in first if isinstance(line, str))
-        self.assertIn("hotpot", text)
+        self.assertIn("HOTPOT", text)
         self.assertIn("MADE BY PROGRAM", text)   # the summoner is off in tests
         self.assertLess(stage.calls.index("hatched"), stage.calls.index("open"))
 
@@ -1113,7 +1113,7 @@ class Visit(unittest.TestCase):
         calls = [c for c in stage.calls if c in ("title", "howto", "lobby", "thanks")]
         self.assertEqual(calls, ["title", "howto", "howto", "howto", "howto", "lobby", "thanks"])
         self.assertEqual(stage.calls[-1], "thanks")
-        self.assertEqual(stage.goodbye["name"], "hotpot")
+        self.assertEqual(stage.goodbye["name"], "HOTPOT")
         self.assertEqual(stage.goodbye["printer"], words.say("at the printer"))
         self.assertIn(words.MAKER["en"], stage.goodbye["credits"])
         self.assertEqual(stage.goodbye["line"], words.say("goodbye"))
@@ -1410,6 +1410,15 @@ class Menu(unittest.TestCase):
         self.assertIn("requestFullscreen", text)
         self.assertIn("fullscreenchange", text)
         self.assertIn("if (fullAble()) row(M.full_screen_row", text)   # hidden where the browser cannot
+
+    def test_a_creature_is_named_in_a_sentence_as_its_card_shows_it(self):
+        self.assertEqual(words.name_of({"name": "lava"}), "LAVA")
+        self.assertEqual(words.name_of({"name": "火锅"}), "火锅")
+
+    def test_the_still_there_button_shows_its_enter_key(self):
+        with open(os.path.join(arena_web.PAGE, "game.js"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("b.appendChild(top); keycap(b, W.key_enter); card.appendChild(b);", text)
 
     def test_no_native_tooltips_anywhere(self):
         """A hovering browser tooltip is not the game's own look: names for screen readers go in aria-label."""

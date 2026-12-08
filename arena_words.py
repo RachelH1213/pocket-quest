@@ -525,7 +525,7 @@ def name_of(card):
     """What a creature is called: its word, or the station's name for its own."""
     if card.get("station"):
         return name(card["word"])
-    return card["name"]
+    return card["name"].upper()     # as its card shows it, in a sentence too ("LAVA will guard")
 
 
 def rank(seat):

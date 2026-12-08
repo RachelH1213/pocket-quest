@@ -2170,12 +2170,13 @@ const handlers = {
   async still_there(c) {
     const s = c.spec, veil = el("div", "still"), card = el("div", "card pill stillcard"), count = bigWord(String(s.seconds), "count");
     card.append(ribbon(s.title), count, el("p", "", s.note));
-    const b = el("button", "key pill go solo"), top = el("b"); b.type = "button"; top.append(icon("play"), el("span", "", s.button)); b.appendChild(top); card.appendChild(b);
+    const b = el("button", "key pill go solo"), top = el("b"); b.type = "button"; top.append(icon("play"), el("span", "", s.button)); b.appendChild(top); keycap(b, W.key_enter); card.appendChild(b);
     veil.appendChild(card); app.appendChild(veil); centred(b.firstChild); sfx.alarm();
+    const enter = e => { if (e.key === "Enter" && !menuShown()) { e.preventDefault(); b.click(); } }; addEventListener("keydown", enter);
     let left = s.seconds;
     const timer = setInterval(() => { left = Math.max(0, left - 1); count.firstChild.textContent = String(left); sfx.tick(); }, 1000);
     try { await question(c, new Promise(done => b.addEventListener("click", () => done({ here: true })))); }
-    finally { clearInterval(timer); veil.remove(); }
+    finally { clearInterval(timer); veil.remove(); removeEventListener("keydown", enter); }
   },
   // The goodbye: thanks, the player's creature waving, where the paper is, who made it, and the way back.
   async thanks(c) {
