@@ -219,6 +219,8 @@ class Terminal:
             self._line("  == " + card["title"] + " ==")
             self._line("  " + card["elements"] + ": " + " > ".join(words.name(e) for e in card["wheel"]) + "  (" + card["edge"] + ")")
             self._line("  " + card["moves"] + ": " + " · ".join(f"{name} {line}" for _, name, line in card["actions"]))
+            for tab, entries in ((card["tabs"][1], card["tempers"]), (card["tabs"][2], card["specials"])):
+                self._line("  " + tab + ": " + " · ".join(f"{name} {line}" for _, name, line in entries))
         self._line()
         self._line("-" * 44)
         self._line(_status(say("you"), me))
