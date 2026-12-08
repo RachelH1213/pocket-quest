@@ -784,6 +784,14 @@ class Creature(unittest.TestCase):
         self.assertNotIn(creature.GOLD, creature.draw(plain).pixels())
         self.assertIn(creature.GOLD, creature.draw(crowned).pixels())
 
+    def test_a_creature_drawn_from_the_side_says_which_way_it_looks(self):
+        """A fight turns it to face its opponent: the slug looked away from the champion."""
+        slug = creature.draw(rules.new_card("slug"))
+        self.assertEqual(slug.character, "slug")
+        self.assertEqual(slug.faces, "left")
+        self.assertEqual(arena.card_view(rules.new_card("slug"))["faces"], "left")
+        self.assertIn(creature.draw(rules.new_card("king")).faces, (None, "left", "right"))
+
     def test_a_blink_changes_the_eyes_and_nothing_else_about_the_shape(self):
         drawing = creature.draw(rules.new_card("blink", {"eyes": "big"}))
         open_, shut = drawing.pixels(), drawing.pixels(blink=True)

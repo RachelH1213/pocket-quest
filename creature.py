@@ -1430,6 +1430,7 @@ class Drawing:
     """A creature, drawn. Ink for the paper, labelled pixels for the page."""
 
     third_eye = False                            # whether it wears the rare third eye
+    faces = None                                 # "left", "right", or None for a creature seen from the front
 
     def __init__(self, base, ink, blink, element, character, hue, palette, shut=None, tone=None):
         self._base, self._ink, self._blink = base, ink, blink
@@ -1956,6 +1957,10 @@ def _draw(card):
     tones = ({i: c for i, c in tone.items() if not seen[i]}, {i: c for i, c in tone.items() if not shut_eyes[i]})
     drawn = Drawing(base, ink, blink, element, character, hue, palette, shut, tones)
     drawn.third_eye = third
+    # which way its head is turned, for a fight to turn it toward its opponent: a creature drawn from the side
+    # (a turtle, a slug) looks left; one seen from the front looks at nobody in particular
+    hx = s.x(s.head_x)
+    drawn.faces = "left" if hx < CX - 6 else "right" if hx > CX + 6 else None
     drawn.topper = "crown" if crowned else character
     drawn.face_clear = face_clear
     return drawn

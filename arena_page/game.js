@@ -1196,7 +1196,15 @@ const arena = {
     clearStage(); backdrop("fight"); STANDIN.mine(me.name);
     tunes.hurry(false); tunes.play(SEAT === 0 ? "boss" : "battle");
     this.dimmer = el("div", "dim"); this.banner = el("div", "banner"); fx.append(this.dimmer, this.banner);
+    // A creature drawn from the side is turned to look at its opponent: the champion on the right looks left, the player's
+    // looks right. Its letters are mirrored, so everything measured from them (its front, a shield) agrees.
+    const turned = (card, side) => {
+      if (!card.faces || card.faces === (side === "me" ? "right" : "left")) return card;
+      const flip = s => s && Array.from({ length: SIDE }, (_, y) => [...s.slice(y * SIDE, y * SIDE + SIDE)].reverse().join("")).join("");
+      return Object.assign({}, card, { pixels: flip(card.pixels), blink: flip(card.blink), faces: side === "me" ? "right" : "left" });
+    };
     const make = (view, side) => {
+      view = Object.assign({}, view, { card: turned(view.card, side) });
       // One plate: who and what it is; its life; its energy, temper and special. Nothing is written on the sky.
       const box = el("div", "hudbox pill " + side), r1 = el("div", "r r1"), life = el("div", "r r2 life"), segs = el("span", "segs"), r3 = el("div", "r r3");
       const hp = el("span", "hp"), pips = el("span", "pips"), tag = el("span", "tag", W.poisoned);

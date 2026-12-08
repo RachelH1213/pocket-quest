@@ -92,7 +92,7 @@ SAYS = {
     "printing": {"zh": "纸正在出来，在打印机那边", "en": "PAPER IS COMING OUT OF THE PRINTER"},
     "sure": {"zh": "确定从头再来？", "en": "REALLY START OVER?"},
     "look at": {"zh": "看卡片", "en": "LOOK AT THE CARD OF"},
-    "waiting": {"zh": "连不上游戏，正在重连…", "en": "LOST THE GAME. TRYING AGAIN…"},
+    "waiting": {"zh": "连不上游戏，正在重连…", "en": "CONNECTION LOST. RECONNECTING…"},
 
     # ---- the frame round a visit: the title, how to play, nobody there, the end
     "tagline": {"zh": "打一个词，孵一只怪兽，坐上王座。", "en": "Type a word. Hatch a monster. Take the throne."},

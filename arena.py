@@ -192,6 +192,7 @@ def card_view(card):
         "palette": drawing.palette,
         "character": drawing.character,
         "span": drawing.span,
+        "faces": drawing.faces,
     }
 
 
