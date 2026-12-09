@@ -45,7 +45,7 @@ fit(); addEventListener("resize", () => { fit(); cancelAnimationFrame(refit); re
   if (LOBBY && stageEl.classList.contains("lobby")) drawLobby(LOBBY, true);
   else if (stageEl.classList.contains("titled")) {
     // the sky and the bunting are drawn to the stage's size: a window that changes shape gets them drawn again
-    backdrop(stageEl.dataset.bg || "lobby"); scene.querySelector(".bunting")?.replaceWith(bunting(stageEl.clientWidth)); logoRoom(); }
+    backdrop(stageEl.dataset.bg || "lobby"); scene.querySelector(".bunting")?.replaceWith(bunting(titleBunting())); logoRoom(); }
   else if (arena.parts && hud.childElementCount) arena.fitPlates(); }); });
 document.documentElement.className = new URLSearchParams(location.search).get("look") || localStorage.look || "soda";
 const themed = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -2268,13 +2268,24 @@ function castOf(views, pop) {
 // behind one.
 // The name sits a fixed distance over the creatures' heads, not at the top of the stage, so a tall stage opens no hole
 // between them: the sky above takes the slack. Never higher than under the bunting.
+// On the title the three buttons sit in the stage's top-right corner: the bunting is strung up to 4px short of them, so
+// no pennant hangs behind a button, and the big name keeps 4px below them wherever the two would meet.
+const STAGE_PX = () => { const S = stageEl.getBoundingClientRect(); return { S, zk: S.width / stageEl.offsetWidth }; };
+function toolsBox() {
+  const t = $("tools").getBoundingClientRect(), { S, zk } = STAGE_PX();
+  if (!app.classList.contains("ontitle") || !t.width) return null;
+  return { left: (t.left - S.left) / zk - 1, bottom: (t.bottom - S.top) / zk - 1 };
+}
+function titleBunting() { const t = toolsBox(); return t ? Math.max(0, Math.floor(t.left) - 4) : stageEl.clientWidth; }
 function placeLogo() {
   const box = scene.querySelector(".bigword.logo"), logo = box?.querySelector(".title"), row = scene.querySelector(".cast");
   if (!logo || !row || !row.children.length) return;
   const zk = stageEl.getBoundingClientRect().width / stageEl.clientWidth, S = scene.getBoundingClientRect();
   const heads = Math.min(...[...row.children].map(a => a.getBoundingClientRect().top + parseFloat(a.style.getPropertyValue("--topx")) * zk));
   const want = (heads - S.top) / zk - LOGO_GAP - logo.getBoundingClientRect().height / zk;
-  box.style.top = Math.max(LOGO_TOP, Math.round(want)) + "px";
+  const t = toolsBox(), L = logo.getBoundingClientRect(), right = (L.right - S.left) / zk;
+  const floor = t && right + 4 > t.left ? Math.ceil(t.bottom) + 4 : LOGO_TOP;
+  box.style.top = Math.max(floor, Math.round(want)) + "px";
 }
 const LOGO_TOP = 16, LOGO_GAP = 10;
 function logoRoom() {
@@ -2391,8 +2402,9 @@ const handlers = {
       scene.appendChild(bigWord(s.logo, "logo"));
       say(s.tagline); tunes.hurry(false); tunes.play("lobby");
     }
-    castOf(s.creatures, !fresh);   // the first few simply stand there; the ones after pop in
     $("lang").hidden = false;
+    scene.querySelector(".bunting")?.replaceWith(bunting(titleBunting()));   // now the three buttons are in their corner
+    castOf(s.creatures, !fresh);   // the first few simply stand there; the ones after pop in
     let off = () => {};
     const pressed = new Promise(done => {
       const go = e => { if (e.type === "keydown" && (e.key === "!" || e.metaKey || e.ctrlKey || e.altKey || e.key === "Tab")) return;

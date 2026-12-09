@@ -853,6 +853,14 @@ html[lang=zh] .tcseat > b { letter-spacing: 0; }   /* a Chinese seat line stays 
 /* ---- Round 18: the settings menu and the help card. The page's own, over the stage in the card's material. */
 .menuveil { position: absolute; inset: 0; z-index: 40; background: color-mix(in srgb, var(--card-ink) 45%, transparent); }
 #app.menued #top { position: relative; z-index: 41; }
+/* the title has no header band: the frame takes its height (the cabinet's 2px padding stays) and the sky the slack; the
+   three buttons sit in the stage's top-right corner, 3px inside it, under the frame's top bar (12px, too thin for them):
+   2 padding + 1 bezel margin + 3 bezel padding + 12 top bar + 1 stage border + 3 = 22 from the top, 2 + 1 + 3 + 1 + 3 = 10
+   from the right. The bunting stops short of them and the big name keeps below them (game.js) */
+#app.ontitle { grid-template-rows: minmax(0, 1fr) auto; }
+#app.ontitle #top { position: absolute; top: 22px; right: 10px; z-index: 6; }
+#app.ontitle.menued #top { position: absolute; z-index: 6; }   /* under the dimming with the rest of the stage, never over a card */
+#app.ontitle #tools { margin-top: 0; padding-right: 0; }
 .sheet { position: absolute; color: var(--card-ink); }
 .sheet .sheettitle { position: absolute; top: -3px; }
 .sheetrows { position: absolute; left: 18px; right: 18px; top: 22px; display: grid; grid-template-columns: max-content 1fr; grid-auto-rows: 16px; column-gap: 14px; row-gap: 4px; align-items: center; }

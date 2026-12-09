@@ -137,6 +137,17 @@ function layoutCheck() {
   { const top = document.querySelector("#top"), tools = document.querySelector("#tools");
     if (top && tools) { const t = top.getBoundingClientRect(), r = tools.getBoundingClientRect();
       report.tools = { ok: Math.abs(t.right - r.right) < 1, right: Math.round(r.right), edge: Math.round(t.right) }; } }
+  // the title has no header band: nothing over the frame but the cabinet's padding (2px, and the frame's 1px margin);
+  // its buttons are inside the stage, clear of the bunting and the big name
+  if (document.querySelector("#app.ontitle")) {
+    const A = document.querySelector("#app").getBoundingClientRect(), B = document.querySelector(".bezel").getBoundingClientRect();
+    const k = A.width / document.querySelector("#app").offsetWidth, St = document.querySelector("#stage").getBoundingClientRect();
+    const T = document.querySelector("#tools").getBoundingClientRect(), hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    const bunt = document.querySelector(".bunting")?.getBoundingClientRect(), logo = document.querySelector(".bigword.logo .title")?.getBoundingClientRect();
+    const band = Math.round((B.top - A.top) / k), inside = T.left >= St.left && T.right <= St.right && T.top >= St.top && T.bottom <= St.bottom;
+    report.titlehead = { ok: band <= 3 && inside && !(bunt && hit(T, bunt)) && !(logo && hit(T, logo)), band, inside,
+      bunting: !!(bunt && hit(T, bunt)), logo: !!(logo && hit(T, logo)) };
+  }
   report.cut = [];
   report.ellipsised = [];
   for (const e of document.querySelectorAll("#app *")) {

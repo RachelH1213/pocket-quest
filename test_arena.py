@@ -2435,6 +2435,20 @@ class Round23(unittest.TestCase):
             return False
         return bool(re.match(r"[A-Z\"{“]", body)) and len(re.sub(r"\{[^}]*\}", "X", body).split()) >= 3
 
+    def test_the_title_has_no_header_band(self):
+        # Round 24: on the title the frame takes the header's height and the three buttons sit in the stage's corner,
+        # under the dimming when a card is open; layout_check measures the band, the corner, the bunting and the name
+        with open(os.path.join(arena_web.PAGE, "style.css"), encoding="utf-8") as f:
+            css = f.read()
+        self.assertIn("#app.ontitle { grid-template-rows: minmax(0, 1fr) auto; }", css)
+        self.assertRegex(css, r"#app\.ontitle #top \{ position: absolute;")
+        self.assertRegex(css, r"#app\.ontitle\.menued #top \{[^}]*z-index: 6;")
+        with open(os.path.join(arena_web.PAGE, "game.js"), encoding="utf-8") as f:
+            game = f.read()
+        self.assertIn("bunting(titleBunting())", game)
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools", "layout_check.js"), encoding="utf-8") as f:
+            self.assertIn("report.titlehead", f.read())
+
     def test_a_title_creature_grows_out_of_its_pad(self):
         # popping in, it is scaled from its feet, so it never hangs above its pad; castCheck watches every frame
         with open(os.path.join(arena_web.PAGE, "game.js"), encoding="utf-8") as f:
