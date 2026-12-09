@@ -1,6 +1,6 @@
 [Unit]
 Description=Pocket Quest - the story prints, the screen is the map
-Documentation=https://github.com/RachelH1213/pocket-quest
+Documentation=https://github.com/RachelH1213/wordlings
 After=network-online.target
 Wants=network-online.target
 

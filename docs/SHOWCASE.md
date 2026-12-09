@@ -72,7 +72,17 @@ Carry a spare roll. It is the cheapest insurance in the whole setup.
 
 ## When the roll runs out
 
-Nothing to do but put a new one in. The game waits for you, and it has asked
+Nothing to do but put a new one in.
+
+**Wordlings** (the showcase game) asks the printer before and after every
+sheet and does not wait: a fight cannot hold a visitor at the stand while
+somebody finds a roll. An empty roll skips the sheet and the screen says
+`The printer is out of paper, so no paper this time. The game goes on.`; a
+roll that ends part-way says the sheet is short. A printer that is pulled out
+or stops answering mid-run is said the same way, and the run goes on. Nothing
+is printed again later, so change the roll between players.
+
+**Pocket Quest** (the chapter) waits for you instead, and it has asked
 the printer rather than guessed: `paper_status()` was checked against this
 unit on 2026-12-06 and it answers in a hundredth of a second, so the roll
 ending is one of the few failures the machine knows about by itself.
@@ -95,6 +105,29 @@ half a receipt with no way to find out what their options were.
 
 If the roll is low and nobody is mid-run, change it between players rather
 than during one. A run is about twenty sheets.
+
+## The board
+
+The three champions' cards are pinned to a board beside the stand, first place
+at the top. When a run ends with the visitor's creature on a seat, the result
+slip ends with `Pin your card on the board at 2ND PLACE.`: the visitor pins
+the hatch card they already hold. Take the card on that seat down, pin the new
+one up, and move the others down a place; the one pushed off the bottom goes in
+the bin. A visitor who wants a card to take home presses **REPRINT CARD** on
+the last screen (or **PRINT CARD** in the collection), once per visit to that
+screen.
+
+The house champions have no hatch card, and a jam can eat one. To set the
+board up on the day, or to replace a lost card, print a **board card** for each
+seat as the game has it now, first place first, without starting a game. A
+board card names its seat in spaced capitals, shows the numbers that seat gives
+the creature, and ends with `FOR THE BOARD`:
+
+```bash
+python3 arena.py --print-board
+```
+
+Stop the service first if it is running, so the two do not share the printer.
 
 ## The network
 

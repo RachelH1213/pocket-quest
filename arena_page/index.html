@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="__LANG__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>__TAB__</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="preload" href="font/PressStart2P-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="pixel.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- Nothing on this page is written here. Every word arrives from the game,
+     in the language the player chose; see arena_web.py. -->
+<div id="app">
+  <header id="top">
+    <div class="title" id="logo">__LOGO__</div>
+    <div id="tools">
+      <button class="mini pill" id="lang" type="button" hidden></button>
+      <button class="mini pill round" id="gear" type="button"></button>
+      <button class="mini pill round" id="mute" type="button"></button>
+    </div>
+  </header>
+  <div class="bezel">
+    <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+    <div id="legend"><div id="wheel"></div><div id="track" aria-live="polite"></div></div>
+    <main id="stage">
+      <div id="scene"></div>
+      <div id="hud"></div>
+      <div id="fx"></div>
+      <div id="ticker" aria-live="polite"></div>
+      <div id="panel" hidden></div>
+    </main>
+  </div>
+  <footer id="dock">
+    <div id="say" class="pill loading" aria-live="polite">__LOADING__</div>
+    <div id="keys"></div>
+  </footer>
+</div>
+<script src="music.js"></script>
+<script src="standin.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

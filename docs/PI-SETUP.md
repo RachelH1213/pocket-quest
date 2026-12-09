@@ -120,7 +120,7 @@ PATH problem rather than a missing package.
 ```
 sudo apt-get update
 sudo apt-get install -y git
-git clone -b review-01-response https://github.com/RachelH1213/pocket-quest.git
+git clone -b review-01-response https://github.com/RachelH1213/wordlings.git pocket-quest
 sh pocket-quest/deploy/setup-pi.sh
 ```
 

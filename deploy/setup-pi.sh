@@ -9,7 +9,7 @@
 # Run it on the Pi, after a first boot that already has network and ssh:
 #
 #     ssh rachel@pocketquest.local
-#     git clone https://github.com/RachelH1213/pocket-quest.git
+#     git clone https://github.com/RachelH1213/wordlings.git pocket-quest
 #     sh pocket-quest/deploy/setup-pi.sh
 #
 # Idempotent: running it twice is the same as running it once.
@@ -29,7 +29,7 @@ say "the repository"
 if [ -d "$REPO/.git" ]; then
     git -C "$REPO" pull --ff-only
 else
-    git clone https://github.com/RachelH1213/pocket-quest.git "$REPO"
+    git clone https://github.com/RachelH1213/wordlings.git "$REPO"
 fi
 
 say "the virtual environment"

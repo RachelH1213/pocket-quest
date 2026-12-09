@@ -1,0 +1,43 @@
+[Unit]
+Description=Pocket Quest: The Arena - a word becomes a creature and climbs the ladder
+Documentation=https://github.com/RachelH1213/wordlings
+After=network-online.target
+Wants=network-online.target
+# One printer and one port. The chapter and the arena are two programs for
+# the same machine, and starting this one stops the other.
+Conflicts=pocketquest.service
+
+[Service]
+Type=simple
+User=rachel
+Group=rachel
+WorkingDirectory=/home/rachel/pocket-quest
+
+# The same as the chapter's service, and for the same reasons: the screen is
+# another device, so the page is served to the network the Pi is on.
+Environment=POCKETQUEST_SCREEN=web
+Environment=POCKETQUEST_SCREEN_HOST=0.0.0.0
+
+# The model runs on this Pi. The summoner asks it for one sentence and one of
+# three elements, which measured at about eight seconds a creature; see
+# summoner.py. A model that cannot be reached costs the game nothing: the
+# program makes the creature and the card says so.
+Environment=POCKETQUEST_MODEL=qwen3.5:2b
+
+# The language the stand comes up in. A visitor can change it from the lobby.
+Environment=POCKETQUEST_LANGUAGE=zh
+
+# See pocketquest.service: a printer that is switched off looks like a bug.
+ExecStartPre=/usr/local/bin/pocketquest-wait-for-printer
+
+# Unlike the chapter, starting this prints nothing. Paper moves when a
+# creature hatches and when a run ends.
+ExecStart=/home/rachel/pocketquest-venv/bin/python arena.py
+
+StandardInput=null
+
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

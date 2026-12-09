@@ -3269,7 +3269,7 @@ class WhereToLookIsOnPaper(unittest.TestCase):
     """
 
     def test_the_address_is_on_the_card_unbroken(self):
-        address = "http://192.168.1.161:8013"
+        address = "http://192.0.2.16:8013"
         lines = receipts.screen_card(address)
         self.assertIn(
             address,
@@ -4134,7 +4134,8 @@ class TheRunIsAShiftAndNotAChapterNumber(unittest.TestCase):
             said, f"{len(pq.PAPERS)} kinds of paper and no word for it here"
         )
         here = os.path.dirname(os.path.abspath(__file__))
-        for name in ("README.md", os.path.join("docs", "RELEASE-v1.0.0.md")):
+        # the chapter's README moved to docs/CHAPTER.md when Wordlings took the front page
+        for name in (os.path.join("docs", "CHAPTER.md"), os.path.join("docs", "RELEASE-v1.0.0.md")):
             with open(os.path.join(here, name)) as doc:
                 # Line breaks are the markdown's business, not the claim's:
                 # both files wrap this sentence, and in different places.
