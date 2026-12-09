@@ -2920,5 +2920,29 @@ class LosingSlipPicture(unittest.TestCase):
             self.assertLessEqual(picture.height * picture.scale, tall, made["word"])
             self.assertEqual(picture.width * picture.scale, 192)
 
+
+class PrinterTrouble(unittest.TestCase):
+    """Round 27: a printer that fails mid-run (pulled out, jammed) does not end the run; the screen says so plainly."""
+
+    def test_a_failing_printer_does_not_stop_the_run_and_the_screen_says_so(self):
+        language.choose("en")
+
+        class Broken(Roll):
+            def print_lines(self, lines, code=None):
+                raise OSError("USBError: [Errno 19] No such device")
+
+        stage = Script("hotpot", skip=True)
+        stage.thanking = ["print", True]
+        book = arena.Collection(None)
+        with tempfile.TemporaryDirectory() as folder, unittest.mock.patch("sys.stderr"):
+            arena.one_visit(Broken(), stage, arena.Ladder(os.path.join(folder, "l.json")), rng=random.Random(1), book=book)
+        self.assertEqual(len(book.cards), 1)                    # the run went to its end and the creature was kept
+        trouble = words.say("printer trouble")
+        self.assertGreaterEqual(stage.printed_texts.count(trouble), 3)   # hatch card, result, reprint: each said so
+        for code in language.LANGUAGES:
+            language.choose(code)
+            self.assertTrue(words.say("printer trouble").strip())
+        language.choose("en")
+
 if __name__ == "__main__":
     unittest.main()

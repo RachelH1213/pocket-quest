@@ -748,7 +748,7 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
     running(stage, True)        # from here a run is under way: leaving it for the title is asked first
     stage.hatched(card_view(card), panel,
                   say("it is secret") if card.get("secret") else say("it is shiny") if card["shiny"] else "")
-    stage.printing(printer.print_lines(card_slip(card, me)))
+    on_the_printer(printer, stage, card_slip(card, me))
     stage.choose([{"label": say("go"), "note": say("go note", rank=rank(2)), "kind": "go", "icon": "play"}])
     stage.panel(None)
 
@@ -922,7 +922,7 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
                      "hp": f"{max(0, me.hp)}/{me.max_hp}", "hp_label": say("stat hp"),
                      "tips": words.tips(me, foe, tally), "say": say("after a loss")})
         slip = result_slip(card, None, title, lost=lost, why=why)
-    stage.printing(printer.print_lines(slip))
+    on_the_printer(printer, stage, slip)
     # the end of a run: its one way on is also Esc's, so no screen after the last fight is a dead end
     stage.choose([{"label": say("next"), "kind": "go", "icon": "play", "esc": True}])
     stage.panel(None)
@@ -1065,10 +1065,25 @@ def reprint_of(printed, again=False):
             "printed": bool(printed), "key": say("key p")}
 
 
+PRINTER_TROUBLE_FOR = 4      # seconds the screen says the printer did not answer
+
+
+def on_the_printer(printer, stage, lines):
+    """Print, and say so on the screen for as long as the paper takes. A printer that fails (pulled out, jammed,
+    switched off) does not end the run: the screen says plainly there is no paper this time and the game goes on."""
+    try:
+        seconds = printer.print_lines(lines)
+    except Exception as trouble:                      # whatever the USB stack raises; the stand must not stop
+        print(f"printer: {trouble!r}", file=sys.stderr, flush=True)
+        stage.printing(PRINTER_TROUBLE_FOR, say("printer trouble"))
+        return
+    stage.printing(seconds)
+
+
 def reprint(printer, stage, card):
     """A creature's hatch card printed again, exactly as it came out when it hatched. Only from the collection's
     card view and the goodbye, never in a fight: those are the only screens that ask for it."""
-    stage.printing(printer.print_lines(card_slip(card, rules.Fighter(card))))
+    on_the_printer(printer, stage, card_slip(card, rules.Fighter(card)))
 
 
 def browse(stage, book, printer=None):
