@@ -46,7 +46,7 @@ NAMES = {
 
 # The name on the credits, one per language, kept here alone so it is changed in one place.
 MAKER = {"zh": "黄新钥 Rachel", "en": "Rachel Huang"}
-VERSION = "1.0"
+VERSION = "2.0"
 
 SAYS = {
     # ---- what a temper and a special do, as printed on a card
