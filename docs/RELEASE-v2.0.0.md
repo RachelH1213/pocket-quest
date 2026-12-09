@@ -31,7 +31,10 @@ Nothing leaves the room: the model is local, and there are no accounts.
 - **English and Chinese**, switchable on the title screen.
 - **Music and sound effects** generated in the browser from code.
 - **Settings, help and keyboard hints** on every screen.
-- **Printed cards**: the creature when it hatches, and the result of the run.
+- **Printed cards**: the creature when it hatches, and the result of the run,
+  with a trophy for first place or your creature, plastered, for a run that
+  keeps no seat. REPRINT CARD prints another copy to take home.
+- **Tap to explain**: click or tap any chip, icon or number to see what it is.
 - **Works without the model and without the printer.** The program makes the
   creature itself and prints to the terminal.
 
@@ -73,6 +76,9 @@ The full instructions, including the Raspberry Pi and the printer, are in the
 - **Keyboard only.** No touch layout and no gamepad.
 - **One player at a time.**
 - **The music has only been reviewed by its author.**
+- **Paper trouble is said, not waited for.** An empty roll or a printer that
+  stops answering does not stop a run; the screen says so and the sheet is not
+  printed again later.
 - **Only the author has played it** before this release. The showcase is its
   first contact with strangers.
 

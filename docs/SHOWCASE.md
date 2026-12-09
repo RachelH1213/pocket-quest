@@ -72,7 +72,17 @@ Carry a spare roll. It is the cheapest insurance in the whole setup.
 
 ## When the roll runs out
 
-Nothing to do but put a new one in. The game waits for you, and it has asked
+Nothing to do but put a new one in.
+
+**Wordlings** (the showcase game) asks the printer before and after every
+sheet and does not wait: a fight cannot hold a visitor at the stand while
+somebody finds a roll. An empty roll skips the sheet and the screen says
+`The printer is out of paper, so no paper this time. The game goes on.`; a
+roll that ends part-way says the sheet is short. A printer that is pulled out
+or stops answering mid-run is said the same way, and the run goes on. Nothing
+is printed again later, so change the roll between players.
+
+**Pocket Quest** (the chapter) waits for you instead, and it has asked
 the printer rather than guessed: `paper_status()` was checked against this
 unit on 2026-12-06 and it answers in a hundredth of a second, so the roll
 ending is one of the few failures the machine knows about by itself.

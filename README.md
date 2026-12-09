@@ -55,7 +55,9 @@ models. How that was done is written up in
    to the next one and risk it. Lose after going on and you keep nothing.
 5. **The run ends with a title.** *Underdog*, *Untouched*, *Marathon* and
    fourteen others, each earned by how you played. A slip with the result is
-   printed, and your creature stays on its seat for the next visitor. If it
+   printed: a trophy for first place, and for a run that keeps no seat your own
+   creature with a plaster on its forehead, ready to go again. Your creature
+   stays on its seat for the next visitor. If it
    holds a seat, the slip tells you to pin your card on the stand's ladder
    board; REPRINT CARD on the last screen prints another one to take home.
 
@@ -296,6 +298,10 @@ Known issues:
   shows the page.
 - **Keyboard only.** There is no touch layout for phones, and no gamepad.
 - **One player at a time.**
+- **Paper trouble is said, not waited for.** An empty roll, a roll that runs
+  out part-way, or a printer that stops answering does not stop a run: the
+  screen says there is no paper this time and the game goes on. The sheet is
+  not printed again later.
 
 ## What comes next
 

@@ -18,7 +18,14 @@ A second game on the same device, and the one shown at the Final Showcase.
 - A web screen with animation, music and sound generated in the browser.
 - Settings, a help card, keyboard hints on every button, full screen.
 - English and Chinese throughout.
-- A printed creature card and a printed result slip.
+- A printed creature card and a printed result slip: a trophy for first place,
+  the visitor's creature with a plaster for a run that keeps no seat.
+- REPRINT CARD (P) at the goodbye and PRINT CARD in the collection, once per
+  visit to that screen; `arena.py --print-board` for the stand's board.
+- Tap to explain: every chip, icon and number with no words on it opens a small
+  bubble with its name and one line.
+- A run carries on when the printer is out of paper or stops answering, and
+  says so on the screen.
 - A blocklist for words the stand will not hatch.
 - `tools/balance.py`, a simulator for tuning the fight rules.
 - `tools/layout_check.js`, a headless check that nothing overlaps or is cut.
