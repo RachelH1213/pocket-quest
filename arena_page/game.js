@@ -2818,6 +2818,12 @@ async function perform() {
     await arrival();
     const c = inbox.shift(), handler = handlers[c.do];
     if (c.do !== "title" && c.do !== "ask_word" && c.do !== "still_there") $("lang").hidden = true;
+    // Coming back to the title from elsewhere (nobody there, a run over), or asked whether anybody is still there:
+    // nothing a last visitor left open (settings, help, a card's peek, a bubble) stays over it
+    if ((c.do === "title" && !app.classList.contains("ontitle")) || c.do === "still_there") {
+      closeTip(); if (panel.dataset.peek) closePeek();
+      if (!veil.hidden) { menuFrom = null; closeMenu(); }
+    }
     app.classList.toggle("ontitle", c.do === "title"); INRUN = !!c.inrun;   // the title shows the big name only: the header's small one steps aside
     try { if (handler) await handler(c); } catch (e) { console.error(c.do, e); }
   }
