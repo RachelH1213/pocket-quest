@@ -62,12 +62,6 @@ class Roll:
 HOME = object()      # a Script's word that is BACK beside the word box: the title again
 
 
-def stage_held_a_seat(roll):
-    """Whether the last sheet printed is a board card: a run that ended on a seat prints one after its result."""
-    last = " ".join(line for line in roll.sheets[-1] if isinstance(line, str)) if roll.sheets else ""
-    return words.say("paper for the board") in last
-
-
 class Script:
     """A stage with nobody watching: it answers, and remembers what it saw.
 
@@ -935,7 +929,7 @@ class Run(unittest.TestCase):
             self.fail("forty careful runs and nobody reached the top")
         self.assertTrue(ladder.cards[0]["crowned"])
         self.assertEqual([c["word"] for c in ladder.cards[1:]], ["blaze", "old shell"])
-        self.assertEqual(len(roll.sheets), 3)   # a card, a result and the board's copy, and nothing else
+        self.assertEqual(len(roll.sheets), 2)   # a card and a result, and nothing else
 
     def test_stopping_on_the_third_seat_takes_it_and_pushes_the_dummy_off(self):
         for seed in range(40):
@@ -2121,8 +2115,7 @@ class Titles(unittest.TestCase):
         self.assertEqual(stamp["found"], "TITLES FOUND 1/17")
         self.assertEqual(stamp["new"], "NEW!")
         self.assertEqual(book.cards[-1]["title"], stamp["key"])
-        result = roll.sheets[-2] if stage_held_a_seat(roll) else roll.sheets[-1]   # a board card may follow the result
-        printed = " ".join(" ".join(line.split()) for line in result if isinstance(line, str))
+        printed = " ".join(" ".join(line.split()) for line in roll.sheets[-1] if isinstance(line, str))
         self.assertIn(" ".join(stamp["why"].split()[:2]), printed)
 
     def test_titles_found_are_kept_between_runs(self):
@@ -2649,24 +2642,25 @@ class Round25(unittest.TestCase):
     def is_board(self, sheet):
         return any(words.say("paper for the board") in line for line in self.text(sheet))
 
-    def test_a_board_card_follows_the_result_exactly_when_a_seat_is_held(self):
+    def test_a_run_prints_no_board_card_and_a_seat_says_where_to_pin_the_card(self):
+        # Round 26, Rachel: two papers came out stuck together; the visitor pins the card they already hold
         held = missed = 0
-        for seed in range(30):
-            stage, roll, ladder = run("hotpot", seed, stop_at=seed % 3)
-            seated = any(c["word"] == "hotpot" for c in ladder.cards)
-            boards = [sheet for sheet in roll.sheets if self.is_board(sheet)]
-            result = " ".join(self.text(roll.sheets[1]))
-            if seated:
-                held += 1
-                self.assertEqual(len(roll.sheets), 3)
-                self.assertTrue(self.is_board(roll.sheets[-1]))       # after the result slip, never before it
-                self.assertIn(words.say("paper pin next").split()[0], result)
-                self.assertEqual(stage.printed_texts, [None, None, words.say("printing board")])
-            else:
-                missed += 1
-                self.assertEqual(boards, [])
+        for code in language.LANGUAGES:
+            language.choose(code)
+            for seed in range(16):
+                stage, roll, ladder = run("hotpot", seed, stop_at=seed % 3)
                 self.assertEqual(len(roll.sheets), 2)
-                self.assertNotIn(words.say("paper pin next"), " ".join(" ".join(self.text(roll.sheets[1])).split()))
+                self.assertFalse(any(self.is_board(sheet) for sheet in roll.sheets))
+                result = " ".join(" ".join(self.text(roll.sheets[1])).split())
+                seat = next((k for k, c in enumerate(ladder.cards) if c["word"] == "hotpot"), None)
+                if seat is None:
+                    missed += 1
+                    for k in range(3):
+                        self.assertNotIn(" ".join(words.say("paper pin yours", rank=words.rank(k)).split()), result)
+                else:
+                    held += 1
+                    self.assertTrue(result.endswith(" ".join(words.say("paper pin yours", rank=words.rank(seat)).split())
+                                                    + " " + receipts.rule()), result[-80:])
         self.assertTrue(held and missed, (held, missed))
 
     def test_the_board_card_says_its_seat_and_the_numbers_the_seat_gives(self):

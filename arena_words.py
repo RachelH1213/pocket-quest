@@ -594,11 +594,10 @@ SAYS = {
     "paper out": {"zh": "{name}掉出了擂台。", "en": "{name} is off the ladder."},
     "paper keep": {"zh": "这张纸是你的了。", "en": "This paper is yours to keep."},
     # the board card: a second copy of a seated creature's card, pinned on the stand's ladder board
-    "paper pin next": {"zh": "下一张卡钉到擂台板上。", "en": "Pin the next card on the board."},
+    "paper pin yours": {"zh": "把你的卡钉到擂台板的{rank}上。", "en": "Pin your card on the board at {rank}."},
     "paper house": {"zh": "驻场擂主", "en": "HOUSE CHAMPION"},
     "paper seated at": {"zh": "{at} 坐上这个位置", "en": "TOOK THE SEAT AT {at}"},
     "paper for the board": {"zh": "钉 到 擂 台 板 上", "en": "FOR THE BOARD"},
-    "printing board": {"zh": "在打印钉到擂台板上的卡……", "en": "Printing a card for the board…"},
 }
 
 

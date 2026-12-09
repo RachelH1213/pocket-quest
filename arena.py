@@ -543,8 +543,8 @@ def result_slip(card, seat, title, out=None, lost=None, why=""):
             *[receipts.centre(line) for line in receipts.wrap([why] if why else [])],
             receipts.rule(receipts.LIGHT),
         ]
-        # a board card follows, the copy that stays on the stand
-        lines += receipts.wrap([say("paper next"), say("paper out", name=name_of(out)), say("paper pin next")])
+        # the visitor pins the card they already hold on the stand's board; it is not printed twice
+        lines += receipts.wrap([say("paper next"), say("paper out", name=name_of(out)), "", say("paper pin yours", rank=rank(seat))])
     else:
         me, foe, tally, seat_lost = lost
         lines += [
@@ -909,8 +909,6 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
                      "tips": words.tips(me, foe, tally), "say": say("after a loss")})
         slip = result_slip(card, None, title, lost=lost, why=why)
     stage.printing(printer.print_lines(slip))
-    if seat is not None:   # the copy for the board, after the visitor's own paper
-        stage.printing(printer.print_lines(board_slip(card, seat)), say("printing board"))
     # the end of a run: its one way on is also Esc's, so no screen after the last fight is a dead end
     stage.choose([{"label": say("next"), "kind": "go", "icon": "play", "esc": True}])
     stage.panel(None)
