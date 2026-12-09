@@ -234,7 +234,9 @@ class Terminal:
         if message:
             self._line("  " + message)
 
-    def printing(self, seconds):
+    def printing(self, seconds, text=None):
+        if text:
+            self._line("  " + text)
         if seconds:
             time.sleep(seconds)
 

@@ -417,7 +417,7 @@ class Browser:
         self._send("panel", {"spec": spec, "message": message},
                    panel={"spec": spec, "message": message} if spec else None, say=message)
 
-    def printing(self, seconds):
+    def printing(self, seconds, text=None):
         """Say that paper is coming, for as long as it is.
 
         Unlike the chapter, nothing has to be held back: no choice in the
@@ -426,7 +426,7 @@ class Browser:
         out of the slot.
         """
         if seconds:
-            self._send("printing", {"seconds": round(seconds, 2)})
+            self._send("printing", {"seconds": round(seconds, 2), "text": text or ""})   # what is printing, if not the usual
             threading.Event().wait(seconds)
 
     def choose(self, options, wait=None):

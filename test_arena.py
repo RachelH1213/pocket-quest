@@ -20,6 +20,7 @@ import os
 import random
 import re
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -59,6 +60,12 @@ class Roll:
 
 
 HOME = object()      # a Script's word that is BACK beside the word box: the title again
+
+
+def stage_held_a_seat(roll):
+    """Whether the last sheet printed is a board card: a run that ended on a seat prints one after its result."""
+    last = " ".join(line for line in roll.sheets[-1] if isinstance(line, str)) if roll.sheets else ""
+    return words.say("paper for the board") in last
 
 
 class Script:
@@ -170,8 +177,9 @@ class Script:
         if spec:
             self.panels.append(spec)
 
-    def printing(self, seconds):
+    def printing(self, seconds, text=None):
         self.calls.append("printing")
+        self.printed_texts = getattr(self, "printed_texts", []) + [text]
 
     def choose(self, options, wait=None):
         self.calls.append("choose")
@@ -927,7 +935,7 @@ class Run(unittest.TestCase):
             self.fail("forty careful runs and nobody reached the top")
         self.assertTrue(ladder.cards[0]["crowned"])
         self.assertEqual([c["word"] for c in ladder.cards[1:]], ["blaze", "old shell"])
-        self.assertEqual(len(roll.sheets), 2)   # a card and a result, and nothing else
+        self.assertEqual(len(roll.sheets), 3)   # a card, a result and the board's copy, and nothing else
 
     def test_stopping_on_the_third_seat_takes_it_and_pushes_the_dummy_off(self):
         for seed in range(40):
@@ -2113,7 +2121,8 @@ class Titles(unittest.TestCase):
         self.assertEqual(stamp["found"], "TITLES FOUND 1/17")
         self.assertEqual(stamp["new"], "NEW!")
         self.assertEqual(book.cards[-1]["title"], stamp["key"])
-        printed = " ".join(" ".join(line.split()) for line in roll.sheets[-1] if isinstance(line, str))
+        result = roll.sheets[-2] if stage_held_a_seat(roll) else roll.sheets[-1]   # a board card may follow the result
+        printed = " ".join(" ".join(line.split()) for line in result if isinstance(line, str))
         self.assertIn(" ".join(stamp["why"].split()[:2]), printed)
 
     def test_titles_found_are_kept_between_runs(self):
@@ -2625,6 +2634,107 @@ class TheFileRunsWhole(unittest.TestCase):
             mains = [i for i, node in enumerate(tree.body) if isinstance(node, ast.If) and "__main__" in ast.unparse(node.test)]
             self.assertEqual(mains, [len(tree.body) - 1], name)
 
+
+
+class Round25(unittest.TestCase):
+    """The board card: a second copy of a seated creature's card, pinned on the stand's ladder board."""
+
+    def setUp(self):
+        language.choose("en")
+
+    @staticmethod
+    def text(sheet):
+        return [line for line in sheet if isinstance(line, str)]
+
+    def is_board(self, sheet):
+        return any(words.say("paper for the board") in line for line in self.text(sheet))
+
+    def test_a_board_card_follows_the_result_exactly_when_a_seat_is_held(self):
+        held = missed = 0
+        for seed in range(30):
+            stage, roll, ladder = run("hotpot", seed, stop_at=seed % 3)
+            seated = any(c["word"] == "hotpot" for c in ladder.cards)
+            boards = [sheet for sheet in roll.sheets if self.is_board(sheet)]
+            result = " ".join(self.text(roll.sheets[1]))
+            if seated:
+                held += 1
+                self.assertEqual(len(roll.sheets), 3)
+                self.assertTrue(self.is_board(roll.sheets[-1]))       # after the result slip, never before it
+                self.assertIn(words.say("paper pin next").split()[0], result)
+                self.assertEqual(stage.printed_texts, [None, None, words.say("printing board")])
+            else:
+                missed += 1
+                self.assertEqual(boards, [])
+                self.assertEqual(len(roll.sheets), 2)
+                self.assertNotIn(words.say("paper pin next"), " ".join(" ".join(self.text(roll.sheets[1])).split()))
+        self.assertTrue(held and missed, (held, missed))
+
+    def test_the_board_card_says_its_seat_and_the_numbers_the_seat_gives(self):
+        for code in language.LANGUAGES:
+            language.choose(code)
+            made = dict(card(), no=7, by="model", title="champion", seated="14:32")
+            for seat in range(3):
+                lines = self.text(arena.board_slip(made, seat))
+                fighter = rules.Fighter(made, seat)
+                self.assertEqual(lines[1].strip(), arena.spaced(words.rank(seat)))
+                self.assertIn(words.say("paper numbers", hp=fighter.max_hp, atk=fighter.atk, qi=fighter.open_qi).split()[0]
+                              + " " + str(fighter.max_hp), " ".join(lines))
+                self.assertEqual(fighter.max_hp, rules.Fighter(made).max_hp + rules.SEAT_HP[seat])   # what the next visitor fights
+                joined = " ".join(" ".join(lines).split())
+                self.assertIn(" ".join(words.say("title", title=words.say("title champion")).split()), joined)
+                self.assertIn(" ".join(words.say("paper seated at", at="14:32").split()), joined)
+                self.assertIn(" ".join(words.say("paper by model").split()), joined)
+                self.assertEqual(lines[-2].strip(), words.say("paper for the board"))
+
+    def test_a_house_champion_says_so_where_a_visitor_card_says_who_made_it(self):
+        for code in language.LANGUAGES:
+            language.choose(code)
+            for seat, house in enumerate(rules.default_thrones()):
+                joined = " ".join(self.text(arena.board_slip(house, seat)))
+                self.assertIn(words.say("paper house"), joined)
+                self.assertNotIn(words.say("paper by program"), joined)
+            made = dict(card(), by="program")
+            self.assertIn(words.say("paper by program"), " ".join(self.text(arena.board_slip(made, 2))))
+            self.assertIn(words.say("paper by program"), " ".join(self.text(arena.card_slip(made, rules.Fighter(made)))))
+        self.assertEqual(words.SAYS["paper house"]["zh"][:2], words.SAYS["origin house"]["zh"])
+
+    def test_a_board_card_is_never_longer_than_the_hatch_card_and_fits_the_paper(self):
+        for code in language.LANGUAGES:
+            language.choose(code)
+            for temper in rules.TEMPERS:
+                for special in rules.SPECIALS:
+                    for extra in ({}, {"title": "champion", "seated": "09:05", "no": 12}):
+                        made = dict(card(temper=temper, special=special), **extra)
+                        made["line"] = ""     # the hatch card at its shortest
+                        for seat in range(3):
+                            board = arena.board_slip(made, seat)
+                            self.assertLessEqual(hardware.seconds_for(board),
+                                                 hardware.seconds_for(arena.card_slip(made, rules.Fighter(made))))
+                            for line in self.text(board):
+                                self.assertLessEqual(receipts.columns(line), receipts.WIDTH, line)
+            for seat in range(3):
+                self.assertLessEqual(receipts.columns(arena.spaced(words.rank(seat))), receipts.WIDTH)
+
+    def test_print_board_prints_the_three_seats_first_place_first_and_starts_nothing(self):
+        roll = Roll()
+        with tempfile.TemporaryDirectory() as folder:
+            ladder = arena.Ladder(os.path.join(folder, "ladder.json"))
+            with unittest.mock.patch.object(arena, "play", side_effect=AssertionError("a game started")):
+                arena.print_board(roll, ladder)
+            self.assertEqual(len(roll.sheets), 3)
+            for seat, sheet in enumerate(roll.sheets):
+                self.assertEqual(self.text(sheet)[1].strip(), arena.spaced(words.rank(seat)))
+                self.assertIn(words.name_of(ladder.cards[seat]), " ".join(self.text(sheet)))
+            # and from the command line, with the terminal printer: three cards to the paper file, then it exits
+            paper = os.path.join(folder, "paper.txt")
+            env = dict(os.environ, POCKETQUEST_PAPER=paper, POCKETQUEST_LADDER=os.path.join(folder, "ladder.json"),
+                       POCKETQUEST_COLLECTION=os.path.join(folder, "collection.json"), POCKETQUEST_SCREEN="")
+            here = os.path.dirname(os.path.abspath(__file__))
+            done = subprocess.run([sys.executable, os.path.join(here, "arena.py"), "--print-board"], env=env, cwd=here,
+                                  stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            with open(paper, encoding="utf-8") as f:
+                self.assertEqual(f.read().count(words.say("paper for the board")), 3)
 
 if __name__ == "__main__":
     unittest.main()

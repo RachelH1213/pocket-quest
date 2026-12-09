@@ -2585,7 +2585,7 @@ const handlers = {
     // Said where the game says everything else, so it is never on top of a
     // panel, and what was being said comes back when the paper is out.
     const was = sayBox.dataset.text || "", hot = sayBox.classList.contains("hot");
-    say(W.printing, true);
+    say(c.text || W.printing, true);   // the board card says it is the board's
     await pause(c.seconds * 1000);
     say(was, hot);
   },

@@ -485,6 +485,50 @@ def card_slip(card, fighter):
     return [on_paper(line) if isinstance(line, str) else line for line in lines]
 
 
+def spaced(text):
+    """A line in big plain letters, as far as the printer's one size goes: each letter apart, each word further."""
+    return "  ".join(" ".join(word) for word in text.split())
+
+
+def board_slip(card, seat):
+    """The board card: the copy of a seated creature's card that stays on the stand, pinned on the ladder board.
+
+    The hatch card is the visitor's to keep. This one says which seat it is pinned to, its numbers as the seat has
+    them (what the next visitor fights), the title its run earned and when it took the seat, and that it is for the
+    board. A house champion says so where a visitor's card says who made it. Never longer than the hatch card."""
+    fighter = rules.Fighter(card, seat)
+    made = say("paper house") if card.get("station") else say("paper by model" if card.get("by") == "model" else "paper by program")
+    lines = [receipts.rule(), receipts.centre(spaced(rank(seat))), receipts.rule(), "",
+             creature.Picture.of(card),
+             receipts.centre(name_of(card) + (" *" if card["shiny"] else "")),
+             *([receipts.centre("  ".join(part for part in (number_of(card), rarity_of(card)) if part))] if card.get("no") else []),
+             receipts.centre(made),
+             receipts.rule(receipts.LIGHT)]
+    for fact in (say("paper numbers", hp=fighter.max_hp, atk=fighter.atk, qi=fighter.open_qi),
+                 say("paper temper", temper=name(card["temper"]), does=words.does(card["temper"])),
+                 say("paper special", special=name(card["special"]), does=words.does(card["special"]))):
+        lines += fact_lines(fact)
+    if card.get("title") in rules.TITLE_IDS or card.get("seated"):
+        lines.append(receipts.rule(receipts.LIGHT))
+        if card.get("title") in rules.TITLE_IDS:
+            lines.append(receipts.centre(say("title", title=say(f"title {card['title']}"))))
+        if card.get("seated"):
+            lines.append(receipts.centre(say("paper seated at", at=card["seated"])))
+    lines += [receipts.rule(), receipts.centre(say("paper for the board")), receipts.rule()]
+    return [on_paper(line) if isinstance(line, str) else line for line in lines]
+
+
+def print_board(printer=None, ladder=None):
+    """`arena.py --print-board`: the three seats' board cards, first place first, for setting the stand up or after
+    a jam. Prints and returns; starts no game."""
+    if printer is None:
+        printer, _ = hardware.get_hardware()
+    ladder = ladder or Ladder()
+    for seat in range(3):
+        printer.print_lines(board_slip(ladder.cards[seat], seat))
+    return printer
+
+
 def result_slip(card, seat, title, out=None, lost=None, why=""):
     """How the run ended. The second and last thing a run prints."""
     lines = [receipts.rule(), receipts.centre(say("arena")), receipts.centre(say("paper result")), ""]
@@ -499,7 +543,8 @@ def result_slip(card, seat, title, out=None, lost=None, why=""):
             *[receipts.centre(line) for line in receipts.wrap([why] if why else [])],
             receipts.rule(receipts.LIGHT),
         ]
-        lines += receipts.wrap([say("paper next"), say("paper out", name=name_of(out))])
+        # a board card follows, the copy that stays on the stand
+        lines += receipts.wrap([say("paper next"), say("paper out", name=name_of(out)), say("paper pin next")])
     else:
         me, foe, tally, seat_lost = lost
         lines += [
@@ -833,9 +878,11 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
     key, fill = rules.title_with(stats, seat)
     title, why = say(f"title {key}"), say(f"why {key}", **fill)
     new = book.entitle(card, key, fill)
+    card.update(title=key, title_fill=fill)   # its seat's copy carries the title too: the board card prints it
     found = say("titles found", n=len(book.titles), of=len(rules.TITLE_IDS))
     chips = [{"text": say("title", title=title), "kind": "gold"}]
     if seat is not None:
+        card["seated"] = datetime.datetime.now().strftime("%H:%M")
         out = ladder.take(seat, card)
         seats = seat_views(ladder)
         if seat == 0:   # the page drops it in bare and lets the crown land on it
@@ -862,6 +909,8 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
                      "tips": words.tips(me, foe, tally), "say": say("after a loss")})
         slip = result_slip(card, None, title, lost=lost, why=why)
     stage.printing(printer.print_lines(slip))
+    if seat is not None:   # the copy for the board, after the visitor's own paper
+        stage.printing(printer.print_lines(board_slip(card, seat)), say("printing board"))
     # the end of a run: its one way on is also Esc's, so no screen after the last fight is a dead end
     stage.choose([{"label": say("next"), "kind": "go", "icon": "play", "esc": True}])
     stage.panel(None)
@@ -1124,4 +1173,7 @@ def play(note=_to_the_log):
 
 
 if __name__ == "__main__":
-    play()
+    if "--print-board" in sys.argv[1:]:
+        print_board()
+    else:
+        play()
