@@ -295,7 +295,7 @@ anything overlapping or cut off.
 
 ## Status and known issues
 
-**Version 2.0.** The game plays from start to finish in both languages, on a
+**Showcase release, 9 December 2026.** The game plays from start to finish in both languages, on a
 laptop and on the Pi.
 
 Known issues:

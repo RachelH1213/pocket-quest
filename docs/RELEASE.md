@@ -1,4 +1,4 @@
-# Wordlings v2.0.0
+# Wordlings
 
 **Type a word. Hatch a monster. Take the throne.**
 
@@ -84,8 +84,9 @@ The full instructions, including the Raspberry Pi and the printer, are in the
 - **Paper trouble is said, not waited for.** An empty roll or a printer that
   stops answering does not stop a run; the screen says so and the sheet is not
   printed again later.
-- **Only the author has played it** before this release. The showcase is its
-  first contact with strangers.
+- **Played by only a handful of people so far.** A few people played it
+  informally on the Pi on 8 and 9 December; no strangers have yet. The showcase
+  is its first contact with them.
 
 ## Not in this release
 
@@ -96,7 +97,7 @@ started.
 
 **Pocket Quest: The Lost Signal**, the adventure on receipt paper that this
 project began as, is unchanged and still runs with `python3 pocketquest.py`.
-Its notes are in [`RELEASE-v1.0.0.md`](RELEASE-v1.0.0.md).
+Its release notes are in [`RELEASE-v1.0.0.md`](RELEASE-v1.0.0.md).
 
 ## Credits
 

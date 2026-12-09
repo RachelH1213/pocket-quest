@@ -1,8 +1,9 @@
 # Changelog
 
-The notable changes in each release. The full record is the commit history.
+The notable changes in each release. Releases are named and dated, not
+numbered. The full record is the commit history.
 
-## 2.0.0 — Wordlings — 2026-12-09
+## Wordlings — 2026-12-09
 
 A second game on the same device, and the one shown at the Final Showcase.
 
@@ -44,7 +45,7 @@ A second game on the same device, and the one shown at the Final Showcase.
 - Pocket Quest: The Lost Signal still runs with `python3 pocketquest.py`, and
   its 299 tests still pass.
 
-## 1.0.0 — Pocket Quest: The Lost Signal — 2026-12-01
+## Pocket Quest: The Lost Signal — 2026-12-01
 
 The first complete game: an adventure printed on receipt paper.
 
