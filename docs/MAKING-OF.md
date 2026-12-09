@@ -159,7 +159,7 @@ down in `CLAUDE.md` so no session repeats them.
   stuck on" or "why are there two logos" led to better results than the
   detailed instructions I wrote.
 - **How much one person can make this way.** Two complete games in two
-  languages, a hardware device and its documentation, in about 290 commits
+  languages, a hardware device and its documentation, in about 320 commits
   between 30 September and 9 December.
 
 ## What I would do differently

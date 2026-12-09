@@ -8,7 +8,11 @@ reads the word and decides what kind of creature it is. The creature hatches,
 its card comes out of the printer, and it fights its way up a ladder of three
 champions. Whoever you leave on a seat is what the next visitor has to beat.
 
-<!-- PHOTO: the whole stand — Pi, printer, the screen, a printed card. -->
+![The stand: a laptop showing the title screen, the receipt printer with a result slip coming out, the Raspberry Pi in front of it, and the cardboard ladder board behind](docs/img/stand.jpg)
+
+*The stand. The Raspberry Pi (front right) runs the game and the model, the
+printer gives every visitor a card, a laptop is the screen, and the three
+champions' cards are pinned to the board behind.*
 
 ![The title screen](docs/img/title.png)
 
@@ -17,6 +21,12 @@ champions. Whoever you leave on a seat is what the next visitor has to beat.
 | ![A hatched creature and its card](docs/img/card.png) | ![Two cards before a fight](docs/img/versus.png) |
 | ![A fight](docs/img/fight.png) | ![The title earned at the end of a run](docs/img/title-stamp.png) |
 | ![The lobby: the three seats, and a word being typed](docs/img/lobby.png) | ![The collection book](docs/img/collection.png) |
+
+**On paper.** What the printer makes, and where it goes.
+
+| A creature's card | The slip for a run that kept no seat | The ladder board |
+| --- | --- | --- |
+| ![A printed card: the banner, the creature, its numbers, temper and special, and the model's sentence](docs/img/paper-card.jpg) | ![A printed result slip: the visitor's creature with stars round its head and a plaster, its title, and the reasons the fight was lost](docs/img/paper-lost.jpg) | ![A cardboard board titled THE LADDER with a printed card pinned in each of three frames](docs/img/board.jpg) |
 
 It is a course project for *Small Linux Devices, Large Language Models*
 (Parsons School of Design, Fall 2026), made by one designer directing AI coding
@@ -55,12 +65,13 @@ models. How that was done is written up in
    to the next one and risk it. Lose after going on and you keep nothing.
 5. **The run ends with a title.** *Underdog*, *Untouched*, *Marathon* and
    fourteen others, each earned by how you played. A slip with the result is
-   printed: a trophy for first place, and for a run that keeps no seat your own
-   creature, a little dizzy, stars circling its head and a plaster on it, ready to go again. Your creature
-   stays on its seat for the next visitor. If it
-   holds a seat, the slip tells you to pin your card on the stand's ladder
-   board; REPRINT CARD on the last screen prints another one to take home,
-   and COLLECTION (C) opens the stand's book on your creature, marked YOU.
+   printed. First place gets a trophy. A run that keeps no seat gets your own
+   creature, a little dizzy, with stars circling its head and a plaster on it,
+   and the reasons the fight was lost.
+6. **If you took a seat, your creature stays on it** for the next visitor to
+   beat, and the slip tells you to pin your card on the stand's ladder board.
+   On the last screen REPRINT CARD (P) prints another card to take home, and
+   COLLECTION (C) opens the stand's book at your creature, marked YOU.
 
 A run takes two or three minutes. If nobody touches the stand for ninety
 seconds it goes back to the title screen by itself.

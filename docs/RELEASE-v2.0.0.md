@@ -32,8 +32,11 @@ Nothing leaves the room: the model is local, and there are no accounts.
 - **Music and sound effects** generated in the browser from code.
 - **Settings, help and keyboard hints** on every screen.
 - **Printed cards**: the creature when it hatches, and the result of the run,
-  with a trophy for first place or your creature, plastered, for a run that
-  keeps no seat. REPRINT CARD prints another copy to take home.
+  with a trophy for first place, or your own creature with stars round its
+  head and a plaster on it for a run that keeps no seat. REPRINT CARD prints
+  another copy to take home.
+- **A ladder board for the stand**: a visitor who takes a seat pins their
+  card over the champion they beat.
 - **Tap to explain**: click or tap any chip, icon or number to see what it is.
 - **Works without the model and without the printer.** The program makes the
   creature itself and prints to the terminal.
