@@ -56,8 +56,8 @@ models. How that was done is written up in
 5. **The run ends with a title.** *Underdog*, *Untouched*, *Marathon* and
    fourteen others, each earned by how you played. A slip with the result is
    printed, and your creature stays on its seat for the next visitor. If it
-   holds a seat, a second copy of its card follows, the board card, to pin on
-   the stand's ladder board in place of the one it replaced.
+   holds a seat, the slip tells you to pin your card on the stand's ladder
+   board; REPRINT CARD on the last screen prints another one to take home.
 
 A run takes two or three minutes. If nobody touches the stand for ninety
 seconds it goes back to the title screen by itself.
@@ -163,7 +163,10 @@ card wrapping at 16 characters until something sent `INIT`. Both are handled in
 
 ## Controls
 
-Every button shows its key in its top-left corner.
+Every button shows its key in its top-left corner. In a fight, a chip, icon
+or number with no words on it (a temper, the special, the element, energy,
+the weather, the wheel, the ladder, a card's numbers) explains itself in a
+small bubble when you click or tap it, or rest the mouse on it.
 
 | Key | What it does |
 | --- | --- |
@@ -171,6 +174,7 @@ Every button shows its key in its top-left corner.
 | `Enter` | Confirm, continue |
 | `Esc` | Back, skip, close |
 | `C` | Collection (on the title screen) |
+| `P` | Print a creature's card again: a collection card, or this run's at the end (once per visit to that screen) |
 | `?` | Help: the rules, tempers and specials |
 | `F` | Full screen |
 | `!` | Back to the title (asks first during a run) |
