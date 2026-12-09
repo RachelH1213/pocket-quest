@@ -25,9 +25,11 @@ champions' cards are pinned to the board behind.*
 
 **On paper.** What the printer makes, and where it goes.
 
-| A creature's card | The slip for a run that kept no seat | The ladder board |
-| --- | --- | --- |
-| ![A printed card: the banner, the creature, its numbers, temper and special, and the model's sentence](docs/img/paper-card.jpg) | ![A printed result slip: the visitor's creature with stars round its head and a plaster, its title, and the reasons the fight was lost](docs/img/paper-lost.jpg) | ![A cardboard board titled THE LADDER with a printed card pinned in each of three frames](docs/img/board.jpg) |
+| A creature's card | The slip for first place |
+| --- | --- |
+| ![A printed card: the banner, the creature, its numbers, temper and special, and the model's sentence](docs/img/paper-card.jpg) | ![A printed result slip for first place: a pixel trophy, the creature's name, TO THE TOP, the title CHAMPION and why, and the champion it knocked off the ladder](docs/img/paper-won.jpg) |
+| **The slip for a run that kept no seat** | **The ladder board** |
+| ![A printed result slip: the visitor's creature with stars round its head and a plaster, its title, and the reasons the fight was lost](docs/img/paper-lost.jpg) | ![A cardboard board titled THE LADDER with a printed card pinned in each of three frames](docs/img/board.jpg) |
 
 It is a course project for *Small Linux Devices, Large Language Models*
 (Parsons School of Design, Fall 2026), made by one designer directing AI coding
