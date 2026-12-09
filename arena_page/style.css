@@ -1029,7 +1029,7 @@ html[lang=zh] .tstamp .twhy { top: 77px; }
 .tiphead.sunny .pix { color: var(--fire-ink); --fill: var(--white); } .tiphead.rainy .pix { color: var(--water-ink); --fill: var(--white); }
 .tiphead.windy .pix { color: var(--grass-ink); } .tiphead.clear .pix { color: var(--soft); --fill: var(--white); }
 .tiphead.venom .pix { color: var(--card-ink); --fill: var(--card-special); }
-.tipbody { display: block; line-height: 14px; padding: 1px 6px 1px; background: var(--tip-paper); white-space: normal; overflow-wrap: anywhere;
+.tipbody { display: block; text-wrap: balance; line-height: 14px; padding: 1px 6px 1px; background: var(--tip-paper); white-space: normal; overflow-wrap: anywhere;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 1px), calc(100% - 1px) calc(100% - 1px), calc(100% - 1px) 100%, 1px 100%, 1px calc(100% - 1px), 0 calc(100% - 1px)); }
 .tipbody em { font-style: normal; color: var(--fire-ink); }
 .tipcard > .tiphead:last-child { box-shadow: none; clip-path: var(--round1); }

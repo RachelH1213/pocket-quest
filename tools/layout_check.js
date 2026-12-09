@@ -219,7 +219,7 @@ async function tipCheck() {
   const nodes = [...document.querySelectorAll(".tippable")].filter(n => n.offsetParent && n.getBoundingClientRect().width && !n.closest("[hidden]"));
   for (const n of nodes) {
     n.click(); await new Promise(d => requestAnimationFrame(d));
-    const tip = stage.querySelector(".tip"), what = (n.className.baseVal ?? n.className).split(" ")[0] + (n.id ? "#" + n.id : "");
+    const tip = document.querySelector(".tip"), what = (n.className.baseVal ?? n.className).split(" ")[0] + (n.id ? "#" + n.id : "");
     if (!tip) { bad.push({ what, why: "no bubble" }); continue; }
     // where it stands, not where its pop-in scale has it this frame
     const zk = sr.width / stage.offsetWidth, x0 = sr.left + stage.clientLeft * zk, y0 = sr.top + stage.clientTop * zk;
@@ -244,7 +244,13 @@ async function tipCheck() {
       }
     }
     if (!name) why.push("no name");
-    if (r.left < sr.left - .5 || r.right > sr.right + .5 || r.top < sr.top - .5 || r.bottom > sr.bottom + .5) why.push("outside the stage");
+    // inside the stage, or (when the stage has no free room) over the say box, risen into the stage's floor at most
+    const say = document.getElementById("say").getBoundingClientRect(), app = document.getElementById("app");
+    if (tip.classList.contains("oversay")) {
+      const ak = app.getBoundingClientRect().width / app.offsetWidth, ax = app.getBoundingClientRect().left, ay = app.getBoundingClientRect().top;
+      Object.assign(r, { left: ax + tip.offsetLeft * ak, top: ay + tip.offsetTop * ak }); r.right = r.left + tip.offsetWidth * ak; r.bottom = r.top + tip.offsetHeight * ak;
+      if (r.left < say.left - .5 || r.right > say.right + .5 || r.bottom > say.bottom + .5 || r.top < sr.top) why.push("over the say box, but outside it");
+    } else if (r.left < sr.left - .5 || r.right > sr.right + .5 || r.top < sr.top - .5 || r.bottom > sr.bottom + .5) why.push("outside the stage");
     if (over(r, ib)) why.push("over the intent bubble " + [r, ib].map(q => [q.left, q.top, q.width, q.height].map(Math.round).join(",")).join(" / "));
     if (over(r, keysBox)) why.push("over the keys");
     for (const part of tip.children) if (part.scrollWidth > part.clientWidth + 1) why.push("cut: " + part.textContent);

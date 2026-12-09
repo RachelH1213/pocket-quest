@@ -1577,6 +1577,9 @@ function placeTip(box, node) {
     if (best && best.cost < 1500) break;          // a free spot at this width: no need to try others
   }
   if (!best) best = { x: EDGE, y: EDGE, width: Math.min(190, SW - 2 * EDGE), cost: TIP_NEVER };
+  // Nothing free on the stage (big fighters, a tall plate, a small window): over the say box instead, which in a
+  // fight repeats the champion's bubble; it rises into the stage's floor if it must, and never reaches the keys.
+  if (best.cost >= 1500 && sayBox.offsetParent) { tipOverSay(box, t); return; }
   box.style.maxWidth = best.width + "px"; box.style.left = best.x + "px"; box.style.top = best.y + "px";
   // the tail: on the side that faces the thing tapped, over the part of it the bubble runs alongside; none when the
   // bubble had to go further off (a tail would point at whatever lies between)
@@ -1589,6 +1592,17 @@ function placeTip(box, node) {
   const along = Math.round((lo + hi) / 2);
   if (side === "up" || side === "down") tail.style.left = along - best.x + "px"; else tail.style.top = along - best.y + "px";
   box.style.transformOrigin = side === "up" ? `${tx - best.x}px 0` : side === "down" ? `${tx - best.x}px 100%` : side === "left" ? `0 ${ty - best.y}px` : `100% ${ty - best.y}px`;
+}
+function tipOverSay(box, t) {
+  const app = $("app"), ar = app.getBoundingClientRect(), k = ar.width / app.offsetWidth || 1, sr = stageEl.getBoundingClientRect();
+  const say = sayBox.getBoundingClientRect(), sx = (say.left - ar.left) / k, sw = say.width / k, sb = (say.bottom - ar.top) / k;
+  app.appendChild(box); box.classList.add("oversay");
+  box.style.maxWidth = Math.min(300, sw - 4) + "px";
+  const w = box.offsetWidth, h = box.offsetHeight, tx = (sr.left - ar.left) / k + t.x + t.w / 2;
+  box.style.left = Math.round(Math.max(sx + 2, Math.min(sx + sw - w - 2, tx - w / 2))) + "px";
+  box.style.top = Math.round(sb - h - 1) + "px";
+  box.querySelector(".tiptail").hidden = true;
+  box.style.transformOrigin = "50% 100%";
 }
 // a click on an explainable thing explains it and does nothing else (a plate's own click opens its card); anywhere
 // else, it closes the bubble
