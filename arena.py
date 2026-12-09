@@ -682,9 +682,9 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
              if card["by"] == "model" else say("the program chose")]
     panel = dict(card_panel(card, me, lines), fresh=True)
     if card["line"]:     # the model's line is the card's flavour text; the bubble keeps the reading
-        panel["card"] = dict(panel["card"], flavour=f'"{card['line']}"')
+        panel["card"] = dict(panel["card"], flavour='"' + card["line"] + '"')
     if card.get("secret"):   # a secret word's strip says so first, then the model's line if any
-        tail = f' "{card['line']}"' if card["line"] else ""
+        tail = f' "{card["line"]}"' if card["line"] else ""
         panel["card"] = dict(panel["card"], flavour=say("secret word") + tail)
     running(stage, True)        # from here a run is under way: leaving it for the title is asked first
     stage.hatched(card_view(card), panel,
