@@ -150,6 +150,10 @@ function layoutCheck() {
       const lines = [...rg.getClientRects()].filter(q => q.width), off = q => { const m = (q.top + q.bottom) / 2; return m - fs / 2 + 1 < r.top - .5 || m + fs / 2 - 1 > r.bottom + .5; };
       if (t.left < r.left - .5 || t.right > r.right + .5 || lines.some(off)) why = "outside " + label(a);
     }
+    // and inside the panel, card, plate or key it is written on, even one that does not clip (its words would run
+    // over its edge or out of it)
+    const host = !why && !e.closest(".tcnew") && e.closest(".sheet, .tcard, .card, .hudbox, .key, .vcard, .coll");   // the NEW sticker hangs over its corner on purpose
+    if (host) { const r = host.getBoundingClientRect(); if (t.left < r.left - .5 || t.right > r.right + .5) why = "past the edge of " + label(host); }
     if (why) report.cut.push({ what: label(e), text: e.textContent.trim().slice(0, 30), why });
   }
   return report;

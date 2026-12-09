@@ -1148,7 +1148,12 @@ function rewardCard(spec) {
   const rib = tcNameRibbon(d.name, view.element, finishOf(d), TR, 12); card.appendChild(rib);
   card.appendChild(onPaper(el("div", "tchead", spec.title || ""), TR, 35));
   card.appendChild(tcGems(d.facts, d.labels || {}, TR, 64));
-  const lines = onPaper(el("div", "tclines"), TR, STRIP + 4); lines.append(...spec.lines.map(tline)); card.appendChild(lines);
+  // the rest's line, then the rewards it carries as one row of tags (what each does is on its key and its plate;
+  // written out here, two of them ran past the card's foot)
+  const lines = onPaper(el("div", "tclines"), TR, STRIP + 4), perks = spec.lines.filter(l => l.perk);
+  lines.append(...spec.lines.filter(l => !l.perk).map(tline));
+  if (perks.length) { const row = el("div", "tline perks"); for (const l of perks) { const t = el("span", "chip tag perk " + l.perk); t.append(pix(l.perk), l.tag); t.setAttribute("aria-label", `${l.tag}: ${l.text}`); row.appendChild(t); } lines.appendChild(row); }
+  card.appendChild(lines);
   wrap.fitText = () => rib.fit();
   return wrap;
 }

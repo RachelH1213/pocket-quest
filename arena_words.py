@@ -218,7 +218,7 @@ SAYS = {
     "page next": {"zh": "下一页", "en": "NEXT"},
     "mark shiny": {"zh": "★", "en": "★"},
     "mark secret": {"zh": "★★", "en": "★★"},
-    "origin house": {"zh": "驻场", "en": "house champion"},
+    "origin house": {"zh": "驻场", "en": "the house's"},     # as short as "a visitor's": it fits the strip
     "origin house full": {"zh": "驻场擂主。", "en": "One of the house champions."},
     "origin visitor": {"zh": "观众孵出 · {at}", "en": "visitor · {at}"},
     "origin visitor full": {"zh": "观众在 {at} 孵出。", "en": "Hatched by a visitor at {at}."},
@@ -432,7 +432,7 @@ SAYS = {
     "vs its tricks": {"zh": "{name}：★{special}，{special_does}；{temper}，{temper_does}。",
                       "en": "{name}: ★{special}, {special_does}; {temper}, {temper_does}."},
     "you now short": {"zh": "你现在 ♥{hp}/{max}，开场有 {qi} 点气。", "en": "You have ♥{hp}/{max} and start with {qi} energy."},
-    "rested short": {"zh": "休息 +{n} 血 · 现在 {hp}/{max}", "en": "Rested +{n} HP · now {hp}/{max}"},
+    "rested short": {"zh": "休息 +{n} 血 · 现\u2060在\u00a0{hp}/{max}", "en": "Rested +{n} HP · now\u00a0{hp}/{max}"},   # "now" never alone at a line's end
     "rested full short": {"zh": "血是满的 {hp}/{max}", "en": "Full HP {hp}/{max}"},
     "pick short": {"zh": "选一个奖励，这一趟都带着。", "en": "Pick a reward. It lasts this run."},
     "reward mend note short": {"zh": "血 {a} → {b}", "en": "HP {a} → {b}"},

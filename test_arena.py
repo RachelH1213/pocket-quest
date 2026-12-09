@@ -1710,7 +1710,7 @@ class RoundThirteen(unittest.TestCase):
                 self.assertNotEqual(lost[0]["badge"], words.say("title enough"))
 
     def test_the_rest_and_the_seat_bonus_are_said_plainly(self):
-        self.assertEqual(words.say("rested short", n=4, hp=8, max=8), "Rested +4 HP · now 8/8")
+        self.assertEqual(words.say("rested short", n=4, hp=8, max=12), "Rested +4 HP · now\u00a08/12")   # "now" kept with its number
         old_shell = rules.default_thrones()[1]
         card = arena.card_panel(old_shell, rules.Fighter(old_shell, 1))["card"]
         seat = [line for line in card["lines"] if line["tag"] == "SEAT BONUS"]
@@ -2467,7 +2467,7 @@ class Round23(unittest.TestCase):
                 self.assertTrue(first.startswith("Full HP "), first)
             else:
                 self.assertNotIn("+99", first)              # what it healed, never more than it had room for
-                self.assertRegex(first, r"^Rested \+\d+ HP · now (\d+)/\1$")
+                self.assertRegex(first, r"^Rested \+\d+ HP · now\u00a0(\d+)/\1$")
 
     def test_reward_keys_are_a_name_with_its_own_picture_and_a_plain_phrase(self):
         stage = Script("hotpot", stop_at=1)
