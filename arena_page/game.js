@@ -59,6 +59,8 @@ const BITS = {
   water: ["...#....", "...##...", "..###...", "..####..", ".######.", ".######.", ".######.", "..####.."],
   grass: [".....###", "...#####", "..######", ".######.", ".#####..", ".####...", "#.#.....", "#......."],
   heart: [".##...##.", "#oo#.#oo#", "#owo#ooo#", "#ooooooo#", ".#ooooo#.", "..#ooo#..", "...#o#...", "....#...."],
+  // more HP to hold: the heart under a higher ceiling
+  maxhp: ["#########", ".........", ".##...##.", "#oo#.#oo#", "#owo#ooo#", ".#ooooo#.", "..#ooo#..", "...#o#..."],
   star: ["....#....", "...#o#...", "####o####", "#ooooooo#", ".#ooooo#.", "..#ooo#..", ".#oo#oo#.", ".#o#.#o#.", ".##...##."],
   crown: ["#..#..#", "#.###.#", "#######", "#######"],
   again: ["..####.#", ".#....##", "#....###", "#.......", "#.......", "#......#", ".#....#.", "..####.."],
@@ -69,6 +71,9 @@ const BITS = {
   steady: [".#####.", "#######", "##ooo##", "##ooo##", ".#ooo#.", "..#o#..", "...#..."],
   sly: ["..###..", ".##....", "##.....", "##..#..", "##.....", ".##....", "..###.."],
   energy: ["..###..", ".#ooo#.", "#oowoo#", "#ooooo#", "#ooooo#", ".#ooo#.", "..###.."],
+  // a pip of energy on a fighter's plate, full and empty (a hollow ring)
+  pip: ["..#####..", ".#ooooo#.", "#oowoooo#", "#owooooo#", "#ooooooo#", "#ooooooo#", "#ooooooo#", ".#ooooo#.", "..#####.."],
+  pipoff: ["..#####..", ".#.....#.", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", ".#.....#.", "..#####.."],
   // the three places, as pictures so a medal stays twelve pixels and holds no writing
   d1: ["..##..", ".###..", "..##..", "..##..", "..##..", "..##..", "..##..", ".####."],
   d2: [".####.", "##..##", "....##", "...##.", "..##..", ".##...", "##....", "######"],
@@ -559,8 +564,8 @@ function clearStage() {
 }
 // The field's weather in a fight: its badge on the strip over the stage, and a light touch of it on the sky.
 function weatherBadge(w, cls) {
-  const b = el("span", "wxbadge " + w.key + (cls ? " " + cls : "")); b.append(pix(w.key), el("b", "", w.name), el("span", "", w.text));
-  b.setAttribute("aria-label", w.line || `${w.name}: ${w.text}`); return b;
+  const b = el("span", "wxbadge " + w.key + (cls ? " " + cls : "")); b.append(pix(w.key), el("b", "", w.name)); if (w.text) b.append(el("span", "", w.text));
+  b.setAttribute("aria-label", w.line || w.name); return b;
 }
 function setWeather(w) {
   document.querySelector("#legend .wxbadge")?.remove(); stageEl.querySelector(".wxlayer")?.remove();
@@ -616,7 +621,7 @@ function icon(name) {
 // The key that presses a button, on a small tab in its top-left corner: the button's own colour darkened, the key
 // in cream, drawn in a 4x6 pixel face like the arrow icons (a digit on a row of choices, the return arrow for ENTER,
 // the arrow and ESC on how-to's BACK and SKIP). Outside the flow, so the words stay centred in the button. The help
-// card's list of keys keeps the boxed keycap: there the key is the subject.
+// card's list of keys draws each key the same way, larger, as a key: there the key is the subject.
 const KEYFACE = {
   "0": [".##.", "#..#", "#..#", "#..#", "#..#", ".##."], "1": ["..#.", ".##.", "..#.", "..#.", "..#.", ".###"],
   "2": [".##.", "#..#", "...#", "..#.", ".#..", "####"], "3": ["###.", "...#", ".##.", "...#", "...#", "###."],
@@ -627,6 +632,8 @@ const KEYFACE = {
   C: [".###", "#...", "#...", "#...", "#...", ".###"], E: ["####", "#...", "###.", "#...", "#...", "####"],
   S: [".###", "#...", ".##.", "...#", "...#", "###."], T: ["###", ".#.", ".#.", ".#.", ".#.", ".#."],
   ENTER: [".....#", "..#..#", ".##..#", "######", ".##...", "..#..."],
+  F: ["####", "#...", "###.", "#...", "#...", "#..."], "?": [".##.", "#..#", "...#", "..#.", "....", "..#."], "!": ["#", "#", "#", "#", ".", "#"],
+  "-": ["...", "...", "###", "...", "...", "..."],
   "←": ["......", "..#...", ".##...", "######", ".##...", "..#..."], "→": ["......", "...#..", "...##.", "######", "...##.", "...#.."],
 };
 function keyFace(text) {
@@ -640,7 +647,7 @@ function keyFace(text) {
 }
 function keycap(b, text, boxed = false) {
   if (!text) return;
-  const k = el("span", boxed ? "keycap boxed" : "keycap"), face = boxed ? null : keyFace(text); k.setAttribute("aria-hidden", "true"); k.dataset.key = text;
+  const k = el("span", boxed ? "keycap boxed" : "keycap"), face = keyFace(text); k.setAttribute("aria-hidden", "true"); k.dataset.key = text;
   k.appendChild(face || (text === "←" ? icon("larrow") : text === "→" ? icon("rarrow") : el("i", "", text))); b.appendChild(k);
 }
 const ROLE_KEY = { back: "key_back", next: "key_enter", skip: "key_esc", prev: "key_back", fwd: "key_next" };
@@ -651,7 +658,7 @@ function choose(options, layout = "") {
     options.forEach((o, i) => {
       const b = el("button", "key pill " + (o.cls || "")), top = el("b");
       b.type = "button"; b.disabled = !!o.off;
-      if (o.icon) top.appendChild(icon(o.icon));
+      if (o.icon) top.appendChild(ICON[o.icon] ? icon(o.icon) : pix(o.icon));   // a reward shows its own picture
       // A special's key says which special; the star and the colour already say it is the special.
       const label = o.icon === "special" && o.label.includes("·") ? o.label.split(/\s*·\s*/).pop() : o.label;
       top.appendChild(el("span", "", label)); b.appendChild(top);
@@ -661,7 +668,8 @@ function choose(options, layout = "") {
       // A pressed button stays where it is and goes grey, so the stage above it does not jump.
       if (o.role) b.dataset.role = o.role;
       if (o.esc) b.dataset.esc = "1";     // the game marks a screen's one way on as Esc's too
-      b.addEventListener("click", () => { closePeek(); sfx.tick(); for (const k of keys.children) k.disabled = true; b.classList.add("picked"); if (o.icon === "plus") rewardPicked(); done({ pick: o.pick ?? i }); });
+      if (o.cost) { b.dataset.cost = o.cost; b.dataset.needs = STANDIN.note(o.needs); b.dataset.can = STANDIN.note(o.note); }
+      b.addEventListener("click", () => { closePeek(); sfx.tick(); for (const k of keys.children) k.disabled = true; b.classList.add("picked"); if (o.reward) rewardPicked(); done({ pick: o.pick ?? i }); });
       keys.appendChild(b);
     });
     // Centred once all the keys are in, when each has its final width; the keycaps after, outside that.
@@ -692,7 +700,7 @@ function askWord(placeholder, button, back) {
     keys.append(field, b); centred(b.firstChild); keycap(b, W.key_enter);
     // BACK beside the box goes to the title (nothing is hatched yet); Esc in the box is the same
     if (back) {
-      const home = el("button", "key pill calm solo"), top = el("b"); home.type = "button"; top.append(icon("back"), el("span", "", back)); home.appendChild(top);
+      const home = el("button", "key pill calm solo home"), top = el("b"); home.type = "button"; top.append(icon("back"), el("span", "", back)); home.appendChild(top);
       home.addEventListener("click", () => { closePeek(); sfx.tick(); box.disabled = true; b.disabled = true; home.disabled = true; post({ home: true }); });
       box.addEventListener("keydown", e => { if (e.key === "Escape" && !e.isComposing && !panel.dataset.peek) { e.preventDefault(); home.click(); } });
       keys.prepend(home); centred(top); keycap(home, W.key_esc);
@@ -1578,7 +1586,7 @@ const arena = {
     if (p.segs.children.length !== s.max) p.segs.replaceChildren(...Array.from({ length: s.max }, () => el("i")));
     [...p.segs.children].forEach((piece, i) => { piece.className = i < hp ? (part <= .35 ? "on low" : "on") : ""; });
     p.hp.textContent = `${hp}/${s.max}`;
-    p.pips.replaceChildren(...Array.from({ length: MAX_QI }, (_, i) => { const dot = pix("energy"); if (i < s.qi) dot.classList.add("on"); return dot; }));
+    p.pips.replaceChildren(...Array.from({ length: MAX_QI }, (_, i) => { const dot = pix(i < s.qi ? "pip" : "pipoff"); if (i < s.qi) dot.classList.add("on"); return dot; }));
     if (p.tag.hidden !== !s.poisoned) { p.tag.hidden = !s.poisoned; this.fitPlates(); }   // the tag can give the plate another row
     // Nothing on the plate is cut: a status that does not fit after the special goes up to the end of the life row.
 
@@ -1594,7 +1602,12 @@ const arena = {
       this.paint(side);
     }
   },
-  qi(side, step) { this.state[side].qi = step.qi[side]; this.paint(side); },
+  qi(side, step) { this.state[side].qi = step.qi[side]; this.paint(side); if (side === "me") this.needs(); },
+  // While a round plays out every key is grey; one that costs more energy than is left says what it needs, the
+  // moment the energy is spent (the game sent each key's cost and both its lines with it)
+  needs() { const qi = this.state.me.qi;
+    for (const b of keys.querySelectorAll("button.key[data-cost]")) { const small = b.querySelector("small"), say = qi < +b.dataset.cost ? b.dataset.needs : b.dataset.can;
+      if (small && small.textContent !== say) small.replaceChildren(rich(say)); } },
   intent(text) {
     this.bubble.textContent = text; this.bubble.hidden = !text;
     if (text) { sfx.pop(); anim(this.bubble, [{ transform: "scale(.4)" }, { transform: "scale(1.15)" }, { transform: "scale(1)" }], 280); }
@@ -1605,13 +1618,17 @@ const arena = {
   slots: { me: [], foe: [] },
   async label(side, art) {
     const g = this.where(side), slots = this.slots[side], i = (() => { let k = 0; while (slots[k]) k++; return k; })(); slots[i] = true;
-    // Its foot two pixels over the top of the creature, centred on it, at least EDGE pixels from every side of the stage
-    // at every size: it pops in at twice its size, growing up from its foot and, near a side, away from that side.
-    const EDGE = 6, wide = stageEl.clientWidth, W2 = 2 * art.w, H2 = 2 * art.h;
-    const foot = Math.max(EDGE + H2, Math.round(g.top - 2 - i * (art.h - 3)));
+    // It lives in the band under the fight's plates and over the ground, centred on the creature, at least EDGE pixels
+    // from each side of the stage. Its foot two pixels over the creature's head when there is room for it there at
+    // twice its size (it pops in at twice its size, growing up from its foot); when there is not, it hangs from the
+    // plates' floor, over the creature, growing down, and a second one hangs under the first.
+    const EDGE = 6, wide = stageEl.clientWidth, W2 = 2 * art.w, roof = FXTOP + 1, ground = stageEl.clientHeight - EDGE;
+    let top = Math.round(g.top - 2 - art.h - i * (art.h - 3)), down = false;
+    if (top - art.h < roof) { top = Math.max(roof + i * (art.h + 1), Math.min(top, ground - art.h)); down = true; }
+    top = Math.max(roof, Math.min(top, ground - art.h));
     const L = Math.round(Math.max(EDGE, Math.min(wide - EDGE - art.w, g.x - art.w / 2)));
     const f = Math.max(0, Math.min(1, Math.max((L + W2 - wide + EDGE) / art.w, Math.min((L - EDGE) / art.w, .5))));
-    const c = art.canvas(); c.style.left = L + "px"; c.style.top = foot - art.h + "px"; c.style.zIndex = 9; c.style.transformOrigin = `${Math.round(f * 100)}% 100%`; fx.appendChild(c);
+    const c = art.canvas(); c.classList.add("float"); c.style.left = L + "px"; c.style.top = top + "px"; c.style.zIndex = 9; c.style.transformOrigin = `${Math.round(f * 100)}% ${down ? 0 : 100}%`; fx.appendChild(c);
     // pops in at twice its size, settles, holds, rises a pixel or two and goes
     await pose(c, [{ t: "scale(2)", ms: 60 }, { t: "scale(1)" }, {}, {}, {}, { t: "translateY(-1px)" }, { t: "translateY(-2px)", o: .5 }], 100, true);
     c.remove(); slots[i] = false;
@@ -2365,8 +2382,6 @@ const handlers = {
       frameScene("titled");
       scene.appendChild(bunting(stageEl.clientWidth));
       scene.appendChild(bigWord(s.logo, "logo"));
-      // the year, the maker, the version: one quiet line where the header's small name stands on every other screen
-      if (s.foot) { let foot = $("titlefoot"); if (!foot) { foot = el("small", "titlefoot"); foot.id = "titlefoot"; $("top").insertBefore(foot, $("tools")); } foot.textContent = s.foot; }
       say(s.tagline); tunes.hurry(false); tunes.play("lobby");
     }
     castOf(s.creatures, !fresh);   // the first few simply stand there; the ones after pop in
@@ -2422,7 +2437,9 @@ const handlers = {
       // the other tab beside it, dimmed, with its key: TAB goes between the creatures and the titles
       const other = el("button", "colltab"); other.type = "button"; other.appendChild(tcBanner("collhead off", "water", false, s.other)); keycap(other, W.key_tab);
       other.setAttribute("aria-label", s.other); other.addEventListener("click", () => { sfx.tick(); pick({ move: "tab" }); });
-      box.append(head, other);
+      // how many are shiny and how many secret: small labelled chips beside the banner, only when there are any
+      const chips = el("span", "collchips"); for (const c of s.chips || []) chips.appendChild(el("span", "chip " + c.kind, c.text));
+      box.append(head, chips, other);
       (s.titles || []).forEach(t => {
         const row = el("div", "atitle" + (t.found ? "" : " locked"));
         row.append(titleMark(t.key, "fire", !t.found, true), el("b", "", t.name), el("span", "", t.line));
@@ -2443,13 +2460,14 @@ const handlers = {
       box.appendChild(grid);
       const dots = el("div", "hdots colldots"); if (s.of > 1) for (let i = 0; i < s.of; i++) dots.appendChild(el("i", i === s.page ? "on" : "")); box.appendChild(dots);
       box.fitText = () => { head.fit(); other.firstChild.fit();
-        const both = head.offsetWidth + 30 + other.offsetWidth, x = Math.round((box.offsetWidth - both) / 2);
-        head.style.left = x + "px"; other.style.left = x + head.offsetWidth + 30 + "px"; grid.querySelectorAll(".ctile").forEach(t => t.fit()); };
+        const cw = chips.childElementCount ? chips.offsetWidth + 4 : 0, both = head.offsetWidth + cw + 30 + other.offsetWidth, x = Math.round((box.offsetWidth - both) / 2);
+        head.style.left = x + "px"; chips.style.left = x + head.offsetWidth + 4 + "px"; other.style.left = x + head.offsetWidth + cw + 30 + "px"; grid.querySelectorAll(".ctile").forEach(t => t.fit()); };
       showPanel(box, "", false); say(s.say);
       // PREV and NEXT only when there is another page to turn to; one page, or none, has BACK alone
-      const paged = s.of > 1, back = { label: s.back, cls: "go", icon: "stop", role: "skip" };
-      const k = paged ? choose([{ label: s.prev, cls: "calm", icon: "back", off: s.page === 0, role: "prev" }, back,
-        { label: s.next, cls: "calm", icon: "play", off: s.page >= s.of - 1, role: "fwd" }], "three") : choose([back]);
+      // BACK the back arrow every BACK has (the square is STOP's alone); the page turns the thin arrows of their keys
+      const paged = s.of > 1, back = { label: s.back, cls: "go", icon: "back", role: "skip" };
+      const k = paged ? choose([{ label: s.prev, cls: "calm", icon: "larrow", off: s.page === 0, role: "prev" }, back,
+        { label: s.next, cls: "calm", icon: "rarrow", off: s.page >= s.of - 1, role: "fwd" }], "three") : choose([back]);
       k.then(({ pick: p }) => pick({ move: paged ? ["prev", "back", "next"][p] : "back" }));
     }
     // its own keys, ahead of the game's: the arrows, Esc, and 1-8
@@ -2557,7 +2575,7 @@ const handlers = {
   async open(c) { hidePanel(); keys.className = "four"; keys.replaceChildren(); say(""); await arena.open(c.me, c.foe, false); setWeather(c.weather); },
   async turn(c) {
     arena.intent(c.bubble); say(c.message, true);
-    await question(c, choose(c.options.map(o => ({ label: o.label, note: o.note, off: o.off, icon: o.act, cls: ACT_CLS[o.act] })), "four"));
+    await question(c, choose(c.options.map(o => ({ label: o.label, note: o.note, off: o.off, icon: o.act, cls: ACT_CLS[o.act], cost: o.cost, needs: o.needs })), "four"));
   },
   round: c => arena.round(c),
   squeeze: c => arena.squeeze(c),
@@ -2688,10 +2706,11 @@ function settingsCard() {
   const foot = el("div", "sheetfoot"); foot.append(el("small", "", M.foot)); card.append(foot, closeButton());
   return card;
 }
-// The help card has three pages on three tabs: how to play, the tempers, the specials (← → or a click).
+// The help card has four pages on four tabs: how to play, the tempers, the specials, and more (← → or a click).
+// 466 wide: inside the narrowest stage (480) with its frame showing on both sides.
 let helpPage = 0;
 function helpCard() {
-  const H = W.help, card = sheet("help", 486, 148, H.tabs[helpPage]), cols = el("div", "helpcols p" + helpPage);
+  const H = W.help, card = sheet("help", 466, 148, H.tabs[helpPage]), cols = el("div", "helpcols p" + helpPage);
   const col = (head, ...items) => { const c = el("div", "hcol"); c.append(el("b", "hhead", head), ...items); cols.appendChild(c); };
   card.appendChild(closeButton());
   if (helpPage === 0) {
@@ -2700,8 +2719,11 @@ function helpCard() {
     col(H.moves, ...H.actions.map(([act, name, line]) => { const r = el("span", "hrow " + ACT_CLS[act]); r.append(icon(act), el("b", "", name), el("span", "", line)); return r; }));
     col(H.controls, ...H.keys.filter(([key]) => key !== "F" || fullAble()).map(([key, what]) => { const r = el("span", "hrow keyrow"); const k = el("span", "kslot"); keycap(k, key, true); r.append(k, el("span", "", what)); return r; }));
   } else {
-    const list = helpPage === 1 ? H.tempers : H.specials, rows = el("div", "glossary");
-    for (const [id, name, line] of list) { const r = el("span", "hrow"); r.append(helpPage === 1 ? pix(TEMPER_PIX[id]) : icon("special"), el("b", "", name), el("span", "", line)); rows.appendChild(r); }
+    const list = [null, H.tempers, H.specials, H.more][helpPage], rows = el("div", "glossary");
+    const MORE_PIC = { sunny: () => pix("sunny"), shiny: () => icon("special"), secret: () => { const t = el("span", "two"); t.append(icon("special"), icon("special")); return t; }, titles: () => pix("crown") };
+    // the three numbers on every card, each with the picture the cards draw it with
+    const legend = () => { const t = el("span", "hlegend"); for (const [kind, text] of H.legend) t.append(kind === "hp" ? pix("heart") : kind === "qi" ? pix("energy") : icon("strike"), el("span", "", text)); return t; };
+    for (const [id, name, line] of list) { const r = el("span", "hrow"); r.append(helpPage === 1 ? pix(TEMPER_PIX[id]) : helpPage === 3 ? (MORE_PIC[id] || (() => el("i")))() : icon("special"), el("b", "", name), id === "card" ? legend() : el("span", "", line)); rows.appendChild(r); }
     cols.append(rows);
   }
   card.appendChild(cols);
@@ -2765,7 +2787,7 @@ addEventListener("keydown", e => {
   if (e.key === "Escape") { e.preventDefault(); closeMenu(); }
   else if (e.key === "?" || e.key === "h" || e.key === "H") { e.preventDefault(); if (open !== "help") openMenu("help", open); }
   else if (e.key === "!") { e.preventDefault(); backToTitle(); }
-  else if (open === "help" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { e.preventDefault(); helpPage = (helpPage + (e.key === "ArrowLeft" ? 2 : 1)) % 3; sfx.tick(); menuSync(); }
+  else if (open === "help" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { e.preventDefault(); helpPage = (helpPage + (e.key === "ArrowLeft" ? W.help.tabs.length - 1 : 1)) % W.help.tabs.length; sfx.tick(); menuSync(); }
   else if ((e.key === "f" || e.key === "F") && !typing) { e.preventDefault(); setFull(!fullNow()); }
 }, true);
 

@@ -65,6 +65,8 @@ STILL_FOR = 10        # ...and "still there?" counts down this long before the v
 ATTRACT_EVERY = 4     # the title shows other creatures this often while nobody is there
 THANKS_FOR = 20       # the goodbye goes back to the title by itself after this long
 ON_THE_TITLE = 4      # how many creatures stand on the title
+# each reward's own icon on its button: the thing it raises (no plus: the name already says +1)
+REWARD_ICON = {"mend": "heart", "sharpen": "strike", "toughen": "maxhp", "focus": "energy", "thorns": "thorns", "leech": "leech"}
 
 
 class Abandoned(hardware.Restart):
@@ -541,7 +543,8 @@ def tidy(typed):
 
 def weather_view(weather):
     """The field's weather as a stage shows it: its name, what it does, and a line for the box."""
-    return {"key": weather, "name": say(f"weather {weather}"), "text": say(f"weather tag {weather}"),
+    # a clear sky is its name alone: there is nothing it does to say
+    return {"key": weather, "name": say(f"weather {weather}"), "text": say(f"weather tag {weather}") if weather != "clear" else "",
             "line": say("weather line", weather=say(f"weather {weather}"), does=say(f"weather does {weather}"))}
 
 
@@ -558,23 +561,23 @@ def fight(stage, me, foe, seat, stats, rng, sky=None):
         if secret:
             short, long = say("hidden"), say("hidden long", name=name_of(foe.card))
         if round_number == rules.SUDDEN:
-            long += "。" if language.chosen == "zh" else ". "
-            long += say("warn sudden")
+            long = words.then(long, say("warn sudden"))
         elif round_number > rules.SUDDEN:
-            long += ("。" if language.chosen == "zh" else ". ") + say("warn shrinking", n=rules.SQUEEZE)
+            long = words.then(long, say("warn shrinking", n=rules.SQUEEZE))
         elif round_number == 1 and seat == 2:
-            long += ("。" if language.chosen == "zh" else ". ") + say("warn first")
+            long = words.then(long, say("warn first"))
         can = me.can()
         options = []
         for act in rules.ACTS:
             label = name(act)
             if act == "special":
                 label = f"{label}·{name(me.card['special'])}"
-            if act not in can:
-                hint = say("needs 1" if act == "strike" else "needs 3")
-            else:
-                hint = words.button_note(me, act)
-            options.append({"act": act, "label": label, "note": hint, "off": act not in can})
+            # a move that costs energy carries what it needs, and the energy it needs: a key that cannot be pressed
+            # always says what it needs, on the page too while the round plays out and the energy changes under it
+            cost = {"strike": 1, "special": rules.MAX_QI}.get(act, 0)
+            needs = say(f"needs {cost}") if cost else ""
+            hint = needs if act not in can else words.button_note(me, act)
+            options.append({"act": act, "label": label, "note": hint, "off": act not in can, "cost": cost, "needs": needs})
         mine = rules.ACTS[stage.turn(short, long, options)]
 
         its = rules.hit(foe, me)
@@ -770,7 +773,11 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
         if k == 0:
             break
 
+        was = me.hp
         me.hp = min(me.max_hp, me.hp + rules.REST)
+        # the real amount: nothing at full HP, and it says so
+        rested = {"n": me.hp - was, "hp": me.hp, "max": me.max_hp}
+        rest_key = "rested" if rested["n"] else "rested full"
         offered = rules.rewards_for(me, rng)
         notes = {
             "mend": (me.hp, min(me.max_hp, me.hp + 5)), "sharpen": (me.atk, me.atk + 1),
@@ -778,14 +785,14 @@ def one_run(printer, stage, ladder, summon=summoner.summon, rng=random, note=lam
             "thorns": (me.thorns, me.thorns + 1), "leech": (me.leech, me.leech + 1),
         }
         stage.panel({"title": say("you beat rank", rank=rank(k)), "paras": [
-            {"text": say("rested", n=rules.REST, hp=me.hp, max=me.max_hp)},
+            {"text": say(rest_key, **rested)},
             {"text": say("pick a reward")}],
             "kind": "note", "portrait": card_view(me.card), "card": card_panel(me.card, me)["card"],
-            "lines": [{"text": say("rested short", n=rules.REST, hp=me.hp, max=me.max_hp)}] + [
+            "lines": [{"text": say(rest_key + " short", **rested)}] + [
                 {"tag": perk["name"], "text": perk["text"], "perk": perk["key"]} for perk in perks_of(me)],
             "say": say("pick short"), "celebrate": 18})
         picked = offered[stage.choose([
-            {"label": say(f"reward {key}"), "kind": "calm", "icon": "plus",
+            {"label": say(f"reward {key}"), "kind": "calm", "icon": REWARD_ICON[key], "reward": key,
              "note": say(f"reward {key} note short", a=notes[key][0], b=notes[key][1])}
             for key, _, _ in offered])]
         picked[2](me)
@@ -896,7 +903,7 @@ def title_spec(rng=random):
     cards = [dict(rules.new_card(word, {"element": element, "size": "medium"}), shiny=False) for word, element in picked]
     picked = [word for word, _ in picked]
     return {"logo": say("arena"), "tagline": say("tagline"), "start": say("press start"), "collection": say("collection"),
-            "foot": words.title_foot(), "creatures": [card_view(card) for card in cards], "plain": picked}
+            "creatures": [card_view(card) for card in cards], "plain": picked}
 
 
 def howto_specs(ladder):
@@ -964,7 +971,8 @@ def collection_spec(book, page=0, opened=None, tab="cards"):
     secret = sum(1 for card in cards if card.get("secret"))
     shiny = sum(1 for card in cards if card.get("shiny") and not card.get("secret"))
     spec = {
-        "head": say("collection head", n=len(cards), shiny=shiny, secret=secret), "tab": "cards",
+        "head": say("collection head", n=len(cards)), "tab": "cards",
+        "chips": [{"kind": kind, "text": say(f"count {kind}", n=count)} for kind, count in (("shiny", shiny), ("secret", secret)) if count],
         "other": say("titles tab", n=len(book.titles), of=len(rules.TITLE_IDS)),
         "page": page, "of": pages, "count": len(cards),
         "tiles": [{"card": card_view(card), "name": name_of(card), "number": number_of(card),

@@ -1473,11 +1473,12 @@ class Menu(unittest.TestCase):
             language.chosen = chosen
             try:
                 card = words.help_card()
-                self.assertEqual(len(card["tabs"]), 3)
+                self.assertEqual(len(card["tabs"]), 4)                # round 23: and MORE
                 self.assertEqual([t for t, _, _ in card["tempers"]], list(rules.TEMPERS))
                 self.assertEqual([sp for sp, _, _ in card["specials"]], list(rules.SPECIALS))
                 for ident, shown, line in card["tempers"] + card["specials"]:
-                    self.assertEqual((shown, line), (words.name(ident), words.does(ident)))
+                    # the game's own line; SLY's goes on to say it sometimes hides its move
+                    self.assertEqual((shown, line), (words.name(ident), words.does(ident) + (words.say("sly hides") if ident == "sly" else "")))
             finally:
                 language.chosen = "en"
 
@@ -1663,7 +1664,7 @@ class RoundTwelve(unittest.TestCase):
         run(stage=stage)
         self.assertTrue(offered)
         for option in offered:
-            self.assertIn(option.get("icon"), ("play", "stop", "plus"), option["label"])
+            self.assertIn(option.get("icon"), ("play", "stop") + tuple(arena.REWARD_ICON.values()), option["label"])
 
     def test_the_card_and_the_lost_screen_label_their_numbers(self):
         card = rules.new_card("hotpot", {"size": "large"})
@@ -1996,7 +1997,8 @@ class CollectionPage(unittest.TestCase):
         self.assertEqual((first["of"], len(first["tiles"]), len(second["tiles"])), (2, 8, 3))
         self.assertEqual(first["tiles"][0]["name"], "WORD10")
         self.assertEqual(first["tiles"][0]["number"], "No.011")
-        self.assertIn("11", first["head"]); self.assertIn("★★1", first["head"])
+        self.assertEqual(first["head"], "COLLECTION 11")
+        self.assertEqual(first["chips"], [{"kind": "secret", "text": "★★ SECRET 1"}])    # none shiny: no shiny chip
         self.assertEqual(arena.collection_spec(book, 9)["page"], 1)        # past the end: the last page
 
     def test_the_empty_collection_says_how_to_start_one(self):
@@ -2246,7 +2248,7 @@ class Perks(unittest.TestCase):
         dict(((k, f) for k, _, f in rules.REWARDS))["thorns"](me)
         self.assertFalse(offer["thorns"](me))
         perks = arena.fighter_view(me)["perks"]
-        self.assertEqual([(p["key"], p["name"], p["text"]) for p in perks], [("thorns", "THORNS", "block: it -1")])
+        self.assertEqual([(p["key"], p["name"], p["text"]) for p in perks], [("thorns", "THORNS", "blocked foes take 1")])
         for code in language.LANGUAGES:
             language.choose(code)
             for key in ("thorns", "leech"):
@@ -2395,20 +2397,167 @@ class Round22Page(unittest.TestCase):
         self.assertIn("var(--fill", rule)                                      # the button's own colour, darkened
         self.assertIn("keycap(k, key, true)", js)                              # the help card's list keeps its boxed key
 
-    def test_the_title_has_one_name_a_foot_line_and_start_words_that_never_vanish(self):
+    def test_the_title_has_one_name_and_start_words_that_never_vanish(self):
         css = self.page("style.css")
         self.assertIn("#app.ontitle #logo { display: none; }", css)
         self.assertNotIn("@keyframes blink", css)
         self.assertNotRegex(css, r"\.key\.start[^{]*\{[^}]*animation:\s*blink")
         self.assertIn("@keyframes logobob", css)
+        # round 23: no foot line on the title (it read as a debug stamp); the version is in the settings card alone
+        self.assertNotIn("foot", arena.title_spec(random.Random(1)))
+        self.assertNotIn("titlefoot", self.page("game.js") + css)
+
+
+class Round23(unittest.TestCase):
+    """Round 23: what a full playthrough at Rachel's window found -- floats over the plates, cut words, pips that could
+    not be read, a rest that healed nothing, a grey key with no reason, lines without their full stop, and words that
+    were code."""
+
+    # lines that are labels, not sentences, though they read like one: they never end with a mark
+    LABELS = ("credits", "rested full short", "weather does sunny", "weather does rainy", "weather does windy")
+
+    def page(self, name):
+        with open(os.path.join(arena_web.PAGE, name), encoding="utf-8") as f:
+            return f.read()
+
+    def tearDown(self):
+        language.choose("en")
+
+    @staticmethod
+    def sentence_shaped(key, en):
+        """A sentence: a capital (after a ✓ ✗ · mark) or a name, three words or more, mostly lower case. Not a label
+        put together with " · ", not a heading in capitals, not a line of the printed paper, not a known label."""
+        if key.startswith("paper ") or " · " in en or key in Round23.LABELS:
+            return False
+        body = re.sub(r"^[✓✗·]\s*", "", en)
+        letters = re.sub(r"\{[^}]*\}", "", body)
+        if sum(c.islower() for c in letters) < sum(c.isupper() for c in letters):
+            return False
+        return bool(re.match(r"[A-Z\"{“]", body)) and len(re.sub(r"\{[^}]*\}", "X", body).split()) >= 3
+
+    def test_every_sentence_ends_with_its_mark_in_both_languages(self):
+        missing = []
+        for key, entry in words.SAYS.items():
+            # capitals the box writes as a sentence (the page lowers them) count too
+            boxed = key in ("printing", "waiting")
+            if not isinstance(entry, dict) or "en" not in entry or not (boxed or self.sentence_shaped(key, entry["en"])):
+                continue
+            for code, marks in (("en", ".!?…:)\"”"), ("zh", "。！？…：）”!?.")):
+                line = re.sub(r"(?<=[.!?。！？]) ?\{\w+\}$", "", entry.get(code, "").strip())   # "Found! {hook}": the hook ends it
+                if line and line[-1] not in marks:
+                    missing.append((key, code, line))
+        self.assertEqual(missing, [])
+
+    def test_the_box_joins_two_sentences_without_a_second_stop(self):
+        for code, gap in (("en", " "), ("zh", "")):
+            language.choose(code)
+            joined = words.then(words.say("will charge long", name="X"), words.say("warn first"))
+            self.assertNotRegex(joined, r"[.。]\s*[.。]")
+            self.assertIn(words.say("will charge long", name="X") + gap + words.say("warn first"), joined)
+
+    def test_a_rest_says_what_it_really_healed_and_full_hp_at_full(self):
+        for rest, key in ((0, "rested full short"), (99, "rested short")):
+            with unittest.mock.patch.object(rules, "REST", rest):
+                stage = Script("hotpot", stop_at=1)
+                run(stage=stage)
+            notes = [p for p in stage.panels if p.get("kind") == "note" and p.get("lines")]
+            self.assertTrue(notes)
+            first = notes[0]["lines"][0]["text"]
+            if rest == 0:
+                self.assertTrue(first.startswith("Full HP "), first)
+            else:
+                self.assertNotIn("+99", first)              # what it healed, never more than it had room for
+                self.assertRegex(first, r"^Rested \+\d+ HP · now (\d+)/\1$")
+
+    def test_reward_keys_are_a_name_with_its_own_picture_and_a_plain_phrase(self):
+        stage = Script("hotpot", stop_at=1)
+        run(stage=stage)
+        rewards = [o for o in stage.all_options if o.get("reward")]
+        self.assertTrue(rewards)
+        self.assertEqual(len(set(arena.REWARD_ICON.values())), len(arena.REWARD_ICON))   # one picture, one reward
         for code in language.LANGUAGES:
             language.choose(code)
-            spec = arena.title_spec(random.Random(1))
-            self.assertEqual(spec["foot"], "© 2026 Rachel Huang · v" + words.VERSION)
-        terminal, said = arena_stage.Terminal(unittest.mock.Mock(**{"prompt.return_value": ""})), []
-        terminal._line = lambda text="": said.append(text)
-        terminal.title(arena.title_spec(random.Random(1)))
-        self.assertTrue(any(line.strip() == spec["foot"] for line in said))     # the terminal prints it too
+            for key in arena.REWARD_ICON:
+                label, note = words.say(f"reward {key}"), words.say(f"reward {key} note short", a=2, b=3)
+                self.assertFalse(label.startswith("+"), label)
+                self.assertNotRegex(note, r":|^[-+]|\bit -")          # never "block: it -1", never a sum
+                self.assertLessEqual(label.count("+"), 1)
+        language.choose("en")
+        self.assertEqual(words.say("reward focus note short", a=2, b=3), "begin fights with 3")
+        self.assertEqual(words.say("reward thorns note short", a=0, b=1), "blocked foes take 1")
+
+    def test_a_clear_sky_is_its_name_alone(self):
+        self.assertEqual(arena.weather_view("clear")["text"], "")
+        self.assertEqual(arena.weather_view("sunny")["text"], "FIRE +1")
+        self.assertNotIn("weather tag clear", words.SAYS)
+
+    def test_the_collection_banner_is_its_count_and_chips_only_when_there_are_any(self):
+        book = arena.Collection(None)
+        spec = arena.collection_spec(book)
+        self.assertEqual((spec["head"], spec["chips"]), ("COLLECTION 0", []))
+        language.choose("zh")
+        self.assertEqual(arena.collection_spec(book)["head"], "图鉴 0")
+
+    def test_the_version_is_in_the_settings_foot_alone(self):
+        for code in language.LANGUAGES:
+            language.choose(code)
+            foot = words.for_the_page()["menu"]["foot"]
+            self.assertTrue(foot.startswith("Wordlings v" + words.VERSION + " · "), foot)
+            self.assertIn(words.MAKER[code], foot)
+        self.assertNotIn("foot", arena.title_spec(random.Random(1)))
+        uses = [key for key, entry in words.SAYS.items() if isinstance(entry, dict) and "{version}" in entry.get("en", "")]
+        self.assertEqual(uses, ["settings foot"])
+
+    def test_a_key_that_cannot_be_pressed_says_what_it_needs_and_carries_it(self):
+        stage = Script("hotpot", stop_at=0)
+        run(stage=stage)
+        for _, _, options in stage.seen_turns:
+            for o in options:
+                if o["off"]:
+                    self.assertEqual(o["note"], words.say(f"needs {o['cost']}"))
+                if o["act"] in ("strike", "special"):
+                    self.assertEqual(o["needs"], words.say(f"needs {o['cost']}"))
+        js = self.page("game.js")
+        self.assertIn("b.dataset.needs", js)
+        self.assertIn("this.needs()", js)              # the grey keys follow the energy while a round plays out
+
+    def test_the_help_card_says_sly_hides_explains_the_numbers_and_the_weather(self):
+        for code in language.LANGUAGES:
+            language.choose(code)
+            card = words.help_card()
+            sly = dict((t, line) for t, _, line in card["tempers"])["sly"]
+            self.assertIn("？？？" if code == "zh" else "? ? ?", sly)
+            self.assertEqual(len(card["tabs"]), 4)
+            more = {row[0]: row for row in card["more"]}
+            self.assertEqual(list(more), ["card", "sunny", "shiny", "secret", "titles"])
+            self.assertEqual([k for k, _ in card["legend"]], ["hp", "atk", "qi"])
+        language.choose("en")
+        self.assertIn("starting energy", words.help_card()["more"][0][2])
+
+    def test_one_picture_for_back_and_the_square_is_stop_alone(self):
+        js = self.page("game.js")
+        self.assertNotIn('icon: "stop"', js)                 # the page draws no STOP of its own
+        self.assertIn('back = { label: s.back, cls: "go", icon: "back"', js)
+        with open(arena.__file__, encoding="utf-8") as f:
+            stops = [line for line in f if '"icon": "stop"' in line]
+        self.assertEqual(len(stops), 1)
+        self.assertIn('say("stop"', stops[0])
+
+    def test_energy_pips_full_solid_gold_empty_a_hollow_ring(self):
+        js, css = self.page("game.js"), self.page("style.css")
+        self.assertIn('pix(i < s.qi ? "pip" : "pipoff")', js)
+        self.assertIn("--gold:", css)
+        self.assertIn(".pips svg.on { color: var(--line); --fill: var(--gold); }", css)
+
+    def test_floats_live_under_the_plates_and_the_layout_check_looks(self):
+        js = self.page("game.js")
+        label = js[js.index("  async label(side, art) {"):js.index("  // Where a fighter is")]
+        self.assertIn("roof = FXTOP + 1", label)
+        self.assertIn("Math.max(roof", label)
+        with open(os.path.join(os.path.dirname(__file__), "tools", "layout_check.js"), encoding="utf-8") as f:
+            check = f.read()
+        self.assertIn("async function floatCheck()", check)
+        self.assertIn("report.cut", check)
 
 
 class TheFileRunsWhole(unittest.TestCase):

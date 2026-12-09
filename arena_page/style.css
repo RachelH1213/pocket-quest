@@ -23,7 +23,7 @@
 html.strawberry {
   --line: #8f2b62; --text: #7a2254; --soft: #9a3f72; --white: #fffafc;
   --shell: #ffb7d2; --bezel: #ff8fb8; --panel: #ffa3c6; --corner: #ffe27a;
-  --rose: #ff7fae; --mint: #a9ecd0; --yellow: #ffe27a; --blue: #a6d8ff; --lilac: #dccbff; --coral: #ff9a8f; --peach: #ffcfb0; --grey: #e6dade;
+  --rose: #ff7fae; --mint: #a9ecd0; --yellow: #ffe27a; --gold: #f2b41f; --blue: #a6d8ff; --lilac: #dccbff; --coral: #ff9a8f; --peach: #ffcfb0; --grey: #e6dade;
   --fire-ink: #d2402c; --water-ink: #2b72c4; --grass-ink: #1f8a55;
   --sky1: #ffd9e8; --sky2: #ffeaf2; --hill: #ffc6dd; --ground: #c9f2d7; --ground2: #b3e8c6; --cloud: #ffffff; --ground-shade: #9fd9b4;
   --creature-ink: #5c1c44; --off: #f3cfdf; --logo-edge: #ff5c9a; --logo-gap: #ffb3cf; --logo-drop: #8f2b62; --lip-colour: rgba(120, 40, 90, .28); --veil: rgba(92, 28, 68, .35);
@@ -32,7 +32,7 @@ html.strawberry {
 html.soda {
   --line: #2f4a9e; --text: #263f8c; --soft: #4a62ad; --white: #fbfdff;
   --shell: #bfe6ff; --bezel: #7fdbe6; --panel: #a6d9fa; --corner: #ffd95a;
-  --rose: #ff8fb8; --mint: #a6edcf; --yellow: #ffe27a; --blue: #9cc9ff; --lilac: #d3c8ff; --coral: #ff9a8f; --peach: #ffd2b3; --grey: #d8e0ea;
+  --rose: #ff8fb8; --mint: #a6edcf; --yellow: #ffe27a; --gold: #f2b41f; --blue: #9cc9ff; --lilac: #d3c8ff; --coral: #ff9a8f; --peach: #ffd2b3; --grey: #d8e0ea;
   --fire-ink: #d2402c; --water-ink: #2b65c4; --grass-ink: #1f8a55;
   --sky1: #c6eeff; --sky2: #e2f8ff; --hill: #a9e6ee; --ground: #bff0dc; --ground2: #a6e5cd; --cloud: #ffffff; --ground-shade: #93d6bd;
   --creature-ink: #223a80; --off: #d5e6f5; --logo-edge: #ff6fa5; --logo-gap: #ffb3cf; --logo-drop: #2f4a9e; --lip-colour: rgba(40, 70, 150, .28); --veil: rgba(34, 58, 128, .35);
@@ -177,8 +177,11 @@ i.to { width: 4px; height: 7px; margin-top: 3px; flex: none; background: var(--l
 .segs i { width: 4px; height: 6px; background: var(--white); }
 .segs i.on { background: linear-gradient(rgba(255, 255, 255, .6) 0 1px, transparent 1px) var(--rose); }
 .segs i.low { background: var(--yellow); }
-.pips { display: flex; gap: 2px; flex: none; margin-top: 4px; }
-.pips svg { color: var(--line); --fill: var(--white); } .pips svg.on { --fill: var(--yellow); }
+/* energy, the resource the fight turns on, read at a glance: a full pip solid gold in the ink outline, an empty one a
+   hollow ring in grey; nine pixels across */
+.pips { display: flex; gap: 2px; flex: none; margin-top: 3px; }
+.pips svg { color: color-mix(in srgb, var(--line) 35%, var(--white)); } .pips svg.on { color: var(--line); --fill: var(--gold); }
+svg.pix.energy { --fill: var(--gold); }
 .hudbox .r3 { gap: 4px; }
 .hudbox .r3 span { white-space: nowrap; }
 /* Only one thing on a row gives way, so everything else keeps its whole width. */
@@ -199,6 +202,7 @@ i.to { width: 4px; height: 7px; margin-top: 3px; flex: none; background: var(--l
 #keys { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; }
 #keys.ask { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr) 190px; }
 #keys.ask.back { grid-template-columns: max-content minmax(0, 1fr) 150px; }   /* BACK TO TITLE, the word box, the button */
+#keys.ask.back .key.home { padding-left: 22px; padding-right: 10px; }   /* its words clear of the ESC tab in its corner */
 /* A toy key: icon and word on the first row, what it would do under it, a darker lip, and it goes down two pixels when pressed. */
 .key { height: 38px; min-width: 0; padding: 3px 7px 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0; cursor: pointer; --fill: var(--yellow); --lip: 2px; color: var(--text); }
 .key.solo { justify-content: center; padding: 0 7px 3px; }
@@ -429,13 +433,10 @@ i.to.inline { display: inline-block; vertical-align: top; margin: 4px 3px 0 2px;
 .thanked .actor.solo { bottom: calc(var(--botx) - var(--side) + 26px); }   /* the credits line runs under its feet */
 .titled .cast .actor .bob { animation: hop 1.2s steps(2) infinite; }
 /* the title: one name, the big one (the header's small one steps aside, its tools stay on the right); the name bobs a
-   pixel on a slow two-step, out of step with the creatures' breathing; a quiet line where the small name stood */
+   pixel on a slow two-step, out of step with the creatures' breathing; the header's left side stays empty */
 #app.ontitle #logo { display: none; }
 .bigword.logo { animation: logobob 1.6s steps(1) infinite; animation-delay: -.4s; }
 @keyframes logobob { 0%, 100% { transform: none; } 50% { transform: translateY(-1px); } }
-.titlefoot { display: none; margin: 8px 0 0 6px; font: 8px/8px "Block", "Fusion", monospace; letter-spacing: 0; text-shadow: none;
-  color: color-mix(in srgb, var(--soft) 70%, transparent); white-space: nowrap; }
-#app.ontitle .titlefoot { display: block; }
 /* how to play: one card, its picture in a row, a dot for each panel */
 .card.howto { width: auto; align-items: center; flex-direction: column; flex-wrap: nowrap; }
 .howto .hpic { display: flex; align-items: flex-end; justify-content: center; gap: 8px; min-height: 100px; }
@@ -843,13 +844,10 @@ html[lang=zh] .tcseat > b { letter-spacing: 0; }   /* a Chinese seat line stays 
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 2px), calc(100% - 2px) 100%, 0 100%); }
 .keycap svg { display: block; }
 .key:disabled:not(.picked) .keycap { opacity: .5; }
-/* the help card's list of keys keeps a boxed key (cream face, navy outline, a lip): there the key is the subject */
-.keycap.boxed { left: 4px; top: 50%; margin-top: -8px; height: 15px; min-width: 13px; padding: 0 2px 2px; clip-path: var(--round2); isolation: isolate;
-  background: var(--card-ink); color: var(--card-ink); line-height: normal; }
-.keycap.boxed::before { content: ""; position: absolute; inset: 1px; clip-path: var(--round2); z-index: -1;
-  background: linear-gradient(var(--card-white) 0 calc(100% - 2px), color-mix(in srgb, var(--card-white) 72%, var(--card-ink)) calc(100% - 2px)); }
-.keycap.boxed i { font: 8px/8px "Block", monospace; font-style: normal; letter-spacing: 0; padding-top: 1px; }
-.keycap.boxed svg { width: 8px; height: 8px; margin-top: 1px; }
+/* the help card's list of keys: the same key, larger, read as a key -- the dark tab with its cream 4x6 face, three
+   pixels round the face and a two-pixel lip under it, its corners cut */
+.keycap.boxed { left: 0; top: 1px; height: 14px; min-width: 14px; padding: 3px 4px 5px; box-sizing: border-box; background: var(--card-ink);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--card-ink) 70%, var(--creature-ink)); clip-path: var(--round1); }
 
 /* ---- Round 18: the settings menu and the help card. The page's own, over the stage in the card's material. */
 .menuveil { position: absolute; inset: 0; z-index: 40; background: color-mix(in srgb, var(--card-ink) 45%, transparent); }
@@ -887,7 +885,12 @@ html[lang=zh] .tcseat > b { letter-spacing: 0; }   /* a Chinese seat line stays 
 .helptab:not(.on) .tcbwords { color: var(--soft); }
 .tabkey { position: relative; width: 15px; height: 15px; }
 .tabkey .keycap { left: 0; }
-.helpcols.p1, .helpcols.p2 { display: block; }
+.helpcols.p1, .helpcols.p2, .helpcols.p3 { display: block; }
+.helpcols.p3 .glossary { row-gap: 6px; margin-top: 4px; }
+.glossary .two { display: flex; gap: 1px; } .glossary .two svg { width: 8px; height: 8px; }
+/* the card's three numbers on one line, each after its picture */
+.hlegend { display: flex; align-items: center; gap: 3px; } .hlegend > span { margin-right: 8px; color: var(--soft); } .hlegend > svg { flex: none; } .hlegend > svg:not(.pix) { width: 8px; height: 8px; }
+.helptab .tcbwords { padding: 0 10px; }
 .glossary { display: grid; grid-template-columns: max-content max-content 1fr; column-gap: 6px; row-gap: 3px; align-items: center; }
 .helpcols.p1 .glossary { row-gap: 12px; margin-top: 10px; }
 .glossary .hrow { display: contents; }
@@ -905,7 +908,7 @@ html[lang=zh] .tcseat > b { letter-spacing: 0; }   /* a Chinese seat line stays 
 .hrow > svg { width: 8px; height: 8px; flex: none; }
 .hrow > b { min-width: 0; }
 .hrow > b::after { content: ""; }
-.keyrow .kslot { position: relative; display: block; width: 44px; height: 16px; flex: none; }
+.keyrow .kslot { position: relative; display: block; width: 24px; height: 16px; flex: none; }
 .keyrow .kslot .keycap { left: 0; }
 .actor .guardart canvas { position: absolute; inset: auto; width: auto; height: auto; image-rendering: pixelated; }   /* the guard's wall or bubble, at its own size */
 
@@ -915,9 +918,13 @@ html[lang=zh] .tcseat > b { letter-spacing: 0; }   /* a Chinese seat line stays 
 
 /* ---- Round 19: the collection, from the title: framed tiles, four by two, newest first */
 #keys.titled { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr) 190px; }
-.coll { position: relative; width: 476px; height: 146px; color: var(--card-ink); }
+.coll { position: relative; width: 458px; height: 146px; color: var(--card-ink); }
 .coll .collhead { position: absolute; top: 0; }
-.collgrid { position: absolute; left: 8px; top: 21px; display: grid; grid-template-columns: repeat(4, 112px); grid-auto-rows: 56px; gap: 4px; }
+/* 458 wide: inside the panel of the narrowest stage (480) with room to spare; four tiles of 112 two apart */
+.collgrid { position: absolute; left: 2px; top: 21px; display: grid; grid-template-columns: repeat(4, 112px); grid-auto-rows: 56px; gap: 4px 2px; }
+.collchips { position: absolute; top: 2px; display: flex; gap: 3px; }
+.collchips .chip { height: 15px; padding: 1px 4px 0; line-height: 13px; white-space: nowrap; background: var(--yellow); color: var(--card-ink); clip-path: var(--round1); }
+.collchips .chip.secret { background: var(--lilac); }
 .ctile { position: relative; width: 112px; height: 56px; padding: 0; border: 0; background: none; cursor: pointer; color: inherit; font: inherit; }
 .ctile .tcard { position: absolute; left: 0; top: 0; }
 .ctile .keycap { left: 4px; top: 4px; margin: 0; z-index: 3; }   /* inside the tile's frame, on its picture's corner */
@@ -929,7 +936,8 @@ html[lang=zh] .tcseat > b { letter-spacing: 0; }   /* a Chinese seat line stays 
 .colldots i { width: 6px; height: 6px; background: var(--off); clip-path: var(--round1); } .colldots i.on { background: var(--rose); }
 .collempty { position: absolute; left: 0; right: 0; top: 30px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .collempty .eggpic { width: 64px; height: 64px; background-image: url("favicon.png"); background-size: 64px; image-rendering: pixelated; }
-.collempty p { color: var(--card-ink); }
+/* its line on a small cream plate, so the horizon behind never runs through the words */
+.collempty p { color: var(--card-ink); background: var(--card-white); box-shadow: inset 0 0 0 1px var(--card-ink); clip-path: var(--round1); padding: 4px 8px 3px; }
 
 /* ---- Round 20: the title a run earned, stamped on: a rosette with its picture, the name in block letters, why, how many found */
 .tstamp .tslam { position: absolute; left: 16px; top: 14px; width: 368px; height: 84px; transform: rotate(-4deg); transform-origin: 40px 40px; }

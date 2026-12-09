@@ -96,7 +96,7 @@ SAYS = {
     "sound on": {"zh": "声音 开", "en": "SOUND ON"},
     "sound off": {"zh": "声音 关", "en": "SOUND OFF"},
     "other language": {"zh": "English", "en": "中文"},
-    "printing": {"zh": "纸正在出来，在打印机那边", "en": "PAPER IS COMING OUT OF THE PRINTER"},
+    "printing": {"zh": "纸正在出来，在打印机那边。", "en": "PAPER IS COMING OUT OF THE PRINTER."},
     "leave run": {"zh": "离开这一局？", "en": "LEAVE THIS RUN?"},
     "yes": {"zh": "是", "en": "YES"},
     "no": {"zh": "否", "en": "NO"},
@@ -114,13 +114,30 @@ SAYS = {
     "how to play row": {"zh": "玩法", "en": "HOW TO PLAY"},
     "full screen row": {"zh": "全屏", "en": "FULL SCREEN"},
     "show": {"zh": "打开", "en": "OPEN"},
-    "settings foot": {"zh": "Wordlings · {credits}", "en": "Wordlings · {credits}"},
+    "settings foot": {"zh": "Wordlings v{version} · {credits}", "en": "Wordlings v{version} · {credits}"},
     "help elements": {"zh": "属性相克", "en": "ELEMENTS"},
     "help edge": {"zh": "克制的一方伤害 +{n}", "en": "the stronger element hits +{n}"},
     "help moves": {"zh": "招式", "en": "MOVES"},
     "help controls": {"zh": "按键", "en": "CONTROLS"},
     "help tempers": {"zh": "性格", "en": "TEMPERS"},
     "help specials": {"zh": "绝招", "en": "SPECIALS"},
+    "help more": {"zh": "更多", "en": "MORE"},
+    # the three numbers on every card, the first line of the fourth page
+    "help card": {"zh": "卡上数字", "en": "ON A CARD"},
+    "legend hp": {"zh": "血", "en": "HP"},
+    "legend atk": {"zh": "攻击伤害", "en": "strike damage"},
+    "legend qi": {"zh": "开场气", "en": "starting energy"},
+    # what a sly foe does that nothing else does: its line on the help card says it
+    "sly hides": {"zh": "；有时藏起要出的招：？？？", "en": "; sometimes hides its move: ? ? ?"},
+    # the fourth page: the things a first fight never explains
+    "help weather": {"zh": "天气", "en": "WEATHER"},
+    "help weather does": {"zh": "烈日、下雨或大风，让对应属性的攻击 +1。", "en": "Sunny, rainy or windy gives its element +1."},
+    "help shiny": {"zh": "闪光", "en": "SHINY"},
+    "help shiny does": {"zh": "大约 {odds} 个词出一只，多 {n} 点血。", "en": "About one word in {odds}; it has {n} more HP."},
+    "help secret": {"zh": "彩蛋", "en": "SECRET"},
+    "help secret does": {"zh": "有些词是彩蛋，孵出来一定闪光。", "en": "A few secret words always hatch shiny."},
+    "help titles": {"zh": "称号", "en": "TITLES"},
+    "help titles does": {"zh": "用特别的方式赢，就能得到一个。", "en": "Win in a special way to earn one."},
     "ctl choose": {"zh": "选招", "en": "choose"},
     "ctl confirm": {"zh": "确定", "en": "confirm"},
     "ctl skip": {"zh": "跳过 / 关闭", "en": "skip / close"},
@@ -137,7 +154,6 @@ SAYS = {
     # ---- the frame round a visit: the title, how to play, nobody there, the end
     "tagline": {"zh": "打一个词，孵一只怪兽，坐上王座。", "en": "Type a word. Hatch a monster. Take the throne."},
     # the title's small foot line, the same in both languages (the 8px letters are ASCII)
-    "title foot": {"zh": "© 2026 {maker} · v{version}", "en": "© 2026 {maker} · v{version}"},
     "press start": {"zh": "按任意键开始", "en": "PRESS START"},
     "how to play": {"zh": "玩法 {n}/{of}", "en": "HOW TO PLAY {n}/{of}"},
     "howto hatch": {"zh": "打任何一个词：孵出怪兽，卡片当场打印。",
@@ -159,10 +175,10 @@ SAYS = {
     "back": {"zh": "上一步", "en": "BACK"},
     "lets go": {"zh": "开始！", "en": "LET'S GO!"},
     "still there": {"zh": "还在吗？", "en": "STILL THERE?"},
-    "still note": {"zh": "按任意键继续，不然就回到开头", "en": "Press anything to keep playing, or it starts over"},
+    "still note": {"zh": "按任意键继续，不然就回到开头。", "en": "Press anything to keep playing, or it starts over."},
     "still here": {"zh": "我还在", "en": "I'M HERE"},
     "thanks": {"zh": "谢谢游玩", "en": "THANKS FOR PLAYING"},
-    "at the printer": {"zh": "你的卡片和战绩在打印机那边", "en": "Your card and result are at the printer"},
+    "at the printer": {"zh": "你的卡片和战绩在打印机那边。", "en": "Your card and result are at the printer."},
     "no printer": {"zh": "每个词都会孵出新怪兽！", "en": "Each word hatches a new creature!"},
     # the game's last word in the box under the stage
     "goodbye": {"zh": "再输入一个新词，孵出另一只 Wordling 吧。",
@@ -190,7 +206,10 @@ SAYS = {
     "it is shiny": {"zh": "是闪亮的！大约八只里才有一只。",
                     "en": "A shiny one! About one word in eight."},
     "collection": {"zh": "图鉴", "en": "COLLECTION"},
-    "collection head": {"zh": "图鉴 · {n} · ★{shiny} · ★★{secret}", "en": "COLLECTION · {n} · ★{shiny} · ★★{secret}"},
+    "collection head": {"zh": "图鉴 {n}", "en": "COLLECTION {n}"},
+    # beside it, only when there are any: how many are shiny, how many secret
+    "count shiny": {"zh": "★ 闪光 {n}", "en": "★ SHINY {n}"},
+    "count secret": {"zh": "★★ 彩蛋 {n}", "en": "★★ SECRET {n}"},
     "collection empty": {"zh": "还没有词兽。打一个词，孵出第一只吧。", "en": "No Wordlings yet. Type a word to hatch the first one."},
     "collection kept": {"zh": "在这里孵出的每一只词兽，都会收进这本图鉴。", "en": "Every Wordling hatched here is kept in this book."},
     "collection say": {"zh": "这个摊位孵出的每一只，最新的在前。点一张看卡片。", "en": "Every Wordling hatched here, newest first. Pick one to see its card."},
@@ -235,18 +254,18 @@ SAYS = {
 
     # ---- a round, before it is played
     "will strike": {"zh": "要攻击 {n}", "en": "STRIKE {n}"},
-    "will strike long": {"zh": "{name}要攻击你（{n} 点）", "en": "{name} will strike you for {n}"},
+    "will strike long": {"zh": "{name}要攻击你（{n} 点）。", "en": "{name} will strike you for {n}."},
     "will charge": {"zh": "要聚气", "en": "CHARGE"},
-    "will charge long": {"zh": "{name}要聚气，这回合不打你",
-                         "en": "{name} will charge, and not hit you this round"},
+    "will charge long": {"zh": "{name}要聚气，这回合不打你。",
+                         "en": "{name} will charge, and not hit you this round."},
     "will guard": {"zh": "要防御", "en": "GUARD"},
-    "will guard long": {"zh": "{name}要防御", "en": "{name} will guard"},
+    "will guard long": {"zh": "{name}要防御。", "en": "{name} will guard."},
     "will special": {"zh": "要放【{special}】", "en": "{special}!"},
-    "will special long": {"zh": "{name}要放绝招【{special}】：{does}",
-                          "en": "{name} will use {special}: {does}"},
+    "will special long": {"zh": "{name}要放绝招【{special}】：{does}。",
+                          "en": "{name} will use {special}: {does}."},
     "hidden": {"zh": "？？？", "en": "? ? ?"},
-    "hidden long": {"zh": "{name}很狡猾，这回合看不出它要干什么",
-                    "en": "{name} is sly. You cannot see its move this round"},
+    "hidden long": {"zh": "{name}很狡猾，这回合看不出它要干什么。",
+                    "en": "{name} is sly. You cannot see its move this round."},
     "warn first": {"zh": "看它头上的气泡，再选你的招。",
                    "en": "Read the bubble over its head, then pick your move."},
     "warn sudden": {"zh": "这回合打完，擂台开始缩小！",
@@ -269,51 +288,51 @@ SAYS = {
     "go mirror": {"zh": "弹回打向你的伤害", "en": "send damage back"},
 
     # ---- a round, as it is played: one line per thing that happened
-    "did charge": {"zh": "{name}聚气 +1", "en": "{name} charges: +1 energy."},
-    "did guard": {"zh": "{name}防御", "en": "{name} guards."},
-    "did strike": {"zh": "{name}攻击 -{n}", "en": "{name} strikes for {n}."},
-    "strike blocked": {"zh": "{name}攻击，被挡住了", "en": "{name} strikes, but it is blocked."},
-    "strike reflected": {"zh": "{name}攻击，被弹了回来 -{n}",
+    "did charge": {"zh": "{name}聚气，气 +1。", "en": "{name} charges: +1 energy."},
+    "did guard": {"zh": "{name}防御。", "en": "{name} guards."},
+    "did strike": {"zh": "{name}攻击，打掉 {n} 点血。", "en": "{name} strikes for {n}."},
+    "strike blocked": {"zh": "{name}攻击，被挡住了。", "en": "{name} strikes, but it is blocked."},
+    "strike reflected": {"zh": "{name}攻击，被弹了回来，自己掉 {n} 点血。",
                          "en": "{name} strikes, and {n} comes back."},
-    "gained qi": {"zh": "{name}借力 气+1", "en": "{name} takes +1 energy from the block."},
-    "recoiled": {"zh": "{name}反震 -{n}", "en": "{name} hits back for {n}."},
-    "did heal": {"zh": "{name}使出【{special}】+{n}", "en": "{name} uses {special} and heals {n}."},
-    "heal wasted": {"zh": "{name}使出【{special}】，血本来就是满的",
+    "gained qi": {"zh": "{name}借力，气 +1。", "en": "{name} takes +1 energy from the block."},
+    "recoiled": {"zh": "{name}反震，打掉 {n} 点血。", "en": "{name} hits back for {n}."},
+    "did heal": {"zh": "{name}使出【{special}】，回 {n} 点血。", "en": "{name} uses {special} and heals {n}."},
+    "heal wasted": {"zh": "{name}使出【{special}】，血本来就是满的。",
                     "en": "{name} uses {special}, but is already at full HP."},
-    "did mirror": {"zh": "{name}使出【{special}】", "en": "{name} uses {special}."},
-    "mirror wasted": {"zh": "{name}使出【{special}】，没东西可弹",
+    "did mirror": {"zh": "{name}使出【{special}】。", "en": "{name} uses {special}."},
+    "mirror wasted": {"zh": "{name}使出【{special}】，没东西可弹。",
                       "en": "{name} uses {special}, with nothing to send back."},
-    "did venom": {"zh": "{name}使出【{special}】，{victim}中毒",
+    "did venom": {"zh": "{name}使出【{special}】，{victim}中毒。",
                   "en": "{name} uses {special}: {victim} is poisoned."},
-    "venom mirrored": {"zh": "{name}使出【{special}】，毒到了自己",
+    "venom mirrored": {"zh": "{name}使出【{special}】，毒到了自己。",
                        "en": "{name} uses {special}, and poisons itself."},
-    "did special": {"zh": "{name}使出【{special}】-{n}", "en": "{name} uses {special} for {n}."},
-    "special mirrored": {"zh": "{name}使出【{special}】-{n}，被弹了回来",
+    "did special": {"zh": "{name}使出【{special}】，打掉 {n} 点血。", "en": "{name} uses {special} for {n}."},
+    "special mirrored": {"zh": "{name}使出【{special}】打 {n} 点，被弹了回来。",
                          "en": "{name} uses {special} for {n}, and it comes back."},
-    "drained": {"zh": "{name}回血 +{n}", "en": "{name} heals {n}."},
-    "leeched": {"zh": "{name}吸血 +{n}", "en": "{name} drinks back {n}."},
-    "poison ticks": {"zh": "{name}毒发 -{n}", "en": "{name} takes {n} from poison."},
-    "ring shrinks": {"zh": "擂台缩小，双方各掉 {n} 点血",
-                     "en": "The ring shrinks: both lose {n} HP"},
+    "drained": {"zh": "{name}回 {n} 点血。", "en": "{name} heals {n}."},
+    "leeched": {"zh": "{name}吸回 {n} 点血。", "en": "{name} drinks back {n}."},
+    "poison ticks": {"zh": "{name}毒发，掉 {n} 点血。", "en": "{name} takes {n} from poison."},
+    "ring shrinks": {"zh": "擂台缩小，双方各掉 {n} 点血。",
+                     "en": "The ring shrinks: both lose {n} HP."},
     "both down": {"zh": "同时倒下。平手算擂主赢。",
                   "en": "Both down. A tie goes to the champion."},
 
     # ---- what the round meant for the player
-    "you blocked": {"zh": "✓ 你挡住了", "en": "✓ You blocked it"},
-    "you bounced strike": {"zh": "✓ 你把它的攻击弹了回去", "en": "✓ You sent its strike back"},
-    "you traded": {"zh": "· 对打：你掉了 {its} 点，它掉了 {mine} 点",
-                   "en": "· A trade: you lost {its}, it lost {mine}"},
-    "you were open": {"zh": "✗ 它打你的时候你没防，掉了 {n} 点血",
-                      "en": "✗ It struck and you had no guard up: -{n} HP"},
-    "you bounced special": {"zh": "✓ 你把它的绝招弹了回去", "en": "✓ You sent its special back"},
-    "you were poisoned": {"zh": "✗ 你中毒了，之后每回合掉 {n} 点血",
-                          "en": "✗ You are poisoned: -{n} HP every round"},
-    "you took special": {"zh": "✗ 挨了它的绝招，掉了 {n} 点血",
-                         "en": "✗ Its special hit you: -{n} HP"},
-    "you were blocked": {"zh": "✗ 你的攻击被它挡住了", "en": "✗ It blocked your strike"},
-    "you hit open": {"zh": "✓ 趁它聚气，你打中了", "en": "✓ You hit it while it charged"},
-    "you guarded nothing": {"zh": "· 它没打你，这回合白防了",
-                            "en": "· It did not strike; your guard was wasted"},
+    "you blocked": {"zh": "✓ 你挡住了。", "en": "✓ You blocked it."},
+    "you bounced strike": {"zh": "✓ 你把它的攻击弹了回去。", "en": "✓ You sent its strike back."},
+    "you traded": {"zh": "· 对打：你掉了 {its} 点，它掉了 {mine} 点。",
+                   "en": "· A trade: you lost {its}, it lost {mine}."},
+    "you were open": {"zh": "✗ 它打你的时候你没防，掉了 {n} 点血。",
+                      "en": "✗ It struck and you had no guard up: -{n} HP."},
+    "you bounced special": {"zh": "✓ 你把它的绝招弹了回去。", "en": "✓ You sent its special back."},
+    "you were poisoned": {"zh": "✗ 你中毒了，之后每回合掉 {n} 点血。",
+                          "en": "✗ You are poisoned: -{n} HP every round."},
+    "you took special": {"zh": "✗ 挨了它的绝招，掉了 {n} 点血。",
+                         "en": "✗ Its special hit you: -{n} HP."},
+    "you were blocked": {"zh": "✗ 你的攻击被它挡住了。", "en": "✗ It blocked your strike."},
+    "you hit open": {"zh": "✓ 趁它聚气，你打中了。", "en": "✓ You hit it while it charged."},
+    "you guarded nothing": {"zh": "· 它没打你，这回合白防了。",
+                            "en": "· It did not strike; your guard was wasted."},
 
     # ---- words that fly off a creature, and the big ones across the stage
     "float edge": {"zh": "克制！", "en": "SUPER!"},
@@ -333,6 +352,8 @@ SAYS = {
     "you beat rank": {"zh": "打赢了{rank}！", "en": "YOU BEAT {rank}!"},
     "rested": {"zh": "歇了一口气，回了 {n} 点血。现在 血 {hp}/{max}。",
                "en": "A breath: +{n} HP. You are at HP {hp}/{max}."},
+    "rested full": {"zh": "歇了一口气。血本来就是满的：{hp}/{max}。",
+                    "en": "A breath. Your HP was already full: {hp}/{max}."},
     "pick a reward": {"zh": "选一个奖励，这一趟都带着：",
                       "en": "Pick a reward. It lasts this run:"},
     "reward mend": {"zh": "回 5 点血", "en": "HEAL 5"},
@@ -404,21 +425,22 @@ SAYS = {
     "hot card": {"zh": "攻击多打 1 点", "en": "strikes hit 1 harder"},
     "steady card": {"zh": "挡住攻击时反震 1 点", "en": "a blocked strike hits back 1"},
     "sly card": {"zh": "攻击被挡住也不扣气", "en": "no energy lost when blocked"},
-    "edge yours": {"zh": "{a}克{b}：你每一下多打 {n} 点", "en": "{a} beats {b}: your hits do +{n}"},
-    "edge theirs": {"zh": "{a}克{b}：它每一下多打 {n} 点", "en": "{a} beats {b}: its hits do +{n}"},
-    "edge none": {"zh": "{a}和{b}互不相克", "en": "{a} and {b}: no advantage"},
+    "edge yours": {"zh": "{a}克{b}：你每一下多打 {n} 点。", "en": "{a} beats {b}: your hits do +{n}."},
+    "edge theirs": {"zh": "{a}克{b}：它每一下多打 {n} 点。", "en": "{a} beats {b}: its hits do +{n}."},
+    "edge none": {"zh": "{a}和{b}互不相克。", "en": "{a} and {b}: no advantage."},
     "sly short": {"zh": "每隔一回合藏起它的招", "en": "every other round its move is hidden"},
     "vs its tricks": {"zh": "{name}：★{special}，{special_does}；{temper}，{temper_does}。",
                       "en": "{name}: ★{special}, {special_does}; {temper}, {temper_does}."},
     "you now short": {"zh": "你现在 ♥{hp}/{max}，开场有 {qi} 点气。", "en": "You have ♥{hp}/{max} and start with {qi} energy."},
     "rested short": {"zh": "休息 +{n} 血 · 现在 {hp}/{max}", "en": "Rested +{n} HP · now {hp}/{max}"},
+    "rested full short": {"zh": "血是满的 {hp}/{max}", "en": "Full HP {hp}/{max}"},
     "pick short": {"zh": "选一个奖励，这一趟都带着。", "en": "Pick a reward. It lasts this run."},
-    "reward mend note short": {"zh": "♥{a} → {b}", "en": "♥{a} → {b}"},
-    "reward sharpen note short": {"zh": "攻击 {a} → {b}", "en": "strike {a} → {b}"},
-    "reward toughen note short": {"zh": "上限 {a} → {b}", "en": "max {a} → {b}"},
-    "reward focus note short": {"zh": "开场气 {a} → {b}", "en": "start {a} → {b}"},
-    "reward thorns note short": {"zh": "挡住时它 -{b}", "en": "block: it -{b}"},
-    "reward leech note short": {"zh": "打中回 {b} 血", "en": "hit: +{b} HP"},
+    "reward mend note short": {"zh": "血 {a} → {b}", "en": "HP {a} → {b}"},
+    "reward sharpen note short": {"zh": "攻击打 {b} 点", "en": "strikes deal {b}"},
+    "reward toughen note short": {"zh": "血量上限变成 {b}", "en": "max HP becomes {b}"},
+    "reward focus note short": {"zh": "开场就有 {b} 点气", "en": "begin fights with {b}"},
+    "reward thorns note short": {"zh": "挡住时对方掉 {b} 血", "en": "blocked foes take {b}"},
+    "reward leech note short": {"zh": "打中时回 {b} 血", "en": "hits heal you {b}"},
     # under the card, in the box below the stage: its element, then what its temper and special do
     "card say": {"zh": "{element}属性。{temper}：{temper_line}。★{special}：{special_line}。",
                  "en": "{element}. {temper}: {temper_line}. ★{special}: {special_line}."},
@@ -494,7 +516,6 @@ SAYS = {
     "weather does sunny": {"zh": "火属性攻击 +1", "en": "Fire strikes +1"},
     "weather does rainy": {"zh": "水属性攻击 +1", "en": "Water strikes +1"},
     "weather does windy": {"zh": "草属性攻击 +1", "en": "Grass strikes +1"},
-    "weather tag clear": {"zh": "无加成", "en": "no boost"},
     "weather tag sunny": {"zh": "火 +1", "en": "FIRE +1"},
     "weather tag rainy": {"zh": "水 +1", "en": "WATER +1"},
     "weather tag windy": {"zh": "草 +1", "en": "GRASS +1"},
@@ -587,11 +608,6 @@ def say(key, **fill):
     return SAYS[key][language.chosen].format(**fill)
 
 
-def title_foot():
-    """The title's foot line: the year, the maker's name as the English credits write it, the version."""
-    return say("title foot", maker=MAKER["en"], version=VERSION)
-
-
 def credits():
     """The credits line, with the maker's name as this language writes it."""
     return say("credits", maker=MAKER[language.chosen])
@@ -632,13 +648,14 @@ def for_the_page():
     words["menu"] = {key.replace(" ", "_"): say(key) for key in (
         "settings", "music", "effects", "on", "off", "language row", "english", "chinese", "on the title",
         "how to play row", "full screen row", "collection", "show", "back to title", "leave run", "yes", "no", "go", "close")}
-    words["menu"]["foot"] = say("settings foot", credits=credits())
+    words["menu"]["foot"] = say("settings foot", version=VERSION, credits=credits())
     words["help"] = help_card()
     return words
 
 
 def help_card():
-    """The help card, every word written: the wheel, the four moves, the keys.
+    """The help card, every word written: the wheel, the four moves, the keys, the numbers on a card; the tempers;
+    the specials; and a fourth page for what a first fight never explains (weather, shiny, secret, titles).
 
     The moves' lines are the ones under the buttons in a fight, so the two never disagree.
     """
@@ -660,8 +677,14 @@ def help_card():
                  ["?", say("ctl help")], ["F", say("ctl full screen")], ["!", say("ctl back to title")]],
         "close": say("close"),
         # two more pages: each temper and each special in one line, the lines the game already uses for them
-        "tabs": [say("how to play row"), say("help tempers"), say("help specials")],
-        "tempers": [[t, name(t), does(t)] for t in rules.TEMPERS],
+        "legend": [["hp", say("legend hp")], ["atk", say("legend atk")], ["qi", say("legend qi")]],
+        "tabs": [say("how to play row"), say("help tempers"), say("help specials"), say("help more")],
+        "tempers": [[t, name(t), does(t) + (say("sly hides") if t == "sly" else "")] for t in rules.TEMPERS],
+        "more": [["card", say("help card"), " · ".join(text for _, text in [["hp", say("legend hp")], ["atk", say("legend atk")], ["qi", say("legend qi")]])],
+                 ["sunny", say("help weather"), say("help weather does")],
+                 ["shiny", say("help shiny"), say("help shiny does", odds=rules.SHINY_ODDS, n=rules.SHINY_HP)],
+                 ["secret", say("help secret"), say("help secret does")],
+                 ["titles", say("help titles"), say("help titles does")]],
         "specials": [[sp, name(sp), does(sp)] for sp in rules.SPECIALS],
         "page_keys": [say("key back"), say("key next")],
     }
@@ -682,6 +705,12 @@ def intent(me, foe, theirs):
     special = foe.card["special"]
     return (say("will special", special=name(special)),
             say("will special long", name=who, special=name(special), does=does(special)))
+
+
+def then(*sentences):
+    """Sentences one after another in the box, each ending with its own mark: a space between them in English,
+    nothing in Chinese."""
+    return ("" if language.chosen == "zh" else " ").join(part for part in sentences if part)
 
 
 def note(act):

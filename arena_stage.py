@@ -122,7 +122,6 @@ class Terminal:
             self._line(spec["tagline"].center(44))
             self._line("*" * 44)
             self._line("  " + "  ".join(spec["plain"]))
-            self._line(spec["foot"].rjust(44))
             self._line()
             self._line(f"  {spec['start']}  (Enter)    {spec.get('collection', '')}  (c)")
         self._wait_or_idle(wait)
@@ -144,7 +143,8 @@ class Terminal:
 
     def collection(self, spec, wait=None):
         self._line()
-        self._line("  == " + spec["head"] + f"  ({spec['page'] + 1}/{spec['of']}) ==")
+        chips = "".join("  " + chip["text"] for chip in spec.get("chips", []))
+        self._line("  == " + spec["head"] + chips + f"  ({spec['page'] + 1}/{spec['of']}) ==")
         if spec.get("open"):
             self.panel(spec["open"])
             self._wait_or_idle(wait)
@@ -256,7 +256,7 @@ class Terminal:
             self._line("  == " + card["title"] + " ==")
             self._line("  " + card["elements"] + ": " + " > ".join(words.name(e) for e in card["wheel"]) + "  (" + card["edge"] + ")")
             self._line("  " + card["moves"] + ": " + " · ".join(f"{name} {line}" for _, name, line in card["actions"]))
-            for tab, entries in ((card["tabs"][1], card["tempers"]), (card["tabs"][2], card["specials"])):
+            for tab, entries in ((card["tabs"][1], card["tempers"]), (card["tabs"][2], card["specials"]), (card["tabs"][3], card["more"])):
                 self._line("  " + tab + ": " + " · ".join(f"{name} {line}" for _, name, line in entries))
         self._line()
         self._line("-" * 44)

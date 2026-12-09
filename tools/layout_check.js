@@ -7,14 +7,14 @@
 //   portraits - each creature in a box: its drawn pixels (white edge left out) as a share of the box,
 //               how far its middle is from the box's middle, and how high its feet are over the box's bottom
 // The rules it reports against: rows level, padding equal, panels centred, at most three kinds of writing,
-// creature about 85% of its box, centred, feet about 10% up, a NEW burst whole, on top and clear of the name's ribbon, plates and tile ribbons inside their card, every "…" unsmeared, the keys painted, each key's corner tab inside its button and clear of its words, PRESS START's words showing at every moment, and a title after a run the same as the first.
+// creature about 85% of its box, centred, feet about 10% up, a NEW burst whole, on top and clear of the name's ribbon, plates and tile ribbons inside their card, every "…" unsmeared, the keys painted, each key's corner tab inside its button and clear of its words, PRESS START's words showing at every moment, a title after a run the same as the first, and no words cut by their box. floatCheck() (async, on a fight) checks the floating words against the plates.
 function layoutCheck() {
   const stage = document.getElementById("stage");
   const k = stage.getBoundingClientRect().width / stage.clientWidth;
   const box = e => { const r = e.getBoundingClientRect(); return { x: r.left / k, y: r.top / k, w: r.width / k, h: r.height / k }; };
   const n = v => Math.round(v * 10) / 10;
   const shown = e => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden";
-  const label = e => (e.className.baseVal ?? e.className).toString().split(" ")[0] + (e.textContent.trim() ? " '" + e.textContent.trim().slice(0, 10) + "'" : "");
+  const label = e => ((e.className.baseVal ?? e.className).toString().split(" ")[0] || e.tagName.toLowerCase()) + (e.textContent.trim() ? " '" + e.textContent.trim().slice(0, 10) + "'" : "");
   const report = { screen: document.body.dataset.screen || "", rows: [], panels: [], portraits: [] };
 
   // the rows of chips: pieces laid side by side in one container
@@ -130,5 +130,46 @@ function layoutCheck() {
   while (walk.nextNode()) { const t = walk.currentNode;
     if (t.nodeValue.includes("…") && t.parentElement && shown(t.parentElement) && getComputedStyle(t.parentElement).textShadow !== "none") smeared.push(label(t.parentElement)); }
   report.ellipses = { ok: !smeared.length, smeared };
+  // no words cut by their box: every shown element that holds words of its own is as wide as its words (scrollWidth
+  // within clientWidth), and the words lie inside every box round them that clips (overflow other than visible, or a clip-path). An
+  // element whose rule is to end in "…" (text-overflow: ellipsis) is listed apart, as meant, not as cut.
+  report.cut = [];
+  report.ellipsised = [];
+  for (const e of document.querySelectorAll("#app *")) {
+    if (!shown(e) || e.closest("svg") || ![...e.childNodes].some(t => t.nodeType === 3 && t.nodeValue.trim())) continue;
+    const st = getComputedStyle(e);
+    if (st.textOverflow === "ellipsis" && e.scrollWidth > e.clientWidth + 1) { report.ellipsised.push(label(e)); continue; }
+    const rg = document.createRange(); rg.selectNodeContents(e); const t = rg.getBoundingClientRect();
+    if (!t.width) continue;
+    let why = st.overflowX !== "visible" && e.scrollWidth > e.clientWidth + 1 ? "wider than its box" : "";
+    for (let a = e; !why && a && a.id !== "app"; a = a.parentElement) {
+      const s = getComputedStyle(a); if (s.overflowX === "visible" && s.overflowY === "visible" && s.clipPath === "none") continue;
+      // across to the half pixel; up and down, the letters themselves (a font's box is taller than its letters: they
+      // stand about one font size tall round the middle of each line of it, less a pixel each end)
+      const r = a.getBoundingClientRect(), fs = parseFloat(st.fontSize) * r.height / Math.max(1, a.offsetHeight || r.height);
+      const lines = [...rg.getClientRects()].filter(q => q.width), off = q => { const m = (q.top + q.bottom) / 2; return m - fs / 2 + 1 < r.top - .5 || m + fs / 2 - 1 > r.bottom + .5; };
+      if (t.left < r.left - .5 || t.right > r.right + .5 || lines.some(off)) why = "outside " + label(a);
+    }
+    if (why) report.cut.push({ what: label(e), text: e.textContent.trim().slice(0, 30), why });
+  }
   return report;
+}
+
+// The words that float over a fighter (+1 ENERGY, -5, BLOCKED!, POISONED...) never cover a plate. On a fight, run
+// `await floatCheck()`: it floats the usual ones over both fighters at once, two deep, and looks at each of them all
+// through its life (it pops in at twice its size) against both plates. A float must stay in the band under the plates.
+async function floatCheck() {
+  if (typeof arena === "undefined" || !arena.parts || !document.querySelector(".hudbox")) return { ok: true, skipped: "no fight" };
+  const plates = [...document.querySelectorAll(".hudbox")].map(e => e.getBoundingClientRect());
+  const over = (a, c) => a.left < c.right && c.left < a.right && a.top < c.bottom && c.top < a.bottom;
+  const hits = new Set(), seen = new Set();
+  const runs = [arena.say("me", W.float_qi, "qi"), arena.number("foe", "-5", "R", 3), arena.say("foe", W.float_blocked, "note"),
+    arena.say("me", W.float_poisoned, "note"), arena.number("me", "-2", "V", 2), arena.say("foe", W.float_halved, "note")];
+  let done = false; Promise.all(runs).then(() => done = true);
+  while (!done) {
+    for (const c of document.querySelectorAll("#fx canvas.float")) { const r = c.getBoundingClientRect(); seen.add(c);
+      if (plates.some(p => over(r, p))) hits.add(Math.round(r.left) + "," + Math.round(r.top) + " " + Math.round(r.width) + "x" + Math.round(r.height)); }
+    await new Promise(d => requestAnimationFrame(d));
+  }
+  return { ok: !hits.size, floats: seen.size, hits: [...hits] };
 }
