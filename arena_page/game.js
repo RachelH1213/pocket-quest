@@ -2364,6 +2364,7 @@ function thanksKeys(s) {
   if (s.collection) options.push({ label: s.collection, cls: "calm", icon: "book", role: "coll", pick: 1 });
   if (s.reprint) options.push({ label: s.reprint.label, cls: "calm", icon: "print", role: "print", off: s.reprint.printed, pick: 2 });
   const k = choose(options, "thanks" + (options.length > 2 ? " three" : ""));
+  const shelf = keys.querySelector("button.key[data-role=coll]"); if (shelf) shelf.dataset.coll = "1";   // the settings' COLLECTION row opens it here too
   // the book: no Enter tab of its own and no number, it answers to C
   const enter = e => { if (e.key === "Enter" && !menuShown()) { const b = keys.querySelector("button.key[data-role=next]"); if (b && !b.disabled) { e.preventDefault(); b.click(); } } };
   addEventListener("keydown", enter);
