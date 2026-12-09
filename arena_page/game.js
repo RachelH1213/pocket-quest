@@ -1523,86 +1523,105 @@ function showTip(node, hovered = false) {
   if (!calm) box.animate([{ transform: "scale(.5)" }, { transform: "scale(1.08)" }, { transform: "none" }], { duration: 150, easing: "steps(3, end)" });
   tipTimer = setTimeout(closeTip, TIP_FOR);
 }
-// Where a bubble may go, in stage pixels. Never over the thing tapped or the champion's intent bubble. Not over:
-// either plate (of the other plate, when a plate's own chip is tapped, only its name and life rows), a fighter's face
-// (the top half of its drawn picture). Better not over: the rest of a fighter. Free sky and hills cost nothing.
-// Of the spots, the cheapest: free and nearest the thing tapped; if nothing is free at any width, the one that covers least.
-const TIP_NEVER = Infinity, TIP_NOT = 80, TIP_ROW = 20, TIP_BODY = 2;
+// Where a bubble goes, in stage pixels. Nearness first: it touches the thing tapped, a few pixels off, under it if it
+// can, else over it, else to its right, else its left, with its tail pointing at it; narrower before it goes further.
+// It may cover the rest of the same card or plate, scenery, the edge of the other card; never the thing tapped, the
+// champion's intent bubble or (in a fight) a fighter's face; and of the touching spots, the one that hides least.
+// Only the top bar's wheel, weather and ladder, above the stage in a fight, drop into the nearest free sky below the
+// plates, tail up toward them.
+const TIP_NEVER = Infinity, TIP_OTHER = 40, TIP_OWN = 3, TIP_BODY = 1, TIP_GAP = 5;
 function tipRects(node) {
   const sr = stageEl.getBoundingClientRect(), zk = sr.width / stageEl.clientWidth || 1;
   const R = n => { const r = n.getBoundingClientRect(); return { x: (r.left - sr.left) / zk, y: (r.top - sr.top) / zk, w: r.width / zk, h: r.height / zk }; };
   const seen = n => n && n.isConnected && !n.hidden && n.getClientRects().length && getComputedStyle(n).visibility !== "hidden";
-  const rects = [];
+  const rects = [], fight = !stageEl.classList.contains("carded"), up = !stageEl.contains(node);
   if (seen(arena.bubble)) rects.push({ ...R(arena.bubble), cost: TIP_NEVER, what: "intent" });
-  // on a card: beside the card in the sky if there is room, else over its words, never over its picture
+  // a card: its own rows may be covered, a little; another card's, more; never its picture's top half
+  const own = node.closest(".tcard");
   for (const c of panel.querySelectorAll(".tcard")) if (seen(c) && !panel.hidden) {
-    rects.push({ ...R(c), cost: TIP_BODY * 4, what: "card" });
-    for (const w of c.querySelectorAll(".tcart, .tcnew")) if (seen(w)) rects.push({ ...R(w), cost: TIP_NOT, what: "picture" });
+    rects.push({ ...R(c), cost: c === own ? TIP_OWN : TIP_OTHER / 4, what: "card" });
+    for (const w of c.querySelectorAll(".tcart, .tcnew")) if (seen(w)) { const r = R(w); rects.push({ ...r, h: r.h / 2, cost: 30, what: "picture" }); }
   }
-  if (!stageEl.classList.contains("carded")) {
-    const own = node.closest(".hudbox");
+  if (fight) {
+    const plate = node.closest(".hudbox");
+    // a plate: its own rows may be covered a little; the other plate's empty corners a little more; the other
+    // plate's words and bars (or any plate's, for the top bar's items) much more
     for (const p of hud.querySelectorAll(".hudbox")) if (seen(p)) {
-      const low = p.querySelector(".r3");
-      if (own && p !== own && seen(low)) { const r = R(p), l = R(low); rects.push({ ...r, h: l.y - r.y, cost: TIP_NOT, what: "plate" }, { ...r, y: l.y, h: r.y + r.h - l.y, cost: TIP_ROW, what: "plate row" }); }
-      else rects.push({ ...R(p), cost: TIP_NOT, what: "plate" });
+      rects.push({ ...R(p), cost: p === plate ? TIP_OWN : TIP_OWN * 2, what: "plate" });
+      if (p !== plate) for (const row of p.querySelectorAll(".r1, .r2")) for (const part of row.children) if (seen(part)) rects.push({ ...R(part), cost: TIP_OTHER * 2, what: "plate words" });
     }
     for (const a of stageEl.querySelectorAll("#scene .actor")) if (seen(a)) {
       const r = R(a), s = r.w / (a.offsetWidth || 96), v = k => parseFloat(a.style.getPropertyValue(k)) || 0;
       const top = r.y + v("--topx") * s, bot = r.y + (v("--botx") || a.offsetHeight) * s, lx = r.x + (v("--lx") || 0) * s, rx = r.x + (v("--rx") || a.offsetWidth) * s, face = (bot - top) * .55;
-      rects.push({ x: lx, y: top, w: rx - lx, h: face, cost: TIP_NOT, what: "face" }, { x: lx, y: top + face, w: rx - lx, h: bot - top - face, cost: TIP_BODY, what: "body" });
+      rects.push({ x: lx, y: top, w: rx - lx, h: face, cost: TIP_NEVER, what: "face" }, { x: lx, y: top + face, w: rx - lx, h: bot - top - face, cost: TIP_BODY, what: "body" });
     }
   }
-  return { R, rects };
+  return { R, rects, up };
 }
 function placeTip(box, node) {
-  const SW = stageEl.clientWidth, SH = stageEl.clientHeight, GAP = 6, EDGE = 1;
-  const { R, rects } = tipRects(node), t = R(node);
+  const SW = stageEl.clientWidth, SH = stageEl.clientHeight, EDGE = 1;
+  const { R, rects, up } = tipRects(node), t = R(node);
   const over = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
-  const tx = t.x + t.w / 2, ty = t.y + t.h / 2;
+  const tx = t.x + t.w / 2, ty = t.y + t.h / 2, inX = x => x >= EDGE && x <= SW - EDGE, inY = y => y >= EDGE && y <= SH - EDGE;
+  const costOf = at => { if (over(at, t)) return TIP_NEVER; let c = 0; for (const r of rects) { const o = over(at, r); if (o) c += r.cost * o; } return c; };
   let best = null;
-  for (const width of [190, 230, 172, 156, 140, 132, 126, 270, 118]) {
-    if (width > SW - 2 * EDGE) continue;
-    box.style.maxWidth = width + "px"; box.style.left = "0px"; box.style.top = "0px";
-    const w = box.offsetWidth, h = box.offsetHeight;
-    for (let y = EDGE; y <= SH - h - EDGE; y += 1) for (let x = EDGE; x <= SW - w - EDGE; x += 2) {
-      // the thing tapped keeps a margin round it for the tail
-      if (over({ x: x - GAP, y: y - GAP, w: w + 2 * GAP, h: h + 2 * GAP }, t)) continue;
-      const at = { x, y, w, h }; let cost = 0;
-      for (const r of rects) { const o = over(at, r); if (o) cost += r.cost * o; }
-      if (cost === TIP_NEVER) continue;
-      const cx = Math.max(x, Math.min(x + w, tx)), cy = Math.max(y, Math.min(y + h, ty));
-      cost += Math.hypot(cx - tx, cy - ty) * 2 + Math.abs(width - 190);
-      if (!best || cost < best.cost) best = { cost, x, y, width };
+  if (!up) {
+    // the four sides in order; along each side, every spot from which the tail can reach the thing
+    const SIDES = [["down", 0], ["up", 400], ["right", 800], ["left", 1200]];
+    for (const width of [190, 160, 136, 118, 230, 100]) {
+      if (width > SW - 2 * EDGE) continue;
+      box.style.maxWidth = width + "px"; box.style.left = "0px"; box.style.top = "0px";
+      const w = box.offsetWidth, h = box.offsetHeight;
+      for (const [side, order] of SIDES) {
+        const spots = [];
+        if (side === "down" || side === "up") {
+          const y = side === "down" ? t.y + t.h + TIP_GAP : t.y - TIP_GAP - h;
+          if (!inY(y) || !inY(y + h)) continue;
+          for (let x = Math.max(EDGE, t.x - w + 14); x <= Math.min(SW - w - EDGE, t.x + t.w - 14); x += 2) spots.push([x, y]);
+          if (!spots.length) { const x = Math.max(EDGE, Math.min(SW - w - EDGE, tx - w / 2)); if (tx - x >= 6 && x + w - tx >= 6) spots.push([x, y]); }
+        } else {
+          const x = side === "right" ? t.x + t.w + TIP_GAP : t.x - TIP_GAP - w;
+          if (!inX(x) || !inX(x + w)) continue;
+          for (let y = Math.max(EDGE, t.y - h + 12); y <= Math.min(SH - h - EDGE, t.y + t.h - 12); y += 2) spots.push([x, y]);
+          if (!spots.length) { const y = Math.max(EDGE, Math.min(SH - h - EDGE, ty - h / 2)); if (ty - y >= 5 && y + h - ty >= 5) spots.push([x, y]); }
+        }
+        for (const [x, y] of spots) {
+          const hidden = costOf({ x, y, w, h }); if (hidden === TIP_NEVER) continue;
+          // what it hides first, then the side's order, then centred on the thing, then the width it wanted
+          const cost = hidden + order + Math.abs((side === "down" || side === "up" ? x + w / 2 - tx : y + h / 2 - ty)) + Math.abs(width - 190) * 2;
+          if (!best || cost < best.cost) best = { cost, x, y, width, side };
+        }
+      }
+      if (best && best.cost < 1500) break;     // touching, hiding little: no need to squeeze the words
     }
-    if (best && best.cost < 1500) break;          // a free spot at this width: no need to try others
   }
-  if (!best) best = { x: EDGE, y: EDGE, width: Math.min(190, SW - 2 * EDGE), cost: TIP_NEVER };
-  // Nothing free on the stage (big fighters, a tall plate, a small window): over the say box instead, which in a
-  // fight repeats the champion's bubble; it rises into the stage's floor if it must, and never reaches the keys.
-  if (best.cost >= 1500 && sayBox.offsetParent) { tipOverSay(box, t); return; }
+  if (!best) {
+    // the top bar's items (and, if nothing touching was possible, anything): the nearest spot that covers no plate,
+    // face or intent bubble, tail toward the thing
+    for (const width of [190, 230, 160, 136, 270, 118]) {
+      if (width > SW - 2 * EDGE) continue;
+      box.style.maxWidth = width + "px"; box.style.left = "0px"; box.style.top = "0px";
+      const w = box.offsetWidth, h = box.offsetHeight;
+      for (let y = EDGE; y <= SH - h - EDGE; y += 1) for (let x = EDGE; x <= SW - w - EDGE; x += 2) {
+        if (over({ x: x - TIP_GAP, y: y - TIP_GAP, w: w + 2 * TIP_GAP, h: h + 2 * TIP_GAP }, t)) continue;
+        const hidden = costOf({ x, y, w, h }); if (hidden === TIP_NEVER) continue;
+        const cx = Math.max(x, Math.min(x + w, tx)), cy = Math.max(y, Math.min(y + h, ty));
+        const cost = hidden * 20 + Math.hypot(cx - tx, cy - ty) * 2 + Math.abs(width - 190);
+        if (!best || cost < best.cost) best = { cost, x, y, width };
+      }
+      if (best && best.cost < 1500) break;
+    }
+  }
+  if (!best) best = { x: EDGE, y: EDGE, width: Math.min(190, SW - 2 * EDGE) };
   box.style.maxWidth = best.width + "px"; box.style.left = best.x + "px"; box.style.top = best.y + "px";
-  // the tail: on the side that faces the thing tapped, over the part of it the bubble runs alongside; none when the
-  // bubble had to go further off (a tail would point at whatever lies between)
-  const tail = box.querySelector(".tiptail"), w = box.offsetWidth, h = box.offsetHeight, NEAR = 12;
-  const side = t.y + t.h <= best.y ? "up" : t.y >= best.y + h ? "down" : t.x + t.w <= best.x ? "left" : "right";
-  const lo = side === "up" || side === "down" ? Math.max(best.x + 5, t.x) : Math.max(best.y + 4, t.y);
-  const hi = side === "up" || side === "down" ? Math.min(best.x + w - 13, t.x + t.w - 8) : Math.min(best.y + h - 12, t.y + t.h - 8);
-  const gap = side === "up" ? best.y - t.y - t.h : side === "down" ? t.y - best.y - h : side === "left" ? best.x - t.x - t.w : t.x - best.x - w;
-  tail.className = "tiptail " + side; tail.hidden = gap > NEAR || hi < lo;
-  const along = Math.round((lo + hi) / 2);
-  if (side === "up" || side === "down") tail.style.left = along - best.x + "px"; else tail.style.top = along - best.y + "px";
-  box.style.transformOrigin = side === "up" ? `${tx - best.x}px 0` : side === "down" ? `${tx - best.x}px 100%` : side === "left" ? `0 ${ty - best.y}px` : `100% ${ty - best.y}px`;
-}
-function tipOverSay(box, t) {
-  const app = $("app"), ar = app.getBoundingClientRect(), k = ar.width / app.offsetWidth || 1, sr = stageEl.getBoundingClientRect();
-  const say = sayBox.getBoundingClientRect(), sx = (say.left - ar.left) / k, sw = say.width / k, sb = (say.bottom - ar.top) / k;
-  app.appendChild(box); box.classList.add("oversay");
-  box.style.maxWidth = Math.min(300, sw - 4) + "px";
-  const w = box.offsetWidth, h = box.offsetHeight, tx = (sr.left - ar.left) / k + t.x + t.w / 2;
-  box.style.left = Math.round(Math.max(sx + 2, Math.min(sx + sw - w - 2, tx - w / 2))) + "px";
-  box.style.top = Math.round(sb - h - 1) + "px";
-  box.querySelector(".tiptail").hidden = true;
-  box.style.transformOrigin = "50% 100%";
+  // the tail: always, on the side that faces the thing tapped, as near its middle as the bubble's corners allow
+  const tail = box.querySelector(".tiptail"), w = box.offsetWidth, h = box.offsetHeight;
+  const side = best.side || (t.y + t.h <= best.y ? "down" : t.y >= best.y + h ? "up" : t.x + t.w <= best.x ? "right" : "left");
+  const edge = { down: "up", up: "down", right: "left", left: "right" }[side];   // the bubble's edge the tail leaves from
+  tail.className = "tiptail " + edge; tail.hidden = false;
+  if (edge === "up" || edge === "down") tail.style.left = Math.round(Math.max(5, Math.min(w - 13, tx - best.x - 4))) + "px";
+  else tail.style.top = Math.round(Math.max(4, Math.min(h - 12, ty - best.y - 4))) + "px";
+  box.style.transformOrigin = edge === "up" ? `${tx - best.x}px 0` : edge === "down" ? `${tx - best.x}px 100%` : edge === "left" ? `0 ${ty - best.y}px` : `100% ${ty - best.y}px`;
 }
 // a click on an explainable thing explains it and does nothing else (a plate's own click opens its card); anywhere
 // else, it closes the bubble

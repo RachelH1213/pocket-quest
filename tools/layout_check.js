@@ -213,7 +213,7 @@ async function floatCheck() {
 // name; whole inside the stage; not over the champion's intent bubble or the move keys; not cut. Closes each after.
 async function tipCheck() {
   const stage = document.getElementById("stage"), sr = stage.getBoundingClientRect(), keysBox = document.getElementById("keys").getBoundingClientRect();
-  const intent = document.querySelector(".bubble:not([hidden])"), ib = intent && intent.isConnected && intent.offsetParent ? intent.getBoundingClientRect() : null;
+  const intent = document.querySelector(".bubble:not([hidden])"), ib = intent && intent.isConnected && intent.offsetParent && getComputedStyle(intent).visibility !== "hidden" ? intent.getBoundingClientRect() : null;
   const over = (a, b) => b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
   const seen = [], bad = [];
   const nodes = [...document.querySelectorAll(".tippable")].filter(n => n.offsetParent && n.getBoundingClientRect().width && !n.closest("[hidden]"));
@@ -226,14 +226,15 @@ async function tipCheck() {
     const r = { left: x0 + tip.offsetLeft * zk, top: y0 + tip.offsetTop * zk }; r.right = r.left + tip.offsetWidth * zk; r.bottom = r.top + tip.offsetHeight * zk;
     const name = tip.querySelector("b")?.textContent || "";
     const why = [];
-    // Round 27: never over a plate (of the other plate, when a plate's own chip was tapped, its name and life rows),
-    // nor over a fighter's face (the top half of its drawn picture)
+    // never over the other plate's words and bars (its name, element, life), nor over a fighter's face (the top half of its drawn picture)
     if (!stage.classList.contains("carded")) {
       const own = n.closest(".hudbox");
       for (const p of document.querySelectorAll("#hud .hudbox")) {
-        let pr = p.getBoundingClientRect(); const low = p.querySelector(".r3");
-        if (own && p !== own && low) pr = { left: pr.left, right: pr.right, top: pr.top, bottom: low.getBoundingClientRect().top };
-        if (over(r, pr)) why.push("over a plate" + (p === own ? " (its own)" : ""));
+        if (p === own) continue;
+        for (const row of p.querySelectorAll(".r1, .r2")) for (const part of row.children) {
+          const pr = part.getBoundingClientRect(), g = zk;      // a pixel of give: touching is not covering
+          if (pr.width && over(r, { left: pr.left + g, right: pr.right - g, top: pr.top + g, bottom: pr.bottom - g })) { why.push("over the other plate's name or life"); break; }
+        }
       }
       for (const a of document.querySelectorAll("#scene .actor")) {
         if (!a.offsetParent || getComputedStyle(a).visibility === "hidden") continue;
@@ -244,13 +245,13 @@ async function tipCheck() {
       }
     }
     if (!name) why.push("no name");
-    // inside the stage, or (when the stage has no free room) over the say box, risen into the stage's floor at most
-    const say = document.getElementById("say").getBoundingClientRect(), app = document.getElementById("app");
-    if (tip.classList.contains("oversay")) {
-      const ak = app.getBoundingClientRect().width / app.offsetWidth, ax = app.getBoundingClientRect().left, ay = app.getBoundingClientRect().top;
-      Object.assign(r, { left: ax + tip.offsetLeft * ak, top: ay + tip.offsetTop * ak }); r.right = r.left + tip.offsetWidth * ak; r.bottom = r.top + tip.offsetHeight * ak;
-      if (r.left < say.left - .5 || r.right > say.right + .5 || r.bottom > say.bottom + .5 || r.top < sr.top) why.push("over the say box, but outside it");
-    } else if (r.left < sr.left - .5 || r.right > sr.right + .5 || r.top < sr.top - .5 || r.bottom > sr.bottom + .5) why.push("outside the stage");
+    if (r.left < sr.left - .5 || r.right > sr.right + .5 || r.top < sr.top - .5 || r.bottom > sr.bottom + .5) why.push("outside the stage");
+    // Round 28: it touches the thing tapped (8px at most; the top bar's items in a fight drop to the nearest free
+    // sky instead), and its tail is there
+    const nr = n.getBoundingClientRect(), up = !stage.contains(n);
+    const gap = Math.max(nr.left - r.right, r.left - nr.right, nr.top - r.bottom, r.top - nr.bottom, 0) / zk;
+    if (!up && gap > 8) why.push("far from the thing tapped: " + Math.round(gap) + "px");
+    const tail = tip.querySelector(".tiptail"); if (!tail || tail.hidden) why.push("no tail");
     if (over(r, ib)) why.push("over the intent bubble " + [r, ib].map(q => [q.left, q.top, q.width, q.height].map(Math.round).join(",")).join(" / "));
     if (over(r, keysBox)) why.push("over the keys");
     for (const part of tip.children) if (part.scrollWidth > part.clientWidth + 1) why.push("cut: " + part.textContent);
