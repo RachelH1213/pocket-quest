@@ -611,6 +611,8 @@ const ICON = {
   larrow: ["........", "..#.....", ".##.....", "#######.", ".##.....", "..#.....", "........", "........"],
   plus: ["...##...", "...##...", "...##...", "########", "########", "...##...", "...##...", "...##..."],
   skip: ["#...#...", "##..##..", "###.###.", "########", "########", "###.###.", "##..##..", "#...#..."],
+  // a card printed again: a printer with paper coming out of it
+  print: ["..####..", "..#..#..", "########", "#......#", "#.####.#", "########", "..#..#..", "..####.."],
 };
 function icon(name) {
   const dots = ICON[name].flatMap((row, y) => [...row].map((dot, x) => dot === "#" ? `<rect x="${x}" y="${y}" width="1" height="1"/>` : ""));
@@ -632,7 +634,7 @@ const KEYFACE = {
   C: [".###", "#...", "#...", "#...", "#...", ".###"], E: ["####", "#...", "###.", "#...", "#...", "####"],
   S: [".###", "#...", ".##.", "...#", "...#", "###."], T: ["###", ".#.", ".#.", ".#.", ".#.", ".#."],
   ENTER: [".....#", "..#..#", ".##..#", "######", ".##...", "..#..."],
-  F: ["####", "#...", "###.", "#...", "#...", "#..."], "?": [".##.", "#..#", "...#", "..#.", "....", "..#."], "!": ["#", "#", "#", "#", ".", "#"],
+  F: ["####", "#...", "###.", "#...", "#...", "#..."], P: ["###.", "#..#", "#..#", "###.", "#...", "#..."], "?": [".##.", "#..#", "...#", "..#.", "....", "..#."], "!": ["#", "#", "#", "#", ".", "#"],
   "-": ["...", "...", "###", "...", "...", "..."],
   "←": ["......", "..#...", ".##...", "######", ".##...", "..#..."], "→": ["......", "...#..", "...##.", "######", "...##.", "...#.."],
 };
@@ -650,7 +652,7 @@ function keycap(b, text, boxed = false) {
   const k = el("span", boxed ? "keycap boxed" : "keycap"), face = keyFace(text); k.setAttribute("aria-hidden", "true"); k.dataset.key = text;
   k.appendChild(face || (text === "←" ? icon("larrow") : text === "→" ? icon("rarrow") : el("i", "", text))); b.appendChild(k);
 }
-const ROLE_KEY = { back: "key_back", next: "key_enter", skip: "key_esc", prev: "key_back", fwd: "key_next" };
+const ROLE_KEY = { back: "key_back", next: "key_enter", skip: "key_esc", prev: "key_back", fwd: "key_next", print: "key_p" };
 const ACT_CLS = { charge: "charge", guard: "guard", strike: "attack", special: "special" };
 function choose(options, layout = "") {
   return new Promise(done => {
@@ -763,6 +765,8 @@ document.addEventListener("keydown", e => {
     const out = live.find(b => !b.disabled && (b.dataset.esc || b.querySelector(".keycap")?.dataset.key === W.key_esc));
     if (out) { e.preventDefault(); out.click(); return; }
   }
+  // P prints a card again, where a screen offers it (the collection's card, the goodbye)
+  if (e.key === "p" || e.key === "P") { const b = keys.querySelector("button.key[data-role=print]"); if (b && !b.disabled) { e.preventDefault(); b.click(); } return; }
   const n = "1234".indexOf(e.key);
   if (n >= 0 && live[n] && !live[n].disabled) { live[n].click(); return; }
   // how to play: Enter goes on, Esc skips, the left arrow goes back a page
@@ -2249,6 +2253,15 @@ function frameKey(label, cls, answer, note, pic = "play") {
   keys.replaceChildren(b); for (const part of b.children) centred(part); keycap(b, W.key_enter);
   return new Promise(done => b.addEventListener("click", () => { sfx.tick(); b.disabled = true; b.classList.add("picked"); done(answer); }));
 }
+// The goodbye's keys: PLAY AGAIN (Enter, and Esc too) and, beside it, REPRINT CARD (P), PRINTED once it has printed.
+function thanksKeys(s) {
+  if (!s.reprint) { const again = frameKey(s.button, "go", { go: true }, s.note); keys.firstChild.dataset.esc = "1"; return again; }
+  const k = choose([{ label: s.button, note: s.note, cls: "go", icon: "play", esc: true, role: "next" },
+    { label: s.reprint.label, cls: "calm", icon: "print", role: "print", off: s.reprint.printed }], "thanks");
+  const enter = e => { if (e.key === "Enter" && !menuShown()) { const b = keys.querySelector("button.key[data-role=next]"); if (b && !b.disabled) { e.preventDefault(); b.click(); } } };
+  addEventListener("keydown", enter);
+  return k.then(({ pick }) => { removeEventListener("keydown", enter); return pick === 1 ? { print: true } : { go: true }; });
+}
 // The creatures on the title, a new few each time the game sends them, spread along the ground.
 function castOf(views, pop) {
   const row = scene.querySelector(".cast") || scene.appendChild(el("div", "cast"));
@@ -2450,8 +2463,11 @@ const handlers = {
       const node = panelNode(Object.assign({}, s.open, { fresh: false }));
       if (s.open.title) { const t = el("div", "ctitle"); t.append(titleMark(s.open.title.key, s.open.card.portrait?.element), el("b", "", s.open.title.name)); t.setAttribute("aria-label", `${s.open.title.name}: ${s.open.title.why}`); (node.querySelector(".tcard") || node).appendChild(t); }
       showPanel(node); say(s.say);
-      const k = choose([{ label: s.back, cls: "calm", icon: "back", role: "skip" }], "");
-      k.then(() => pick({ move: "back" }));
+      // PRINT CARD beside BACK (key P): the game says whether it is still on offer here, or PRINTED and greyed
+      const r = s.open.reprint, opts = [{ label: s.back, cls: "calm", icon: "back", role: "skip" }];
+      if (r) opts.push({ label: r.label, cls: "go", icon: "print", role: "print", off: r.printed });
+      const k = choose(opts, "");
+      k.then(({ pick: p }) => pick(opts[p].role === "print" ? { move: "print" } : { move: "back" }));
     } else {
       const box = el("div", "coll " + s.tab), head = tcBanner("collhead", "water", false, s.head), grid = el("div", s.tab === "titles" ? "albumgrid" : "collgrid");
       // the other tab beside it, dimmed, with its key: TAB goes between the creatures and the titles
@@ -2518,6 +2534,8 @@ const handlers = {
   // The goodbye: thanks, the player's creature waving, where the paper is, who made it, and the way back.
   async thanks(c) {
     const s = c.spec;
+    // after REPRINT CARD the game asks again with the button PRINTED: only the keys change, the goodbye stays
+    if (s.reprint?.printed && scene.querySelector(".thanksword")) return await question(c, thanksKeys(s));
     frameScene("thanked");
     scene.appendChild(bunting(stageEl.clientWidth));
     scene.appendChild(bigWord(s.title, "thanksword"));
@@ -2526,8 +2544,7 @@ const handlers = {
     scene.appendChild(el("div", "credits", s.credits));   // who made it: one small dim line at the foot of the stage
     say(s.line);
     confetti(28); tunes.play("calm");
-    const again = frameKey(s.button, "go", { go: true }, s.note); keys.firstChild.dataset.esc = "1";   // Esc goes back to the title too
-    await question(c, again);
+    await question(c, thanksKeys(s));
   },
   egg(c) { hidePanel(); keys.className = ""; keys.replaceChildren(waitKey()); eggScene(); say(c.message); sfx.crack(); tunes.play("hatch"); },
   // The egg has been wobbling for as long as the model took to read the word.

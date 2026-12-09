@@ -1045,13 +1045,33 @@ def collection_spec(book, page=0, opened=None, tab="cards"):
     return spec
 
 
-def browse(stage, book):
-    """The collection, from the title: page through it, open a card, and back to the title."""
-    page, opened, tab = 0, None, "cards"
+def reprint_of(printed, again=False):
+    """The button that prints a creature's card again: once each time its screen is shown, then PRINTED, greyed."""
+    return {"label": say("printed") if printed else say("reprint card" if again else "print card"),
+            "printed": bool(printed), "key": say("key p")}
+
+
+def reprint(printer, stage, card):
+    """A creature's hatch card printed again, exactly as it came out when it hatched. Only from the collection's
+    card view and the goodbye, never in a fight: those are the only screens that ask for it."""
+    stage.printing(printer.print_lines(card_slip(card, rules.Fighter(card))))
+
+
+def browse(stage, book, printer=None):
+    """The collection, from the title: page through it, open a card (and print it again), and back to the title."""
+    page, opened, tab, printed = 0, None, "cards", False
     while True:
-        move = stage.collection(collection_spec(book, page, opened, tab))
-        if opened is not None:          # from an opened card, anything goes back to its page
-            opened = None
+        spec = collection_spec(book, page, opened, tab)
+        if "open" in spec and printer is not None:
+            spec["open"]["reprint"] = reprint_of(printed)
+        move = stage.collection(spec)
+        if opened is not None:          # from an opened card, PRINT prints it once; anything else goes back to its page
+            if move == "print" and printer is not None and "open" in spec:   # pressed again once PRINTED: nothing
+                if not printed:
+                    reprint(printer, stage, book.newest_first()[opened])
+                printed = True
+                continue
+            opened, printed = None, False
             continue
         if move == "back":
             return
@@ -1068,9 +1088,9 @@ def browse(stage, book):
             opened = page * PER_PAGE + move
 
 
-def thanks_spec(card, printed=False):
+def thanks_spec(card, printed=False, reprinted=False):
     # where the paper is, only when there is a printer to go to; without one, a line that is true anyway
-    return {"title": say("thanks"), "name": name_of(card), "card": card_view(card),
+    return {"title": say("thanks"), "name": name_of(card), "card": card_view(card), "reprint": reprint_of(reprinted, again=True),
             "printer": say("at the printer" if printed else "no printer"), "line": say("goodbye"), "credits": words.credits(),
             "button": say("play again"), "note": say("back in", n=THANKS_FOR), "seconds": THANKS_FOR}
 
@@ -1092,7 +1112,7 @@ def one_visit(printer, stage, ladder, summon=summoner.summon, rng=random, note=l
         while True:
             try:
                 if stage.title(title_spec(rng), wait=ATTRACT_EVERY) == "collection":
-                    browse(stage, book)
+                    browse(stage, book, printer)
                     continue
                 break
             except arena_stage.Idle:
@@ -1121,7 +1141,12 @@ def one_visit(printer, stage, ladder, summon=summoner.summon, rng=random, note=l
         finally:
             running(stage, False)
         break
-    stage.thanks(thanks_spec(card, printed=getattr(printer, "real", False)), wait=THANKS_FOR)
+    # REPRINT CARD beside PLAY AGAIN: a second copy of this run's card, once; then the goodbye goes on as before
+    reprinted = False
+    while stage.thanks(thanks_spec(card, printed=getattr(printer, "real", False), reprinted=reprinted), wait=THANKS_FOR) == "print":
+        if not reprinted:
+            reprint(printer, stage, card)
+        reprinted = True
 
 
 def running(stage, on):

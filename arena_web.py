@@ -370,7 +370,7 @@ class Browser:
         # "prev", "next", "back", or the number of a tile on the page
         def read(sent):
             move = sent.get("move")
-            if move in ("prev", "next", "back", "tab"):
+            if move in ("prev", "next", "back", "tab", "print"):
                 return move
             tile = sent.get("tile")
             return tile if isinstance(tile, int) and not isinstance(tile, bool) and 0 <= tile < 8 else None
@@ -393,7 +393,7 @@ class Browser:
 
     def thanks(self, spec, wait=None):
         try:
-            return self._ask("thanks", {"spec": spec}, lambda sent: True if sent.get("go") else None,
+            return self._ask("thanks", {"spec": spec}, lambda sent: True if sent.get("go") else "print" if sent.get("print") else None,
                              wait=wait, **CLEAR)
         except Idle:
             return False

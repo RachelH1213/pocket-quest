@@ -118,7 +118,8 @@ class Script:
         self.calls.append("thanks")
         self.waits.setdefault("thanks", wait)
         self.goodbye = spec
-        return False
+        self.goodbyes = getattr(self, "goodbyes", []) + [spec]
+        return self.thanking.pop(0) if getattr(self, "thanking", None) else False
 
     @staticmethod
     def read_the_bubble(bubble, options):
@@ -2729,6 +2730,89 @@ class Round25(unittest.TestCase):
             self.assertEqual(done.returncode, 0, done.stderr)
             with open(paper, encoding="utf-8") as f:
                 self.assertEqual(f.read().count(words.say("paper for the board")), 3)
+
+
+class Round26(unittest.TestCase):
+    """A card printed again: from the collection's card view and from the goodbye, once each time, never in a fight."""
+
+    def setUp(self):
+        language.choose("en")
+
+    @staticmethod
+    def visit(stage, book=None, roll=None):
+        roll = roll or Roll()
+        with tempfile.TemporaryDirectory() as folder:
+            arena.one_visit(roll, stage, arena.Ladder(os.path.join(folder, "l.json")), rng=random.Random(1),
+                            book=book if book is not None else arena.Collection(None))
+        return roll
+
+    def test_reprint_at_the_goodbye_prints_exactly_the_hatch_card_once(self):
+        stage = Script("hotpot", skip=True)
+        stage.thanking = ["print", "print", "print", True]     # pressed three times: one card
+        book = arena.Collection(None)
+        roll = self.visit(stage, book)
+        self.assertEqual(len(roll.sheets), 3)                 # the hatch card, the result, the one reprint
+        card = book.cards[-1]
+        made = [line for line in arena.card_slip(card, rules.Fighter(card))]
+        text = lambda sheet: [line if isinstance(line, str) else "pic" for line in sheet]
+        self.assertEqual(text(roll.sheets[2]), text(made))
+        self.assertEqual(text(roll.sheets[2]), text(roll.sheets[0]))   # as it came out when it hatched
+        first, *after = stage.goodbyes
+        self.assertEqual(first["reprint"], {"label": words.say("reprint card"), "printed": False, "key": "P"})
+        for spec in after:
+            self.assertEqual(spec["reprint"], {"label": words.say("printed"), "printed": True, "key": "P"})
+
+    def test_no_reprint_unless_asked_and_never_during_a_fight(self):
+        stage = Script("hotpot", skip=True)
+        roll = self.visit(stage)
+        self.assertEqual(len(roll.sheets), 2)
+        # the fight's own questions offer nothing that prints a card
+        for spec in stage.panels:
+            self.assertNotIn("reprint", spec or {})
+        printing = [k for k, call in enumerate(stage.calls) if call == "printing"]
+        self.assertEqual(len(printing), 2)
+        self.assertLess(printing[0], stage.calls.index("turn"))     # the hatch card, before the first round
+        self.assertGreater(printing[1], max(k for k, c in enumerate(stage.calls) if c == "turn"))   # the result, after the last
+
+    def test_the_collection_prints_an_opened_card_once_each_time_it_is_opened(self):
+        book = arena.Collection(None)
+        for k in range(3):
+            book.stamp(dict(card(word=f"word{k}"), line="A line."), datetime.datetime(2026, 12, 9, 10, k))
+        stage = Script("hotpot", skip=True)
+        stage.title_answers = ["collection"]
+        stage.browsing = [1, "print", "print", "back", 1, "print", "back", "back"]
+        roll = self.visit(stage, book)
+        opened = [spec["open"] for spec in stage.collections if spec.get("open")]
+        self.assertEqual([o["reprint"]["printed"] for o in opened], [False, True, True, False, True])
+        self.assertEqual(opened[0]["reprint"]["label"], words.say("print card"))
+        reprinted = roll.sheets[:2]           # two reprints, before the visit's own run
+        target = book.newest_first()[1] if book.cards[-1]["word"] != "hotpot" else book.newest_first()[2]
+        want = [line for line in arena.card_slip(target, rules.Fighter(target)) if isinstance(line, str)]
+        for sheet in reprinted:
+            self.assertEqual([line for line in sheet if isinstance(line, str)], want)
+        self.assertEqual(len(roll.sheets), 4)
+
+    def test_a_reprinted_card_fits_the_paper_and_the_words_are_in_both_languages(self):
+        for code in language.LANGUAGES:
+            language.choose(code)
+            for key in ("print card", "reprint card", "printed", "ctl reprint"):
+                self.assertTrue(words.SAYS[key][code])
+            self.assertIn(["P", words.say("ctl reprint")], words.help_card()["keys"])
+            for temper in rules.TEMPERS:
+                made = dict(card(temper=temper), no=12, line="一句很长很长很长的话，说这个词像什么东西" if code == "zh" else "A long line about what the word feels like.")
+                for line in arena.card_slip(made, rules.Fighter(made)):
+                    if isinstance(line, str):
+                        self.assertLessEqual(receipts.columns(line), receipts.WIDTH, line)
+
+    def test_both_stages_and_the_page_take_the_same_reprint_answers(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "arena_page", "game.js"), encoding="utf-8") as f:
+            page = f.read()
+        self.assertIn('move: "print"', page)
+        self.assertIn("print: true", page)
+        self.assertIn("\"print\"", inspect.getsource(arena_web.Browser.thanks))
+        self.assertIn("\"print\"", inspect.getsource(arena_web.Browser.collection))
+        self.assertIn("\"print\"", inspect.getsource(arena_stage.Terminal.thanks))
+        self.assertIn("\"print\"", inspect.getsource(arena_stage.Terminal.collection))
 
 if __name__ == "__main__":
     unittest.main()

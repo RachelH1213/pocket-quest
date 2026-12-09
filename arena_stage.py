@@ -148,6 +148,10 @@ class Terminal:
         if spec.get("open"):
             self.panel(spec["open"])
             self._wait_or_idle(wait)
+            reprint = spec["open"].get("reprint")
+            if reprint and not reprint["printed"]:
+                typed = self._keys.prompt(f"  [P] {reprint['label']}   [Enter] {spec['back']} > ", limit=40)
+                return "print" if typed.strip() in ("p", "P") else "back"
             self._keys.prompt(f"  [Enter] {spec['back']} > ", limit=40)
             return "back"
         for line in spec["plain"] or [spec["empty"]]:
@@ -182,11 +186,13 @@ class Terminal:
         self._line("  " + spec["printer"])
         self._line("  " + spec["line"])
         self._line("  " + spec["credits"])
-        self._line(f"  [Enter] {spec['button']}  ({spec['note']})")
+        reprint = spec.get("reprint")
+        offer = reprint and not reprint["printed"]
+        self._line(f"  [Enter] {spec['button']}  ({spec['note']})" + (f"   [P] {reprint['label']}" if offer else ""))
         if not self._answered_within(wait):
             return False
-        self._keys.prompt("", limit=40)
-        return True
+        typed = self._keys.prompt("", limit=40)
+        return "print" if offer and typed.strip() in ("p", "P") else True
 
     def ask_word(self, placeholder, button, refusal="", back="", wait=None):
         if refusal:
