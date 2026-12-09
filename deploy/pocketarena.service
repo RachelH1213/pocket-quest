@@ -1,6 +1,6 @@
 [Unit]
 Description=Pocket Quest: The Arena - a word becomes a creature and climbs the ladder
-Documentation=https://github.com/RachelH1213/pocket-quest
+Documentation=https://github.com/RachelH1213/wordlings
 After=network-online.target
 Wants=network-online.target
 # One printer and one port. The chapter and the arena are two programs for

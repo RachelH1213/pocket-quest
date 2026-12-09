@@ -47,11 +47,11 @@ Nothing leaves the room: the model is local, and there are no accounts.
 On any computer with Python 3.9 or newer:
 
 ```bash
-git clone https://github.com/RachelH1213/pocket-quest.git
+git clone https://github.com/RachelH1213/wordlings.git
 ```
 
 ```bash
-cd pocket-quest
+cd wordlings
 ```
 
 ```bash

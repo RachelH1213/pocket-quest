@@ -1,6 +1,6 @@
 [Unit]
 Description=Become a network if none was joined
-Documentation=https://github.com/RachelH1213/pocket-quest
+Documentation=https://github.com/RachelH1213/wordlings
 After=NetworkManager.service
 Wants=NetworkManager.service
 

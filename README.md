@@ -117,11 +117,11 @@ model is local, and there is no account, no cloud service and no tracking.
 You need Python 3.9 or newer. The game itself has no dependencies.
 
 ```bash
-git clone https://github.com/RachelH1213/pocket-quest.git
+git clone https://github.com/RachelH1213/wordlings.git
 ```
 
 ```bash
-cd pocket-quest
+cd wordlings
 ```
 
 ```bash
