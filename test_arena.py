@@ -2764,6 +2764,65 @@ class Round26(unittest.TestCase):
         for spec in after:
             self.assertEqual(spec["reprint"], {"label": words.say("printed"), "printed": True, "key": "P"})
 
+    def test_round_29_the_goodbye_opens_the_collection_on_this_runs_creature_and_back_is_the_title(self):
+        for code in language.LANGUAGES:
+            language.choose(code)
+            stage = Script("hotpot", skip=True)
+            stage.thanking = ["print", "print", "collection"]           # a reprint first: still once, then the book
+            book = arena.Collection(None)
+            for word in ("moss", "lava", "kettle"):
+                book.stamp(rules.new_card(word), datetime.datetime(2026, 12, 9, 10, 0))
+            roll = self.visit(stage, book)
+            self.assertEqual(len(roll.sheets), 3)                         # the hatch card, the result, one reprint
+            self.assertEqual(stage.goodbyes[0]["collection"], words.say("collection"))
+            self.assertEqual(stage.goodbyes[0]["collection_key"], "C")
+            # the book opens after the goodbye, on its own page, this run's creature marked; its BACK ends the visit,
+            # so the next thing shown is the title, not the goodbye again
+            last = len(stage.calls) - 1 - stage.calls[::-1].index("thanks")
+            self.assertEqual([c for c in stage.calls[last + 1:] if c not in ("printing",)], ["collection"])
+            spec = stage.collections[-1]
+            mine = [t for t in spec["tiles"] if t["mine"]]
+            self.assertEqual(len(mine), 1)
+            self.assertEqual(mine[0]["mine"], words.say("you"))
+            self.assertEqual(mine[0]["number"], arena.number_of(book.cards[-1]))
+            self.assertTrue(any(words.say("you") in line for line in spec["plain"]))
+        language.choose("en")
+
+    def test_round_29_the_collection_opens_on_the_page_its_creature_is_on(self):
+        book = arena.Collection(None)
+        for i in range(20):
+            book.stamp(rules.new_card("word%d" % i), datetime.datetime(2026, 12, 9, 10, i))
+        mine = dict(book.cards[3])                     # an old one: the fourth hatched, far down a newest-first book
+        stage = Script("hotpot")
+        arena.browse(stage, book, None, mine=mine)
+        spec = stage.collections[0]
+        self.assertEqual(spec["page"], (len(book.cards) - 1 - 3) // arena.PER_PAGE)
+        self.assertEqual(sum(1 for t in spec["tiles"] if t["mine"]), 1)
+        # from the title nothing is marked
+        stage = Script("hotpot")
+        arena.browse(stage, book)
+        self.assertEqual(stage.collections[0]["page"], 0)
+        self.assertFalse(any(t["mine"] for t in stage.collections[0]["tiles"]))
+
+    def test_round_29_the_terminal_goodbye_offers_c(self):
+        import contextlib
+        import io
+
+        class Keys:
+            LETTERS = "ABCDEFGH"
+
+            def prompt(self, written, limit=20):
+                return "c"
+
+            def wait_for_choice(self, labels, letters=None, say=None):
+                return 0
+
+        stage = arena_stage.Terminal(Keys())
+        stage._answered_within = lambda wait: True
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(stage.thanks(arena.thanks_spec(rules.new_card("moss"))), "collection")
+        self.assertIn("[C] " + words.say("collection"), out.getvalue())
+
     def test_no_reprint_unless_asked_and_never_during_a_fight(self):
         stage = Script("hotpot", skip=True)
         roll = self.visit(stage)

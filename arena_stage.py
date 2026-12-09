@@ -188,11 +188,15 @@ class Terminal:
         self._line("  " + spec["credits"])
         reprint = spec.get("reprint")
         offer = reprint and not reprint["printed"]
-        self._line(f"  [Enter] {spec['button']}  ({spec['note']})" + (f"   [P] {reprint['label']}" if offer else ""))
+        shelf = spec.get("collection")
+        self._line(f"  [Enter] {spec['button']}  ({spec['note']})" + (f"   [C] {shelf}" if shelf else "")
+                   + (f"   [P] {reprint['label']}" if offer else ""))
         if not self._answered_within(wait):
             return False
-        typed = self._keys.prompt("", limit=40)
-        return "print" if offer and typed.strip() in ("p", "P") else True
+        typed = self._keys.prompt("", limit=40).strip()
+        if shelf and typed in ("c", "C"):
+            return "collection"
+        return "print" if offer and typed in ("p", "P") else True
 
     def ask_word(self, placeholder, button, refusal="", back="", wait=None):
         if refusal:

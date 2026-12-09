@@ -1021,8 +1021,14 @@ def titles_spec(book, page=0):
             "say": say("titles say")}
 
 
-def collection_spec(book, page=0, opened=None, tab="cards"):
-    """The collection as a stage draws it: one page of tiles, newest first, or one card opened from it."""
+def is_mine(card, mine):
+    """Whether a kept card is this run's creature (the book keeps a copy, so by its word and its stamp)."""
+    return bool(mine) and all(card.get(k) == mine.get(k) for k in ("word", "no", "day", "at"))
+
+
+def collection_spec(book, page=0, opened=None, tab="cards", mine=None):
+    """The collection as a stage draws it: one page of tiles, newest first, or one card opened from it. `mine`, from
+    the goodbye: this run's creature, marked YOU on its tile."""
     if tab == "titles":
         return titles_spec(book, page)
     cards = book.newest_first()
@@ -1039,11 +1045,13 @@ def collection_spec(book, page=0, opened=None, tab="cards"):
         "tiles": [{"card": card_view(card), "name": name_of(card), "number": number_of(card),
                    "mark": say(f"mark {rare_kind(card)}") if rare_kind(card) else "", "rare": rare_kind(card),
                    "title": card.get("title") if card.get("title") in rules.TITLE_IDS else "",
-                   "title_name": say(f"title {card['title']}") if card.get("title") in rules.TITLE_IDS else ""}
+                   "title_name": say(f"title {card['title']}") if card.get("title") in rules.TITLE_IDS else "",
+                   "mine": say("you") if is_mine(card, mine) else ""}
                   for card in shown],
         "empty": say("collection empty") if not cards else "",
         "prev": say("page prev"), "next": say("page next"), "back": say("collection back"),
-        "plain": [f"{index + 1}. {name_of(card)}  {number_of(card)}  {rarity_of(card)}".rstrip() for index, card in enumerate(shown)],
+        "plain": [(f"{index + 1}. {name_of(card)}  {number_of(card)}  {rarity_of(card)}".rstrip()
+                   + (f"  <- {say('you')}" if is_mine(card, mine) else "")) for index, card in enumerate(shown)],
     }
     if opened is not None and 0 <= opened < len(cards):
         card = cards[opened]
@@ -1093,11 +1101,15 @@ def reprint(printer, stage, card):
     on_the_printer(printer, stage, card_slip(card, rules.Fighter(card)))
 
 
-def browse(stage, book, printer=None):
-    """The collection, from the title: page through it, open a card (and print it again), and back to the title."""
+def browse(stage, book, printer=None, mine=None):
+    """The collection, from the title: page through it, open a card (and print it again), and back to the title.
+    From the goodbye, `mine` is this run's creature: the book opens on its page, its tile marked YOU."""
     page, opened, tab, printed = 0, None, "cards", False
+    at = next((i for i, card in enumerate(book.newest_first()) if is_mine(card, mine)), None)
+    if at is not None:
+        page = at // PER_PAGE
     while True:
-        spec = collection_spec(book, page, opened, tab)
+        spec = collection_spec(book, page, opened, tab, mine)
         if "open" in spec and printer is not None:
             spec["open"]["reprint"] = reprint_of(printed)
         move = stage.collection(spec)
@@ -1128,7 +1140,8 @@ def thanks_spec(card, printed=False, reprinted=False):
     # where the paper is, only when there is a printer to go to; without one, a line that is true anyway
     return {"title": say("thanks"), "name": name_of(card), "card": card_view(card), "reprint": reprint_of(reprinted, again=True),
             "printer": say("at the printer" if printed else "no printer"), "line": say("goodbye"), "credits": words.credits(),
-            "button": say("play again"), "note": say("back in", n=THANKS_FOR), "seconds": THANKS_FOR}
+            "button": say("play again"), "note": say("back in", n=THANKS_FOR), "seconds": THANKS_FOR,
+            "collection": say("collection"), "collection_key": say("key c")}
 
 
 def _other_language():
@@ -1177,12 +1190,20 @@ def one_visit(printer, stage, ladder, summon=summoner.summon, rng=random, note=l
         finally:
             running(stage, False)
         break
-    # REPRINT CARD beside PLAY AGAIN: a second copy of this run's card, once; then the goodbye goes on as before
+    # REPRINT CARD beside PLAY AGAIN: a second copy of this run's card, once; then the goodbye goes on as before.
+    # COLLECTION: the stand's book, open on this run's creature; the run is over, so its BACK is the title (and
+    # nobody there for long enough, the usual idle rule)
     reprinted = False
-    while stage.thanks(thanks_spec(card, printed=getattr(printer, "real", False), reprinted=reprinted), wait=THANKS_FOR) == "print":
-        if not reprinted:
-            reprint(printer, stage, card)
-        reprinted = True
+    while True:
+        answer = stage.thanks(thanks_spec(card, printed=getattr(printer, "real", False), reprinted=reprinted), wait=THANKS_FOR)
+        if answer == "print":
+            if not reprinted:
+                reprint(printer, stage, card)
+            reprinted = True
+            continue
+        if answer == "collection":
+            browse(stage, book, printer, mine=card)
+        return
 
 
 def running(stage, on):

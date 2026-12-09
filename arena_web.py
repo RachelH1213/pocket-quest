@@ -393,7 +393,8 @@ class Browser:
 
     def thanks(self, spec, wait=None):
         try:
-            return self._ask("thanks", {"spec": spec}, lambda sent: True if sent.get("go") else "print" if sent.get("print") else None,
+            return self._ask("thanks", {"spec": spec}, lambda sent: True if sent.get("go") else "print" if sent.get("print")
+                             else "collection" if sent.get("collection") else None,
                              wait=wait, **CLEAR)
         except Idle:
             return False

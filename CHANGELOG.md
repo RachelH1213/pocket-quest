@@ -22,6 +22,8 @@ A second game on the same device, and the one shown at the Final Showcase.
   the visitor's creature, dizzy stars over its head and a plaster on it, for a run that keeps no seat.
 - REPRINT CARD (P) at the goodbye and PRINT CARD in the collection, once per
   visit to that screen; `arena.py --print-board` for the stand's board.
+- COLLECTION (C) on the goodbye: the stand's book, open on this run's creature,
+  marked YOU; its BACK is the title.
 - Tap to explain: every chip, icon and number with no words on it opens a small
   bubble with its name and one line.
 - A run carries on when the printer is out of paper or stops answering, and

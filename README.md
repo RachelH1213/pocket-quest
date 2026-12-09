@@ -59,7 +59,8 @@ models. How that was done is written up in
    creature, a little dizzy, stars circling its head and a plaster on it, ready to go again. Your creature
    stays on its seat for the next visitor. If it
    holds a seat, the slip tells you to pin your card on the stand's ladder
-   board; REPRINT CARD on the last screen prints another one to take home.
+   board; REPRINT CARD on the last screen prints another one to take home,
+   and COLLECTION (C) opens the stand's book on your creature, marked YOU.
 
 A run takes two or three minutes. If nobody touches the stand for ninety
 seconds it goes back to the title screen by itself.
@@ -175,7 +176,7 @@ small bubble when you click or tap it, or rest the mouse on it.
 | `1` `2` `3` `4` | Choose a move, a reward, or a tile |
 | `Enter` | Confirm, continue |
 | `Esc` | Back, skip, close |
-| `C` | Collection (on the title screen) |
+| `C` | Collection (on the title screen, and on the goodbye at the end of a run) |
 | `P` | Print a creature's card again: a collection card, or this run's at the end (once per visit to that screen) |
 | `?` | Help: the rules, tempers and specials |
 | `F` | Full screen |

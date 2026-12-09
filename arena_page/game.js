@@ -656,7 +656,7 @@ function keycap(b, text, boxed = false) {
   const k = el("span", boxed ? "keycap boxed" : "keycap"), face = keyFace(text); k.setAttribute("aria-hidden", "true"); k.dataset.key = text;
   k.appendChild(face || (text === "←" ? icon("larrow") : text === "→" ? icon("rarrow") : el("i", "", text))); b.appendChild(k);
 }
-const ROLE_KEY = { back: "key_back", next: "key_enter", skip: "key_esc", prev: "key_back", fwd: "key_next", print: "key_p" };
+const ROLE_KEY = { back: "key_back", next: "key_enter", skip: "key_esc", prev: "key_back", fwd: "key_next", print: "key_p", coll: "key_c" };
 const ACT_CLS = { charge: "charge", guard: "guard", strike: "attack", special: "special" };
 function choose(options, layout = "") {
   return new Promise(done => {
@@ -771,6 +771,8 @@ document.addEventListener("keydown", e => {
   }
   // P prints a card again, where a screen offers it (the collection's card, the goodbye)
   if (e.key === "p" || e.key === "P") { const b = keys.querySelector("button.key[data-role=print]"); if (b && !b.disabled) { e.preventDefault(); b.click(); } return; }
+  // C opens the collection, where a screen offers it beside other keys (the goodbye)
+  if (e.key === "c" || e.key === "C") { const b = keys.querySelector("button.key[data-role=coll]"); if (b && !b.disabled) { e.preventDefault(); b.click(); return; } }
   const n = "1234".indexOf(e.key);
   if (n >= 0 && live[n] && !live[n].disabled) { live[n].click(); return; }
   // how to play: Enter goes on, Esc skips, the left arrow goes back a page
@@ -2354,14 +2356,18 @@ function frameKey(label, cls, answer, note, pic = "play") {
   keys.replaceChildren(b); for (const part of b.children) centred(part); keycap(b, W.key_enter);
   return new Promise(done => b.addEventListener("click", () => { sfx.tick(); b.disabled = true; b.classList.add("picked"); done(answer); }));
 }
-// The goodbye's keys: PLAY AGAIN (Enter, and Esc too) and, beside it, REPRINT CARD (P), PRINTED once it has printed.
+// The goodbye's keys: PLAY AGAIN (Enter, and Esc too), COLLECTION (C), the stand's book open on this run's creature,
+// and REPRINT CARD (P), PRINTED once it has printed.
 function thanksKeys(s) {
-  if (!s.reprint) { const again = frameKey(s.button, "go", { go: true }, s.note); keys.firstChild.dataset.esc = "1"; return again; }
-  const k = choose([{ label: s.button, note: s.note, cls: "go", icon: "play", esc: true, role: "next" },
-    { label: s.reprint.label, cls: "calm", icon: "print", role: "print", off: s.reprint.printed }], "thanks");
+  if (!s.reprint && !s.collection) { const again = frameKey(s.button, "go", { go: true }, s.note); keys.firstChild.dataset.esc = "1"; return again; }
+  const options = [{ label: s.button, note: s.note, cls: "go", icon: "play", esc: true, role: "next", pick: 0 }];
+  if (s.collection) options.push({ label: s.collection, cls: "calm", icon: "book", role: "coll", pick: 1 });
+  if (s.reprint) options.push({ label: s.reprint.label, cls: "calm", icon: "print", role: "print", off: s.reprint.printed, pick: 2 });
+  const k = choose(options, "thanks" + (options.length > 2 ? " three" : ""));
+  // the book: no Enter tab of its own and no number, it answers to C
   const enter = e => { if (e.key === "Enter" && !menuShown()) { const b = keys.querySelector("button.key[data-role=next]"); if (b && !b.disabled) { e.preventDefault(); b.click(); } } };
   addEventListener("keydown", enter);
-  return k.then(({ pick }) => { removeEventListener("keydown", enter); return pick === 1 ? { print: true } : { go: true }; });
+  return k.then(({ pick }) => { removeEventListener("keydown", enter); return pick === 2 ? { print: true } : pick === 1 ? { collection: true } : { go: true }; });
 }
 // The creatures on the title, a new few each time the game sends them, spread along the ground.
 function castOf(views, pop) {
@@ -2589,6 +2595,7 @@ const handlers = {
         const rib = tcNameRibbon(t.name, t.card.element, finishOf(t.card), D, 4); card.appendChild(rib);
         const no = el("div", "tileno" + (t.rare ? " " + t.rare : "")); no.append(el("b", "", t.number), ...(t.mark ? [el("span", "rar", t.mark)] : [])); card.appendChild(no);
         if (t.title) { const m = titleMark(t.title, t.card.element, false, true); m.classList.add("tiletitle"); card.appendChild(m); }
+        if (t.mine) card.appendChild(el("span", "tagchip mine tileyou", t.mine));   // this run's creature, from the goodbye
         const tile = el("button", "ctile"); tile.type = "button"; tile.appendChild(card); keycap(tile, String(i + 1));
         tile.setAttribute("aria-label", [`${t.name} ${t.number}`, t.title_name].filter(Boolean).join(", "));
         tile.addEventListener("click", () => { sfx.tick(); pick({ tile: i }); });

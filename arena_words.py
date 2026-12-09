@@ -143,11 +143,13 @@ SAYS = {
     "ctl back to title": {"zh": "回到标题", "en": "back to title"},
     "ctl full screen": {"zh": "全屏", "en": "full screen"},
     "ctl reprint": {"zh": "重印卡片", "en": "reprint"},
+    "ctl collection": {"zh": "图鉴", "en": "collection"},
     # a card printed again: a torn or lost one, or a second to take home when the first is pinned on the board
     "print card": {"zh": "打印卡片", "en": "PRINT CARD"},
     "reprint card": {"zh": "再打一张", "en": "REPRINT CARD"},
     "printed": {"zh": "已打印", "en": "PRINTED"},
     "key p": {"zh": "P", "en": "P"},
+    "key c": {"zh": "C", "en": "C"},
     # tap to explain: what a chip, an icon or a number on a plate or a card means, in a small bubble
     "explain poisoned": {"zh": "每回合掉 {n} 点血，直到打完", "en": "loses {n} HP every round, to the end of the fight"},
     "explain energy": {"zh": "攻击要 1 点，绝招要 {max} 点；蓄力加 1", "en": "a strike costs 1, the special costs {max}; charge adds 1"},
@@ -664,7 +666,7 @@ def for_the_page():
             "float full", "hp", "poisoned", "you", "champion", "close",
             "back to title", "sound on", "sound off", "other language", "arena",
             "beats", "fight it first", "printing", "leave run", "look at", "waiting", "tab title", "energy",
-            "key enter", "key esc", "key back", "key next", "key tab", "key p")
+            "key enter", "key esc", "key back", "key next", "key tab", "key p", "key c")
     words = {key.replace(" ", "_"): say(key) for key in keys}
     words["elements"] = {element: name(element) for element in rules.ELEMENTS}
     words["ranks"] = [rank(seat) for seat in range(3)]
@@ -717,7 +719,7 @@ def help_card():
             ("charge", "note charge"), ("guard", "note guard"), ("strike", "note strike"), ("special", "needs 3"))],
         "controls": say("help controls"),
         "keys": [["1-4", say("ctl choose")], [say("key enter"), say("ctl confirm")], [say("key esc"), say("ctl skip")],
-                 ["P", say("ctl reprint")], ["?", say("ctl help")], ["F", say("ctl full screen")], ["!", say("ctl back to title")]],
+                 ["C", say("ctl collection")], ["P", say("ctl reprint")], ["?", say("ctl help")], ["F", say("ctl full screen")], ["!", say("ctl back to title")]],
         "close": say("close"),
         # two more pages: each temper and each special in one line, the lines the game already uses for them
         "legend": [["hp", say("legend hp")], ["atk", say("legend atk")], ["qi", say("legend qi")]],
