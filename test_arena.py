@@ -2855,7 +2855,7 @@ class TapToExplain(unittest.TestCase):
         view = arena.fighter_view(rules.Fighter(made))
         self.assertEqual((view["temper"], view["special"]), ("steady", "venom"))
 
-    def test_round_27_the_bubble_wears_the_games_look_and_keeps_off_the_fight(self):
+    def test_round_27_the_bubble_wears_the_games_look_round_29_straight_under_what_was_tapped(self):
         here = os.path.dirname(os.path.abspath(__file__))
         page = open(os.path.join(here, "arena_page", "game.js"), encoding="utf-8").read()
         css = open(os.path.join(here, "arena_page", "style.css"), encoding="utf-8").read()
@@ -2863,11 +2863,17 @@ class TapToExplain(unittest.TestCase):
         # an ink outline, a coloured head, a tail, the plates' hard shadow
         for part in (".tipcard", ".tiphead", ".tipbody", ".tiptail.up", ".tiptail.down", "drop-shadow"):
             self.assertIn(part, css)
-        # the placement knows the plates, the faces and the intent bubble, and the check looks for the same
-        for what in ('"intent"', '"plate"', '"face"', '"body"'):
-            self.assertIn(what, page)
-        self.assertIn("over a plate", check)
-        self.assertIn("over a fighter's face", check)
+        # Round 29: straight under the thing tapped (else straight over), no dodging; the check looks for the same
+        place = page[page.index("function placeTip("):]
+        place = place[:place.index("\n}\n")]
+        self.assertIn("TIP_GAP", place)
+        for dodge in ("hudbox", "actor", "bubble", "tcard", "cost"):
+            self.assertNotIn(dodge, place)
+        for gone in ("tipRects", "TIP_NEVER", "tipOverSay"):
+            self.assertNotIn(gone, page)
+        self.assertIn("not directly under or over the thing tapped", check)
+        self.assertIn("the tail points beside the thing tapped", check)
+        self.assertNotIn("over a fighter's face", check)
         # the special's head draws its star, so its name carries none
         for code in language.LANGUAGES:
             language.choose(code)
