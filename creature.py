@@ -1965,6 +1965,7 @@ def _draw(card):
     drawn.faces = s.looks or ("left" if hx < CX - 6 else "right" if hx > CX + 6 else None)
     drawn.topper = "crown" if crowned else character
     drawn.face_clear = face_clear
+    drawn.eyes = list(face.eyes)                 # where its eyes are, for the losing slip's plaster to keep clear of
     return drawn
 
 
@@ -1985,6 +1986,8 @@ class Picture:
     these: the thermal printer sends `raster()` and the stand-in printer,
     which only has a terminal, prints `text()`.
     """
+
+    brave = False                        # the losing slip's creature, plaster and all
 
     def __init__(self, bits, width, height, scale=1):
         self.bits, self.width, self.height, self.scale = bits, width, height, scale
@@ -2043,6 +2046,51 @@ class Picture:
         26 dots.
         """
         return max(1, round(self.height * self.scale / 26))
+
+    @classmethod
+    def plastered(cls, card, scale=2):
+        """The visitor's own creature after a lost fight, for the losing slip: as it is on its card, with firm brows
+        over its eyes and a crossed plaster on its head. Kind, not sorry: it got a bump and it is ready to go again.
+        At two dots to a pixel it is about as tall as the winner's trophy."""
+        drawing = draw(card)
+        bits = drawing.bits()
+        sil = bytearray(1 if drawing._base[i] != NOTHING or drawing._ink[i] else 0 for i in range(W * H))
+        eyes = getattr(drawing, "eyes", None) or []
+        if len(eyes) == 2:
+            (lx, ly), (rx, ry) = sorted(eyes)
+            mid, top = (lx + rx) / 2, min(ly, ry)
+        else:
+            rows = [y for y in range(H) if any(sil[y * W:(y + 1) * W])]
+            mid, top = CX, (rows[0] + 14 if rows else 40)
+        # the plaster: on the forehead, above the eyes and clear of them, never lower (over a mouth it would read as
+        # a gag); it may run over the head's outline, as a plaster stuck on in a hurry does
+        def fits(cx, cy):
+            return sum(sil[y * W + x] for y in range(cy - 3, cy + 4) for x in range(cx - 3, cx + 4) if inside(x, y)) == 49 \
+                and all((cx - ex) ** 2 + (cy - ey) ** 2 >= 10 ** 2 for ex, ey in eyes)
+        spots = [(x, y) for y in range(max(4, int(top) - 30), int(top) - 6) for x in range(int(mid) - 24, int(mid) + 25) if fits(x, y)]
+        if spots:
+            # low on the forehead and a little to one side, as a bump is
+            px, py = min(spots, key=lambda p: (p[1] - (top - 9)) ** 2 + (abs(p[0] - mid) - 7) ** 2)
+            pad, strip = blank(), blank()
+            for d in (1, -1):
+                stroke(strip, [(px - 8, py - 4 * d), (px + 8, py + 4 * d)], 2.8)
+            ellipse(pad, px, py, 3.2, 3.2)
+            rim = outline(strip, 1)
+            for i in range(W * H):
+                if strip[i]:
+                    bits[i] = rim[i]
+            for y in range(py - 3, py + 4):              # the pad: a few dots, as a plaster has
+                for x in range(px - 3, px + 4):
+                    if (x + y) % 2 == 0 and pad[y * W + x]:
+                        bits[y * W + x] = 1
+        if len(eyes) == 2:                               # brows, over the plaster: a short line over each eye, lower toward the middle
+            for (ex, ey), d in (((lx, ly), 1), ((rx, ry), -1)):
+                stroke(bits, [(ex - 3.5 * d, ey - 7), (ex + 3 * d, ey - 5)], 0.7)
+        rows = [y for y in range(H) if any(bits[y * W:(y + 1) * W])]
+        first, last = max(0, min(rows) - 2), min(H - 1, max(rows) + 2)
+        picture = cls(bits[first * W:(last + 1) * W], W, last - first + 1, scale)
+        picture.brave = True
+        return picture
 
     def raster(self):
         """`GS v 0`, centred on the paper, in bands the buffer can swallow."""

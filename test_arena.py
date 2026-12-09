@@ -2875,5 +2875,50 @@ class TapToExplain(unittest.TestCase):
                 self.assertNotIn("\u2605", head)
         language.choose("en")
 
+
+class LosingSlipPicture(unittest.TestCase):
+    """Round 27: the losing slip has a picture in the trophy's place: the visitor's creature, plastered, brave."""
+
+    TALLY = {"hits": 2, "lost": 6, "big": 0, "wasted": 1, "poisoned": False, "sudden": False, "rounds": 5}
+
+    def slips(self, word):
+        made = rules.new_card(word)
+        me, foe = rules.Fighter(made), rules.Fighter(rules.new_card("lava"))
+        lost = arena.result_slip(made, None, "x", lost=(me, foe, self.TALLY, 1))
+        won = arena.result_slip(made, 0, "x", out=rules.new_card("lava"))
+        second = arena.result_slip(made, 1, "x", out=rules.new_card("lava"))
+        return lost, won, second
+
+    def test_the_lost_slip_has_the_plastered_creature_the_won_one_the_trophy_never_both(self):
+        for code in language.LANGUAGES:
+            language.choose(code)
+            for word in ("moss", "lava", "kettle", "\u6c34", "x"):
+                lost, won, second = self.slips(word)
+                pics = lambda slip: [line for line in slip if isinstance(line, creature.Picture)]
+                self.assertEqual([p.brave for p in pics(lost)], [True], word)
+                self.assertTrue(all(not p.brave for p in pics(won)), word)
+                self.assertEqual(len(pics(won)), len(arena.trophy()))
+                self.assertEqual(pics(second), [])                     # 2nd and 3rd stay as they were
+                at = next(i for i, line in enumerate(lost) if isinstance(line, creature.Picture))
+                self.assertIn(words.say("paper so close"), lost[at + 1])
+                self.assertEqual(sum(words.say("paper so close") in str(line) for line in lost), 1)
+                for slip in (lost, won):
+                    for line in slip:
+                        if isinstance(line, creature.Picture):
+                            self.assertLessEqual(line.width * line.scale, creature.PAPER_DOTS)
+                        else:
+                            self.assertLessEqual(receipts.columns(line), 32, line)
+        language.choose("en")
+
+    def test_the_lost_slip_grows_by_no_more_than_the_trophy(self):
+        trophy = arena.trophy()
+        tall = trophy[0].height * trophy[0].scale if trophy else 175
+        for i in range(120):
+            made = rules.new_card("word%d" % i)
+            picture = creature.Picture.plastered(made)
+            # it takes the blank line's place (26 dots) and adds one line of words (26 dots)
+            self.assertLessEqual(picture.height * picture.scale, tall, made["word"])
+            self.assertEqual(picture.width * picture.scale, 192)
+
 if __name__ == "__main__":
     unittest.main()

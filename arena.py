@@ -424,6 +424,14 @@ def trophy():
         return []
 
 
+def lost_picture(card):
+    """The losing slip's picture, in the trophy's place and about its size: the creature, plastered, ready again."""
+    try:
+        return [creature.Picture.plastered(card)]
+    except Exception:
+        return []
+
+
 def on_paper(text):
     """A line as the printer can print it.
 
@@ -548,6 +556,11 @@ def result_slip(card, seat, title, out=None, lost=None, why=""):
         lines += receipts.wrap([say("paper next"), say("paper out", name=name_of(out)), "", say("paper pin yours", rank=rank(seat))])
     else:
         me, foe, tally, seat_lost = lost
+        # where the winner's slip has the trophy, the visitor's own creature with a plaster and a brave face; it
+        # brings its own margin, so it takes the blank line's place and the slip grows by less than the trophy
+        picture = lost_picture(card)
+        if picture:
+            lines = lines[:-1] + picture + [receipts.centre(say("paper so close"))]
         lines += [
             receipts.centre(name_of(card)),
             receipts.centre(say("paper no seat")),
