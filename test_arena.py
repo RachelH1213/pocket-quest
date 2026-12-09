@@ -2941,8 +2941,29 @@ class PrinterTrouble(unittest.TestCase):
         self.assertGreaterEqual(stage.printed_texts.count(trouble), 3)   # hatch card, result, reprint: each said so
         for code in language.LANGUAGES:
             language.choose(code)
-            self.assertTrue(words.say("printer trouble").strip())
+            for key in ("printer trouble", "printer no paper", "printer ran out"):
+                self.assertTrue(words.say(key).strip())
         language.choose("en")
+
+    def test_an_empty_roll_is_said_and_skipped_and_one_that_runs_out_is_said(self):
+        language.choose("en")
+
+        class Empty(Roll):
+            def paper_out(self):
+                return True
+
+        class RunsOut(Roll):
+            def paper_out(self):
+                return bool(self.sheets)          # there was paper for the first sheet only
+
+        for printer, said, sheets in ((Empty(), "printer no paper", 0), (RunsOut(), "printer ran out", 1)):
+            stage = Script("hotpot", skip=True)
+            book = arena.Collection(None)
+            with tempfile.TemporaryDirectory() as folder:
+                arena.one_visit(printer, stage, arena.Ladder(os.path.join(folder, "l.json")), rng=random.Random(1), book=book)
+            self.assertEqual(len(book.cards), 1)
+            self.assertIn(words.say(said), stage.printed_texts)
+            self.assertEqual(len(printer.sheets), sheets)
 
 if __name__ == "__main__":
     unittest.main()

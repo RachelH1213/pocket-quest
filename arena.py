@@ -1069,8 +1069,13 @@ PRINTER_TROUBLE_FOR = 4      # seconds the screen says the printer did not answe
 
 
 def on_the_printer(printer, stage, lines):
-    """Print, and say so on the screen for as long as the paper takes. A printer that fails (pulled out, jammed,
-    switched off) does not end the run: the screen says plainly there is no paper this time and the game goes on."""
+    """Print, and say so on the screen for as long as the paper takes. A printer that is out of paper, runs out
+    part-way, or fails (pulled out, jammed, switched off) does not end the run: the screen says so plainly and the
+    game goes on. (The chapter waits for a new roll; a fight cannot hold a visitor at the stand that long.)"""
+    out = getattr(printer, "paper_out", lambda: False)      # the printer's own answer; unknown reads as "there is paper"
+    if out():
+        stage.printing(PRINTER_TROUBLE_FOR, say("printer no paper"))
+        return
     try:
         seconds = printer.print_lines(lines)
     except Exception as trouble:                      # whatever the USB stack raises; the stand must not stop
@@ -1078,6 +1083,8 @@ def on_the_printer(printer, stage, lines):
         stage.printing(PRINTER_TROUBLE_FOR, say("printer trouble"))
         return
     stage.printing(seconds)
+    if out():                                         # it ran out part-way: this sheet is short
+        stage.printing(PRINTER_TROUBLE_FOR, say("printer ran out"))
 
 
 def reprint(printer, stage, card):

@@ -606,6 +606,8 @@ SAYS = {
     "paper took rank": {"zh": "占住了{rank}", "en": "TOOK {rank}"},
     "paper no seat": {"zh": "没有名次", "en": "NO SEAT THIS TIME"},
     "printer trouble": {"zh": "打印机没有回应，这次没有纸条。游戏继续。", "en": "The printer did not answer, so no paper this time. The game goes on."},
+    "printer no paper": {"zh": "打印机没纸了，这次没有纸条。游戏继续。", "en": "The printer is out of paper, so no paper this time. The game goes on."},
+    "printer ran out": {"zh": "纸用完了，这张没打完。游戏继续。", "en": "The paper ran out part-way, so this sheet is short. The game goes on."},
     "paper so close": {"zh": "差一点点。再孵一个词吧。", "en": "So close. Hatch another word."},
     "paper lost to": {"zh": "输给了{rank}的 {name}", "en": "LOST TO {name}, {rank}"},
     "paper next": {"zh": "你的怪兽留在台上，等下一位来打。",
