@@ -3269,7 +3269,7 @@ class WhereToLookIsOnPaper(unittest.TestCase):
     """
 
     def test_the_address_is_on_the_card_unbroken(self):
-        address = "http://192.168.1.161:8013"
+        address = "http://192.0.2.16:8013"
         lines = receipts.screen_card(address)
         self.assertIn(
             address,

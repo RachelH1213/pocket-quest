@@ -388,12 +388,13 @@ Contributions are welcome under the [Contributor Covenant
 
 ## More
 
-[`docs/PROJECT.md`](PROJECT.md) — definition, hardware notes, decisions, open
-questions · [`docs/DESIGN-016.md`](DESIGN-016.md) — the chapter's design, and
-why each rule in it exists · [`docs/REVIEW-01.md`](REVIEW-01.md) — the first
-reading from outside the project, and
-[what was done about it](REVIEW-01-RESPONSE.md) ·
-[`AGENTS.md`](../AGENTS.md) — how AI assistants work on this repo
+- [`docs/PROJECT.md`](PROJECT.md) — definition, hardware notes, decisions, open
+  questions
+- [`docs/DESIGN-016.md`](DESIGN-016.md) — the chapter's design, and why each
+  rule in it exists
+- [`docs/REVIEW-01.md`](REVIEW-01.md) — the first reading from outside the
+  project, and [what was done about it](REVIEW-01-RESPONSE.md)
+- [`AGENTS.md`](../AGENTS.md) — how AI assistants work on this repo
 
 ---
 
