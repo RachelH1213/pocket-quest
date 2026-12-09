@@ -382,8 +382,8 @@ and prompts, seeds and the checkpoint's terms are in
 [`docs/ART.md`](docs/ART.md). Everything on the screen is drawn by the
 program.
 
-**Transcripts.** The prompts, corrections and dead ends at the key moments of
-the project, in the author's own words:
+**Transcripts.** The prompts behind the major decisions of the project, and a
+table of those decisions:
 [`docs/TRANSCRIPTS.md`](docs/TRANSCRIPTS.md).
 
 **Course.** PSAM 5600 B, *Small Linux Devices, Large Language Models*, Parsons

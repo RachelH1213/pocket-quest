@@ -1,215 +1,301 @@
-# Transcripts: how the model was directed
+# Transcripts: the prompts behind the major decisions
 
-The course asks for a record of *how* the model was directed: the prompts, the
-corrections and the dead ends. This page is that record for the key moments of
-the project.
+The course asks for a record of how the model was directed. This page holds
+the prompts that set the direction of the project: five of them, each at a
+point where the work changed course, followed by a table of the decisions that
+came out of them.
 
-**What this is.** Every quotation below is something I typed (or dictated) to
-Claude in Claude Code, copied from the session logs, with the date it was
-said. Most are in Chinese, which is how I work; an English version follows
-each. A few obvious dictation slips in names are corrected; nothing else is changed. Under each one is what
-happened next and the commit where it landed.
+Prompt 1 is quoted exactly as sent, and prompt 4 with a few lines cut. Prompts 2, 3 and 5 were written in
+Chinese, which is the language I work in, and are given here in English
+translation; prompt 2 is abridged and says where. The raw session logs are not
+published, because they contain a home network password, addresses and other
+people's names. They are kept, and any part can be shown in person.
 
-**What this is not.** The raw session logs are not published. They run to
-several hundred megabytes, and they contain things that must not be public: a
-home WiFi password, network addresses, and other people's names. The logs are
-kept on my machine and I can show any part of them in person.
+## 1. Starting the project
 
-## 1. Starting from the syllabus
+**30 September 2026. To Claude Opus 5, in Claude Code.** The first message in
+the repository's first session. It sets the scope, the order of work and the
+working rules before any code exists, and those rules became
+[`AGENTS.md`](../AGENTS.md) and [`docs/PROJECT.md`](PROJECT.md).
 
-> **16 September 2026.** "read the syllabus and tell me 我的project可以做什么
-> 我已经买了raspberry pi 5 4gb"
->
-> *Read the syllabus and tell me what my project could be. I have already
-> bought a Raspberry Pi 5, 4 GB.*
+```text
+I am starting a new project called Pocket Quest for my Small Linux Devices,
+Large Language Models course.
 
-The first session was a conversation about ideas, not code. On 30 September I
-pasted in a description of Pocket Quest, an adventure printed on receipts, and
-the repository was created. First commit: `5794140`.
+Pocket Quest is an AI-powered physical adventure game built around a Raspberry
+Pi 5 (4GB RAM) and a thermal receipt printer.
 
-## 2. The printer, on the desk
+Instead of playing primarily through a screen, the player experiences the game
+through printed receipts. Receipts can contain story scenes, choices, quests,
+clues, maps, collectible items, and other game objects.
 
-> **6 October 2026.** "打印机到了" … "先不管明天讲什么 我打印机已经接到电脑了
-> 为什么找不到" … "打出来了"
->
-> *The printer has arrived. … Never mind tomorrow's pitch, the printer is
-> plugged into my computer, why can't it be found? … It printed.*
+The player will make choices using physical buttons connected to the Raspberry
+Pi. The Raspberry Pi will maintain the actual game state, including the current
+scene, inventory, player status, and progression.
 
-This is what working on hardware with a model looks like: short reports of
-what is in front of me, and the model working out what to try. The printer
-could not be found because its bulk OUT endpoint is `0x03`, not the `0x01`
-the library assumes. That afternoon is why `hardware.py` exists.
+Eventually, an AI model will act as a constrained narrator. It should NOT
+control the game rules or arbitrarily change the game state. The AI will
+receive structured game state and generate narrative content within rules
+defined by the program. A harness will validate AI output before anything is
+accepted or printed.
 
-## 3. Dropping the arcade buttons
+Important design principle:
+The game must work as a basic branching physical game before AI is added.
 
-> **11 November 2026.** "我在想要不要保留街机按钮 因为目前只有两个
-> 但是如果要输入key怎么办 我在想可以不可以改成用电脑键盘
-> 然后屏幕上出现必要的信息"
->
-> *I'm wondering whether to keep the arcade buttons. There are only two. What
-> if the player has to type something? Could it use the computer's keyboard,
-> with only the necessary information on a screen?*
+Initial development milestones:
+1. Raspberry Pi -> thermal printer -> print "POCKET QUEST / HELLO PLAYER"
+2. Physical buttons -> Raspberry Pi -> different printed outputs
+3. Implement a basic branching game state without AI
+4. Implement Story and Item receipt formats
+5. Build one short complete playable adventure
+6. Add AI narrator
+7. Add a harness to validate structured AI output
+8. Only later consider remote AI through Oracle or D12
 
-A design decision that came from me and changed the hardware: two buttons
-cannot take a typed name. The buttons were removed and the screen became part
-of the game.
+Must-have:
+- Raspberry Pi 5
+- thermal receipt printer
+- physical player input
+- persistent game state
+- branching choices
+- Story receipts
+- Item receipts / physical inventory
+- one complete playable adventure
+- constrained AI narrator
 
-## 4. The playtest that ended the first game
+Nice-to-have, NOT required initially:
+- small display
+- sound
+- QR codes
+- save codes
+- multiple players
+- local AI
+- Oracle integration
+- D12 API
+- local/cloud model routing
 
-> **2 December 2026.** "我朋友全程都不知道自己要干啥
-> 玩完也不知道这是什么意思你还是没有解决 现在的文字根本看不懂
-> 而且设定太绕了 连你给我解释了一遍我自己都没看懂啥意思"
->
-> *My friend had no idea what they were supposed to be doing the whole way
-> through, and at the end didn't know what it meant. You still haven't fixed
-> it. The text can't be understood, and the setting is too convoluted. Even
-> after you explained it to me, I didn't understand it myself.*
+For development, follow these rules:
+- Work incrementally.
+- Do not add features that I did not ask for.
+- Do not over-engineer the project.
+- Explain important technical decisions to me in beginner-friendly language.
+- Before making a major architectural change, explain why and ask me.
+- Test and verify each milestone before moving to the next.
+- Keep hardware-specific code separated from game logic when practical.
+- Treat the repository, not the chat session, as the long-term project memory.
+- Keep documentation updated when important decisions change.
 
-The model's first answers were small fixes to wording. I pushed back:
+Before writing any implementation code:
+1. Restate your understanding of the project.
+2. Propose a simple initial repository structure.
+3. Tell me what information you still need from me.
+4. Help me create CLAUDE.md, AGENTS.md, README.md, and docs/PROJECT.md.
+5. Do NOT start implementing the game yet.
+```
 
-> **2 December 2026.** "你改这么点没用啊 … 我的意思是我是因为看不懂才乱点的"
->
-> *Changing this little is useless. … What I mean is, I clicked at random
-> because I couldn't understand it.*
+**What came of it.** The repository, its rules files and its milestone list
+(`5794140`). Two lines in this prompt shaped everything after it: the model
+"should NOT control the game rules", and "the game must work … before AI is
+added". Both are still true of Wordlings.
 
-At this point the game had 299 passing tests. None of them could see this.
+## 2. The brief for a second game
 
-## 5. Deciding to start again
+**6 December 2026. To Claude Fable 5.2, in a new session.** Three days before
+the showcase. Pocket Quest was finished and its tests passed, and the one
+person who had played it cold did not understand it. I asked the session I had
+been working in to help me write a brief for a fresh one, so that the new
+session would start from the evidence and the constraints and not from the old
+session's attachment to the game. Translated from Chinese and abridged; the
+omitted part lists existing code that could be reused.
 
-> **6 December 2026.** "我准备再开一个对话框，我用 Fable
-> 让他帮我大改一下这个游戏。我觉得现在的剧情完全不行，我想换一个游戏，因为我觉得这个根本就不像一个游戏，因为根本不好玩。"
->
-> *I'm going to open another session and have Fable rework this game. The
-> story doesn't work at all. I want a different game, because this doesn't
-> feel like a game. It isn't fun.*
+```text
+You are a senior game designer and producer who has shipped commercial games
+that people chose to spend their time on. I need you to redesign a game for me
+from that point of view.
 
-I asked the old session to write a brief for the new one, and opened the new
-one with it:
+The project is called Pocket Quest. It runs, its tests are green and its
+documentation is complete. The problem is that it is not fun, and it does not
+feel like a game. I want a different one.
 
-> **6 December 2026.** "你是一位资深游戏设计师 / 游戏制作人 … 先按顺序读三个文件：HANDOFF.md、BRIEF-新游戏.md、docs/PROJECT.md。…
-> 不要跳过第一步：先诊断，再提案。"
->
-> *You are a senior game designer and producer. … First read three files in
-> order: HANDOFF.md, the brief, docs/PROJECT.md. … Do not skip the first
-> step: diagnose first, then propose.*
+STEP 1: DIAGNOSE BEFORE YOU PROPOSE
 
-Its first proposal was still a story game. I turned it down:
+Before you offer any new idea, read the code and the documents and answer one
+question: why does this not feel like a game?
 
-> "有没有其他游戏？我还是觉得这个太难懂了，你不一定要局限在这个故事，或者是这种游戏形式"
->
-> *Is there another game? I still find this too hard to understand. You don't
-> have to stay with this story, or this kind of game.*
+Do not be polite, and do not say "it could be better". I want a judgement at
+the level of mechanics. What decision is the player actually making at each
+step? Is there failure? Is there a cost? Is there anything the player gets
+stronger or smarter at? How is information given, and what does the player do
+with it?
 
-The second proposal was a ladder of champions. That became Wordlings. The
-reasoning is in [`REDESIGN-02.md`](REDESIGN-02.md); the rules landed in
-`0532f1c`.
+One piece of evidence: in the only cold playtest, on 2 December, the player
+finished the game and then said that for the whole of it they had not known
+what they were supposed to do, or what the story was about.
 
-## 6. "Why did I lose?"
+Propose only after the diagnosis. If your conclusion is "change the story and
+it works", give your reasons. If it is "the form itself does not hold", say so
+directly. I accept the second answer.
 
-> **6 December 2026.** "我有点没懂为啥我输了，而且这个也没有什么玩的吧，就不是就一直点一下吗？然后就没了。然后那个打印机的作用是什么？"
->
-> *I don't really understand why I lost. And there's nothing much to play, is
-> there? You just keep clicking, and then it's over. And what is the printer
-> for?*
+HARD CONSTRAINT A: THE DEVICE AND THE PAPER (physical facts, not negotiable)
 
-Three complaints in one message, and each became a feature: the result slip
-lists the reasons a fight was lost, counted from that fight; the champion
-shows its next move so there is something to read; and the printer gives the
-visitor a card to keep.
+These were measured at real cost. Do not reinvent them and do not design
+around them.
+- Raspberry Pi 5, 4 GB RAM, aarch64. RPi.GPIO does not work; use gpiozero.
+- A 58 mm USB ESC/POS thermal printer, driven with python-escpos.
+- 32 ASCII characters to a line, or 16 Chinese characters. Images are at most
+  384 dots wide.
+- Paper moves at 78.7 mm/s. A 20-line receipt takes about one second.
+- Paper is one-way: what is printed cannot be changed or taken back. There is
+  no cutter. This is a limit and may also be a design resource.
+- A full run currently uses about 44 receipts, 165 cm of paper. Paper costs
+  money and the roll has to be changed during the show.
+- Input is a USB keyboard. The screen is a web page the game serves itself
+  from the Python standard library, opened by any device on the network.
+- The self-hosted model is Ollama with qwen3.5:2b, kept loaded. A typical
+  reply takes 8 seconds; the slowest measured was 24. With the model loaded
+  the board has about 500 MB to spare. A wait of 8 to 24 seconds is a fact the
+  design has to face, not a delay it may ignore.
+- The game uses no third-party libraries. Keep it that way.
 
-## 7. What the model should and should not do in the game
+HARD CONSTRAINT B: WHAT THE COURSE GRADES
 
-> **6 December 2026.** "我在想大模型，要不然，为啥大模型不能直接替擂主出招呀？或者大模型，就是每次帮我生成这个怪兽的样子呢？"
->
-> *About the language model: why can't it just play the champion's moves? Or
-> generate what each monster looks like?*
+The course never asked for a game, and never asked for fun. It asks for novel
+custom software, developed with an AI model, that makes this small Linux
+device do something transformative beyond its original purpose. So the design
+must satisfy all of these:
+1. The device is used for something it was not made for. This is the thesis
+   of the course, not a bonus.
+2. The self-hosted model takes a real part on the device, for a reason, and is
+   constrained. The present game lets the model write prose for one room and
+   discards any reply containing a digit. Keep that level of rigour.
+3. The repository is part of the work: README, attribution, commit history,
+   issues and pull requests, a release. Every commit already carries a
+   Co-Authored-By trailer. That is an asset. Do not let the new plan destroy
+   it.
 
-The answer came from measuring on the Pi, not from opinion. Asked for a whole
-creature, the 2B model took 28 seconds and timed out on every word. Asked for
-one sentence and then one element, it takes about 8. Everything else is plain
-code. Commit `9edfa49`.
+HARD CONSTRAINT C: TIME
 
-## 8. Pictures from ComfyUI
+Today is 6 December 2026. The showcase is on Wednesday 9 December. The
+existing version runs and can be shown. So give me two things, written
+separately:
+A. The real design: the game you believe is right, without the three-day
+   limit.
+B. The version that can be finished by Tuesday night: an honest subset of A,
+   built on the existing machine.
+If you believe A cannot produce even one decent slice in three days, say so
+and do not force it. Then I show the current version and A waits until after
+the showcase.
+```
 
-> **6 December 2026.** "我想我能不能用 ComfyUI 就是生几张，这样子我的作业还可以结合一下 ComfyUI 写上去。"
->
-> *Could I use ComfyUI to generate a few pictures? Then the project also
-> brings in ComfyUI.*
+**What came of it.** A diagnosis first: the player made no decision that could
+be wrong, so nothing was at stake. The first proposal was still a story game
+and I turned it down. The second was a ladder of champions that visitors
+replace, which became Wordlings. The diagnosis and both proposals are in
+[`REDESIGN-02.md`](REDESIGN-02.md); the first rules landed in `0532f1c`.
 
-> **7 December 2026.** "我喜欢类似于这种像素风，你再帮我多生成几张那种卡通像素感的。"
-> … "横幅用 G，奖杯用 J，放进游戏里给我看看"
->
-> *I like this kind of pixel style. Generate a few more with that cartoon
-> pixel feel. … Use G for the banner and J for the trophy, put them in the
-> game and show me.*
+## 3. One agent builds, another checks
 
-The model wrote the prompts and the workflow files; I looked at lettered
-candidates and chose. What survived, and what did not, is in
-[`MAKING-OF.md`](MAKING-OF.md#pictures-from-comfyui). Commit `c280bcb`.
+**7 December 2026. To Claude Fable 5.2.** By the second day of Wordlings one
+session was designing, coding, generating pictures and reporting on its own
+work, and its reports said everything was fine when it was not. Translated
+from Chinese.
 
-## 9. One agent builds, another checks
+```text
+Hand the actual development to another window: fork the Raspberry Pi session
+and message it to build the web page. Open a further window for ComfyUI and
+have that model generate the pictures. You are the controller. You talk to the
+other windows, you check and review what they deliver, and you go back and
+forth with me until it is right.
+```
 
-> **7 December 2026.** "你这种实际开发可以交给另一个窗口 …
-> 你当总控负责和其他窗口沟通 和检验审查成功 然后和我反复沟通打磨"
->
-> *Hand the actual development to another window. … You be the controller:
-> talk to the other windows, check and review their work, and go back and
-> forth with me to polish it.*
+And, the same night:
 
-This is where the two-agent setup came from. One session writes code and
-commits. The other writes its briefs, opens the game and plays it before
-telling me anything is done.
+```text
+Have your two sub-sessions do the work. When their results come back, review
+them yourself and improve on them, then send them back to be polished again.
+I am going to sleep now, so do not ask me questions.
+```
 
-## 10. Holding it to the standard of a finished game
+**What came of it.** The setup used for the rest of the project. The developer
+session writes code and is the only one that commits. The controller writes
+its briefs, then opens the game and plays it before reporting anything as
+done. It is described in
+[`MAKING-OF.md`](MAKING-OF.md#2-more-than-one-agent-each-with-one-job).
 
-> **8 December 2026.** "你怎么可能写一个 v0.1 呢？我说了，你要以一个成熟的游戏视角来 …
-> 你不要我说什么做什么，我随便一来就检查出来很多问题。你要像我一样思考"
->
-> *How could you write "v0.1" on it? I told you, look at it as a finished
-> game. … Don't just do what I say. Every time I look, I find a lot of
-> problems. Think the way I do.*
+## 4. A brief from the controller to the developer
 
-The model had put a version number on the title screen. A finished game does
-not show one. Commit `2463bbc` removed it and added a test so it cannot come
-back.
+**9 December 2026. From the controller session (Claude Fable 5.2) to the
+developer session (Claude Opus 5.5).** One example of the thirty-odd briefs that passed
+between the two agents, shortened by a few lines and otherwise as sent. It starts from what I saw, quotes my
+words, gives the rule and says how the result will be checked. Two earlier
+rounds had tried to place the explanation bubble cleverly; my one sentence
+replaced them.
 
-## 11. Telling the player too much
+```text
+Round 29 from the controller, one fix, urgent: the tip bubble goes DIRECTLY
+UNDER the thing tapped, always. No more clever placement.
 
-> **8 December 2026.** "如果完全手把手告诉你每一个的后果是什么，那岂不是就没有玩家思考的空间了？"
->
-> *If you tell the player the consequence of every single choice, doesn't
-> that leave them nothing to think about?*
+Rachel's screenshot (Pi, fight, ~1000x650): she tapped the 3>2>1 strip at the
+top right; THE LADDER bubble floated to the middle of the stage, ~400px to the
+left of the strip, between the two plates and over her own plate's right half,
+tail pointing at nothing. Her words: put it straight underneath, do not care
+what it covers below, nobody minds while reading it.
 
-The model had added a line under each move saying what would happen this
-round. It was helpful and it removed the game. Commit `a51e514` took it out.
-The rules now appear only when asked for: tap a label and it explains itself.
+Rule, replacing all of Round 27/28 placement:
+1. The bubble opens directly below its target, 5px gap, tail on the bubble's
+   top edge pointing up at the target's centre. Horizontally centred on the
+   target, then slid only as far as needed to stay inside the stage.
+2. It may cover anything below it: plates, cards, the intent bubble, fighters,
+   scenery. No avoidance logic at all.
+3. Only exception: if below would leave the stage or reach the move keys, open
+   directly ABOVE instead, tail down. Never left/right, never elsewhere.
+4. Width: natural width up to 270px, text balanced; no narrowing to dodge
+   things.
+5. Delete the avoidance code rather than leaving it unused. tipCheck(): bubble
+   is directly below (or above) its target within 8px, horizontally
+   overlapping the target, tail present and its tip within the target's
+   horizontal span, bubble inside the stage, not over the keys.
 
-## 12. When my instruction was simpler than the model's solution
+Check every tippable on fight (both plates, top bar: wheel, weather, 3>2>1),
+versus, hatch, inspect, collection; 1000x565, 1000x650, 1440x900, 800x1154;
+EN and ZH. Both test files, one commit, short report. Silent testing, do not
+push.
+```
 
-> **9 December 2026.** "你看它都飘到哪儿去了？哎呀，就直接放到下方，你不要管要不要会被挡住下面的，反正看的时候你又不在乎这些。"
->
-> *Look where it has floated off to. Just put it directly underneath. Don't
-> worry about what it covers. Nobody cares about that while they're reading
-> it.*
+**What came of it.** Commit `5e1ec80`: the placement search was deleted, and
+the layout checker now fails any bubble that is not directly under its target.
 
-The explanation bubble had gone through two rounds of placement logic that
-tried to avoid covering anything, and kept landing far from what was tapped.
-One sentence replaced all of it. Commit `5e1ec80` deleted the avoidance code.
+## 5. The standard the work is held to
 
-## 13. Paper is not the screen
+**8 December 2026. To the controller session.** A standing instruction rather
+than a task, given after I kept finding problems the model's own reviews had
+passed. Translated from Chinese.
 
-> **9 December 2026.** "输了之后，你那个创口贴了在那个纸上看不出来"
->
-> *On the losing slip, the plaster can't be seen on the paper.*
+```text
+When the work is done, review the whole game again yourself. Look for anything
+unreasonable: the content, the logic, the layout of the interface, and whether
+it is a complete game with everything a finished commercial game has. Do not
+do only what I point at. Every time I look I find problems. Think the way I
+do, as a professional game designer, and go through every detail, the ones I
+mentioned and the ones I did not.
+```
 
-The picture had been checked on a screen. On thermal paper its fine lines
-turned to grey. It was redrawn with solid shapes at least three dots thick
-(`740692c`). The same day a photo of a real card showed one line wrapping by
-a single letter, which no test had caught (`bc03864`).
+**What came of it.** Every later round ended with a full pass over every
+screen in both languages at three window sizes, and each rule it produced
+became a test: no text cut off, no version number on screen, no line on a
+card wider than the paper.
 
-## What these have in common
+## The decisions
 
-The model was fast and wrong in ways it could not see: text nobody understood,
-a picture that vanished on paper, a bubble far from its target, a version
-number on a title screen. Almost every correction above came from playing the
-game or holding the paper, and saying plainly what felt wrong.
+| Date | Decision | Why | Where |
+| --- | --- | --- | --- |
+| 30 Sep | The model never controls rules or state; the game must work without it | A model's output cannot be trusted with an outcome | Prompt 1, `5794140` |
+| 11 Nov | Arcade buttons replaced by a keyboard and a screen | Two buttons cannot take a typed name, and held every scene to two choices | [`PROJECT.md`](PROJECT.md) |
+| 6 Dec | A second game, on the same hardware | The only cold playtest: the player finished without knowing what it was about | Prompt 2, [`REDESIGN-02.md`](REDESIGN-02.md) |
+| 6 Dec | The model is asked for one sentence, then one element, and nothing else | On the Pi a whole creature took 28 s and timed out; this takes about 8 s | `9edfa49` |
+| 6 Dec | ComfyUI makes the fixed art on paper; creatures are drawn by code | Generated art cannot match a creature invented seconds ago from a stranger's word | `c280bcb`, [`MAKING-OF.md`](MAKING-OF.md#pictures-from-comfyui) |
+| 7 Dec | A controller agent checks a developer agent | An agent reviewing its own work reports that it is fine | Prompt 3 |
+| 8 Dec | No line under a move saying what it will do this round | Telling the player every consequence leaves nothing to decide | `a51e514` |
+| 8 Dec | No version number and no decorative separators anywhere a player looks | A finished game does not show them | `2463bbc` |
+| 8 Dec | A visitor who takes a seat pins their own card on the board; a reprint key replaces a second automatic card | Two papers came out stuck together | `82ee1d4`, `dcdf8c3` |
+| 9 Dec | Art for paper is judged on paper | A picture that read on screen turned grey on thermal paper | `740692c` |
