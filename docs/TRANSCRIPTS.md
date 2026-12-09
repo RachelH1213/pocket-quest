@@ -13,8 +13,9 @@ people's names. They are kept, and any part can be shown in person.
 
 ## 1. Starting the project
 
-**30 September 2026. To Claude Opus 5, in Claude Code.** The first message in
-the repository's first session. It sets the scope, the order of work and the
+**30 September 2026. To Claude Opus 5, in Claude Code.** The message that
+started the repository, in the session where the idea had been talked over
+since 16 September. It sets the scope, the order of work and the
 working rules before any code exists, and those rules became
 [`AGENTS.md`](../AGENTS.md) and [`docs/PROJECT.md`](PROJECT.md).
 
@@ -195,7 +196,7 @@ replace, which became Wordlings. The diagnosis and both proposals are in
 
 ## 3. One agent builds, another checks
 
-**7 December 2026. To Claude Fable 5.2.** By the second day of Wordlings one
+**6 December 2026, late evening. To Claude Fable 5.2.** By the first night of Wordlings one
 session was designing, coding, generating pictures and reporting on its own
 work, and its reports said everything was fine when it was not. Translated
 from Chinese.
@@ -208,7 +209,7 @@ other windows, you check and review what they deliver, and you go back and
 forth with me until it is right.
 ```
 
-And, the same night:
+And, a few hours later:
 
 ```text
 Have your two sub-sessions do the work. When their results come back, review
@@ -267,9 +268,10 @@ the layout checker now fails any bubble that is not directly under its target.
 
 ## 5. The standard the work is held to
 
-**8 December 2026. To the controller session.** A standing instruction rather
-than a task, given after I kept finding problems the model's own reviews had
-passed. Translated from Chinese.
+**7 and 8 December 2026. To the controller session.** A standing instruction
+rather than a task, given after I kept finding problems the model's own
+reviews had passed. Two messages, the second sent the next evening, given here
+together. Translated from Chinese.
 
 ```text
 When the work is done, review the whole game again yourself. Look for anything
@@ -294,7 +296,7 @@ card wider than the paper.
 | 6 Dec | A second game, on the same hardware | The only cold playtest: the player finished without knowing what it was about | Prompt 2, [`REDESIGN-02.md`](REDESIGN-02.md) |
 | 6 Dec | The model is asked for one sentence, then one element, and nothing else | On the Pi a whole creature took 28 s and timed out; this takes about 8 s | `9edfa49` |
 | 6 Dec | ComfyUI makes the fixed art on paper; creatures are drawn by code | Generated art cannot match a creature invented seconds ago from a stranger's word | `c280bcb`, [`MAKING-OF.md`](MAKING-OF.md#pictures-from-comfyui) |
-| 7 Dec | A controller agent checks a developer agent | An agent reviewing its own work reports that it is fine | Prompt 3 |
+| 6 Dec | A controller agent checks a developer agent | An agent reviewing its own work reports that it is fine | Prompt 3 |
 | 8 Dec | No line under a move saying what it will do this round | Telling the player every consequence leaves nothing to decide | `a51e514` |
 | 8 Dec | No version number and no decorative separators anywhere a player looks | A finished game does not show them | `2463bbc` |
 | 8 Dec | A visitor who takes a seat pins their own card on the board; a reprint key replaces a second automatic card | Two papers came out stuck together | `82ee1d4`, `dcdf8c3` |
