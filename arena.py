@@ -301,7 +301,7 @@ def fighter_view(fighter):
         "max": fighter.max_hp,
         "qi": fighter.qi,
         "poisoned": fighter.poisoned,
-        "traits": f"{name(card['temper'])} · {say('special')} {name(card['special'])}",
+        "traits": name(card['temper']) + words.SPLIT + f"{say('special')} {name(card['special'])}",
         "perks": perks_of(fighter),
         "card": card_view(card),
         # Its whole card, for a stage that lets the player look at one in the
@@ -369,7 +369,7 @@ def seat_views(ladder):
         {"rank": rank(seat), "card": card_view(card),
          "sub": name(card["temper"]) + (
              # how many it turned away, on a player's creature only: the house's own count from games before means nothing
-             " · " + say("held", n=card["defended"]) if card["defended"] and not card.get("station") else ""),
+             words.SPLIT + say("held", n=card["defended"]) if card["defended"] and not card.get("station") else ""),
          "panel": seat_panel(card, seat)}
         for seat, card in enumerate(ladder.cards)
     ]
@@ -571,7 +571,7 @@ def fight(stage, me, foe, seat, stats, rng, sky=None):
         for act in rules.ACTS:
             label = name(act)
             if act == "special":
-                label = f"{label}·{name(me.card['special'])}"
+                label = name(me.card['special'])   # its key says which special; the star and the colour say it is one
             # a move that costs energy carries what it needs, and the energy it needs: a key that cannot be pressed
             # always says what it needs, on the page too while the round plays out and the energy changes under it
             cost = {"strike": 1, "special": rules.MAX_QI}.get(act, 0)
@@ -622,7 +622,7 @@ def fight(stage, me, foe, seat, stats, rng, sky=None):
             "me": {"act": mine, "label": options[rules.ACTS.index(mine)]["label"],
                    "mirror": mine == "special" and me.card["special"] == "mirror"},
             "foe": {"act": theirs,
-                    "label": name(theirs) + (f"·{name(foe.card['special'])}" if theirs == "special" else ""),
+                    "label": name(foe.card['special']) if theirs == "special" else name(theirs),
                     "mirror": theirs == "special" and foe.card["special"] == "mirror"},
         }
         stage.round(acts, [step_view(step, me) for step in steps],

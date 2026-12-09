@@ -660,8 +660,7 @@ function choose(options, layout = "") {
       b.type = "button"; b.disabled = !!o.off;
       if (o.icon) top.appendChild(ICON[o.icon] ? icon(o.icon) : pix(o.icon));   // a reward shows its own picture
       // A special's key says which special; the star and the colour already say it is the special.
-      const label = o.icon === "special" && o.label.includes("·") ? o.label.split(/\s*·\s*/).pop() : o.label;
-      top.appendChild(el("span", "", label)); b.appendChild(top);
+      top.appendChild(el("span", "", o.label)); b.appendChild(top);
       const note = o.note ? STANDIN.note(o.note) : "";
       if (note) { const small = el("small"); small.append(rich(note)); b.appendChild(small); } else b.classList.add("solo");
       b.setAttribute("aria-label", [o.label, o.note].filter(Boolean).join(": "));   // the whole of both, if either has to be cut
@@ -868,6 +867,8 @@ function stander(view) {
   c.style.width = SIDE + "px"; c.style.height = (bot - top) + "px";
   s.appendChild(c); return s;
 }
+// The game joins the parts of a line the screen sets apart with "|", which is never shown: each part is its own element.
+const partsOf = text => String(text || "").split("|").map(part => part.trim()).filter(Boolean);
 const chip = (cls, text) => el("span", "chip " + cls, text);    // a tag keeps its capitals
 const ribbon = text => { const r = el("h2", "ribbon"); r.append(rich(text)); return r; };
 function beats(pair, word) { const row = el("span", "beats"); const to = el("i", "to"); to.setAttribute("aria-label", word || ""); row.append(elementChip(pair[0]), to, elementChip(pair[1])); return row; }
@@ -1077,10 +1078,10 @@ function tcPlaceDisc(place) {
 function tcSeat(place, text, D, strip, origin) {
   const row = el("div", "tcseat"); row.style.left = D.PAPER + 8 + "px"; row.style.right = D.F + 6 + "px"; row.style.top = strip + 4 + "px";
   if (place != null) row.appendChild(tcPlaceDisc(place));
-  // one line if it fits; otherwise it breaks only at its " · ", each half whole, one under the other
-  const words = el("b"); String(text).split(/\s*·\s*/).forEach(part => words.appendChild(el("span", "", part)));
+  // one line if it fits; otherwise it breaks only between its parts, each whole, one under the other
+  const words = el("b"); partsOf(text).forEach(part => words.appendChild(el("span", "", part)));
   // whose creature it is, a line of its own under the place
-  if (origin) { words.appendChild(el("span", "origin", origin)); row.classList.add("three"); }
+  if (origin) { const o = el("span", "origin"); partsOf(origin).forEach(part => o.appendChild(el("i", "", part))); words.appendChild(o); row.classList.add("three"); }
   row.appendChild(words); return row;
 }
 // The frame, paper, window, creature and medallion of a card `D`, its strip from `strip` down.
@@ -1426,7 +1427,7 @@ function panelNode(spec) {
   if (spec.portrait || spec.name) {
     const head = el("div", "head"), side = el("div");
     if (spec.portrait) { const pic = el("div", "pic"); pic.appendChild(spriteOf(spec.portrait, false)); head.appendChild(pic); }
-    if (spec.over) side.appendChild(el("div", "soft", spec.over));
+    if (spec.over) { const o = el("div", "soft parts"); partsOf(spec.over).forEach(part => o.appendChild(el("span", "", part))); side.appendChild(o); }
     if (spec.name) side.appendChild(el("div", "name", spec.name));
     if (chips.children.length) side.appendChild(chips);
     head.appendChild(side); c.appendChild(head);
@@ -1513,7 +1514,7 @@ const arena = {
       r1.append(el("span", "tagchip" + (side === "me" ? " mine" : ""), side === "me" ? W.you : W.champion), line);
       // the rewards that change a round, as small icons after the name: THORNS, LEECH
       for (const perk of view.perks || []) { const p = el("span", "perk " + perk.key); p.appendChild(pix(perk.key)); p.setAttribute("aria-label", `${perk.name}: ${perk.text}`); line.appendChild(p); }
-      const [temper, special] = String(view.traits).split(/\s*·\s*/);
+      const [temper, special] = partsOf(view.traits);
       life.append(pix("heart"), segs, hp, tag); tag.hidden = true;
       // The special by its name and the star; the word "special" is what the star says.
       // energy and its pips on the left; the temper and the special as two small tags on the right
@@ -2057,7 +2058,7 @@ function drawLobby(c, still) {
     actor.style.marginBottom = -(SIDE - Math.round(SIDE * actor.spanBot)) - 3 + "px";   // three pixels into the top face
     // A toy block: a light top face the creature stands on, a two-tone front with a trim line, a base lip,
     // the place medal on the front, the name plate and the tags beside it.
-    const block = el("div", "block"), tags = el("div", "tags"), [temper, held] = seat.sub.split(" · ");
+    const block = el("div", "block"), tags = el("div", "tags"), [temper, held] = partsOf(seat.sub);
     tags.append(elementChip(seat.card.element), el("span", "temper", temper));
     // The name plate; how many times a player's creature has held its seat is a small shield, times and number by its tags.
     const plate = el("div", "plate"), name = el("div", "nm pill"); name.appendChild(el("b", "name2", seat.card.name)); name.setAttribute("aria-label", seat.card.name); plate.appendChild(name);
@@ -2067,7 +2068,7 @@ function drawLobby(c, still) {
     p.append(el("i", "groundshadow"), actor, block);
     peekable(p, { name: seat.card.name, panel: seat.panel });
     made[i] = { p, actor, block };
-    if (i === c.next) { const [head, hint] = W.fight_it_first.split(" · "), tag = el("div", "arrow" + (hint ? " two" : ""));
+    if (i === c.next) { const [head, hint] = partsOf(W.fight_it_first), tag = el("div", "arrow" + (hint ? " two" : ""));
       tag.append(el("span", "", head), ...(hint ? [el("small", "", hint)] : [])); actor.appendChild(tag); }
     if (i === c.drop && !still) { actor.style.transform = "translateY(-260%)"; made[i].bare = bare; }
   });
@@ -2092,7 +2093,7 @@ function drawLobby(c, still) {
     if (high()) { arrow.classList.add("side", arrow.closest(".podium.p2") ? "right" : "left");
       // too wide there: the same words on two lines, the first word above the rest
       const words = arrow.classList.contains("two") ? [] : arrow.textContent.split(" ");
-      if (arrow.classList.contains("two")) { arrow.classList.add("stack"); arrow.setAttribute("aria-label", W.fight_it_first);
+      if (arrow.classList.contains("two")) { arrow.classList.add("stack"); arrow.setAttribute("aria-label", partsOf(W.fight_it_first).join(", "));
         // too wide for its two lines: the hint becomes a magnifier beside the name for it
         if (!free()) { arrow.classList.remove("two", "stack"); arrow.querySelector("small").replaceWith(icon("look")); } }
       if (!free() && words.length > 1) { arrow.classList.add("stack"); arrow.replaceChildren(el("span", "", words[0]), el("span", "", words.slice(1).join(" "))); }
@@ -2472,7 +2473,7 @@ const handlers = {
         const no = el("div", "tileno" + (t.rare ? " " + t.rare : "")); no.append(el("b", "", t.number), ...(t.mark ? [el("span", "rar", t.mark)] : [])); card.appendChild(no);
         if (t.title) { const m = titleMark(t.title, t.card.element, false, true); m.classList.add("tiletitle"); card.appendChild(m); }
         const tile = el("button", "ctile"); tile.type = "button"; tile.appendChild(card); keycap(tile, String(i + 1));
-        tile.setAttribute("aria-label", `${t.name} ${t.number}${t.title_name ? " · " + t.title_name : ""}`);
+        tile.setAttribute("aria-label", [`${t.name} ${t.number}`, t.title_name].filter(Boolean).join(", "));
         tile.addEventListener("click", () => { sfx.tick(); pick({ tile: i }); });
         grid.appendChild(tile); tile.fit = rib.fit;
       });

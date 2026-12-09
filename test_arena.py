@@ -1710,7 +1710,7 @@ class RoundThirteen(unittest.TestCase):
                 self.assertNotEqual(lost[0]["badge"], words.say("title enough"))
 
     def test_the_rest_and_the_seat_bonus_are_said_plainly(self):
-        self.assertEqual(words.say("rested short", n=4, hp=8, max=12), "Rested +4 HP · now\u00a08/12")   # "now" kept with its number
+        self.assertEqual(words.say("rested short", n=4, hp=8, max=12), "Rested +4 HP, now\u00a08/12")   # "now" kept with its number
         old_shell = rules.default_thrones()[1]
         card = arena.card_panel(old_shell, rules.Fighter(old_shell, 1))["card"]
         seat = [line for line in card["lines"] if line["tag"] == "SEAT BONUS"]
@@ -2134,7 +2134,7 @@ class Titles(unittest.TestCase):
         book.stamp(card, datetime.datetime(2026, 12, 9, 10, 0))
         book.entitle(card, "wall", {"n": 5})
         spec = arena.collection_spec(book, 0, tab="titles")
-        self.assertEqual(spec["head"], "TITLES · 1 OF 17 FOUND")
+        self.assertEqual(spec["head"], "TITLES FOUND 1/17")
         self.assertEqual(spec["other"], "WORDLINGS 1")
         self.assertEqual(spec["of"], 3)
         rows = {row["key"]: row for page in range(3) for row in arena.collection_spec(book, page, tab="titles")["titles"]}
@@ -2414,7 +2414,7 @@ class Round23(unittest.TestCase):
     were code."""
 
     # lines that are labels, not sentences, though they read like one: they never end with a mark
-    LABELS = ("credits", "rested full short", "weather does sunny", "weather does rainy", "weather does windy")
+    LABELS = ("credits", "rested full short", "rested short", "weather does sunny", "weather does rainy", "weather does windy")
 
     def page(self, name):
         with open(os.path.join(arena_web.PAGE, name), encoding="utf-8") as f:
@@ -2426,8 +2426,9 @@ class Round23(unittest.TestCase):
     @staticmethod
     def sentence_shaped(key, en):
         """A sentence: a capital (after a ✓ ✗ · mark) or a name, three words or more, mostly lower case. Not a label
-        put together with " · ", not a heading in capitals, not a line of the printed paper, not a known label."""
-        if key.startswith("paper ") or " · " in en or key in Round23.LABELS:
+        put together from parts the screen sets apart (words.SPLIT), not a heading in capitals, not a line of the
+        printed paper, not a known label."""
+        if key.startswith("paper ") or words.SPLIT in en or key in Round23.LABELS:
             return False
         body = re.sub(r"^[✓✗·]\s*", "", en)
         letters = re.sub(r"\{[^}]*\}", "", body)
@@ -2499,7 +2500,7 @@ class Round23(unittest.TestCase):
                 self.assertTrue(first.startswith("Full HP "), first)
             else:
                 self.assertNotIn("+99", first)              # what it healed, never more than it had room for
-                self.assertRegex(first, r"^Rested \+\d+ HP · now\u00a0(\d+)/\1$")
+                self.assertRegex(first, r"^Rested \+\d+ HP, now\u00a0(\d+)/\1$")
 
     def test_reward_keys_are_a_name_with_its_own_picture_and_a_plain_phrase(self):
         stage = Script("hotpot", stop_at=1)
@@ -2530,15 +2531,37 @@ class Round23(unittest.TestCase):
         language.choose("zh")
         self.assertEqual(arena.collection_spec(book)["head"], "图鉴 0")
 
-    def test_the_version_is_in_the_settings_foot_alone(self):
+    def test_no_version_number_anywhere_a_player_looks(self):
+        # Round 24, Rachel: the version lives in git tags, CHANGELOG.md and the release notes, never in the game
         for code in language.LANGUAGES:
             language.choose(code)
-            foot = words.for_the_page()["menu"]["foot"]
-            self.assertTrue(foot.startswith("Wordlings v" + words.VERSION + " · "), foot)
-            self.assertIn(words.MAKER[code], foot)
+            self.assertEqual(words.for_the_page()["menu"]["foot"], words.credits())
+            self.assertIn(words.MAKER[code], words.credits())
         self.assertNotIn("foot", arena.title_spec(random.Random(1)))
-        uses = [key for key, entry in words.SAYS.items() if isinstance(entry, dict) and "{version}" in entry.get("en", "")]
-        self.assertEqual(uses, ["settings foot"])
+        self.assertFalse(hasattr(words, "VERSION"))
+        shown = [(key, code, text) for key, entry in words.SAYS.items() if isinstance(entry, dict)
+                 for code, text in entry.items() if re.search(r"\bv\d|\bversion\b", str(text), re.I)]
+        self.assertEqual(shown, [])
+
+    def test_no_middle_dot_or_look_alike_anywhere_a_player_looks(self):
+        # Round 24, Rachel: a "·" between two facts reads as unfinished; nor "•", "‧", "∙" in its place. Parts the
+        # screen sets apart are joined by words.SPLIT, which the page splits on and the terminal writes as a sentence
+        dots = re.compile("[\u00b7\u2022\u2027\u2219\u22c5]")
+        for key, entry in words.SAYS.items():
+            if isinstance(entry, dict):
+                for code, text in entry.items():
+                    self.assertNotRegex(str(text), dots, (key, code))
+                    self.assertNotIn(" - ", str(text), (key, code))
+        here = os.path.dirname(os.path.abspath(__file__))
+        for name in ("arena.py", "arena_words.py", "arena_stage.py", "arena_web.py", os.path.join("arena_page", "game.js"),
+                     os.path.join("arena_page", "standin.js"), os.path.join("arena_page", "index.html")):
+            with open(os.path.join(here, name), encoding="utf-8") as f:
+                self.assertNotRegex(f.read(), dots, name)
+        for code in language.LANGUAGES:
+            language.choose(code)
+            self.assertNotIn(words.SPLIT, words.plain(words.say("origin visitor", at="14:32")))
+            for name in ("help", "menu"):
+                self.assertNotIn(words.SPLIT, json.dumps(words.for_the_page()[name], ensure_ascii=False), name)
 
     def test_a_key_that_cannot_be_pressed_says_what_it_needs_and_carries_it(self):
         stage = Script("hotpot", stop_at=0)

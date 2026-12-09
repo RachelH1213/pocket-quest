@@ -103,10 +103,10 @@ class Terminal:
         self._line("=" * 44)
         for index, seat in enumerate(seats):
             card = seat["card"]
-            mark = "  <- " + say("fight it first") if index == next_seat else ""
+            mark = "  <- " + words.plain(say("fight it first")) if index == next_seat else ""
             new = "  *" if index == drop else ""
             self._line(f"  {seat['rank']}  {card['name']}  "
-                       f"[{card['element_name']}] {seat['sub']}{mark}{new}")
+                       f"[{card['element_name']}] {words.plain(seat['sub'])}{mark}{new}")
         if hint:
             self._line()
             self._line("  " + hint)
@@ -153,7 +153,7 @@ class Terminal:
         for line in spec["plain"] or [spec["empty"]]:
             self._line("    " + line)
         self._wait_or_idle(wait)
-        typed = self._keys.prompt(f"  1-{len(spec['plain']) or 1} · < {spec['prev']} · > {spec['next']} · t {spec['other']} · [Enter] {spec['back']} > ", limit=40).strip()
+        typed = self._keys.prompt(f"  1-{len(spec['plain']) or 1}   < {spec['prev']}   > {spec['next']}   t {spec['other']}   [Enter] {spec['back']} > ", limit=40).strip()
         if typed in ("t", "T"):
             return "tab"
         if typed in ("<", ",", "p"):
@@ -218,7 +218,7 @@ class Terminal:
         if spec.get("title"):
             self._line("  == " + spec["title"] + " ==")
         if spec.get("over"):
-            self._line("  " + spec["over"])
+            self._line("  " + words.plain(spec["over"]))
         if spec.get("name"):
             self._line("  " + spec["name"])
         chips = [chip["text"] for chip in spec.get("chips", ())]
@@ -255,9 +255,11 @@ class Terminal:
             self._line()
             self._line("  == " + card["title"] + " ==")
             self._line("  " + card["elements"] + ": " + " > ".join(words.name(e) for e in card["wheel"]) + "  (" + card["edge"] + ")")
-            self._line("  " + card["moves"] + ": " + " · ".join(f"{name} {line}" for _, name, line in card["actions"]))
-            for tab, entries in ((card["tabs"][1], card["tempers"]), (card["tabs"][2], card["specials"]), (card["tabs"][3], card["more"])):
-                self._line("  " + tab + ": " + " · ".join(f"{name} {line}" for _, name, line in entries))
+            # a heading, then one line each: the parts of a list stand apart without a separator between them
+            for tab, entries in ((card["moves"], card["actions"]), (card["tabs"][1], card["tempers"]), (card["tabs"][2], card["specials"]), (card["tabs"][3], card["more"])):
+                self._line("  " + tab + ":")
+                for _, name, line in entries:
+                    self._line(f"    {name}  {line}")
         self._line()
         self._line("-" * 44)
         self._line(_status(say("you"), me))

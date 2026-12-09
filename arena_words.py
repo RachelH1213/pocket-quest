@@ -46,7 +46,6 @@ NAMES = {
 
 # The name on the credits, one per language, kept here alone so it is changed in one place.
 MAKER = {"zh": "黄新钥 Rachel", "en": "Rachel Huang"}
-VERSION = "2.0"
 
 SAYS = {
     # ---- what a temper and a special do, as printed on a card
@@ -76,10 +75,10 @@ SAYS = {
     "you": {"zh": "你", "en": "YOU"},
     "champion": {"zh": "擂主", "en": "CHAMP"},
     "beats": {"zh": "克", "en": "beats"},
-    "fight it first": {"zh": "第一个对手 · 点开看看", "en": "FIRST FOE · tap to look"},
-    "seat role 0": {"zh": "{rank} · 擂主", "en": "{rank} · champion"},
-    "seat role 1": {"zh": "{rank} · 第二个对手", "en": "{rank} · second foe"},
-    "seat role 2": {"zh": "{rank} · 第一个对手", "en": "{rank} · first foe"},
+    "fight it first": {"zh": "第一个对手|点开看看", "en": "FIRST FOE|tap to look"},
+    "seat role 0": {"zh": "{rank}|擂主", "en": "{rank}|champion"},
+    "seat role 1": {"zh": "{rank}|第二个对手", "en": "{rank}|second foe"},
+    "seat role 2": {"zh": "{rank}|第一个对手", "en": "{rank}|first foe"},
     "inspect says": {"zh": "{name}性格{temper}：{temper_does}。绝招{special}：{special_does}。",
                      "en": "{name} is {temper}: {temper_does}. Its special, {special}: {special_does}."},
     "held": {"zh": "守住擂台 {n} 次", "en": "held its seat {n} times"},
@@ -114,7 +113,6 @@ SAYS = {
     "how to play row": {"zh": "玩法", "en": "HOW TO PLAY"},
     "full screen row": {"zh": "全屏", "en": "FULL SCREEN"},
     "show": {"zh": "打开", "en": "OPEN"},
-    "settings foot": {"zh": "Wordlings v{version} · {credits}", "en": "Wordlings v{version} · {credits}"},
     "help elements": {"zh": "属性相克", "en": "ELEMENTS"},
     "help edge": {"zh": "克制的一方伤害 +{n}", "en": "the stronger element hits +{n}"},
     "help moves": {"zh": "招式", "en": "MOVES"},
@@ -220,7 +218,7 @@ SAYS = {
     "mark secret": {"zh": "★★", "en": "★★"},
     "origin house": {"zh": "驻场", "en": "house champ"},     # as short as "a visitor's": it fits the strip
     "origin house full": {"zh": "驻场擂主。", "en": "One of the house champions."},
-    "origin visitor": {"zh": "观众孵出 · {at}", "en": "visitor · {at}"},
+    "origin visitor": {"zh": "观众孵出|{at}", "en": "visitor|{at}"},
     "origin visitor full": {"zh": "观众在 {at} 孵出。", "en": "Hatched by a visitor at {at}."},
     "origin someone": {"zh": "观众孵出", "en": "a visitor's"},
     "number": {"zh": "No.{n}", "en": "No.{n}"},
@@ -243,8 +241,8 @@ SAYS = {
     "it beats you": {"zh": "它的{its}克你的{mine}：它每一下多打 {n} 点，小心。",
                      "en": "Its {its} beats your {mine}: every hit of its does {n} more."},
     "no edge": {"zh": "{mine}和{its}互不相克。", "en": "{mine} and {its}: no advantage."},
-    "its numbers": {"zh": "血 {hp} · 攻 {atk} · {temper}（{does}）",
-                    "en": "HP {hp} · STRIKE {atk} · {temper} ({does})"},
+    "its numbers": {"zh": "血 {hp}，攻 {atk}，{temper}（{does}）",
+                    "en": "HP {hp}, STRIKE {atk}, {temper} ({does})"},
     "its special": {"zh": "它的绝招 {special}", "en": "ITS SPECIAL, {special}"},
     "it is sly": {"zh": "它很狡猾：每隔一回合，你看不到它要出什么。",
                   "en": "It is sly: every other round you cannot see its move."},
@@ -320,8 +318,8 @@ SAYS = {
     # ---- what the round meant for the player
     "you blocked": {"zh": "✓ 你挡住了。", "en": "✓ You blocked it."},
     "you bounced strike": {"zh": "✓ 你把它的攻击弹了回去。", "en": "✓ You sent its strike back."},
-    "you traded": {"zh": "· 对打：你掉了 {its} 点，它掉了 {mine} 点。",
-                   "en": "· A trade: you lost {its}, it lost {mine}."},
+    "you traded": {"zh": "对打：你掉了 {its} 点，它掉了 {mine} 点。",
+                   "en": "A trade: you lost {its}, it lost {mine}."},
     "you were open": {"zh": "✗ 它打你的时候你没防，掉了 {n} 点血。",
                       "en": "✗ It struck and you had no guard up: -{n} HP."},
     "you bounced special": {"zh": "✓ 你把它的绝招弹了回去。", "en": "✓ You sent its special back."},
@@ -331,8 +329,8 @@ SAYS = {
                          "en": "✗ Its special hit you: -{n} HP."},
     "you were blocked": {"zh": "✗ 你的攻击被它挡住了。", "en": "✗ It blocked your strike."},
     "you hit open": {"zh": "✓ 趁它聚气，你打中了。", "en": "✓ You hit it while it charged."},
-    "you guarded nothing": {"zh": "· 它没打你，这回合白防了。",
-                            "en": "· It did not strike; your guard was wasted."},
+    "you guarded nothing": {"zh": "它没打你，这回合白防了。",
+                            "en": "It did not strike; your guard was wasted."},
 
     # ---- words that fly off a creature, and the big ones across the stage
     "float edge": {"zh": "克制！", "en": "SUPER!"},
@@ -369,7 +367,7 @@ SAYS = {
     "reward leech": {"zh": "吸血", "en": "LEECH"},
     "reward leech note": {"zh": "每次攻击打中，回 {b} 点血", "en": "every strike that lands heals you {b}"},
     "stop or go": {"zh": "收手，还是继续？", "en": "STOP HERE, OR GO ON?"},
-    "above is": {"zh": "下一个对手 · {rank}", "en": "NEXT FOE · {rank}"},
+    "above is": {"zh": "下一个对手|{rank}", "en": "NEXT FOE|{rank}"},
     "your element beats": {"zh": "你的属性克它。", "en": "Your element beats it."},
     "its element beats": {"zh": "它的属性克你，会比较难打。",
                           "en": "Its element beats yours. This will be harder."},
@@ -432,7 +430,7 @@ SAYS = {
     "vs its tricks": {"zh": "{name}：★{special}，{special_does}；{temper}，{temper_does}。",
                       "en": "{name}: ★{special}, {special_does}; {temper}, {temper_does}."},
     "you now short": {"zh": "你现在 ♥{hp}/{max}，开场有 {qi} 点气。", "en": "You have ♥{hp}/{max} and start with {qi} energy."},
-    "rested short": {"zh": "休息 +{n} 血 · 现\u2060在\u00a0{hp}/{max}", "en": "Rested +{n} HP · now\u00a0{hp}/{max}"},   # "now" never alone at a line's end
+    "rested short": {"zh": "休息 +{n} 血，现\u2060在\u00a0{hp}/{max}", "en": "Rested +{n} HP, now\u00a0{hp}/{max}"},   # "now" never alone at a line's end
     "rested full short": {"zh": "血是满的 {hp}/{max}", "en": "Full HP {hp}/{max}"},
     "pick short": {"zh": "选一个奖励，这一趟都带着。", "en": "Pick a reward. It lasts this run."},
     "reward mend note short": {"zh": "血 {a} → {b}", "en": "HP {a} → {b}"},
@@ -530,7 +528,7 @@ SAYS = {
     "creatures tab": {"zh": "怪兽 {n}", "en": "WORDLINGS {n}"},
     "titles say": {"zh": "这台机器上得到过的称号。锁着的会告诉你怎么拿到。", "en": "Every title found on this stand. A locked one says how to earn it."},
     "key tab": {"zh": "TAB", "en": "TAB"},
-    "titles head": {"zh": "称号 · 已获 {n}/{of}", "en": "TITLES · {n} OF {of} FOUND"},
+    "titles head": {"zh": "已获称号 {n}/{of}", "en": "TITLES FOUND {n}/{of}"},
 
     # ---- why a run was lost
     "why its element": {
@@ -648,7 +646,7 @@ def for_the_page():
     words["menu"] = {key.replace(" ", "_"): say(key) for key in (
         "settings", "music", "effects", "on", "off", "language row", "english", "chinese", "on the title",
         "how to play row", "full screen row", "collection", "show", "back to title", "leave run", "yes", "no", "go", "close")}
-    words["menu"]["foot"] = say("settings foot", version=VERSION, credits=credits())
+    words["menu"]["foot"] = credits()   # the maker, and nothing else: no version number anywhere a player looks
     words["help"] = help_card()
     return words
 
@@ -680,7 +678,7 @@ def help_card():
         "legend": [["hp", say("legend hp")], ["atk", say("legend atk")], ["qi", say("legend qi")]],
         "tabs": [say("how to play row"), say("help tempers"), say("help specials"), say("help more")],
         "tempers": [[t, name(t), does(t) + (say("sly hides") if t == "sly" else "")] for t in rules.TEMPERS],
-        "more": [["card", say("help card"), " · ".join(text for _, text in [["hp", say("legend hp")], ["atk", say("legend atk")], ["qi", say("legend qi")]])],
+        "more": [["card", say("help card"), plain(SPLIT.join(text for _, text in [["hp", say("legend hp")], ["atk", say("legend atk")], ["qi", say("legend qi")]]))],
                  ["sunny", say("help weather"), say("help weather does")],
                  ["shiny", say("help shiny"), say("help shiny does", odds=rules.SHINY_ODDS, n=rules.SHINY_HP)],
                  ["secret", say("help secret"), say("help secret does")],
@@ -705,6 +703,15 @@ def intent(me, foe, theirs):
     special = foe.card["special"]
     return (say("will special", special=name(special)),
             say("will special long", name=who, special=name(special), does=does(special)))
+
+
+# Parts of one line that the screen sets apart (a rank and a role as two tags, a label and its time) are joined by
+# SPLIT, which is never shown: the page splits on it, and plain() writes the parts as a sentence for the terminal.
+SPLIT = "|"
+
+
+def plain(text):
+    return str(text).replace(SPLIT, "，" if language.chosen == "zh" else ", ")
 
 
 def then(*sentences):

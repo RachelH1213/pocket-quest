@@ -810,6 +810,8 @@ html[lang=en] .thanked .credits { font: 8px/8px "Block", monospace; }   /* the s
 .tcseat > b { line-height: 15px; display: flex; flex-wrap: wrap; column-gap: 5px; } .tcseat > b > span { white-space: nowrap; }
 .tcard .tcseat.three { max-height: 42px; overflow: visible; } .tcseat.three > b { line-height: 13px; }
 .tcseat > b > .origin { flex-basis: 100%; margin-left: -19px; color: var(--card-quote); }
+.tcseat .origin { display: flex; column-gap: 6px; } .tcseat .origin > i { white-space: nowrap; }   /* "visitor" and its time, apart */
+.soft.parts { display: flex; flex-wrap: wrap; column-gap: 6px; }
 .tvs .tcseat.three { margin-top: -3px; } .tvs .tcseat.three > b { line-height: 11px; } .tvs .tcseat.three .tcplace { margin-top: -2px; }
 .tcplace { position: relative; display: grid; place-items: center; width: 15px; height: 15px; flex: none; color: var(--card-ink); }
 .tcplace > canvas { position: absolute; left: 0; top: 0; } .tcplace > svg { position: relative; }
