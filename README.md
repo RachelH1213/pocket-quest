@@ -34,7 +34,8 @@ champions' cards are pinned to the board behind.*
 It is a course project for *Small Linux Devices, Large Language Models*
 (Parsons School of Design, Fall 2026), made by one designer directing AI coding
 models. How that was done is written up in
-[`docs/MAKING-OF.md`](docs/MAKING-OF.md).
+[`docs/MAKING-OF.md`](docs/MAKING-OF.md), and the prompts that steered it are in
+[`docs/TRANSCRIPTS.md`](docs/TRANSCRIPTS.md).
 
 ## Contents
 
@@ -367,11 +368,23 @@ the SIL Open Font License 1.1. Their licences are beside them in
 [`arena_page/font/`](arena_page/font/). They are not under this project's
 licence.
 
-**Printed art.** The banner and trophy on the paper were generated in ComfyUI
-with the Juggernaut XL checkpoint and turned into one-bit pixel art by
-[`tools/art.py`](tools/art.py). Prompts, seeds and the checkpoint's terms are
-in [`docs/ART.md`](docs/ART.md). Everything on the screen is drawn by the
+**Art from ComfyUI.** The castle banner on every card and the trophy on a
+first-place slip were generated in ComfyUI with the Juggernaut XL checkpoint
+and turned into one-bit pixel art by [`tools/art.py`](tools/art.py).
+
+| The banner | The trophy |
+| --- | --- |
+| ![A castle with flags, in black and white pixels](docs/img/comfy-print-header.png) | ![A trophy with a star, in black and white pixels](docs/img/comfy-print-trophy.png) |
+
+The workflows are in [`docs/comfyui/`](docs/comfyui/); how they were made and
+chosen is in [`docs/MAKING-OF.md`](docs/MAKING-OF.md#pictures-from-comfyui),
+and prompts, seeds and the checkpoint's terms are in
+[`docs/ART.md`](docs/ART.md). Everything on the screen is drawn by the
 program.
+
+**Transcripts.** The prompts behind the major decisions of the project, and a
+table of those decisions:
+[`docs/TRANSCRIPTS.md`](docs/TRANSCRIPTS.md).
 
 **Course.** PSAM 5600 B, *Small Linux Devices, Large Language Models*, Parsons
 School of Design, Fall 2026.

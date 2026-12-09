@@ -81,6 +81,49 @@ applied everywhere. This rule came from failure: the guard effect was built and
 rejected three times from written descriptions before we switched to sheets,
 and then it was right the first time.
 
+### Pictures from ComfyUI
+
+The creatures are drawn by code. The pictures *around* them were where an
+image model could help, so I used **ComfyUI** (Comfy Desktop, ComfyUI 0.47.0)
+on my Mac with the **Juggernaut XL** checkpoint: 28 steps, CFG 5, the
+`dpmpp_2m` sampler with the `karras` scheduler, about two minutes a picture.
+
+![A ComfyUI workflow for one of the pictures: checkpoint, prompt, negative prompt, sampler and save nodes](img/comfyui-workflow.jpg)
+
+How it went:
+
+1. **The coding model wrote the workflows.** I had not used ComfyUI before.
+   Claude wrote one workflow file per picture, with the prompt, the size and
+   the settings filled in. They are in [`comfyui/`](comfyui/), and can be
+   dragged onto the ComfyUI canvas and run.
+2. **Several candidates, each with a letter.** Each picture had three to six
+   candidates, from different prompts or seeds. I was shown them side by side
+   and answered with a letter.
+3. **Three rules for every prompt:** no characters and no text in the picture
+   (the program adds those); empty space where the game puts its bars and
+   words; and pure black and white for anything going to the printer, because
+   thermal paper cannot print grey.
+4. **Down to one-bit pixels.** [`tools/art.py`](../tools/art.py) turns a
+   generated picture into a 384-dot, one-bit image the printer can take.
+
+What is in the game now:
+
+| The banner on every card | The trophy on a first-place slip |
+| --- | --- |
+| ![A castle with flags, in black and white pixels](img/comfy-print-header.png) | ![A trophy with a star, in black and white pixels](img/comfy-print-trophy.png) |
+
+What did not survive: I also generated two full-screen backgrounds and a
+podium. They looked good alone and wrong behind the creatures, which are flat
+pixel shapes: the styles did not match, and the screen read as a collage. The
+backgrounds on screen are now drawn by the program in the same pixel style as
+the creatures. The generated files and their workflows are still in the
+repository as a record.
+
+The lesson was where an image model belongs in this project: in fixed pieces
+that are made once, chosen by a person and stored, not in anything that has to
+match a creature invented from a stranger's word a few seconds ago. Prompts,
+seeds and the checkpoint's terms are in [`ART.md`](ART.md).
+
 ### 5. Small commits that say why
 
 Every commit does one thing and its message says what changed and why. Every
@@ -168,6 +211,11 @@ down in `CLAUDE.md` so no session repeats them.
 - Start with the separate checking agent from the first day.
 - Ask for comparison pictures from the beginning for anything visual.
 - Decide what the model inside the game is for before writing any prompt.
+
+## The record of the prompts
+
+The key moments of the project, in the words I actually typed, with what
+happened next and the commit for each: [`TRANSCRIPTS.md`](TRANSCRIPTS.md).
 
 ## Where to look
 
