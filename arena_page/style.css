@@ -39,7 +39,7 @@ html.soda {
 }
 html {
   /* the collectible card's own colours (they match the pixels game.js draws for it) */
-  --card-ink: #24305e; --card-white: #fff; --card-fire: #ff7d5e; --card-water: #5b9cf0; --card-grass: #4fbf7f; --card-temper: #ffb347; --card-special: #7a4fc4; --card-quote: #8a6a48; --tip-paper: #fff6dc;
+  --card-ink: #24305e; --card-white: #fff; --card-fire: #ff7d5e; --card-water: #5b9cf0; --card-grass: #4fbf7f; --card-temper: #ffb347; --card-special: #7a4fc4; --card-quote: #8a6a48; --tip-paper: #fff6dc; --tip-fill: var(--card-white);
   --font: 12px/15px "Fusion", monospace;
   --frame: 0 -1px 0 var(--line), 0 1px 0 var(--line), -1px 0 0 var(--line), 1px 0 0 var(--line);
   --round3: polygon(0 3px, 1px 3px, 1px 1px, 3px 1px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 1px, calc(100% - 1px) 1px, calc(100% - 1px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 1px) calc(100% - 3px), calc(100% - 1px) calc(100% - 1px), calc(100% - 3px) calc(100% - 1px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 1px), 1px calc(100% - 1px), 1px calc(100% - 3px), 0 calc(100% - 3px));
@@ -1012,8 +1012,29 @@ html[lang=zh] .tstamp .twhy { top: 77px; }
 .tippable { cursor: pointer; }
 .htag.tippable, .tag.tippable, .tcline.tippable, .wxbadge.tippable > b { text-decoration: underline dotted 1px; text-underline-offset: 2px; }
 .tippable:hover { filter: brightness(1.06); }
-.tip { position: absolute; z-index: 40; display: flex; flex-direction: column; gap: 1px; padding: 3px 7px 2px; color: var(--card-ink);
-  background: var(--tip-paper); box-shadow: 0 -1px 0 var(--card-ink), 0 1px 0 var(--card-ink), -1px 0 0 var(--card-ink), 1px 0 0 var(--card-ink);
-  pointer-events: none; text-transform: none; }
-.tip > b { white-space: nowrap; }
-.tip > span { white-space: normal; overflow-wrap: anywhere; }
+/* Round 27: the bubble in the game's own look. A 2px ink outline with stepped corners and the plates' hard shadow;
+   a head strip in the colour of the thing explained, its picture and its name; the line in the say box's face, ink on
+   cream, its numbers in the accent colour; a pixel tail toward the thing tapped. */
+.tip { position: absolute; z-index: 40; width: max-content; pointer-events: none; text-transform: none; color: var(--card-ink);
+  filter: drop-shadow(2px 2px 0 var(--veil)); }
+.tipcard { padding: 2px; background: var(--card-ink); clip-path: var(--round3); display: flex; flex-direction: column; }
+.tiphead { display: flex; flex-wrap: wrap; row-gap: 1px; align-items: center; gap: 4px; min-height: 14px; line-height: 14px; padding: 0 6px 0 4px; background: var(--tip-fill);
+  clip-path: polygon(0 1px, 1px 1px, 1px 0, calc(100% - 1px) 0, calc(100% - 1px) 1px, 100% 1px, 100% 100%, 0 100%); box-shadow: inset 0 -1px 0 var(--card-ink); }
+.tipart { display: flex; align-items: center; gap: 2px; flex: none; color: var(--card-ink); }
+.tipart > * { flex: none; }
+.tiphead > b { min-width: 0; white-space: normal; }
+.tipart .pix { --fill: var(--card-white); }
+.tipart > svg:not(.pix) { width: 8px; height: 8px; color: var(--card-ink); }
+.tipart #wheel, .tipart > span[class=""], .tipart > div { display: flex; gap: 2px; align-items: center; }
+.tiphead.sunny .pix { color: var(--fire-ink); --fill: var(--white); } .tiphead.rainy .pix { color: var(--water-ink); --fill: var(--white); }
+.tiphead.windy .pix { color: var(--grass-ink); } .tiphead.clear .pix { color: var(--soft); --fill: var(--white); }
+.tiphead.venom .pix { color: var(--card-ink); --fill: var(--card-special); }
+.tipbody { display: block; line-height: 14px; padding: 1px 6px 1px; background: var(--tip-paper); white-space: normal; overflow-wrap: anywhere;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 1px), calc(100% - 1px) calc(100% - 1px), calc(100% - 1px) 100%, 1px 100%, 1px calc(100% - 1px), 0 calc(100% - 1px)); }
+.tipbody em { font-style: normal; color: var(--fire-ink); }
+.tipcard > .tiphead:last-child { box-shadow: none; clip-path: var(--round1); }
+.tiptail { position: absolute; width: 8px; height: 5px; background: var(--card-ink); }
+.tiptail.up { top: -4px; clip-path: polygon(3px 0, 5px 0, 5px 1px, 6px 1px, 6px 2px, 7px 2px, 7px 3px, 8px 3px, 8px 5px, 0 5px, 0 3px, 1px 3px, 1px 2px, 2px 2px, 2px 1px, 3px 1px); }
+.tiptail.down { bottom: -4px; clip-path: polygon(0 0, 8px 0, 8px 2px, 7px 2px, 7px 3px, 6px 3px, 6px 4px, 5px 4px, 5px 5px, 3px 5px, 3px 4px, 2px 4px, 2px 3px, 1px 3px, 1px 2px, 0 2px); }
+.tiptail.left { left: -4px; width: 5px; height: 8px; clip-path: polygon(0 3px, 1px 3px, 1px 2px, 2px 2px, 2px 1px, 3px 1px, 3px 0, 5px 0, 5px 8px, 3px 8px, 3px 7px, 2px 7px, 2px 6px, 1px 6px, 1px 5px, 0 5px); }
+.tiptail.right { right: -4px; width: 5px; height: 8px; clip-path: polygon(0 0, 2px 0, 2px 1px, 3px 1px, 3px 2px, 4px 2px, 4px 3px, 5px 3px, 5px 5px, 4px 5px, 4px 6px, 3px 6px, 3px 7px, 2px 7px, 2px 8px, 0 8px); }

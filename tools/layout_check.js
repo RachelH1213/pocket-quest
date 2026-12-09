@@ -7,7 +7,7 @@
 //   portraits - each creature in a box: its drawn pixels (white edge left out) as a share of the box,
 //               how far its middle is from the box's middle, and how high its feet are over the box's bottom
 // The rules it reports against: rows level, padding equal, panels centred, at most three kinds of writing,
-// creature about 85% of its box, centred, feet about 10% up, a NEW burst whole, on top and clear of the name's ribbon, plates and tile ribbons inside their card, every "…" unsmeared, the keys painted, each key's corner tab inside its button and clear of its words, PRESS START's words showing at every moment, a title after a run the same as the first, and no words cut by their box. floatCheck() (async, on a fight) checks the floating words against the plates. tipCheck() (async) opens every tap-to-explain bubble on the screen and checks each is named, inside the stage, and clear of the intent bubble and the keys.
+// creature about 85% of its box, centred, feet about 10% up, a NEW burst whole, on top and clear of the name's ribbon, plates and tile ribbons inside their card, every "…" unsmeared, the keys painted, each key's corner tab inside its button and clear of its words, PRESS START's words showing at every moment, a title after a run the same as the first, and no words cut by their box. floatCheck() (async, on a fight) checks the floating words against the plates. tipCheck() (async) opens every tap-to-explain bubble on the screen and checks each is named, inside the stage, and clear of the intent bubble, the keys, the plates (of the other plate, when a plate's chip was tapped, its name and life rows) and the fighters' faces.
 function layoutCheck() {
   const stage = document.getElementById("stage");
   const k = stage.getBoundingClientRect().width / stage.clientWidth;
@@ -221,8 +221,28 @@ async function tipCheck() {
     n.click(); await new Promise(d => requestAnimationFrame(d));
     const tip = stage.querySelector(".tip"), what = (n.className.baseVal ?? n.className).split(" ")[0] + (n.id ? "#" + n.id : "");
     if (!tip) { bad.push({ what, why: "no bubble" }); continue; }
-    const r = tip.getBoundingClientRect(), name = tip.querySelector("b")?.textContent || "";
+    // where it stands, not where its pop-in scale has it this frame
+    const zk = sr.width / stage.offsetWidth, x0 = sr.left + stage.clientLeft * zk, y0 = sr.top + stage.clientTop * zk;
+    const r = { left: x0 + tip.offsetLeft * zk, top: y0 + tip.offsetTop * zk }; r.right = r.left + tip.offsetWidth * zk; r.bottom = r.top + tip.offsetHeight * zk;
+    const name = tip.querySelector("b")?.textContent || "";
     const why = [];
+    // Round 27: never over a plate (of the other plate, when a plate's own chip was tapped, its name and life rows),
+    // nor over a fighter's face (the top half of its drawn picture)
+    if (!stage.classList.contains("carded")) {
+      const own = n.closest(".hudbox");
+      for (const p of document.querySelectorAll("#hud .hudbox")) {
+        let pr = p.getBoundingClientRect(); const low = p.querySelector(".r3");
+        if (own && p !== own && low) pr = { left: pr.left, right: pr.right, top: pr.top, bottom: low.getBoundingClientRect().top };
+        if (over(r, pr)) why.push("over a plate" + (p === own ? " (its own)" : ""));
+      }
+      for (const a of document.querySelectorAll("#scene .actor")) {
+        if (!a.offsetParent || getComputedStyle(a).visibility === "hidden") continue;
+        const ar = a.getBoundingClientRect(), s = ar.width / (a.offsetWidth || 96), v = k => parseFloat(a.style.getPropertyValue(k)) || 0;
+        const top = ar.top + v("--topx") * s, bot = ar.top + (v("--botx") || a.offsetHeight) * s;
+        const px = zk, face = { left: ar.left + v("--lx") * s + px, right: ar.left + (v("--rx") || a.offsetWidth) * s - px, top: top + px, bottom: top + (bot - top) * .55 - px };   // a pixel of give: touching is not covering
+        if (over(r, face)) why.push("over a fighter's face");
+      }
+    }
     if (!name) why.push("no name");
     if (r.left < sr.left - .5 || r.right > sr.right + .5 || r.top < sr.top - .5 || r.bottom > sr.bottom + .5) why.push("outside the stage");
     if (over(r, ib)) why.push("over the intent bubble " + [r, ib].map(q => [q.left, q.top, q.width, q.height].map(Math.round).join(",")).join(" / "));

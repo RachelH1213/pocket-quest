@@ -72,6 +72,8 @@ const BITS = {
   sly: ["..###..", ".##....", "##.....", "##..#..", "##.....", ".##....", "..###.."],
   energy: ["..###..", ".#ooo#.", "#oowoo#", "#ooooo#", "#ooooo#", ".#ooo#.", "..###.."],
   // a pip of energy on a fighter's plate, full and empty (a hollow ring)
+  // a drop of venom, for the POISONED tag's bubble
+  drop: ["...#...", "..#o#..", ".#ooo#.", "#oowoo#", "#owooo#", "#ooooo#", ".#####."],
   pip: ["..#####..", ".#ooooo#.", "#oowoooo#", "#owooooo#", "#ooooooo#", "#ooooooo#", "#ooooooo#", ".#ooooo#.", "..#####.."],
   pipoff: ["..#####..", ".#.....#.", "#.......#", "#.......#", "#.......#", "#.......#", "#.......#", ".#.....#.", "..#####.."],
   // the three places, as pictures so a medal stays twelve pixels and holds no writing
@@ -564,9 +566,10 @@ function clearStage() {
   setWeather(null);
 }
 // The field's weather in a fight: its badge on the strip over the stage, and a light touch of it on the sky.
+const WX_FILL = { sunny: "var(--yellow)", rainy: "var(--blue)", windy: "var(--mint)", clear: "var(--card-white)" };
 function weatherBadge(w, cls) {
   const b = el("span", "wxbadge " + w.key + (cls ? " " + cls : "")); b.append(pix(w.key), el("b", "", w.name)); if (w.text) b.append(el("span", "", w.text));
-  b.setAttribute("aria-label", w.line || w.name); tipOn(b, () => W.tips?.weather[w.key]); return b;
+  b.setAttribute("aria-label", w.line || w.name); tipOn(b, () => W.tips?.weather[w.key], { fill: WX_FILL[w.key], cls: w.key }); return b;
 }
 function setWeather(w) {
   document.querySelector("#legend .wxbadge")?.remove(); stageEl.querySelector(".wxlayer")?.remove();
@@ -984,7 +987,7 @@ function tcGem(kind, value, title) {
     if (d <= S / 2) p.dot(x, y, d > S / 2 - 1.1 ? TC_INK : (x - 4) ** 2 + (y - 4) ** 2 < 3 ? "#ffffff" : colour); }
   const g = el("span", "tcgem " + kind); g.setAttribute("aria-label", `${title || ""} ${value}`.trim()); const disc = el("span", "tcdisc2"); p.c.className = "tcdisc"; disc.appendChild(p.c);
   disc.appendChild(kind === "hp" ? pix("heart") : kind === "qi" ? pix("energy") : icon("strike"));
-  g.append(disc, digitArt(value)); tipOn(g, () => W.tips?.[kind]); return g;
+  g.append(disc, digitArt(value)); tipOn(g, () => W.tips?.[kind], { fill: { hp: "var(--pink-dk)", atk: "var(--peach)", qi: "var(--yellow)" }[kind], art: () => kind === "hp" ? pix("heart") : kind === "qi" ? pix("energy") : icon("strike") }); return g;
 }
 const TEMPER_PIX = { hot: "hot", steady: "steady", sly: "sly" };
 // `head` and then the font's own "…", drawn without the letters' 1px shadow, which would smear its dots into dashes
@@ -1475,43 +1478,117 @@ function peekable(node, view) {
 // ------------------------------------------------------------ tap to explain
 // A chip, an icon or a number with no words on it says what it is in a small bubble: a click or a tap on it, or a
 // mouse resting on it a moment. `what` hands back [name, line], words the game sent (W.tips); the page writes none.
-// One bubble at a time, inside the stage, never over the champion's intent bubble; it goes on a click anywhere,
-// Esc, the next move, or after four seconds.
+// `look` dresses the bubble's head: `fill` is the colour of the thing explained, `art` its picture (by default a copy
+// of the thing's own icon), `cls` a class for the picture's colours. One bubble at a time, inside the stage; it goes
+// on a click anywhere, Esc, the next move, or after four seconds.
 const TIP_FOR = 4000, TIP_HOVER = 450;
 let tipBox = null, tipAt = null, tipTimer = 0, hoverTimer = 0;
-function tipOn(node, what) { node._tip = what; node.classList.add("tippable"); }
-// a temper or special row on a card: its name and what it does; another row (the seat's bonus) says its own line
-function tipLine(row, line) { tipOn(row, () => (line.tip && W.tips?.[line.tip[0]]?.[line.tip[1]]) || [line.tag, line.text]); }
+function tipOn(node, what, look = {}) { node._tip = what; node._look = look; node.classList.add("tippable"); }
+// a temper or special row on a card: its name and what it does, in the temper's blue or the special's lilac; another
+// row (the seat's bonus) says its own line on gold
+function tipLine(row, line) {
+  const fill = line.star ? "var(--lilac)" : line.tip?.[0] === "temper" ? "var(--blue)" : "var(--yellow)";
+  tipOn(row, () => (line.tip && W.tips?.[line.tip[0]]?.[line.tip[1]]) || [line.tag, line.text], { fill });
+}
+// A copy of a picture on the page, canvases and all, to stand in a bubble's head.
+function artOf(node) {
+  if (!node) return null;
+  const copy = node.cloneNode(true), from = [node, ...node.querySelectorAll("canvas")].filter(n => n.tagName === "CANVAS");
+  const to = [copy, ...copy.querySelectorAll("canvas")].filter(n => n.tagName === "CANVAS");
+  from.forEach((c, i) => { to[i].width = c.width; to[i].height = c.height; to[i].getContext("2d").drawImage(c, 0, 0); });
+  for (const n of [copy, ...copy.querySelectorAll("*")]) { n.removeAttribute?.("id"); n.classList?.remove("tippable", "now"); n.removeAttribute?.("aria-label"); }
+  copy.setAttribute("aria-hidden", "true"); return copy;
+}
 function closeTip() { clearTimeout(tipTimer); tipBox?.remove(); tipBox = tipAt = null; }
+// the numbers in a line (+2, 4, 3/3) in the accent colour; the words stay ink
+function tipWords(line) {
+  const body = el("span", "tipbody");
+  String(line).split(/([+\-\u2212]?\d+(?:\/\d+)?%?)(?![A-Za-z])/).forEach((part, i) => { if (part) body.appendChild(i % 2 ? el("em", "", part) : document.createTextNode(part)); });
+  return body;
+}
 function showTip(node, hovered = false) {
   const said = node._tip && node._tip(); if (!said || !said[0]) return;
   closeTip();
-  const box = el("div", "tip pill" + (hovered ? " hovered" : "")), [head, line] = said;
-  box.appendChild(el("b", "", head)); if (line) box.appendChild(el("span", "", line));
+  const look = node._look || {}, [name, line] = said;
+  const box = el("div", "tip" + (hovered ? " hovered" : "")), card = el("div", "tipcard"), head = el("div", "tiphead" + (look.cls ? " " + look.cls : ""));
+  if (look.fill) head.style.setProperty("--tip-fill", look.fill);
+  const art = look.art ? look.art() : artOf(node.matches("svg, canvas") ? node : node.querySelector("svg, canvas"));
+  if (art) { const holder = el("span", "tipart"); holder.appendChild(art); head.appendChild(holder); }
+  head.appendChild(el("b", "", name)); card.appendChild(head);
+  if (line) card.appendChild(tipWords(line));
+  box.append(card, el("i", "tiptail"));
   box.setAttribute("role", "tooltip"); stageEl.appendChild(box); tipBox = box; tipAt = node;
   placeTip(box, node);
+  // in: three steps of a small scale, from the tail, as the champion's bubble does; none for less motion
+  if (!calm) box.animate([{ transform: "scale(.5)" }, { transform: "scale(1.08)" }, { transform: "none" }], { duration: 150, easing: "steps(3, end)" });
   tipTimer = setTimeout(closeTip, TIP_FOR);
 }
-// Under the thing if it fits, else over it; slid sideways to stay inside the stage; and moved to the other side, or
-// along, if it would cover the champion's intent bubble.
+// Where a bubble may go, in stage pixels. Never over the thing tapped or the champion's intent bubble. Not over:
+// either plate (of the other plate, when a plate's own chip is tapped, only its name and life rows), a fighter's face
+// (the top half of its drawn picture). Better not over: the rest of a fighter. Free sky and hills cost nothing.
+// Of the spots, the cheapest: free and nearest the thing tapped; if nothing is free at any width, the one that covers least.
+const TIP_NEVER = Infinity, TIP_NOT = 80, TIP_ROW = 20, TIP_BODY = 2;
+function tipRects(node) {
+  const sr = stageEl.getBoundingClientRect(), zk = sr.width / stageEl.clientWidth || 1;
+  const R = n => { const r = n.getBoundingClientRect(); return { x: (r.left - sr.left) / zk, y: (r.top - sr.top) / zk, w: r.width / zk, h: r.height / zk }; };
+  const seen = n => n && n.isConnected && !n.hidden && n.getClientRects().length && getComputedStyle(n).visibility !== "hidden";
+  const rects = [];
+  if (seen(arena.bubble)) rects.push({ ...R(arena.bubble), cost: TIP_NEVER, what: "intent" });
+  // on a card: beside the card in the sky if there is room, else over its words, never over its picture
+  for (const c of panel.querySelectorAll(".tcard")) if (seen(c) && !panel.hidden) {
+    rects.push({ ...R(c), cost: TIP_BODY * 4, what: "card" });
+    for (const w of c.querySelectorAll(".tcart, .tcnew")) if (seen(w)) rects.push({ ...R(w), cost: TIP_NOT, what: "picture" });
+  }
+  if (!stageEl.classList.contains("carded")) {
+    const own = node.closest(".hudbox");
+    for (const p of hud.querySelectorAll(".hudbox")) if (seen(p)) {
+      const low = p.querySelector(".r3");
+      if (own && p !== own && seen(low)) { const r = R(p), l = R(low); rects.push({ ...r, h: l.y - r.y, cost: TIP_NOT, what: "plate" }, { ...r, y: l.y, h: r.y + r.h - l.y, cost: TIP_ROW, what: "plate row" }); }
+      else rects.push({ ...R(p), cost: TIP_NOT, what: "plate" });
+    }
+    for (const a of stageEl.querySelectorAll("#scene .actor")) if (seen(a)) {
+      const r = R(a), s = r.w / (a.offsetWidth || 96), v = k => parseFloat(a.style.getPropertyValue(k)) || 0;
+      const top = r.y + v("--topx") * s, bot = r.y + (v("--botx") || a.offsetHeight) * s, lx = r.x + (v("--lx") || 0) * s, rx = r.x + (v("--rx") || a.offsetWidth) * s, face = (bot - top) * .55;
+      rects.push({ x: lx, y: top, w: rx - lx, h: face, cost: TIP_NOT, what: "face" }, { x: lx, y: top + face, w: rx - lx, h: bot - top - face, cost: TIP_BODY, what: "body" });
+    }
+  }
+  return { R, rects };
+}
 function placeTip(box, node) {
-  const sr = stageEl.getBoundingClientRect(), zk = sr.width / stageEl.clientWidth || 1, SW = stageEl.clientWidth, SH = stageEl.clientHeight, GAP = 4;
-  const r = node.getBoundingClientRect(), t = { x: (r.left - sr.left) / zk, y: (r.top - sr.top) / zk, w: r.width / zk, h: r.height / zk };
-  box.style.maxWidth = Math.min(190, SW - 8) + "px";   // narrow enough to step aside from the intent bubble
-  const w = box.offsetWidth, h = box.offsetHeight;
-  const intent = arena.bubble && !arena.bubble.hidden && arena.bubble.isConnected ? arena.bubble.getBoundingClientRect() : null;
-  const ib = intent && { x: (intent.left - sr.left) / zk, y: (intent.top - sr.top) / zk, w: intent.width / zk, h: intent.height / zk };
-  const hits = (x, y) => ib && x < ib.x + ib.w + 2 && x + w + 2 > ib.x && y < ib.y + ib.h + 2 && y + h + 2 > ib.y;
-  const clampX = x => Math.max(3, Math.min(SW - w - 3, x)), clampY = y => Math.max(3, Math.min(SH - h - 3, y));
-  const mid = clampX(t.x + t.w / 2 - w / 2), below = Math.max(3, t.y + t.h + GAP), above = t.y - GAP - h;
-  const ys = [below + h <= SH - 3 ? below : null, above >= 3 ? above : null].filter(v => v !== null).map(clampY);
-  if (!ys.length) ys.push(clampY(below));
-  // nearest first: right under (or over) the thing; then slid clear of the intent bubble; then under the bubble
-  const xs = ib ? [mid, clampX(ib.x - w - 4), clampX(ib.x + ib.w + 4)] : [mid];
-  if (ib) ys.push(clampY(ib.y + ib.h + 4));
-  let best = [mid, ys[0]];
-  find: for (const y of ys) for (const x of xs) if (!hits(x, y)) { best = [x, y]; break find; }
-  box.style.left = Math.round(best[0]) + "px"; box.style.top = Math.round(best[1]) + "px";
+  const SW = stageEl.clientWidth, SH = stageEl.clientHeight, GAP = 6, EDGE = 1;
+  const { R, rects } = tipRects(node), t = R(node);
+  const over = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  const tx = t.x + t.w / 2, ty = t.y + t.h / 2;
+  let best = null;
+  for (const width of [190, 230, 172, 156, 140, 132, 126, 270, 118]) {
+    if (width > SW - 2 * EDGE) continue;
+    box.style.maxWidth = width + "px"; box.style.left = "0px"; box.style.top = "0px";
+    const w = box.offsetWidth, h = box.offsetHeight;
+    for (let y = EDGE; y <= SH - h - EDGE; y += 1) for (let x = EDGE; x <= SW - w - EDGE; x += 2) {
+      // the thing tapped keeps a margin round it for the tail
+      if (over({ x: x - GAP, y: y - GAP, w: w + 2 * GAP, h: h + 2 * GAP }, t)) continue;
+      const at = { x, y, w, h }; let cost = 0;
+      for (const r of rects) { const o = over(at, r); if (o) cost += r.cost * o; }
+      if (cost === TIP_NEVER) continue;
+      const cx = Math.max(x, Math.min(x + w, tx)), cy = Math.max(y, Math.min(y + h, ty));
+      cost += Math.hypot(cx - tx, cy - ty) * 2 + Math.abs(width - 190);
+      if (!best || cost < best.cost) best = { cost, x, y, width };
+    }
+    if (best && best.cost < 1500) break;          // a free spot at this width: no need to try others
+  }
+  if (!best) best = { x: EDGE, y: EDGE, width: Math.min(190, SW - 2 * EDGE), cost: TIP_NEVER };
+  box.style.maxWidth = best.width + "px"; box.style.left = best.x + "px"; box.style.top = best.y + "px";
+  // the tail: on the side that faces the thing tapped, over the part of it the bubble runs alongside; none when the
+  // bubble had to go further off (a tail would point at whatever lies between)
+  const tail = box.querySelector(".tiptail"), w = box.offsetWidth, h = box.offsetHeight, NEAR = 12;
+  const side = t.y + t.h <= best.y ? "up" : t.y >= best.y + h ? "down" : t.x + t.w <= best.x ? "left" : "right";
+  const lo = side === "up" || side === "down" ? Math.max(best.x + 5, t.x) : Math.max(best.y + 4, t.y);
+  const hi = side === "up" || side === "down" ? Math.min(best.x + w - 13, t.x + t.w - 8) : Math.min(best.y + h - 12, t.y + t.h - 8);
+  const gap = side === "up" ? best.y - t.y - t.h : side === "down" ? t.y - best.y - h : side === "left" ? best.x - t.x - t.w : t.x - best.x - w;
+  tail.className = "tiptail " + side; tail.hidden = gap > NEAR || hi < lo;
+  const along = Math.round((lo + hi) / 2);
+  if (side === "up" || side === "down") tail.style.left = along - best.x + "px"; else tail.style.top = along - best.y + "px";
+  box.style.transformOrigin = side === "up" ? `${tx - best.x}px 0` : side === "down" ? `${tx - best.x}px 100%` : side === "left" ? `0 ${ty - best.y}px` : `100% ${ty - best.y}px`;
 }
 // a click on an explainable thing explains it and does nothing else (a plate's own click opens its card); anywhere
 // else, it closes the bubble
@@ -1583,19 +1660,19 @@ const arena = {
       const hp = el("span", "hp"), pips = el("span", "pips"), tag = el("span", "tag", W.poisoned);
       // The name and its element chip are one run of words: a long name breaks into two even lines and the chip rides on the last.
       const line = el("span", "nmline"); const nm = el("span", "nm pill hudname"); const nb = el("b", "name2"); nb.append(nameParts(view.name)); nm.appendChild(nb);
-      const elc = elementChip(view.card.element); tipOn(elc, () => W.tips?.element[view.card.element]); line.append(nm, elc);
+      const elc = elementChip(view.card.element); tipOn(elc, () => W.tips?.element[view.card.element], { fill: `var(--${view.card.element})`, art: () => artOf(elc) }); line.append(nm, elc);
       r1.append(el("span", "tagchip" + (side === "me" ? " mine" : ""), side === "me" ? W.you : W.champion), line);
       // the rewards that change a round, as small icons after the name: THORNS, LEECH
-      for (const perk of view.perks || []) { const p = el("span", "perk " + perk.key); p.appendChild(pix(perk.key)); p.setAttribute("aria-label", `${perk.name}: ${perk.text}`); tipOn(p, () => [perk.name, perk.text]); line.appendChild(p); }
+      for (const perk of view.perks || []) { const p = el("span", "perk " + perk.key); p.appendChild(pix(perk.key)); p.setAttribute("aria-label", `${perk.name}: ${perk.text}`); tipOn(p, () => [perk.name, perk.text], { fill: perk.key === "leech" ? "var(--coral)" : "var(--mint)" }); line.appendChild(p); }
       const [temper, special] = partsOf(view.traits);
-      life.append(pix("heart"), segs, hp, tag); tag.hidden = true; tipOn(tag, () => W.tips?.poisoned);
+      life.append(pix("heart"), segs, hp, tag); tag.hidden = true; tipOn(tag, () => W.tips?.poisoned, { fill: "var(--lilac)", art: () => pix("drop"), cls: "venom" });
       // The special by its name and the star; the word "special" is what the star says.
       // energy and its pips on the left; the temper and the special as two small tags on the right
       const energy = el("span", "energy"); energy.append(el("span", "elabel", W.energy || ""), pips);
       // ENERGY 2/3 as it stands when it is tapped
-      tipOn(energy, () => W.tips && [`${W.tips.energy[0]} ${this.state[side]?.qi ?? 0}/${MAX_QI}`, W.tips.energy[1]]);
-      const tags = el("span", "htags"), tt = el("span", "htag temper", temper); tags.appendChild(tt); tipOn(tt, () => W.tips?.temper[view.temper]);
-      if (special) { const sp = el("span", "htag sp"); sp.append(icon("special"), el("span", "", special.replace(/^(SPECIAL|绝招)\s*/, ""))); tags.appendChild(sp); tipOn(sp, () => W.tips?.special[view.special]); }
+      tipOn(energy, () => W.tips && [`${W.tips.energy[0]} ${this.state[side]?.qi ?? 0}/${MAX_QI}`, W.tips.energy[1]], { fill: "var(--yellow)", art: () => artOf(pips) });
+      const tags = el("span", "htags"), tt = el("span", "htag temper", temper); tags.appendChild(tt); tipOn(tt, () => W.tips?.temper[view.temper], { fill: "var(--blue)", art: () => pix(TEMPER_PIX[view.temper] || "hot") });
+      if (special) { const sp = el("span", "htag sp"); sp.append(icon("special"), el("span", "", special.replace(/^(SPECIAL|绝招)\s*/, ""))); tags.appendChild(sp); tipOn(sp, () => W.tips?.special[view.special], { fill: "var(--lilac)" }); }
       r3.append(energy, tags);
       box.append(r1, life, r3);
       peekable(box, view);
@@ -2039,7 +2116,7 @@ const arena = {
 
 // ------------------------------------------------------------ the ladder
 function drawTrack(now) {
-  track.replaceChildren(); tipOn(track, () => W.tips?.ladder);
+  track.replaceChildren(); tipOn(track, () => W.tips?.ladder, { fill: "var(--yellow)", art: () => artOf(track) });
   if (now == null) return;
   [2, 1, 0].forEach((k, i) => {
     if (i) track.appendChild(el("i", "to"));
@@ -2740,7 +2817,7 @@ function applyWords(words) {
   $("gear").replaceChildren(pix("gear")); $("gear").setAttribute("aria-label", W.menu.settings);
   $("lang").replaceChildren(el("span", "", W.other_language));
   speaker();
-  const wheel = $("wheel"); wheel.replaceChildren(); tipOn(wheel, () => W.tips?.wheel);
+  const wheel = $("wheel"); wheel.replaceChildren(); tipOn(wheel, () => W.tips?.wheel, { fill: "var(--bezel)", art: () => artOf(wheel) });
   ["fire", "grass", "water", "fire"].forEach((e, i) => { if (i) { const to = el("i", "to"); to.setAttribute("aria-label", W.beats); wheel.appendChild(to); } wheel.appendChild(elementChip(e)); });
 }
 // Back to the title, from the settings menu or the ! key, on every screen after the title. Before a creature is

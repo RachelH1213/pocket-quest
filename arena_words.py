@@ -155,7 +155,7 @@ SAYS = {
     "explain wheel head": {"zh": "属性相克", "en": "ELEMENTS"},
     "explain wheel": {"zh": "火克草，草克水，水克火：多打 {n} 点", "en": "Fire beats Grass beats Water beats Fire: +{n}"},
     "explain ladder head": {"zh": "擂台", "en": "THE LADDER"},
-    "explain ladder": {"zh": "先打第三名，再打第二名，最后第一名；打赢可以停下占位", "en": "beat 3rd, then 2nd, then 1st; stop after a win to keep that seat"},
+    "explain ladder": {"zh": "先打第三名，再打第二名，最后第一名；打赢可以停下占位", "en": "beat 3rd, 2nd, then 1st; stop after a win to keep the seat"},
     "explain hp": {"zh": "被打到 0 就输了", "en": "at 0 the fight is lost"},
     "explain atk": {"zh": "一次攻击打掉对方几点血", "en": "the damage of one strike"},
     "explain qi": {"zh": "开场时有几点气", "en": "energy at the start of a fight"},
@@ -679,7 +679,7 @@ def explained():
     language. The page shows them in a bubble; it writes none of them itself."""
     return {
         "temper": {t: [name(t), does(t)] for t in rules.TEMPERS},
-        "special": {sp: ["\u2605" + name(sp), does(sp)] for sp in rules.SPECIALS},
+        "special": {sp: [name(sp), does(sp)] for sp in rules.SPECIALS},
         "element": {e: [name(e), say("explain element", a=name(e), b=name(rules.BEATS[e]), n=rules.EDGE)] for e in rules.ELEMENTS},
         "poisoned": [say("poisoned"), say("explain poisoned", n=rules.VENOM)],
         "energy": [say("energy"), say("explain energy", max=rules.MAX_QI)],
