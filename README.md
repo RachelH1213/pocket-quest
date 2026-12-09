@@ -18,9 +18,10 @@ champions' cards are pinned to the board behind.*
 
 | | |
 | --- | --- |
-| ![A hatched creature and its card](docs/img/card.png) | ![Two cards before a fight](docs/img/versus.png) |
-| ![A fight](docs/img/fight.png) | ![The title earned at the end of a run](docs/img/title-stamp.png) |
-| ![The lobby: the three seats, and a word being typed](docs/img/lobby.png) | ![The collection book](docs/img/collection.png) |
+| ![The lobby: the three seats, and a word being typed](docs/img/lobby.png) | ![A hatched creature and its card](docs/img/card.png) |
+| ![Two cards before a fight](docs/img/versus.png) | ![A fight: the champion's bubble says what it will do next](docs/img/fight.png) |
+| ![Tap to explain: the champion's special, VENOM, opened in a bubble under it](docs/img/tip.png) | ![The title earned at the end of a run](docs/img/title-stamp.png) |
+| ![The goodbye: PLAY AGAIN, COLLECTION and REPRINT CARD](docs/img/goodbye.png) | ![The collection book](docs/img/collection.png) |
 
 **On paper.** What the printer makes, and where it goes.
 
@@ -196,8 +197,9 @@ small bubble when you click or tap it, or rest the mouse on it.
 | `Tab` | Switch the collection between creatures and titles |
 
 The gear in the corner opens settings: music, sound effects, full screen, how
-to play and back to the title. Language and the collection are changed on the
-title screen.
+to play, the collection and back to the title. The language is changed on the
+title screen; the collection opens from the title screen and from the goodbye
+at the end of a run.
 
 ## Settings
 
@@ -259,7 +261,8 @@ first, the model called ice cream "fire" and wrote a sentence to match.
 | [`test_arena.py`](test_arena.py) | The rules, the words, the layout and whole runs, as tests |
 | [`tools/`](tools/) | A balance simulator, a layout checker, an effects sheet |
 
-About 9,000 lines of Python and JavaScript and 2,500 lines of tests. Standard
+About 10,000 lines of Python and JavaScript and 3,100 lines of tests (200 of
+them, plus the first game's 299). Standard
 library only, apart from `python-escpos` inside `hardware.py`.
 
 ## Privacy
@@ -308,7 +311,9 @@ Known issues:
 - **The Pi cannot be its own screen.** With the model loaded there is about
   380 MB of memory left, which is not enough for a browser. Another device
   shows the page.
-- **Keyboard only.** There is no touch layout for phones, and no gamepad.
+- **Made for a keyboard and a laptop-sized screen.** Every button can also be
+  clicked or tapped, but there is no layout for a phone's screen, and no
+  gamepad.
 - **One player at a time.**
 - **Paper trouble is said, not waited for.** An empty roll, a roll that runs
   out part-way, or a printer that stops answering does not stop a run: the

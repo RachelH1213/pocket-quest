@@ -34,7 +34,8 @@ Nothing leaves the room: the model is local, and there are no accounts.
 - **Printed cards**: the creature when it hatches, and the result of the run,
   with a trophy for first place, or your own creature with stars round its
   head and a plaster on it for a run that keeps no seat. REPRINT CARD prints
-  another copy to take home.
+  another copy to take home, and COLLECTION on the last screen opens the
+  stand's book at the visitor's creature.
 - **A ladder board for the stand**: a visitor who takes a seat pins their
   card over the champion they beat.
 - **Tap to explain**: click or tap any chip, icon or number to see what it is.
@@ -76,7 +77,8 @@ The full instructions, including the Raspberry Pi and the printer, are in the
   fails the program makes the creature, and the card says so.
 - **The Pi cannot show its own screen.** With the model loaded there is not
   enough memory left for a browser. Use a second device.
-- **Keyboard only.** No touch layout and no gamepad.
+- **Made for a keyboard and a laptop-sized screen.** Every button can be
+  clicked or tapped, but there is no phone layout and no gamepad.
 - **One player at a time.**
 - **The music has only been reviewed by its author.**
 - **Paper trouble is said, not waited for.** An empty roll or a printer that
