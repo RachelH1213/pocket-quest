@@ -595,7 +595,7 @@ SAYS = {
                  "en": "A champion on its seat has {n} more HP than a challenger."},
 
     # ---- on paper
-    "paper by model": {"zh": "由这台机器里的模型想出来", "en": "IMAGINED BY THE MODEL IN THIS BOX"},
+    "paper by model": {"zh": "由这台机器里的模型想出来", "en": "IMAGINED BY THE MODEL IN HERE"},
     "paper by program": {"zh": "模型没回答，程序拼的", "en": "MODEL SILENT. MADE BY PROGRAM"},
     "paper element": {"zh": "属性 {element}（克{beats}）", "en": "{element}  beats {beats}"},
     "paper size": {"zh": "体型 {size}", "en": "SIZE {size}"},

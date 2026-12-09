@@ -19,6 +19,7 @@ import json
 import os
 import random
 import re
+import string
 import struct
 import subprocess
 import sys
@@ -1020,6 +1021,49 @@ class Run(unittest.TestCase):
                     for line in sheet:
                         if isinstance(line, str):
                             self.assertLessEqual(receipts.columns(line), receipts.WIDTH, line)
+
+    def test_round_30_every_line_any_slip_can_print_fits_the_paper_after_centring(self):
+        """A model's card printed "IMAGINED BY THE MODEL IN THIS BOX": 33 columns, and the printer put the X on a line
+        of its own. The width tests above only ever made cards the program had chosen, so that line never ran. Here
+        every slip (the hatch card, the board card at each seat, the result at each seat and lost from each seat) is
+        built in both languages for a model's card, a program's and a house champion's, ordinary, shiny and secret,
+        with the longest names, the biggest numbers and every title, and each line is measured as it will go to the
+        printer, centred, a wide character counted as two."""
+        def fill(code, key, longest):
+            tpl = words.SAYS[key][code]
+            names = {f for _, f, _, _ in string.Formatter().parse(tpl) if f}
+            return {n: (longest if n in ("name", "out") else 999) for n in names}
+        traits = {"element": "water", "size": "medium", "temper": "sly", "special": "venom"}
+        tally = {"hits": 99, "lost": 99, "big": 99, "wasted": 99, "poisoned": True, "sudden": True, "rounds": 99}
+        for code in language.LANGUAGES:
+            language.choose(code)
+            longest_title = max(rules.TITLE_IDS, key=lambda k: receipts.columns(words.say(f"title {k}")))
+            for word, station in (("WWWWWWWWWWWWWWWW", False), ("\u671f\u672b\u5468\u7684\u5ba4\u53cb\u4eec\u554a", False),
+                                  ("x", False), ("old shell", True), ("blaze", True), ("clover", True)):
+                for by in ("model", "program"):
+                    for shiny, secret in ((False, False), (True, False), (False, True)):
+                        for key in (rules.TITLE_IDS if word.startswith("W") and by == "model" and not shiny else (longest_title,)):
+                            made = rules.new_card(word, traits, by=by, station=station)
+                            made.update(shiny=shiny, secret=secret, no=999, title=key, title_fill=fill(code, f"why {key}", word),
+                                        seated="23:59", day="2026-12-31", at="23:59")
+                            title, why = words.say(f"title {key}"), words.say(f"why {key}", **fill(code, f"why {key}", word))
+                            sheets = [arena.card_slip(made, rules.Fighter(made))] + [arena.board_slip(made, s) for s in range(3)]
+                            sheets += [arena.result_slip(made, s, title, out=made, why=why) for s in range(3)]
+                            me = rules.Fighter(made)
+                            sheets += [arena.result_slip(made, None, title, lost=(me, me, tally, k), why=why) for k in range(3)]
+                            for sheet in sheets:
+                                for line in sheet:
+                                    if isinstance(line, str):
+                                        self.assertLessEqual(receipts.columns(line), receipts.WIDTH, (code, by, line))
+            # and every fixed line the slips centre (centring never folds), whether or not a run above reached it
+            source = inspect.getsource(arena)
+            centred = set(re.findall(r'say\("(paper [a-z ]+)"', source)) - {"paper next", "paper out", "paper pin yours", "paper lost to"}
+            self.assertIn("paper by model", centred)
+            for key in centred:
+                text = words.SAYS[key][code]
+                if "{" not in text:
+                    self.assertLessEqual(receipts.columns(arena.on_paper(text)), receipts.WIDTH, (code, key))
+        language.choose("en")
 
     def test_no_line_on_a_card_is_one_character_left_over(self):
         """A fact too long for the paper breaks after its colon, not mid-word.
