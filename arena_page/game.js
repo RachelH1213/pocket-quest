@@ -2257,6 +2257,8 @@ function castOf(views, pop) {
     const a = actorOf(view, "solo");
     a.style.left = `calc(${((i + .5) * 100 / views.length).toFixed(3)}% - 48px)`; row.appendChild(a);
     a.view = view; a.slot = ((i + .5) * 100 / views.length).toFixed(3);
+    // a new one grows out of its pad: scaled from its feet, so they stand on the pad in every frame, never above it
+    if (pop) { a.querySelector(".body").style.transformOrigin = `50% ${a.style.getPropertyValue("--botx")}`; }
     if (pop) anim(a.querySelector(".body"), [{ transform: "scale(.1)" }, { transform: "scale(1.2, .85)", offset: .6 }, { transform: "scale(1)" }], 420, { delay: i * 90 * tempo });
   });
   logoRoom();

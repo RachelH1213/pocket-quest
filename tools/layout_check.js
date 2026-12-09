@@ -166,6 +166,22 @@ function layoutCheck() {
 // The words that float over a fighter (+1 ENERGY, -5, BLOCKED!, POISONED...) never cover a plate. On a fight, run
 // `await floatCheck()`: it floats the usual ones over both fighters at once, two deep, and looks at each of them all
 // through its life (it pops in at twice its size) against both plates. A float must stay in the band under the plates.
+// The title's creatures stand on their pads at every frame: pop the cast in again and watch each one through its
+// growing and two breaths. A creature's feet (the lowest row it draws) must never be above the top of its pad.
+async function castCheck() {
+  const row = document.querySelector(".cast"); if (!row) return { ok: true, none: true };
+  castOf([...row.children].map(a => a.view), true);
+  const hits = [], until = performance.now() + 3400; let frames = 0;
+  while (performance.now() < until) {
+    await new Promise(r => requestAnimationFrame(r)); frames++;
+    for (const a of row.children) {
+      const c = a.querySelector(".body canvas").getBoundingClientRect(), pad = a.querySelector(".pad").getBoundingClientRect();
+      const feet = c.top + a.spanBot * c.height;
+      if (feet < pad.top - .5) hits.push({ who: a.view.name, above: Math.round(pad.top - feet) });
+    }
+  }
+  return { ok: !hits.length, frames, hits: hits.slice(0, 6) };
+}
 async function floatCheck() {
   if (typeof arena === "undefined" || !arena.parts || !document.querySelector(".hudbox")) return { ok: true, skipped: "no fight" };
   const plates = [...document.querySelectorAll(".hudbox")].map(e => e.getBoundingClientRect());

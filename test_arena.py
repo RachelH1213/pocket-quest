@@ -2435,6 +2435,14 @@ class Round23(unittest.TestCase):
             return False
         return bool(re.match(r"[A-Z\"{“]", body)) and len(re.sub(r"\{[^}]*\}", "X", body).split()) >= 3
 
+    def test_a_title_creature_grows_out_of_its_pad(self):
+        # popping in, it is scaled from its feet, so it never hangs above its pad; castCheck watches every frame
+        with open(os.path.join(arena_web.PAGE, "game.js"), encoding="utf-8") as f:
+            game = f.read()
+        self.assertIn('style.transformOrigin = `50% ${a.style.getPropertyValue("--botx")}`', game)
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools", "layout_check.js"), encoding="utf-8") as f:
+            self.assertIn("async function castCheck()", f.read())
+
     def test_the_header_tools_stay_right_and_the_house_seat_reads_whole(self):
         # the title hides the small name; the tools must not slide into its place
         with open(os.path.join(arena_web.PAGE, "style.css"), encoding="utf-8") as f:
