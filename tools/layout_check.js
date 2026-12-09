@@ -7,7 +7,7 @@
 //   portraits - each creature in a box: its drawn pixels (white edge left out) as a share of the box,
 //               how far its middle is from the box's middle, and how high its feet are over the box's bottom
 // The rules it reports against: rows level, padding equal, panels centred, at most three kinds of writing,
-// creature about 85% of its box, centred, feet about 10% up, a NEW burst whole, on top and clear of the name's ribbon, plates and tile ribbons inside their card, every "…" unsmeared, the keys painted, each key's corner tab inside its button and clear of its words, PRESS START's words showing at every moment, a title after a run the same as the first, and no words cut by their box. floatCheck() (async, on a fight) checks the floating words against the plates.
+// creature about 85% of its box, centred, feet about 10% up, a NEW burst whole, on top and clear of the name's ribbon, plates and tile ribbons inside their card, every "…" unsmeared, the keys painted, each key's corner tab inside its button and clear of its words, PRESS START's words showing at every moment, a title after a run the same as the first, and no words cut by their box. floatCheck() (async, on a fight) checks the floating words against the plates. tipCheck() (async) opens every tap-to-explain bubble on the screen and checks each is named, inside the stage, and clear of the intent bubble and the keys.
 function layoutCheck() {
   const stage = document.getElementById("stage");
   const k = stage.getBoundingClientRect().width / stage.clientWidth;
@@ -207,4 +207,30 @@ async function floatCheck() {
     await new Promise(d => requestAnimationFrame(d));
   }
   return { ok: !hits.size, floats: seen.size, hits: [...hits] };
+}
+
+// Round 26, tap to explain: click every explainable thing on the screen in turn and check its bubble: there, with a
+// name; whole inside the stage; not over the champion's intent bubble or the move keys; not cut. Closes each after.
+async function tipCheck() {
+  const stage = document.getElementById("stage"), sr = stage.getBoundingClientRect(), keysBox = document.getElementById("keys").getBoundingClientRect();
+  const intent = document.querySelector(".bubble:not([hidden])"), ib = intent && intent.isConnected && intent.offsetParent ? intent.getBoundingClientRect() : null;
+  const over = (a, b) => b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  const seen = [], bad = [];
+  const nodes = [...document.querySelectorAll(".tippable")].filter(n => n.offsetParent && n.getBoundingClientRect().width && !n.closest("[hidden]"));
+  for (const n of nodes) {
+    n.click(); await new Promise(d => requestAnimationFrame(d));
+    const tip = stage.querySelector(".tip"), what = (n.className.baseVal ?? n.className).split(" ")[0] + (n.id ? "#" + n.id : "");
+    if (!tip) { bad.push({ what, why: "no bubble" }); continue; }
+    const r = tip.getBoundingClientRect(), name = tip.querySelector("b")?.textContent || "";
+    const why = [];
+    if (!name) why.push("no name");
+    if (r.left < sr.left - .5 || r.right > sr.right + .5 || r.top < sr.top - .5 || r.bottom > sr.bottom + .5) why.push("outside the stage");
+    if (over(r, ib)) why.push("over the intent bubble " + [r, ib].map(q => [q.left, q.top, q.width, q.height].map(Math.round).join(",")).join(" / "));
+    if (over(r, keysBox)) why.push("over the keys");
+    for (const part of tip.children) if (part.scrollWidth > part.clientWidth + 1) why.push("cut: " + part.textContent);
+    seen.push(name);
+    if (why.length) bad.push({ what, name, why });
+    document.body.click(); await new Promise(d => requestAnimationFrame(d));
+  }
+  return { ok: !bad.length, tips: seen.length, names: seen, bad };
 }

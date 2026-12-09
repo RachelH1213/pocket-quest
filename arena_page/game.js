@@ -557,6 +557,7 @@ function backdrop(which) {
   [[70, 58, 1], [w - 150, 16, 1], [200, 30, 0], [w - 40, 74, 0], [118, 20, 0], [Math.round(w * .64), 52, 1], [18, 80, 0], [w - 210, 64, 0]].forEach(([sx, sy, big], i) => spark(sx, sy, big, themed(i % 2 ? "--yellow" : "--white")));
 }
 function clearStage() {
+  closeTip();
   scene.replaceChildren(); hud.replaceChildren(); fx.replaceChildren(); ticker.replaceChildren();
   FXTOP = 0;
   stageEl.classList.remove("shrink", "lobby", "titled", "framed", "howto", "thanked");
@@ -565,7 +566,7 @@ function clearStage() {
 // The field's weather in a fight: its badge on the strip over the stage, and a light touch of it on the sky.
 function weatherBadge(w, cls) {
   const b = el("span", "wxbadge " + w.key + (cls ? " " + cls : "")); b.append(pix(w.key), el("b", "", w.name)); if (w.text) b.append(el("span", "", w.text));
-  b.setAttribute("aria-label", w.line || w.name); return b;
+  b.setAttribute("aria-label", w.line || w.name); tipOn(b, () => W.tips?.weather[w.key]); return b;
 }
 function setWeather(w) {
   document.querySelector("#legend .wxbadge")?.remove(); stageEl.querySelector(".wxlayer")?.remove();
@@ -805,8 +806,9 @@ function showPanel(node, where = "", pop = true) {
     if ((inner(part.parentElement) - part.offsetWidth) % 2) part.style.marginRight = "1px";
   if (pop) anim(node, [{ transform: "translateY(30px) scale(.9)", opacity: 0 }, { transform: "none", opacity: 1 }], 260, { easing: "cubic-bezier(.3, 1.5, .5, 1)" });
 }
-function hidePanel() { panel.hidden = true; panel.replaceChildren(); panel.onclick = null; delete panel.dataset.peek; stageEl.classList.remove("carded"); }
+function hidePanel() { closeTip(); panel.hidden = true; panel.replaceChildren(); panel.onclick = null; delete panel.dataset.peek; stageEl.classList.remove("carded"); }
 function closePeek() {
+  closeTip();     // the next move closes an open explanation too
   if (!panel.dataset.peek) return;
   hidePanel(); if (peekSaid) { say(...peekSaid); peekSaid = null; }
   keys.querySelector("input:not(:disabled)")?.focus({ preventScroll: true });
@@ -982,7 +984,7 @@ function tcGem(kind, value, title) {
     if (d <= S / 2) p.dot(x, y, d > S / 2 - 1.1 ? TC_INK : (x - 4) ** 2 + (y - 4) ** 2 < 3 ? "#ffffff" : colour); }
   const g = el("span", "tcgem " + kind); g.setAttribute("aria-label", `${title || ""} ${value}`.trim()); const disc = el("span", "tcdisc2"); p.c.className = "tcdisc"; disc.appendChild(p.c);
   disc.appendChild(kind === "hp" ? pix("heart") : kind === "qi" ? pix("energy") : icon("strike"));
-  g.append(disc, digitArt(value)); return g;
+  g.append(disc, digitArt(value)); tipOn(g, () => W.tips?.[kind]); return g;
 }
 const TEMPER_PIX = { hot: "hot", steady: "steady", sly: "sly" };
 // `head` and then the font's own "…", drawn without the letters' 1px shadow, which would smear its dots into dashes
@@ -1025,7 +1027,7 @@ function tradingCard(spec, fresh) {
   for (const line of d.lines.slice(0, 2)) {
     const row = el("span", "tcline" + (line.star ? " star" : ""));
     row.appendChild(line.star ? icon("special") : pix(TEMPER_PIX[line.kind] || "hot")); row.appendChild(el("b", "", line.tag)); row.setAttribute("aria-label", line.text);
-    abil.appendChild(row);
+    tipLine(row, line); abil.appendChild(row);
   }
   card.appendChild(abil);
   // at stop-or-go the strip says which place this one holds, with its medal; otherwise it carries the model's line
@@ -1106,7 +1108,7 @@ function tcLines(lines, D, top) {
   for (const line of lines.slice(0, 2)) {
     const row = el("span", "tcline" + (line.star ? " star" : ""));
     row.appendChild(line.star ? icon("special") : pix(TEMPER_PIX[line.kind] || "hot")); row.appendChild(el("b", "", line.tag)); row.setAttribute("aria-label", line.text);
-    abil.appendChild(row);
+    tipLine(row, line); abil.appendChild(row);
   }
   return abil;
 }
@@ -1470,6 +1472,72 @@ function peekable(node, view) {
   node.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); inspect(view.panel); } });
 }
 
+// ------------------------------------------------------------ tap to explain
+// A chip, an icon or a number with no words on it says what it is in a small bubble: a click or a tap on it, or a
+// mouse resting on it a moment. `what` hands back [name, line], words the game sent (W.tips); the page writes none.
+// One bubble at a time, inside the stage, never over the champion's intent bubble; it goes on a click anywhere,
+// Esc, the next move, or after four seconds.
+const TIP_FOR = 4000, TIP_HOVER = 450;
+let tipBox = null, tipAt = null, tipTimer = 0, hoverTimer = 0;
+function tipOn(node, what) { node._tip = what; node.classList.add("tippable"); }
+// a temper or special row on a card: its name and what it does; another row (the seat's bonus) says its own line
+function tipLine(row, line) { tipOn(row, () => (line.tip && W.tips?.[line.tip[0]]?.[line.tip[1]]) || [line.tag, line.text]); }
+function closeTip() { clearTimeout(tipTimer); tipBox?.remove(); tipBox = tipAt = null; }
+function showTip(node, hovered = false) {
+  const said = node._tip && node._tip(); if (!said || !said[0]) return;
+  closeTip();
+  const box = el("div", "tip pill" + (hovered ? " hovered" : "")), [head, line] = said;
+  box.appendChild(el("b", "", head)); if (line) box.appendChild(el("span", "", line));
+  box.setAttribute("role", "tooltip"); stageEl.appendChild(box); tipBox = box; tipAt = node;
+  placeTip(box, node);
+  tipTimer = setTimeout(closeTip, TIP_FOR);
+}
+// Under the thing if it fits, else over it; slid sideways to stay inside the stage; and moved to the other side, or
+// along, if it would cover the champion's intent bubble.
+function placeTip(box, node) {
+  const sr = stageEl.getBoundingClientRect(), zk = sr.width / stageEl.clientWidth || 1, SW = stageEl.clientWidth, SH = stageEl.clientHeight, GAP = 4;
+  const r = node.getBoundingClientRect(), t = { x: (r.left - sr.left) / zk, y: (r.top - sr.top) / zk, w: r.width / zk, h: r.height / zk };
+  box.style.maxWidth = Math.min(190, SW - 8) + "px";   // narrow enough to step aside from the intent bubble
+  const w = box.offsetWidth, h = box.offsetHeight;
+  const intent = arena.bubble && !arena.bubble.hidden && arena.bubble.isConnected ? arena.bubble.getBoundingClientRect() : null;
+  const ib = intent && { x: (intent.left - sr.left) / zk, y: (intent.top - sr.top) / zk, w: intent.width / zk, h: intent.height / zk };
+  const hits = (x, y) => ib && x < ib.x + ib.w + 2 && x + w + 2 > ib.x && y < ib.y + ib.h + 2 && y + h + 2 > ib.y;
+  const clampX = x => Math.max(3, Math.min(SW - w - 3, x)), clampY = y => Math.max(3, Math.min(SH - h - 3, y));
+  const mid = clampX(t.x + t.w / 2 - w / 2), below = Math.max(3, t.y + t.h + GAP), above = t.y - GAP - h;
+  const ys = [below + h <= SH - 3 ? below : null, above >= 3 ? above : null].filter(v => v !== null).map(clampY);
+  if (!ys.length) ys.push(clampY(below));
+  // nearest first: right under (or over) the thing; then slid clear of the intent bubble; then under the bubble
+  const xs = ib ? [mid, clampX(ib.x - w - 4), clampX(ib.x + ib.w + 4)] : [mid];
+  if (ib) ys.push(clampY(ib.y + ib.h + 4));
+  let best = [mid, ys[0]];
+  find: for (const y of ys) for (const x of xs) if (!hits(x, y)) { best = [x, y]; break find; }
+  box.style.left = Math.round(best[0]) + "px"; box.style.top = Math.round(best[1]) + "px";
+}
+// a click on an explainable thing explains it and does nothing else (a plate's own click opens its card); anywhere
+// else, it closes the bubble
+addEventListener("click", e => {
+  const node = e.target.closest?.(".tippable");
+  if (node && stageEl.closest("#app")?.contains(node) && !node.closest("button")) {
+    e.preventDefault(); e.stopPropagation();
+    if (tipAt === node && tipBox && !tipBox.classList.contains("hovered")) closeTip(); else showTip(node);
+    return;
+  }
+  closeTip();
+}, true);
+addEventListener("keydown", e => { if (e.key === "Escape" && tipBox) { e.preventDefault(); e.stopImmediatePropagation(); closeTip(); } }, true);
+// a mouse resting on one: after a moment, the same bubble, gone when the mouse leaves
+addEventListener("pointerover", e => {
+  if (e.pointerType !== "mouse") return;
+  const node = e.target.closest?.(".tippable"); clearTimeout(hoverTimer);
+  if (!node || node === tipAt || node.closest("button")) return;
+  hoverTimer = setTimeout(() => { if (node.isConnected && node.matches(":hover")) showTip(node, true); }, TIP_HOVER);
+});
+addEventListener("pointerout", e => {
+  if (e.pointerType !== "mouse") return;
+  const node = e.target.closest?.(".tippable"); if (!node || (e.relatedTarget && node.contains(e.relatedTarget))) return;
+  clearTimeout(hoverTimer); if (tipAt === node && tipBox?.classList.contains("hovered")) closeTip();
+});
+
 // The music is in music.js. If that file is missing the game is silent
 // between its sound effects and otherwise the same.
 const HAS_MUSIC = typeof music !== "undefined";
@@ -1514,17 +1582,20 @@ const arena = {
       const box = el("div", "hudbox pill " + side), r1 = el("div", "r r1"), life = el("div", "r r2 life"), segs = el("span", "segs"), r3 = el("div", "r r3");
       const hp = el("span", "hp"), pips = el("span", "pips"), tag = el("span", "tag", W.poisoned);
       // The name and its element chip are one run of words: a long name breaks into two even lines and the chip rides on the last.
-      const line = el("span", "nmline"); const nm = el("span", "nm pill hudname"); const nb = el("b", "name2"); nb.append(nameParts(view.name)); nm.appendChild(nb); line.append(nm, elementChip(view.card.element));
+      const line = el("span", "nmline"); const nm = el("span", "nm pill hudname"); const nb = el("b", "name2"); nb.append(nameParts(view.name)); nm.appendChild(nb);
+      const elc = elementChip(view.card.element); tipOn(elc, () => W.tips?.element[view.card.element]); line.append(nm, elc);
       r1.append(el("span", "tagchip" + (side === "me" ? " mine" : ""), side === "me" ? W.you : W.champion), line);
       // the rewards that change a round, as small icons after the name: THORNS, LEECH
-      for (const perk of view.perks || []) { const p = el("span", "perk " + perk.key); p.appendChild(pix(perk.key)); p.setAttribute("aria-label", `${perk.name}: ${perk.text}`); line.appendChild(p); }
+      for (const perk of view.perks || []) { const p = el("span", "perk " + perk.key); p.appendChild(pix(perk.key)); p.setAttribute("aria-label", `${perk.name}: ${perk.text}`); tipOn(p, () => [perk.name, perk.text]); line.appendChild(p); }
       const [temper, special] = partsOf(view.traits);
-      life.append(pix("heart"), segs, hp, tag); tag.hidden = true;
+      life.append(pix("heart"), segs, hp, tag); tag.hidden = true; tipOn(tag, () => W.tips?.poisoned);
       // The special by its name and the star; the word "special" is what the star says.
       // energy and its pips on the left; the temper and the special as two small tags on the right
       const energy = el("span", "energy"); energy.append(el("span", "elabel", W.energy || ""), pips);
-      const tags = el("span", "htags"); tags.appendChild(el("span", "htag temper", temper));
-      if (special) { const sp = el("span", "htag sp"); sp.append(icon("special"), el("span", "", special.replace(/^(SPECIAL|绝招)\s*/, ""))); tags.appendChild(sp); }
+      // ENERGY 2/3 as it stands when it is tapped
+      tipOn(energy, () => W.tips && [`${W.tips.energy[0]} ${this.state[side]?.qi ?? 0}/${MAX_QI}`, W.tips.energy[1]]);
+      const tags = el("span", "htags"), tt = el("span", "htag temper", temper); tags.appendChild(tt); tipOn(tt, () => W.tips?.temper[view.temper]);
+      if (special) { const sp = el("span", "htag sp"); sp.append(icon("special"), el("span", "", special.replace(/^(SPECIAL|绝招)\s*/, ""))); tags.appendChild(sp); tipOn(sp, () => W.tips?.special[view.special]); }
       r3.append(energy, tags);
       box.append(r1, life, r3);
       peekable(box, view);
@@ -1968,7 +2039,7 @@ const arena = {
 
 // ------------------------------------------------------------ the ladder
 function drawTrack(now) {
-  track.replaceChildren();
+  track.replaceChildren(); tipOn(track, () => W.tips?.ladder);
   if (now == null) return;
   [2, 1, 0].forEach((k, i) => {
     if (i) track.appendChild(el("i", "to"));
@@ -2669,7 +2740,7 @@ function applyWords(words) {
   $("gear").replaceChildren(pix("gear")); $("gear").setAttribute("aria-label", W.menu.settings);
   $("lang").replaceChildren(el("span", "", W.other_language));
   speaker();
-  const wheel = $("wheel"); wheel.replaceChildren();
+  const wheel = $("wheel"); wheel.replaceChildren(); tipOn(wheel, () => W.tips?.wheel);
   ["fire", "grass", "water", "fire"].forEach((e, i) => { if (i) { const to = el("i", "to"); to.setAttribute("aria-label", W.beats); wheel.appendChild(to); } wheel.appendChild(elementChip(e)); });
 }
 // Back to the title, from the settings menu or the ! key, on every screen after the title. Before a creature is

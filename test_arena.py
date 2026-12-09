@@ -2417,7 +2417,9 @@ class Round23(unittest.TestCase):
     were code."""
 
     # lines that are labels, not sentences, though they read like one: they never end with a mark
-    LABELS = ("credits", "rested full short", "rested short", "weather does sunny", "weather does rainy", "weather does windy")
+    # the explanations a tap opens are fragments, like what a temper "does": a bubble, not a sentence
+    LABELS = ("explain element", "explain wheel", "explain ladder", "explain poisoned", "explain energy",
+              "explain hp", "explain atk", "explain qi", "credits", "rested full short", "rested short", "weather does sunny", "weather does rainy", "weather does windy")
 
     def page(self, name):
         with open(os.path.join(arena_web.PAGE, name), encoding="utf-8") as f:
@@ -2813,6 +2815,45 @@ class Round26(unittest.TestCase):
         self.assertIn("\"print\"", inspect.getsource(arena_web.Browser.collection))
         self.assertIn("\"print\"", inspect.getsource(arena_stage.Terminal.thanks))
         self.assertIn("\"print\"", inspect.getsource(arena_stage.Terminal.collection))
+
+
+class TapToExplain(unittest.TestCase):
+    """Round 26: every chip, icon and number on a plate or a card says what it is in a bubble, words from the game."""
+
+    def test_every_kind_of_chip_has_a_name_and_a_line_in_both_languages(self):
+        for code in language.LANGUAGES:
+            language.choose(code)
+            tips = words.for_the_page()["tips"]
+            self.assertEqual(set(tips["temper"]), set(rules.TEMPERS))
+            self.assertEqual(set(tips["special"]), set(rules.SPECIALS))
+            self.assertEqual(set(tips["element"]), set(rules.ELEMENTS))
+            self.assertEqual(set(tips["weather"]), set(rules.WEATHERS))
+            pairs = [pair for kind in ("temper", "special", "element", "weather") for pair in tips[kind].values()]
+            pairs += [tips[kind] for kind in ("poisoned", "energy", "wheel", "ladder", "hp", "atk", "qi")]
+            for head, line in pairs:
+                self.assertTrue(head.strip() and line.strip(), (code, head, line))
+                self.assertNotIn("{", head + line)
+            self.assertEqual(tips["temper"]["steady"][1], words.does("steady"))
+            self.assertIn(str(rules.EDGE), tips["wheel"][1])
+            self.assertIn(str(rules.VENOM), tips["poisoned"][1])
+
+    def test_the_page_asks_only_for_tips_the_game_sends_and_writes_none(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "arena_page", "game.js"), encoding="utf-8") as f:
+            page = f.read()
+        language.choose("en")
+        sent = words.for_the_page()["tips"]
+        asked = set(re.findall(r"W\.tips\??\.(\w+)", page))
+        self.assertTrue({"temper", "special", "element", "poisoned", "energy", "weather", "wheel", "ladder"} <= asked, asked)
+        self.assertEqual(asked - set(sent), set())
+        self.assertIn("W.tips?.[kind]", page)                      # the card's heart, sword and coin
+        self.assertEqual({"hp", "atk", "qi"} - set(sent), set())
+        self.assertIsNone(re.search(r"(?<!document)\.title\s*=[^=]|setAttribute\(\s*\"title\"", page))   # no native tooltips
+        # the card's temper and special rows carry which they are, for the bubble
+        made = card(temper="steady", special="venom")
+        lines = arena.card_panel(made, rules.Fighter(made))["card"]["lines"]
+        self.assertEqual([line.get("tip") for line in lines[:2]], [["temper", "steady"], ["special", "venom"]])
+        view = arena.fighter_view(rules.Fighter(made))
+        self.assertEqual((view["temper"], view["special"]), ("steady", "venom"))
 
 if __name__ == "__main__":
     unittest.main()

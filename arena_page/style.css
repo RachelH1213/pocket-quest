@@ -39,7 +39,7 @@ html.soda {
 }
 html {
   /* the collectible card's own colours (they match the pixels game.js draws for it) */
-  --card-ink: #24305e; --card-white: #fff; --card-fire: #ff7d5e; --card-water: #5b9cf0; --card-grass: #4fbf7f; --card-temper: #ffb347; --card-special: #7a4fc4; --card-quote: #8a6a48;
+  --card-ink: #24305e; --card-white: #fff; --card-fire: #ff7d5e; --card-water: #5b9cf0; --card-grass: #4fbf7f; --card-temper: #ffb347; --card-special: #7a4fc4; --card-quote: #8a6a48; --tip-paper: #fff6dc;
   --font: 12px/15px "Fusion", monospace;
   --frame: 0 -1px 0 var(--line), 0 1px 0 var(--line), -1px 0 0 var(--line), 1px 0 0 var(--line);
   --round3: polygon(0 3px, 1px 3px, 1px 1px, 3px 1px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 1px, calc(100% - 1px) 1px, calc(100% - 1px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 1px) calc(100% - 3px), calc(100% - 1px) calc(100% - 1px), calc(100% - 3px) calc(100% - 1px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 1px), 1px calc(100% - 1px), 1px calc(100% - 3px), 0 calc(100% - 3px));
@@ -1006,3 +1006,14 @@ html[lang=zh] .tstamp .twhy { top: 77px; }
 .perk.thorns .pix, .chip.perk.thorns .pix { --fill: var(--mint); }
 .perk.leech .pix, .chip.perk.leech .pix { --fill: var(--coral); }
 .chip.perk { display: inline-flex; align-items: center; gap: 2px; }
+
+/* ---- Round 26: tap to explain. A chip, icon or number with no words says what it is in a small bubble: cream paper,
+   an ink line, the 12px face. What can be explained shows a pointer and a dotted line under it, nothing more. */
+.tippable { cursor: pointer; }
+.htag.tippable, .tag.tippable, .tcline.tippable, .wxbadge.tippable > b { text-decoration: underline dotted 1px; text-underline-offset: 2px; }
+.tippable:hover { filter: brightness(1.06); }
+.tip { position: absolute; z-index: 40; display: flex; flex-direction: column; gap: 1px; padding: 3px 7px 2px; color: var(--card-ink);
+  background: var(--tip-paper); box-shadow: 0 -1px 0 var(--card-ink), 0 1px 0 var(--card-ink), -1px 0 0 var(--card-ink), 1px 0 0 var(--card-ink);
+  pointer-events: none; text-transform: none; }
+.tip > b { white-space: nowrap; }
+.tip > span { white-space: normal; overflow-wrap: anywhere; }

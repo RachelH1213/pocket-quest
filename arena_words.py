@@ -142,12 +142,23 @@ SAYS = {
     "ctl help": {"zh": "帮助", "en": "help"},
     "ctl back to title": {"zh": "回到标题", "en": "back to title"},
     "ctl full screen": {"zh": "全屏", "en": "full screen"},
-    "ctl reprint": {"zh": "再打一张卡", "en": "print the card again"},
+    "ctl reprint": {"zh": "重印卡片", "en": "reprint"},
     # a card printed again: a torn or lost one, or a second to take home when the first is pinned on the board
     "print card": {"zh": "打印卡片", "en": "PRINT CARD"},
     "reprint card": {"zh": "再打一张", "en": "REPRINT CARD"},
     "printed": {"zh": "已打印", "en": "PRINTED"},
     "key p": {"zh": "P", "en": "P"},
+    # tap to explain: what a chip, an icon or a number on a plate or a card means, in a small bubble
+    "explain poisoned": {"zh": "每回合掉 {n} 点血，直到打完", "en": "loses {n} HP every round, to the end of the fight"},
+    "explain energy": {"zh": "攻击要 1 点，绝招要 {max} 点；蓄力加 1", "en": "a strike costs 1, the special costs {max}; charge adds 1"},
+    "explain element": {"zh": "{a}克{b}：打它时多打 {n} 点", "en": "{a} beats {b}: +{n} on every hit against it"},
+    "explain wheel head": {"zh": "属性相克", "en": "ELEMENTS"},
+    "explain wheel": {"zh": "火克草，草克水，水克火：多打 {n} 点", "en": "Fire beats Grass beats Water beats Fire: +{n}"},
+    "explain ladder head": {"zh": "擂台", "en": "THE LADDER"},
+    "explain ladder": {"zh": "先打第三名，再打第二名，最后第一名；打赢可以停下占位", "en": "beat 3rd, then 2nd, then 1st; stop after a win to keep that seat"},
+    "explain hp": {"zh": "被打到 0 就输了", "en": "at 0 the fight is lost"},
+    "explain atk": {"zh": "一次攻击打掉对方几点血", "en": "the damage of one strike"},
+    "explain qi": {"zh": "开场时有几点气", "en": "energy at the start of a fight"},
     # the keys a button answers to, on a small keycap at its left: a keyboard's own labels, the same in both languages
     "key enter": {"zh": "ENTER", "en": "ENTER"},
     "key esc": {"zh": "ESC", "en": "ESC"},
@@ -659,7 +670,26 @@ def for_the_page():
         "how to play row", "full screen row", "collection", "show", "back to title", "leave run", "yes", "no", "go", "close")}
     words["menu"]["foot"] = credits()   # the maker, and nothing else: no version number anywhere a player looks
     words["help"] = help_card()
+    words["tips"] = explained()
     return words
+
+
+def explained():
+    """Tap to explain: for every chip, icon and number on a plate or a card, its name and one line, in the player's
+    language. The page shows them in a bubble; it writes none of them itself."""
+    return {
+        "temper": {t: [name(t), does(t)] for t in rules.TEMPERS},
+        "special": {sp: ["\u2605" + name(sp), does(sp)] for sp in rules.SPECIALS},
+        "element": {e: [name(e), say("explain element", a=name(e), b=name(rules.BEATS[e]), n=rules.EDGE)] for e in rules.ELEMENTS},
+        "poisoned": [say("poisoned"), say("explain poisoned", n=rules.VENOM)],
+        "energy": [say("energy"), say("explain energy", max=rules.MAX_QI)],
+        "weather": {w: [say(f"weather {w}"), say(f"weather does {w}")] for w in rules.WEATHERS},
+        "wheel": [say("explain wheel head"), say("explain wheel", n=rules.EDGE)],
+        "ladder": [say("explain ladder head"), say("explain ladder")],
+        "hp": [say("stat hp"), say("explain hp")],
+        "atk": [say("stat strike"), say("explain atk")],
+        "qi": [say("energy"), say("explain qi")],
+    }
 
 
 def help_card():

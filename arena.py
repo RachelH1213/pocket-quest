@@ -302,6 +302,7 @@ def fighter_view(fighter):
         "qi": fighter.qi,
         "poisoned": fighter.poisoned,
         "traits": name(card['temper']) + words.SPLIT + f"{say('special')} {name(card['special'])}",
+        "temper": card["temper"], "special": card["special"],     # which, for the tips the page shows on a tap
         "perks": perks_of(fighter),
         "card": card_view(card),
         # Its whole card, for a stage that lets the player look at one in the
@@ -333,8 +334,8 @@ def card_panel(card, fighter, lines=()):
     blood = f"{max(0, fighter.hp)}/{fighter.max_hp}" if fighter.hp < fighter.max_hp else str(fighter.max_hp)
     # The same card for the page as one small collectible card:
     # portrait, name, what beats what, one row of numbers, then one tagged line each.
-    tagged = [{"tag": name(card["temper"]), "text": say(f"{card['temper']} line"), "kind": card["temper"]},
-              {"tag": name(card["special"]), "text": say(f"{card['special']} line"), "star": True}]
+    tagged = [{"tag": name(card["temper"]), "text": say(f"{card['temper']} line"), "kind": card["temper"], "tip": ["temper", card["temper"]]},
+              {"tag": name(card["special"]), "text": say(f"{card['special']} line"), "star": True, "tip": ["special", card["special"]]}]
     if fighter.seat_hp:
         tagged.append({"tag": say("seat tag"), "text": say("seat short", n=fighter.seat_hp, rank=rank(rules.SEAT_HP.index(fighter.seat_hp)))})
     collectible = {
