@@ -96,6 +96,28 @@ half a receipt with no way to find out what their options were.
 If the roll is low and nobody is mid-run, change it between players rather
 than during one. A run is about twenty sheets.
 
+## The board
+
+The three champions' cards are pinned to a board beside the stand, first place
+at the top. The hatch card is the visitor's to keep, so when a run ends with
+their creature on a seat the game prints a second copy after the result slip:
+the **board card**. It says which seat it is for in big spaced capitals, shows
+the creature's numbers as that seat gives them (the extra HP is what the next
+visitor has to beat), its title and the time it sat down, and ends with
+`FOR THE BOARD`, so nobody walks off with the wrong one. Take the card pinned on
+that seat down, pin the new one up, and move the others down a place: the one
+pushed off the bottom goes in the bin. A run that ends without a seat prints no
+board card.
+
+To set the board up on the day, or after a jam ate a card, print the three seats
+as the game has them now, first place first, without starting a game:
+
+```bash
+python3 arena.py --print-board
+```
+
+Stop the service first if it is running, so the two do not share the printer.
+
 ## The network
 
 The screen is a different machine from the game, so they have to be on one

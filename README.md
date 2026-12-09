@@ -55,7 +55,9 @@ models. How that was done is written up in
    to the next one and risk it. Lose after going on and you keep nothing.
 5. **The run ends with a title.** *Underdog*, *Untouched*, *Marathon* and
    fourteen others, each earned by how you played. A slip with the result is
-   printed, and your creature stays on its seat for the next visitor.
+   printed, and your creature stays on its seat for the next visitor. If it
+   holds a seat, a second copy of its card follows, the board card, to pin on
+   the stand's ladder board in place of the one it replaced.
 
 A run takes two or three minutes. If nobody touches the stand for ninety
 seconds it goes back to the title screen by itself.
