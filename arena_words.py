@@ -218,7 +218,7 @@ SAYS = {
     "page next": {"zh": "下一页", "en": "NEXT"},
     "mark shiny": {"zh": "★", "en": "★"},
     "mark secret": {"zh": "★★", "en": "★★"},
-    "origin house": {"zh": "驻场", "en": "the house's"},     # as short as "a visitor's": it fits the strip
+    "origin house": {"zh": "驻场", "en": "house champ"},     # as short as "a visitor's": it fits the strip
     "origin house full": {"zh": "驻场擂主。", "en": "One of the house champions."},
     "origin visitor": {"zh": "观众孵出 · {at}", "en": "visitor · {at}"},
     "origin visitor full": {"zh": "观众在 {at} 孵出。", "en": "Hatched by a visitor at {at}."},

@@ -2435,6 +2435,16 @@ class Round23(unittest.TestCase):
             return False
         return bool(re.match(r"[A-Z\"{“]", body)) and len(re.sub(r"\{[^}]*\}", "X", body).split()) >= 3
 
+    def test_the_header_tools_stay_right_and_the_house_seat_reads_whole(self):
+        # the title hides the small name; the tools must not slide into its place
+        with open(os.path.join(arena_web.PAGE, "style.css"), encoding="utf-8") as f:
+            css = f.read()
+        self.assertRegex(css, r"#tools \{[^}]*margin-left: auto")
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools", "layout_check.js"), encoding="utf-8") as f:
+            self.assertIn("report.tools", f.read())
+        language.chosen = "en"
+        self.assertEqual(words.say("origin house"), "house champ")
+
     def test_every_sentence_ends_with_its_mark_in_both_languages(self):
         missing = []
         for key, entry in words.SAYS.items():

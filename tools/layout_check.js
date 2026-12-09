@@ -133,6 +133,10 @@ function layoutCheck() {
   // no words cut by their box: every shown element that holds words of its own is as wide as its words (scrollWidth
   // within clientWidth), and the words lie inside every box round them that clips (overflow other than visible, or a clip-path). An
   // element whose rule is to end in "…" (text-overflow: ellipsis) is listed apart, as meant, not as cut.
+  // the header's tools (language, gear, sound) end at the header's right edge on every screen, the title's too
+  { const top = document.querySelector("#top"), tools = document.querySelector("#tools");
+    if (top && tools) { const t = top.getBoundingClientRect(), r = tools.getBoundingClientRect();
+      report.tools = { ok: Math.abs(t.right - r.right) < 1, right: Math.round(r.right), edge: Math.round(t.right) }; } }
   report.cut = [];
   report.ellipsised = [];
   for (const e of document.querySelectorAll("#app *")) {
