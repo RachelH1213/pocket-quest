@@ -2921,6 +2921,36 @@ class LosingSlipPicture(unittest.TestCase):
             self.assertEqual(picture.width * picture.scale, 192)
 
 
+    def test_round_28_the_sign_reads_on_thermal_paper_for_every_creature(self):
+        """Stars over its head carry it; a big plaster across the side or top of its head; never over its eyes or
+        mouth; for the 18 hand-drawn creatures and 120 assembled ones; no taller than the trophy."""
+        trophy = arena.trophy()
+        tall = trophy[0].height * trophy[0].scale if trophy else 175
+        cards = []
+        for element, cast in creature.CAST.items():
+            for name in cast:
+                made = rules.new_card(name)
+                made["element"] = element
+                self.assertEqual(creature.character_of(made), name)
+                cards.append(made)
+        cards += [rules.new_card("word%d" % i) for i in range(120)]
+        for made in cards:
+            drawing = creature.draw(made)
+            plain, picture = drawing.bits(), creature.Picture.plastered(made)
+            self.assertLessEqual(picture.height * picture.scale, tall, made["word"])
+            self.assertEqual(picture.width * picture.scale, 192)
+            # the stars: solid ink in the picture's top rows, above the creature's own first row
+            top = picture.bits[: 8 * creature.W]
+            self.assertGreaterEqual(sum(top), 12, made["word"])
+            # its eyes and mouth are as they were
+            shift = picture.from_row
+            for ex, ey in list(drawing.eyes) + ([drawing.mouth] if drawing.mouth else []):
+                for dy in range(-2, 3):
+                    for dx in range(-2, 3):
+                        x, y = int(ex) + dx, int(ey) + dy
+                        self.assertEqual(picture.bits[(y - shift) * creature.W + x], plain[y * creature.W + x], made["word"])
+
+
 class PrinterTrouble(unittest.TestCase):
     """Round 27: a printer that fails mid-run (pulled out, jammed) does not end the run; the screen says so plainly."""
 

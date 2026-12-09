@@ -56,7 +56,7 @@ models. How that was done is written up in
 5. **The run ends with a title.** *Underdog*, *Untouched*, *Marathon* and
    fourteen others, each earned by how you played. A slip with the result is
    printed: a trophy for first place, and for a run that keeps no seat your own
-   creature with a plaster on its forehead, ready to go again. Your creature
+   creature, a little dizzy, stars circling its head and a plaster on it, ready to go again. Your creature
    stays on its seat for the next visitor. If it
    holds a seat, the slip tells you to pin your card on the stand's ladder
    board; REPRINT CARD on the last screen prints another one to take home.

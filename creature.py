@@ -1478,6 +1478,7 @@ class Drawing:
         # its shoulder, on a patch of white so it still reads as a badge.
         ellipse(out, ex, ey + 1, 10, 13, 0)
         _mark(out, self.element, ex, ey)
+        self.badge = (ex, ey + 1)               # for the losing slip's plaster to keep clear of
         return out
 
 
@@ -1966,6 +1967,7 @@ def _draw(card):
     drawn.topper = "crown" if crowned else character
     drawn.face_clear = face_clear
     drawn.eyes = list(face.eyes)                 # where its eyes are, for the losing slip's plaster to keep clear of
+    drawn.mouth = tuple(face.mouth[:2]) if face.mouth[2] != "none" else None
     return drawn
 
 
@@ -2049,47 +2051,148 @@ class Picture:
 
     @classmethod
     def plastered(cls, card, scale=2):
-        """The visitor's own creature after a lost fight, for the losing slip: as it is on its card, with firm brows
-        over its eyes and a crossed plaster on its head. Kind, not sorry: it got a bump and it is ready to go again.
-        At two dots to a pixel it is about as tall as the winner's trophy."""
+        """The visitor's own creature after a lost fight, for the losing slip: standing as it is on its card, a little
+        dizzy and fine. Drawn for a thermal head, where fine lines and dither bleed into grey: big solid shapes only,
+        each at least two pixels (four dots) thick. Stars circling over its head on a dotted ring say it in one glance
+        and need nothing on the body; a big plaster stuck across the side of its head, over the outline, says it got
+        a bump; firm brows say it is ready to go again. No X eyes, no tears. No taller than the trophy."""
         drawing = draw(card)
         bits = drawing.bits()
         sil = bytearray(1 if drawing._base[i] != NOTHING or drawing._ink[i] else 0 for i in range(W * H))
-        eyes = getattr(drawing, "eyes", None) or []
-        if len(eyes) == 2:
+        eyes = list(getattr(drawing, "eyes", None) or [])
+        mouth = getattr(drawing, "mouth", None)
+        rows = [y for y in range(H) if any(sil[y * W:(y + 1) * W])]
+        top, bottom = (rows[0], rows[-1]) if rows else (20, 90)
+
+        def edges(y):
+            xs = [x for x in range(W) if sil[y * W + x]]
+            return (xs[0], xs[-1]) if xs else None
+
+        # the plaster: a capsule with a thick black frame, white inside, two solid dots on its pad, laid at a slant
+        # across the side of the head so that it breaks the outline; well clear of the eyes and the mouth
+        LONG, WIDE = 13.0, 6.0                              # half its length, half its width, in pixels
+
+        def capsule(cx, cy, ang):
+            ca, sa = math.cos(ang), math.sin(ang)
+            ax, ay, bx, by = cx - ca * (LONG - WIDE), cy - sa * (LONG - WIDE), cx + ca * (LONG - WIDE), cy + sa * (LONG - WIDE)
+            def dist(x, y):
+                t = max(0.0, min(1.0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)))
+                return math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay))
+            return dist
+
+        badge = getattr(drawing, "badge", None)
+        keep = [(ex, ey, 5.5) for ex, ey in eyes] + ([(mouth[0], mouth[1], 7)] if mouth else []) + ([(badge[0], badge[1], 12)] if badge else [])
+        eye_mid = sum(ex for ex, _ in eyes) / len(eyes) if eyes else CX
+        ey0 = int(round(min((ey for _, ey in eyes), default=top + 20)))
+        best = None
+        for y in range(max(top + 2, ey0 - 16), ey0):
+            e = edges(y)
+            if not e:
+                continue
+            for side, x0 in ((1, e[1]), (-1, e[0])):
+                cx, cy = x0 - side * 3, y
+                if abs(cx - eye_mid) > 24:                    # the side of its head, not of its shell or its tail
+                    continue
+                for n, ang in enumerate((-side * 0.6, -side * 1.1, side * 0.5)):   # rising toward the outside first
+                    d = capsule(cx, cy, ang)
+                    if any(d(kx, ky) < WIDE + r for kx, ky, r in keep):
+                        continue
+                    reach = abs(math.cos(ang)) * (LONG - WIDE) + WIDE + 1
+                    if cx - reach < 0 or cx + reach > W - 1:
+                        continue
+                    score = abs(y - (ey0 - 6)) + (0 if side == 1 else 2) + 3 * n
+                    if best is None or score < best[0]:
+                        best = (score, cx, cy, ang)
+        # else across the top of its head, over the outline there
+        for x in sorted(range(int(eye_mid) - 22, int(eye_mid) + 23), key=lambda x: abs(abs(x - eye_mid) - 10)):
+            if best or not 0 <= x < W:
+                continue
+            col = [y for y in range(H) if sil[y * W + x]]
+            if not col or col[0] > ey0 - 8:                  # the top of its head, not an arm
+                continue
+            for ang in (-0.5, 0.5):
+                cx, cy = x, col[0] + 4
+                d = capsule(cx, cy, ang)
+                reach = abs(math.cos(ang)) * (LONG - WIDE) + WIDE + 1
+                if cx - reach < 0 or cx + reach > W - 1 or any(d(kx, ky) < WIDE + r for kx, ky, r in keep):
+                    continue
+                best = (0, cx, cy, ang)
+                break
+        if best:
+            _, cx, cy, ang = best
+            d = capsule(cx, cy, ang)
+            ca, sa = math.cos(ang), math.sin(ang)
+            for y in range(max(0, int(cy - LONG - 2)), min(H, int(cy + LONG + 3))):
+                for x in range(max(0, int(cx - LONG - 2)), min(W, int(cx + LONG + 3))):
+                    r = d(x, y)
+                    if r <= WIDE + 1:                          # a white rim keeps it apart from the creature's lines
+                        bits[y * W + x] = 1 if WIDE - 2 < r <= WIDE else 0
+            for k in (-1, 1):                                 # two solid dots on its pad, big enough not to bleed away
+                ellipse(bits, cx + ca * 2.6 * k, cy + sa * 2.6 * k, 1.5, 1.5)
+        if len(eyes) == 2:                                   # firm brows, two pixels thick, lower toward the middle
             (lx, ly), (rx, ry) = sorted(eyes)
-            mid, top = (lx + rx) / 2, min(ly, ry)
-        else:
-            rows = [y for y in range(H) if any(sil[y * W:(y + 1) * W])]
-            mid, top = CX, (rows[0] + 14 if rows else 40)
-        # the plaster: on the forehead, above the eyes and clear of them, never lower (over a mouth it would read as
-        # a gag); it may run over the head's outline, as a plaster stuck on in a hurry does
-        def fits(cx, cy):
-            return sum(sil[y * W + x] for y in range(cy - 3, cy + 4) for x in range(cx - 3, cx + 4) if inside(x, y)) == 49 \
-                and all((cx - ex) ** 2 + (cy - ey) ** 2 >= 10 ** 2 for ex, ey in eyes)
-        spots = [(x, y) for y in range(max(4, int(top) - 30), int(top) - 6) for x in range(int(mid) - 24, int(mid) + 25) if fits(x, y)]
-        if spots:
-            # low on the forehead and a little to one side, as a bump is
-            px, py = min(spots, key=lambda p: (p[1] - (top - 9)) ** 2 + (abs(p[0] - mid) - 7) ** 2)
-            pad, strip = blank(), blank()
-            for d in (1, -1):
-                stroke(strip, [(px - 8, py - 4 * d), (px + 8, py + 4 * d)], 2.8)
-            ellipse(pad, px, py, 3.2, 3.2)
-            rim = outline(strip, 1)
-            for i in range(W * H):
-                if strip[i]:
-                    bits[i] = rim[i]
-            for y in range(py - 3, py + 4):              # the pad: a few dots, as a plaster has
-                for x in range(px - 3, px + 4):
-                    if (x + y) % 2 == 0 and pad[y * W + x]:
-                        bits[y * W + x] = 1
-        if len(eyes) == 2:                               # brows, over the plaster: a short line over each eye, lower toward the middle
-            for (ex, ey), d in (((lx, ly), 1), ((rx, ry), -1)):
-                stroke(bits, [(ex - 3.5 * d, ey - 7), (ex + 3 * d, ey - 5)], 0.7)
-        rows = [y for y in range(H) if any(bits[y * W:(y + 1) * W])]
-        first, last = max(0, min(rows) - 2), min(H - 1, max(rows) + 2)
-        picture = cls(bits[first * W:(last + 1) * W], W, last - first + 1, scale)
-        picture.brave = True
+            for (ex, ey), dd in (((lx, ly), 1), ((rx, ry), -1)):
+                stroke(bits, [(ex - 3.5 * dd, ey - 8), (ex + 3 * dd, ey - 6)], 1.1)
+        # the picture, with room over the head for the stars, no taller than the trophy (87 rows at two dots)
+        TALL = 87
+        room = max(0, min(20, TALL - (bottom - top + 1) - 1))
+        first = top - room
+        height = bottom + 1 - first + 1
+        out = bytearray(W * height)
+        for y in range(height):
+            sy = first + y
+            if 0 <= sy < H:
+                out[y * W:(y + 1) * W] = bits[sy * W:(sy + 1) * W]
+
+        def put(x, y, v):
+            if 0 <= x < W and 0 <= y < height:
+                out[y * W + x] = v
+
+        def blob(pts, rim):
+            """Fill a shape given as a test, with a white rim of `rim` pixels round it first."""
+            for y in range(height):
+                for x in range(W):
+                    if pts(x, y, rim):
+                        put(x, y, 0)
+            for y in range(height):
+                for x in range(W):
+                    if pts(x, y, 0):
+                        put(x, y, 1)
+
+        def star(cx, cy, R, r, turn):
+            pts = [(cx + (R if i % 2 == 0 else r) * math.sin(turn + i * math.pi / 5),
+                    cy - (R if i % 2 == 0 else r) * math.cos(turn + i * math.pi / 5)) for i in range(10)]
+            def inside_star(x, y, grow):
+                px, py = x + .5, y + .5
+                if grow:
+                    return any(inside_star(x + dx, y + dy, 0) for dx in (-grow, 0, grow) for dy in (-grow, 0, grow))
+                hit = False
+                for (xa, ya), (xb, yb) in zip(pts, pts[1:] + pts[:1]):
+                    if (ya > py) != (yb > py) and px < xa + (py - ya) * (xb - xa) / (yb - ya):
+                        hit = not hit
+                return hit
+            blob(inside_star, 1)
+
+        # the ring: a dotted ellipse over the head, dots of two pixels with a gap, its middle at the head's top
+        head = [edges(y) for y in range(top, min(bottom, top + 12)) if edges(y)]
+        hx = sum((a + b) / 2 for a, b in head) / len(head) if head else CX
+        span = max((b - a) for a, b in head) if head else 30
+        rx_, ry_ = max(22.0, min(32.0, span * 0.6 + 8)), 5.0
+        cy_ = max(ry_ + 9, room - 1)
+        for i in range(22):
+            t = i * 2 * math.pi / 22
+            x, y = hx + rx_ * math.cos(t), cy_ + ry_ * math.sin(t)
+            if math.sin(t) > 0.2 and y >= room:              # the front of the ring goes behind nothing: it would cross the face
+                continue
+            for dx in (0, 1):
+                for dy in (0, 1):
+                    put(int(x) + dx, int(y) + dy, 1)
+        for t, R in ((math.pi * 1.06, 7.0), (math.pi * 1.5, 8.5), (math.pi * 1.94, 7.0)):
+            star(hx + rx_ * math.cos(t), cy_ + ry_ * math.sin(t), R, R * 0.45, t)
+        rows = [y for y in range(height) if any(out[y * W:(y + 1) * W])]
+        a, b = max(0, rows[0] - 1), min(height - 1, rows[-1] + 1)
+        picture = cls(bytes(out[a * W:(b + 1) * W]), W, b - a + 1, scale)
+        picture.brave, picture.from_row = True, first + a      # the drawing's row its first row shows
         return picture
 
     def raster(self):
